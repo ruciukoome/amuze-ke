@@ -15,7 +15,7 @@ const Footer = () => {
       <div className="container mx-auto px-4 py-16">
         <div className="flex flex-col md:flex-row justify-between gap-8">
           <div className="md:w-1/3">
-            <h3 className="text-2xl font-bold mb-4">Karura Kids Camp</h3>
+            <h3 className="text-2xl font-bold mb-4">Amuse.Ke</h3>
             <p className="text-gray-300 mb-6 leading-relaxed">
               Connecting children with nature through immersive outdoor experiences in the heart of Karura Forest.
             </p>
@@ -47,7 +47,7 @@ const Footer = () => {
           <div className="md:w-1/3">
             <h4 className="text-lg font-semibold mb-4">Quick Links</h4>
             <ul className="space-y-2">
-              {['Home', 'About', 'Programs', 'Gallery', 'Testimonials', 'Contact'].map((item) => (
+              {['Home', 'About', 'Programs', 'Announcements', 'Gallery', 'Testimonials', 'Contact'].map((item) => (
                 <li key={item}>
                   <a 
                     href={`#${item.toLowerCase()}`} 
@@ -66,14 +66,14 @@ const Footer = () => {
               Karura Forest, Limuru Road<br />
               Nairobi, Kenya<br /><br />
               <a href="tel:+254712345678" className="hover:text-white transition-colors duration-300">+254 712 345 678</a><br />
-              <a href="mailto:info@karurakidscamp.com" className="hover:text-white transition-colors duration-300">info@karurakidscamp.com</a>
+              <a href="mailto:info@amuse.ke" className="hover:text-white transition-colors duration-300">info@amuse.ke</a>
             </address>
           </div>
         </div>
         
         <div className="border-t border-gray-800 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center">
           <p className="text-gray-400 text-sm mb-4 md:mb-0">
-            &copy; {new Date().getFullYear()} Karura Kids Camp. All rights reserved.
+            &copy; {new Date().getFullYear()} Amuse.Ke. All rights reserved.
           </p>
           <button 
             onClick={scrollToTop}

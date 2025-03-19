@@ -4,6 +4,7 @@ import Navbar from '@/components/Navbar';
 import Hero from '@/components/Hero';
 import AboutSection from '@/components/AboutSection';
 import ProgramHighlights from '@/components/ProgramHighlights';
+import Announcements from '@/components/Announcements';
 import Gallery from '@/components/Gallery';
 import Testimonials from '@/components/Testimonials';
 import ContactForm from '@/components/ContactForm';
@@ -47,6 +48,7 @@ const Index = () => {
       <Hero />
       <AboutSection />
       <ProgramHighlights />
+      <Announcements />
       <Gallery />
       <Testimonials />
       <ContactForm />

@@ -34,7 +34,7 @@ const Hero = () => {
             Adventure Awaits
           </span>
           <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 drop-shadow-md text-balance">
-            Discover Nature's Wonder at Karura Kids Camp
+            Discover Nature's Wonder at Amuse.Ke
           </h1>
           <p className="text-lg md:text-xl text-white/90 max-w-2xl mx-auto mb-8 drop-shadow-md">
             An unforgettable journey of exploration, friendship, and growth in the heart of Karura Forest.

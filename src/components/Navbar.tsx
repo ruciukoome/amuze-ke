@@ -41,13 +41,13 @@ const Navbar = () => {
               "text-xl md:text-2xl font-bold transition-colors duration-300",
               isScrolled ? "text-forest-800" : "text-white"
             )}>
-              Karura Kids Camp
+              Amuse.Ke
             </span>
           </a>
 
           {/* Desktop Navigation */}
           <ul className="hidden md:flex items-center space-x-8">
-            {['Home', 'About', 'Programs', 'Gallery', 'Testimonials', 'Contact'].map((item) => (
+            {['Home', 'About', 'Programs', 'Announcements', 'Gallery', 'Testimonials', 'Contact'].map((item) => (
               <li key={item}>
                 <a 
                   href={`#${item.toLowerCase()}`} 
@@ -87,7 +87,7 @@ const Navbar = () => {
           "glass-card mt-2 rounded-lg"
         )}>
           <ul className="py-2 space-y-3">
-            {['Home', 'About', 'Programs', 'Gallery', 'Testimonials', 'Contact'].map((item) => (
+            {['Home', 'About', 'Programs', 'Announcements', 'Gallery', 'Testimonials', 'Contact'].map((item) => (
               <li key={item}>
                 <a 
                   href={`#${item.toLowerCase()}`} 

@@ -1,0 +1,167 @@
+
+import React, { useState, useEffect } from 'react';
+import { cn } from "@/lib/utils";
+import { Bell, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+
+interface Announcement {
+  id: string;
+  title: string;
+  content: string;
+  date: string;
+  priority: 'low' | 'medium' | 'high';
+}
+
+const Announcements = () => {
+  const [announcements, setAnnouncements] = useState<Announcement[]>([
+    {
+      id: "1",
+      title: "Registration for Summer Programs Now Open",
+      content: "Secure your child's spot in our exciting summer programs. Early bird discounts available until April 30.",
+      date: "March 15, 2024",
+      priority: "medium"
+    },
+    {
+      id: "2",
+      title: "Parent Orientation Session",
+      content: "Join us for an information session about our programs and meet our dedicated staff. Refreshments will be provided.",
+      date: "April 10, 2024",
+      priority: "low"
+    },
+    {
+      id: "3",
+      title: "Important: New Health and Safety Protocols",
+      content: "We've updated our health and safety protocols for all participants. Please review the new guidelines before attendance.",
+      date: "March 28, 2024",
+      priority: "high"
+    }
+  ]);
+  
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  
+  useEffect(() => {
+    // Fetch announcements from backend
+    const fetchAnnouncements = async () => {
+      try {
+        const response = await fetch('/api/announcements');
+        if (response.ok) {
+          const data = await response.json();
+          if (data.length > 0) {
+            setAnnouncements(data);
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching announcements:', error);
+      }
+    };
+    
+    fetchAnnouncements();
+  }, []);
+  
+  const toggleExpand = (id: string) => {
+    setExpandedId(expandedId === id ? null : id);
+  };
+  
+  const getPriorityStyles = (priority: 'low' | 'medium' | 'high') => {
+    switch (priority) {
+      case 'high':
+        return 'bg-red-50 border-red-200';
+      case 'medium':
+        return 'bg-amber-50 border-amber-200';
+      case 'low':
+        return 'bg-green-50 border-green-200';
+      default:
+        return 'bg-blue-50 border-blue-200';
+    }
+  };
+  
+  const getPriorityBadgeStyles = (priority: 'low' | 'medium' | 'high') => {
+    switch (priority) {
+      case 'high':
+        return 'bg-red-100 text-red-800';
+      case 'medium':
+        return 'bg-amber-100 text-amber-800';
+      case 'low':
+        return 'bg-green-100 text-green-800';
+      default:
+        return 'bg-blue-100 text-blue-800';
+    }
+  };
+  
+  return (
+    <section id="announcements" className="py-24 px-4 bg-gray-50">
+      <div className="container mx-auto">
+        <div className="max-w-3xl mx-auto text-center mb-16">
+          <span className="inline-block text-forest-700 bg-forest-100 px-3 py-1 rounded-full text-sm font-medium mb-4">
+            Stay Updated
+          </span>
+          <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6 text-balance">
+            Announcements & Updates
+          </h2>
+          <p className="text-lg text-gray-700 leading-relaxed">
+            Keep up with the latest news, events, and important information from Amuse.Ke.
+          </p>
+        </div>
+        
+        <div className="max-w-4xl mx-auto">
+          {announcements.length === 0 ? (
+            <div className="text-center py-8">
+              <p className="text-gray-500">No announcements at this time.</p>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {announcements.map((announcement) => (
+                <Alert 
+                  key={announcement.id}
+                  className={cn(
+                    "transition-all duration-300",
+                    getPriorityStyles(announcement.priority)
+                  )}
+                >
+                  <div className="flex items-start">
+                    <Bell className="h-5 w-5 mt-0.5 mr-3" />
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-3">
+                          <AlertTitle className="text-gray-900">{announcement.title}</AlertTitle>
+                          <span className={cn(
+                            "text-xs px-2 py-1 rounded-full",
+                            getPriorityBadgeStyles(announcement.priority)
+                          )}>
+                            {announcement.priority.charAt(0).toUpperCase() + announcement.priority.slice(1)} Priority
+                          </span>
+                        </div>
+                        <span className="text-sm text-gray-500">{announcement.date}</span>
+                      </div>
+                      <AlertDescription className={cn(
+                        "text-gray-700 transition-all duration-300 overflow-hidden", 
+                        expandedId === announcement.id ? "max-h-96" : "max-h-8 line-clamp-1"
+                      )}>
+                        {announcement.content}
+                      </AlertDescription>
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="mt-2 text-forest-600 hover:text-forest-700 hover:bg-forest-50 p-0 h-auto"
+                        onClick={() => toggleExpand(announcement.id)}
+                      >
+                        {expandedId === announcement.id ? "Read Less" : "Read More"}
+                        <ChevronRight size={16} className={cn(
+                          "ml-1 transition-transform duration-300",
+                          expandedId === announcement.id ? "rotate-90" : ""
+                        )} />
+                      </Button>
+                    </div>
+                  </div>
+                </Alert>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default Announcements;
