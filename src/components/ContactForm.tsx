@@ -1,0 +1,249 @@
+
+import React, { useState } from 'react';
+import { cn } from "@/lib/utils";
+import { Mail, Phone, MapPin, Send } from 'lucide-react';
+import { useToast } from "@/components/ui/use-toast";
+
+const ContactForm = () => {
+  const { toast } = useToast();
+  const [formData, setFormData] = useState({
+    parentName: '',
+    email: '',
+    phone: '',
+    childName: '',
+    childAge: '',
+    program: 'Forest Explorers',
+    message: ''
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+  
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    
+    // Simulate form submission
+    setTimeout(() => {
+      toast({
+        title: "Registration Submitted!",
+        description: "Thank you for your interest in Karura Kids Camp. We'll contact you shortly.",
+        variant: "default",
+      });
+      setIsSubmitting(false);
+      // Reset form
+      setFormData({
+        parentName: '',
+        email: '',
+        phone: '',
+        childName: '',
+        childAge: '',
+        program: 'Forest Explorers',
+        message: ''
+      });
+    }, 1500);
+  };
+  
+  return (
+    <section id="contact" className="py-24 px-4 bg-earth-50 relative overflow-hidden">
+      {/* Background Element */}
+      <div className="absolute top-0 right-0 w-1/3 h-full bg-earth-100 -skew-x-12 transform translate-x-1/2 z-0"></div>
+      
+      <div className="container mx-auto relative z-10">
+        <div className="max-w-3xl mx-auto text-center mb-16">
+          <span className="inline-block text-earth-700 bg-earth-100 px-3 py-1 rounded-full text-sm font-medium mb-4">
+            Join Us
+          </span>
+          <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6 text-balance">
+            Register for Karura Kids Camp
+          </h2>
+          <p className="text-lg text-gray-700 leading-relaxed">
+            Secure your child's spot for an unforgettable adventure in nature. Spaces fill quickly, so register today!
+          </p>
+        </div>
+        
+        <div className="flex flex-col md:flex-row gap-8 max-w-6xl mx-auto">
+          {/* Contact Information */}
+          <div className="w-full md:w-2/5 bg-forest-700 text-white rounded-xl shadow-xl overflow-hidden">
+            <div className="p-8 h-full flex flex-col">
+              <h3 className="text-2xl font-bold mb-6">Contact Information</h3>
+              
+              <div className="space-y-6 mb-8">
+                <div className="flex items-start">
+                  <div className="bg-white/10 p-2 rounded mr-4">
+                    <MapPin size={20} />
+                  </div>
+                  <div>
+                    <h4 className="font-medium">Location</h4>
+                    <p className="text-forest-100">Karura Forest, Limuru Road<br />Nairobi, Kenya</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-start">
+                  <div className="bg-white/10 p-2 rounded mr-4">
+                    <Mail size={20} />
+                  </div>
+                  <div>
+                    <h4 className="font-medium">Email Us</h4>
+                    <p className="text-forest-100">info@karurakidscamp.com</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-start">
+                  <div className="bg-white/10 p-2 rounded mr-4">
+                    <Phone size={20} />
+                  </div>
+                  <div>
+                    <h4 className="font-medium">Call Us</h4>
+                    <p className="text-forest-100">+254 712 345 678</p>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="mt-auto">
+                <h4 className="font-medium mb-2">Camp Hours</h4>
+                <p className="text-forest-100">Monday - Friday: 8:00 AM - 4:00 PM</p>
+              </div>
+            </div>
+          </div>
+          
+          {/* Registration Form */}
+          <div className="w-full md:w-3/5">
+            <div className="glass-card rounded-xl shadow-lg p-8">
+              <form onSubmit={handleSubmit}>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                  <div>
+                    <label htmlFor="parentName" className="block text-gray-700 font-medium mb-2">Parent/Guardian Name</label>
+                    <input
+                      type="text"
+                      id="parentName"
+                      name="parentName"
+                      value={formData.parentName}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all"
+                      placeholder="Your Name"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="email" className="block text-gray-700 font-medium mb-2">Email Address</label>
+                    <input
+                      type="email"
+                      id="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all"
+                      placeholder="your.email@example.com"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="phone" className="block text-gray-700 font-medium mb-2">Phone Number</label>
+                    <input
+                      type="tel"
+                      id="phone"
+                      name="phone"
+                      value={formData.phone}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all"
+                      placeholder="Your Phone Number"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="childName" className="block text-gray-700 font-medium mb-2">Child's Name</label>
+                    <input
+                      type="text"
+                      id="childName"
+                      name="childName"
+                      value={formData.childName}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all"
+                      placeholder="Child's Name"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="childAge" className="block text-gray-700 font-medium mb-2">Child's Age</label>
+                    <input
+                      type="number"
+                      id="childAge"
+                      name="childAge"
+                      min="5"
+                      max="13"
+                      value={formData.childAge}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all"
+                      placeholder="Child's Age"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="program" className="block text-gray-700 font-medium mb-2">Select Program</label>
+                    <select
+                      id="program"
+                      name="program"
+                      value={formData.program}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all appearance-none bg-white"
+                    >
+                      <option value="Forest Explorers">Forest Explorers (Ages 5-7)</option>
+                      <option value="Wilderness Adventurers">Wilderness Adventurers (Ages 8-10)</option>
+                      <option value="Nature Guardians">Nature Guardians (Ages 11-13)</option>
+                    </select>
+                  </div>
+                </div>
+                
+                <div className="mb-6">
+                  <label htmlFor="message" className="block text-gray-700 font-medium mb-2">Additional Information</label>
+                  <textarea
+                    id="message"
+                    name="message"
+                    value={formData.message}
+                    onChange={handleChange}
+                    rows={4}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all resize-none"
+                    placeholder="Any allergies, special needs, or questions?"
+                  ></textarea>
+                </div>
+                
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className={cn(
+                    "w-full py-3 px-4 rounded-lg font-medium transition-all duration-300 flex items-center justify-center gap-2",
+                    isSubmitting
+                      ? "bg-gray-400 cursor-not-allowed"
+                      : "bg-forest-600 hover:bg-forest-700 text-white shadow-md hover:shadow-lg"
+                  )}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      Register Now
+                      <Send size={18} />
+                    </>
+                  )}
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default ContactForm;
