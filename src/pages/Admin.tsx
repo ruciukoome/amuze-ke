@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -7,7 +6,21 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from '@/components/ui/use-toast';
-import { Bell, Edit, Plus, RefreshCw, Save, Trash2, TreePine, TentTree, Bird, Users, UserPlus } from 'lucide-react';
+import { 
+  Bell, 
+  Edit, 
+  Plus, 
+  RefreshCw, 
+  Save, 
+  Trash2, 
+  TreePine, 
+  TentTree, 
+  Bird, 
+  Users, 
+  UserPlus,
+  ClipboardList,
+  Clock
+} from 'lucide-react';
 import { 
   getPrograms, 
   saveProgram, 
@@ -18,14 +31,26 @@ import {
   getAdminUsers,
   addAdminUser,
   deleteAdminUser,
-  saveToLocalStorage
+  saveToLocalStorage,
+  loginAdminUser,
+  getAuditLogs
 } from '@/services/dataService';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 const Admin = () => {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
+  const [currentUser, setCurrentUser] = useState('');
   
   // Program state
   const [programs, setPrograms] = useState([]);
@@ -61,6 +86,10 @@ const Admin = () => {
   });
   const [showAdminUserForm, setShowAdminUserForm] = useState(false);
   
+  // Audit log state
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [auditLogsLoading, setAuditLogsLoading] = useState(false);
+  
   // Website stats
   const [stats, setStats] = useState({
     visitors: 0,
@@ -73,10 +102,11 @@ const Admin = () => {
   // Check if logged in
   useEffect(() => {
     const checkAuth = async () => {
-      // Simplified auth check - in production, use proper authentication
-      const token = localStorage.getItem('admin_token');
-      if (token) {
+      // Check if user is logged in from localStorage
+      const storedUsername = localStorage.getItem('admin_username');
+      if (storedUsername) {
         setIsLoggedIn(true);
+        setCurrentUser(storedUsername);
         await fetchData();
       }
     };
@@ -86,19 +116,24 @@ const Admin = () => {
   
   const handleLogin = (e) => {
     e.preventDefault();
-    // Simplified auth - in production, use proper authentication
-    if (username === 'admin' && password === 'password') {
-      localStorage.setItem('admin_token', 'demo_token');
+    // Use loginAdminUser from dataService
+    const user = loginAdminUser(username, password);
+    
+    if (user) {
+      localStorage.setItem('admin_username', user.username);
+      setCurrentUser(user.username);
       setIsLoggedIn(true);
       setLoginError('');
+      saveToLocalStorage(); // Save audit logs
     } else {
       setLoginError('Invalid username or password');
     }
   };
   
   const handleLogout = () => {
-    localStorage.removeItem('admin_token');
+    localStorage.removeItem('admin_username');
     setIsLoggedIn(false);
+    setCurrentUser('');
   };
   
   const fetchData = async () => {
@@ -106,7 +141,8 @@ const Admin = () => {
       fetchPrograms(),
       fetchAnnouncements(),
       fetchAdminUsers(),
-      fetchStats()
+      fetchStats(),
+      fetchAuditLogs()
     ]);
   };
   
@@ -146,6 +182,18 @@ const Admin = () => {
     }
   };
   
+  const fetchAuditLogs = async () => {
+    setAuditLogsLoading(true);
+    try {
+      const auditLogsData = getAuditLogs();
+      setAuditLogs(auditLogsData);
+      setAuditLogsLoading(false);
+    } catch (error) {
+      console.error('Error fetching audit logs:', error);
+      setAuditLogsLoading(false);
+    }
+  };
+  
   const fetchStats = async () => {
     setStatsLoading(true);
     try {
@@ -171,7 +219,7 @@ const Admin = () => {
   
   const handleSaveProgram = async (program) => {
     try {
-      const savedProgram = saveProgram(program);
+      const savedProgram = saveProgram(program, currentUser);
       if (program.id) {
         setPrograms(programs.map(p => p.id === savedProgram.id ? savedProgram : p));
         toast({
@@ -187,6 +235,7 @@ const Admin = () => {
       }
       saveToLocalStorage();
       setEditingProgram(null);
+      fetchAuditLogs(); // Refresh audit logs
     } catch (error) {
       console.error('Error saving program:', error);
       toast({
@@ -199,7 +248,7 @@ const Admin = () => {
   
   const handleDeleteProgram = async (id) => {
     try {
-      const deleted = deleteProgram(id);
+      const deleted = deleteProgram(id, currentUser);
       if (deleted) {
         setPrograms(programs.filter(p => p.id !== id));
         toast({
@@ -207,6 +256,7 @@ const Admin = () => {
           description: "The program has been removed."
         });
         saveToLocalStorage();
+        fetchAuditLogs(); // Refresh audit logs
       }
     } catch (error) {
       console.error('Error deleting program:', error);
@@ -220,7 +270,7 @@ const Admin = () => {
   
   const handleSaveAnnouncement = async (announcement) => {
     try {
-      const savedAnnouncement = saveAnnouncement(announcement);
+      const savedAnnouncement = saveAnnouncement(announcement, currentUser);
       if (announcement.id) {
         setAnnouncements(announcements.map(a => a.id === savedAnnouncement.id ? savedAnnouncement : a));
         toast({
@@ -236,6 +286,7 @@ const Admin = () => {
       }
       saveToLocalStorage();
       setEditingAnnouncement(null);
+      fetchAuditLogs(); // Refresh audit logs
     } catch (error) {
       console.error('Error saving announcement:', error);
       toast({
@@ -248,7 +299,7 @@ const Admin = () => {
   
   const handleDeleteAnnouncement = async (id) => {
     try {
-      const deleted = deleteAnnouncement(id);
+      const deleted = deleteAnnouncement(id, currentUser);
       if (deleted) {
         setAnnouncements(announcements.filter(a => a.id !== id));
         toast({
@@ -256,6 +307,7 @@ const Admin = () => {
           description: "The announcement has been removed."
         });
         saveToLocalStorage();
+        fetchAuditLogs(); // Refresh audit logs
       }
     } catch (error) {
       console.error('Error deleting announcement:', error);
@@ -278,11 +330,12 @@ const Admin = () => {
         return;
       }
       
-      const adminUser = addAdminUser(newAdminUser.username, newAdminUser.password);
+      const adminUser = addAdminUser(newAdminUser.username, newAdminUser.password, currentUser);
       setAdminUsers([...adminUsers, adminUser]);
       setNewAdminUser({ username: '', password: '' });
       setShowAdminUserForm(false);
       saveToLocalStorage();
+      fetchAuditLogs(); // Refresh audit logs
       
       toast({
         title: "Admin user added",
@@ -309,7 +362,7 @@ const Admin = () => {
         return;
       }
       
-      const deleted = deleteAdminUser(id);
+      const deleted = deleteAdminUser(id, currentUser);
       if (deleted) {
         setAdminUsers(adminUsers.filter(user => user.id !== id));
         toast({
@@ -317,6 +370,7 @@ const Admin = () => {
           description: "The admin user has been removed."
         });
         saveToLocalStorage();
+        fetchAuditLogs(); // Refresh audit logs
       }
     } catch (error) {
       console.error('Error deleting admin user:', error);
@@ -335,6 +389,18 @@ const Admin = () => {
       case 'Bird': return <Bird size={20} />;
       default: return <TreePine size={20} />;
     }
+  };
+  
+  // Function to format date string
+  const formatDate = (dateString) => {
+    const date = new Date(dateString);
+    return new Intl.DateTimeFormat('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    }).format(date);
   };
   
   if (!isLoggedIn) {
@@ -395,7 +461,10 @@ const Admin = () => {
     <div className="min-h-screen bg-gray-50">
       <header className="bg-white shadow-sm">
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-gray-900">Amuse.Ke Admin</h1>
+          <div className="flex items-center gap-4">
+            <h1 className="text-2xl font-bold text-gray-900">Amuse.Ke Admin</h1>
+            <p className="text-sm text-gray-500">Logged in as: <span className="font-semibold">{currentUser}</span></p>
+          </div>
           <Button variant="outline" onClick={handleLogout}>Sign Out</Button>
         </div>
       </header>
@@ -407,6 +476,7 @@ const Admin = () => {
             <TabsTrigger value="programs">Programs</TabsTrigger>
             <TabsTrigger value="announcements">Announcements</TabsTrigger>
             <TabsTrigger value="adminUsers">Admin Users</TabsTrigger>
+            <TabsTrigger value="auditLogs">Audit Logs</TabsTrigger>
           </TabsList>
           
           <TabsContent value="dashboard" className="space-y-8">
@@ -463,6 +533,34 @@ const Admin = () => {
                   </tbody>
                 </table>
               </div>
+            </div>
+            
+            <div className="bg-white rounded-lg shadow-md p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-medium text-gray-900">Recent Activity</h3>
+                <Button size="sm" variant="ghost" onClick={fetchAuditLogs} disabled={auditLogsLoading}>
+                  <RefreshCw size={16} className={auditLogsLoading ? 'animate-spin' : ''} />
+                  <span className="ml-2">Refresh</span>
+                </Button>
+              </div>
+              
+              {auditLogsLoading ? (
+                <div className="py-4 text-center text-gray-500">Loading...</div>
+              ) : auditLogs.length === 0 ? (
+                <div className="py-4 text-center text-gray-500">No activity yet</div>
+              ) : (
+                <div className="space-y-3">
+                  {auditLogs.slice(0, 5).map((log) => (
+                    <div key={log.id} className="border-b pb-3">
+                      <div className="flex justify-between">
+                        <span className="font-medium text-gray-900">{log.adminUsername}</span>
+                        <span className="text-sm text-gray-500">{formatDate(log.timestamp)}</span>
+                      </div>
+                      <p className="text-gray-600">{log.details}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </TabsContent>
           
@@ -745,179 +843,4 @@ const Admin = () => {
                       <AccordionTrigger className="px-6 py-4 hover:no-underline">
                         <div className="flex items-center justify-between w-full pr-4">
                           <div className="flex items-center">
-                            <div className={`p-2 rounded-md mr-3 ${
-                              announcement.priority === 'high' ? 'bg-red-100 text-red-700' :
-                              announcement.priority === 'medium' ? 'bg-amber-100 text-amber-700' :
-                              'bg-green-100 text-green-700'
-                            }`}>
-                              <Bell size={18} />
-                            </div>
-                            <div className="text-left">
-                              <h3 className="text-lg font-medium text-gray-900">{announcement.title}</h3>
-                              <p className="text-sm text-gray-600">
-                                {new Date(announcement.date).toLocaleDateString('en-US', {
-                                  year: 'numeric',
-                                  month: 'long',
-                                  day: 'numeric'
-                                })}
-                              </p>
-                            </div>
-                          </div>
-                          <span className={`text-xs px-2 py-1 rounded-full ${
-                            announcement.priority === 'high' ? 'bg-red-100 text-red-700' :
-                            announcement.priority === 'medium' ? 'bg-amber-100 text-amber-700' :
-                            'bg-green-100 text-green-700'
-                          }`}>
-                            {announcement.priority.charAt(0).toUpperCase() + announcement.priority.slice(1)}
-                          </span>
-                        </div>
-                      </AccordionTrigger>
-                      <AccordionContent className="px-6 pb-6">
-                        <p className="text-gray-700 mb-6 whitespace-pre-line">{announcement.content}</p>
-                        <div className="flex justify-end gap-2">
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => handleDeleteAnnouncement(announcement.id)}
-                          >
-                            <Trash2 size={16} className="mr-2" />
-                            Delete
-                          </Button>
-                          <Button
-                            size="sm"
-                            onClick={() => setEditingAnnouncement(announcement)}
-                          >
-                            <Edit size={16} className="mr-2" />
-                            Edit
-                          </Button>
-                        </div>
-                      </AccordionContent>
-                    </AccordionItem>
-                  ))}
-                </Accordion>
-              </div>
-            )}
-          </TabsContent>
-          
-          <TabsContent value="adminUsers" className="space-y-6">
-            <div className="flex justify-between items-center">
-              <h2 className="text-2xl font-bold text-gray-900">Admin Users</h2>
-              <div className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={fetchAdminUsers} disabled={adminUsersLoading}>
-                  <RefreshCw size={16} className={adminUsersLoading ? 'animate-spin' : ''} />
-                  <span className="ml-2">Refresh</span>
-                </Button>
-                <Dialog open={showAdminUserForm} onOpenChange={setShowAdminUserForm}>
-                  <DialogTrigger asChild>
-                    <Button size="sm">
-                      <UserPlus size={16} />
-                      <span className="ml-2">Add Admin User</span>
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Add New Admin User</DialogTitle>
-                      <DialogDescription>
-                        Create a new user with admin access to the dashboard.
-                      </DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-4 py-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="username">Username</Label>
-                        <Input
-                          id="username"
-                          value={newAdminUser.username}
-                          onChange={(e) => setNewAdminUser({...newAdminUser, username: e.target.value})}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="password">Password</Label>
-                        <Input
-                          id="password"
-                          type="password"
-                          value={newAdminUser.password}
-                          onChange={(e) => setNewAdminUser({...newAdminUser, password: e.target.value})}
-                        />
-                        <p className="text-sm text-gray-500">
-                          Note: For a production app, use more secure password storage.
-                        </p>
-                      </div>
-                    </div>
-                    <DialogFooter>
-                      <Button variant="outline" onClick={() => setShowAdminUserForm(false)}>
-                        Cancel
-                      </Button>
-                      <Button onClick={handleAddAdminUser}>
-                        Add User
-                      </Button>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
-              </div>
-            </div>
-            
-            {adminUsersLoading ? (
-              <div className="bg-white rounded-lg shadow-md p-12 text-center">
-                <div className="inline-block animate-spin mb-4">
-                  <RefreshCw size={36} className="text-forest-500" />
-                </div>
-                <p className="text-gray-600">Loading admin users...</p>
-              </div>
-            ) : adminUsers.length === 0 ? (
-              <div className="bg-white rounded-lg shadow-md p-12 text-center">
-                <p className="text-gray-600 mb-4">No admin users found.</p>
-                <Button onClick={() => setShowAdminUserForm(true)}>
-                  <UserPlus size={16} className="mr-2" />
-                  Add First Admin User
-                </Button>
-              </div>
-            ) : (
-              <div className="bg-white rounded-lg shadow-md overflow-hidden">
-                <table className="w-full">
-                  <thead>
-                    <tr className="bg-gray-50 border-b">
-                      <th className="py-3 px-6 text-left font-medium text-gray-500">Username</th>
-                      <th className="py-3 px-6 text-left font-medium text-gray-500">Created</th>
-                      <th className="py-3 px-6 text-right font-medium text-gray-500">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {adminUsers.map((user) => (
-                      <tr key={user.id} className="border-b">
-                        <td className="py-4 px-6 text-gray-900">{user.username}</td>
-                        <td className="py-4 px-6 text-gray-600">
-                          {new Date(user.createdAt).toLocaleDateString()}
-                        </td>
-                        <td className="py-4 px-6 text-right">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDeleteAdminUser(user.id)}
-                            disabled={adminUsers.length <= 1}
-                            className="text-red-600 hover:text-red-800 hover:bg-red-50"
-                          >
-                            <Trash2 size={16} />
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            
-            <div className="bg-amber-50 border border-amber-200 rounded-md p-4 text-amber-800">
-              <p className="text-sm">
-                <strong>Note:</strong> This is a simplified admin user system for demonstration purposes only.
-                In a production environment, you should implement proper authentication with hashed passwords, 
-                role-based access control, and other security measures.
-              </p>
-            </div>
-          </TabsContent>
-        </Tabs>
-      </main>
-    </div>
-  );
-};
-
-export default Admin;
+                            <div className={`p-2 rounded

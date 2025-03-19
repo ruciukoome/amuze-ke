@@ -25,6 +25,16 @@ interface Announcement {
   priority: 'low' | 'medium' | 'high';
 }
 
+interface AuditLog {
+  id: string;
+  adminUsername: string;
+  action: string;
+  entityType: 'program' | 'announcement' | 'admin';
+  entityId: string;
+  timestamp: string;
+  details: string;
+}
+
 // In-memory storage until we have a real backend
 let adminUsers: AdminUser[] = [
   {
@@ -92,16 +102,31 @@ let announcements: Announcement[] = [
   }
 ];
 
+let auditLogs: AuditLog[] = [];
+
 // Admin user functions
 export const getAdminUsers = (): AdminUser[] => {
   return adminUsers;
+};
+
+export const loginAdminUser = (username: string, password: string): AdminUser | undefined => {
+  const user = adminUsers.find(user => user.username === username && user.password === password);
+  if (user) {
+    // Create a login audit log
+    addAuditLog(username, 'login', 'admin', user.id, 'Admin user logged in');
+  }
+  return user;
 };
 
 export const getAdminUser = (username: string, password: string): AdminUser | undefined => {
   return adminUsers.find(user => user.username === username && user.password === password);
 };
 
-export const addAdminUser = (username: string, password: string): AdminUser => {
+export const getAdminUserById = (id: string): AdminUser | undefined => {
+  return adminUsers.find(user => user.id === id);
+};
+
+export const addAdminUser = (username: string, password: string, loggedInAdmin: string): AdminUser => {
   const newUser: AdminUser = {
     id: (adminUsers.length + 1).toString(),
     username,
@@ -110,13 +135,27 @@ export const addAdminUser = (username: string, password: string): AdminUser => {
   };
   
   adminUsers = [...adminUsers, newUser];
+  
+  // Add audit log
+  addAuditLog(loggedInAdmin, 'create', 'admin', newUser.id, `Created new admin user: ${username}`);
+  
   return newUser;
 };
 
-export const deleteAdminUser = (id: string): boolean => {
+export const deleteAdminUser = (id: string, loggedInAdmin: string): boolean => {
+  const userToDelete = getAdminUserById(id);
+  if (!userToDelete) return false;
+  
   const initialLength = adminUsers.length;
   adminUsers = adminUsers.filter(user => user.id !== id);
-  return adminUsers.length < initialLength;
+  
+  if (adminUsers.length < initialLength) {
+    // Add audit log
+    addAuditLog(loggedInAdmin, 'delete', 'admin', id, `Deleted admin user: ${userToDelete.username}`);
+    return true;
+  }
+  
+  return false;
 };
 
 // Program functions
@@ -128,24 +167,43 @@ export const getProgram = (id: string): Program | undefined => {
   return programs.find(program => program.id === id);
 };
 
-export const saveProgram = (program: Partial<Program>): Program => {
+export const saveProgram = (program: Partial<Program>, loggedInAdmin: string): Program => {
   if (program.id) {
     // Update existing program
     programs = programs.map(p => p.id === program.id ? { ...p, ...program } as Program : p);
-    return programs.find(p => p.id === program.id) as Program;
+    const updatedProgram = programs.find(p => p.id === program.id) as Program;
+    
+    // Add audit log
+    addAuditLog(loggedInAdmin, 'update', 'program', program.id, `Updated program: ${updatedProgram.title}`);
+    
+    return updatedProgram;
   } else {
     // Create new program
     const newId = (Math.max(0, ...programs.map(p => parseInt(p.id))) + 1).toString();
     const newProgram = { id: newId, ...program } as Program;
     programs = [...programs, newProgram];
+    
+    // Add audit log
+    addAuditLog(loggedInAdmin, 'create', 'program', newId, `Created new program: ${newProgram.title}`);
+    
     return newProgram;
   }
 };
 
-export const deleteProgram = (id: string): boolean => {
+export const deleteProgram = (id: string, loggedInAdmin: string): boolean => {
+  const programToDelete = getProgram(id);
+  if (!programToDelete) return false;
+  
   const initialLength = programs.length;
   programs = programs.filter(program => program.id !== id);
-  return programs.length < initialLength;
+  
+  if (programs.length < initialLength) {
+    // Add audit log
+    addAuditLog(loggedInAdmin, 'delete', 'program', id, `Deleted program: ${programToDelete.title}`);
+    return true;
+  }
+  
+  return false;
 };
 
 // Announcement functions
@@ -157,24 +215,69 @@ export const getAnnouncement = (id: string): Announcement | undefined => {
   return announcements.find(announcement => announcement.id === id);
 };
 
-export const saveAnnouncement = (announcement: Partial<Announcement>): Announcement => {
+export const saveAnnouncement = (announcement: Partial<Announcement>, loggedInAdmin: string): Announcement => {
   if (announcement.id) {
     // Update existing announcement
     announcements = announcements.map(a => a.id === announcement.id ? { ...a, ...announcement } as Announcement : a);
-    return announcements.find(a => a.id === announcement.id) as Announcement;
+    const updatedAnnouncement = announcements.find(a => a.id === announcement.id) as Announcement;
+    
+    // Add audit log
+    addAuditLog(loggedInAdmin, 'update', 'announcement', announcement.id, `Updated announcement: ${updatedAnnouncement.title}`);
+    
+    return updatedAnnouncement;
   } else {
     // Create new announcement
     const newId = (Math.max(0, ...announcements.map(a => parseInt(a.id))) + 1).toString();
     const newAnnouncement = { id: newId, ...announcement } as Announcement;
     announcements = [...announcements, newAnnouncement];
+    
+    // Add audit log
+    addAuditLog(loggedInAdmin, 'create', 'announcement', newId, `Created new announcement: ${newAnnouncement.title}`);
+    
     return newAnnouncement;
   }
 };
 
-export const deleteAnnouncement = (id: string): boolean => {
+export const deleteAnnouncement = (id: string, loggedInAdmin: string): boolean => {
+  const announcementToDelete = getAnnouncement(id);
+  if (!announcementToDelete) return false;
+  
   const initialLength = announcements.length;
   announcements = announcements.filter(announcement => announcement.id !== id);
-  return announcements.length < initialLength;
+  
+  if (announcements.length < initialLength) {
+    // Add audit log
+    addAuditLog(loggedInAdmin, 'delete', 'announcement', id, `Deleted announcement: ${announcementToDelete.title}`);
+    return true;
+  }
+  
+  return false;
+};
+
+// Audit log functions
+export const getAuditLogs = (): AuditLog[] => {
+  return auditLogs;
+};
+
+export const addAuditLog = (
+  adminUsername: string,
+  action: string,
+  entityType: 'program' | 'announcement' | 'admin',
+  entityId: string,
+  details: string
+): AuditLog => {
+  const newLog: AuditLog = {
+    id: (auditLogs.length + 1).toString(),
+    adminUsername,
+    action,
+    entityType,
+    entityId,
+    timestamp: new Date().toISOString(),
+    details
+  };
+  
+  auditLogs = [newLog, ...auditLogs]; // Add to the beginning for chronological order
+  return newLog;
 };
 
 // Local storage persistence
@@ -194,6 +297,11 @@ export const loadFromLocalStorage = (): void => {
     if (storedAdminUsers) {
       adminUsers = JSON.parse(storedAdminUsers);
     }
+    
+    const storedAuditLogs = localStorage.getItem('auditLogs');
+    if (storedAuditLogs) {
+      auditLogs = JSON.parse(storedAuditLogs);
+    }
   } catch (error) {
     console.error('Error loading data from local storage:', error);
   }
@@ -204,6 +312,7 @@ export const saveToLocalStorage = (): void => {
     localStorage.setItem('programs', JSON.stringify(programs));
     localStorage.setItem('announcements', JSON.stringify(announcements));
     localStorage.setItem('adminUsers', JSON.stringify(adminUsers));
+    localStorage.setItem('auditLogs', JSON.stringify(auditLogs));
   } catch (error) {
     console.error('Error saving data to local storage:', error);
   }
