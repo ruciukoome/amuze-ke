@@ -3,7 +3,23 @@ import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Bell, Edit, Plus, RefreshCw, Save, Trash2, TreePine, TentTree, Bird } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { toast } from '@/components/ui/use-toast';
+import { Bell, Edit, Plus, RefreshCw, Save, Trash2, TreePine, TentTree, Bird, Users, UserPlus } from 'lucide-react';
+import { 
+  getPrograms, 
+  saveProgram, 
+  deleteProgram, 
+  getAnnouncements, 
+  saveAnnouncement, 
+  deleteAnnouncement,
+  getAdminUsers,
+  addAdminUser,
+  deleteAdminUser,
+  saveToLocalStorage
+} from '@/services/dataService';
 
 const Admin = () => {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -35,6 +51,15 @@ const Admin = () => {
     date: new Date().toISOString().split('T')[0],
     priority: 'medium'
   });
+  
+  // Admin users state
+  const [adminUsers, setAdminUsers] = useState([]);
+  const [adminUsersLoading, setAdminUsersLoading] = useState(false);
+  const [newAdminUser, setNewAdminUser] = useState({
+    username: '',
+    password: ''
+  });
+  const [showAdminUserForm, setShowAdminUserForm] = useState(false);
   
   // Website stats
   const [stats, setStats] = useState({
@@ -80,6 +105,7 @@ const Admin = () => {
     await Promise.all([
       fetchPrograms(),
       fetchAnnouncements(),
+      fetchAdminUsers(),
       fetchStats()
     ]);
   };
@@ -87,47 +113,9 @@ const Admin = () => {
   const fetchPrograms = async () => {
     setProgramsLoading(true);
     try {
-      // In a real app, fetch from API
-      // const response = await fetch('/api/programs');
-      // const data = await response.json();
-      // setPrograms(data);
-      
-      // For demo, we'll use mock data
-      setTimeout(() => {
-        setPrograms([
-          {
-            id: '1',
-            title: "Little Explorers",
-            ageRange: "Ages 5-7",
-            description: "A gentle introduction to forest life through guided sensory activities, nature art, and short trail walks designed for our youngest adventurers.",
-            iconType: "TreePine",
-            colorAccent: "accent-forest",
-            startDate: "June 15, 2024",
-            duration: "1 Week"
-          },
-          {
-            id: '2',
-            title: "Junior Rangers",
-            ageRange: "Ages 8-11",
-            description: "Develop outdoor skills through shelter building, wildlife tracking, and forest navigation while fostering teamwork and independence.",
-            iconType: "TentTree",
-            colorAccent: "accent-earth",
-            startDate: "July 8, 2024",
-            duration: "2 Weeks"
-          },
-          {
-            id: '3',
-            title: "Forest Guardians",
-            ageRange: "Ages 12-15",
-            description: "Deepen ecological understanding through conservation projects, biodiversity surveys, and overnight camping experiences.",
-            iconType: "Bird",
-            colorAccent: "accent-sky",
-            startDate: "August 3, 2024",
-            duration: "3 Weeks"
-          }
-        ]);
-        setProgramsLoading(false);
-      }, 500);
+      const programsData = getPrograms();
+      setPrograms(programsData);
+      setProgramsLoading(false);
     } catch (error) {
       console.error('Error fetching programs:', error);
       setProgramsLoading(false);
@@ -137,52 +125,30 @@ const Admin = () => {
   const fetchAnnouncements = async () => {
     setAnnouncementsLoading(true);
     try {
-      // In a real app, fetch from API
-      // const response = await fetch('/api/announcements');
-      // const data = await response.json();
-      // setAnnouncements(data);
-      
-      // For demo, we'll use mock data
-      setTimeout(() => {
-        setAnnouncements([
-          {
-            id: "1",
-            title: "Registration for Summer Programs Now Open",
-            content: "Secure your child's spot in our exciting summer programs. Early bird discounts available until April 30.",
-            date: "2024-03-15",
-            priority: "medium"
-          },
-          {
-            id: "2",
-            title: "Parent Orientation Session",
-            content: "Join us for an information session about our programs and meet our dedicated staff. Refreshments will be provided.",
-            date: "2024-04-10",
-            priority: "low"
-          },
-          {
-            id: "3",
-            title: "Important: New Health and Safety Protocols",
-            content: "We've updated our health and safety protocols for all participants. Please review the new guidelines before attendance.",
-            date: "2024-03-28",
-            priority: "high"
-          }
-        ]);
-        setAnnouncementsLoading(false);
-      }, 500);
+      const announcementsData = getAnnouncements();
+      setAnnouncements(announcementsData);
+      setAnnouncementsLoading(false);
     } catch (error) {
       console.error('Error fetching announcements:', error);
       setAnnouncementsLoading(false);
     }
   };
   
+  const fetchAdminUsers = async () => {
+    setAdminUsersLoading(true);
+    try {
+      const adminUsersData = getAdminUsers();
+      setAdminUsers(adminUsersData);
+      setAdminUsersLoading(false);
+    } catch (error) {
+      console.error('Error fetching admin users:', error);
+      setAdminUsersLoading(false);
+    }
+  };
+  
   const fetchStats = async () => {
     setStatsLoading(true);
     try {
-      // In a real app, fetch from API
-      // const response = await fetch('/api/stats');
-      // const data = await response.json();
-      // setStats(data);
-      
       // For demo, we'll use mock data
       setTimeout(() => {
         setStats({
@@ -203,56 +169,163 @@ const Admin = () => {
     }
   };
   
-  const saveProgram = async (program) => {
-    // In a real app, save to API
-    // const response = await fetch('/api/programs/' + (program.id || ''), {
-    //   method: program.id ? 'PUT' : 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify(program)
-    // });
-    
-    // For demo, we'll update local state
-    if (program.id) {
-      setPrograms(programs.map(p => p.id === program.id ? program : p));
-    } else {
-      const newId = Math.max(0, ...programs.map(p => parseInt(p.id))) + 1;
-      setPrograms([...programs, { ...program, id: newId.toString() }]);
+  const handleSaveProgram = async (program) => {
+    try {
+      const savedProgram = saveProgram(program);
+      if (program.id) {
+        setPrograms(programs.map(p => p.id === savedProgram.id ? savedProgram : p));
+        toast({
+          title: "Program updated",
+          description: `${savedProgram.title} has been updated.`
+        });
+      } else {
+        setPrograms([...programs, savedProgram]);
+        toast({
+          title: "Program created",
+          description: `${savedProgram.title} has been created.`
+        });
+      }
+      saveToLocalStorage();
+      setEditingProgram(null);
+    } catch (error) {
+      console.error('Error saving program:', error);
+      toast({
+        title: "Error",
+        description: "There was an error saving the program.",
+        variant: "destructive"
+      });
     }
-    setEditingProgram(null);
   };
   
-  const deleteProgram = async (id) => {
-    // In a real app, delete from API
-    // await fetch('/api/programs/' + id, { method: 'DELETE' });
-    
-    // For demo, we'll update local state
-    setPrograms(programs.filter(p => p.id !== id));
-  };
-  
-  const saveAnnouncement = async (announcement) => {
-    // In a real app, save to API
-    // const response = await fetch('/api/announcements/' + (announcement.id || ''), {
-    //   method: announcement.id ? 'PUT' : 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify(announcement)
-    // });
-    
-    // For demo, we'll update local state
-    if (announcement.id) {
-      setAnnouncements(announcements.map(a => a.id === announcement.id ? announcement : a));
-    } else {
-      const newId = Math.max(0, ...announcements.map(a => parseInt(a.id))) + 1;
-      setAnnouncements([...announcements, { ...announcement, id: newId.toString() }]);
+  const handleDeleteProgram = async (id) => {
+    try {
+      const deleted = deleteProgram(id);
+      if (deleted) {
+        setPrograms(programs.filter(p => p.id !== id));
+        toast({
+          title: "Program deleted",
+          description: "The program has been removed."
+        });
+        saveToLocalStorage();
+      }
+    } catch (error) {
+      console.error('Error deleting program:', error);
+      toast({
+        title: "Error",
+        description: "There was an error deleting the program.",
+        variant: "destructive"
+      });
     }
-    setEditingAnnouncement(null);
   };
   
-  const deleteAnnouncement = async (id) => {
-    // In a real app, delete from API
-    // await fetch('/api/announcements/' + id, { method: 'DELETE' });
-    
-    // For demo, we'll update local state
-    setAnnouncements(announcements.filter(a => a.id !== id));
+  const handleSaveAnnouncement = async (announcement) => {
+    try {
+      const savedAnnouncement = saveAnnouncement(announcement);
+      if (announcement.id) {
+        setAnnouncements(announcements.map(a => a.id === savedAnnouncement.id ? savedAnnouncement : a));
+        toast({
+          title: "Announcement updated",
+          description: `${savedAnnouncement.title} has been updated.`
+        });
+      } else {
+        setAnnouncements([...announcements, savedAnnouncement]);
+        toast({
+          title: "Announcement created",
+          description: `${savedAnnouncement.title} has been created.`
+        });
+      }
+      saveToLocalStorage();
+      setEditingAnnouncement(null);
+    } catch (error) {
+      console.error('Error saving announcement:', error);
+      toast({
+        title: "Error",
+        description: "There was an error saving the announcement.",
+        variant: "destructive"
+      });
+    }
+  };
+  
+  const handleDeleteAnnouncement = async (id) => {
+    try {
+      const deleted = deleteAnnouncement(id);
+      if (deleted) {
+        setAnnouncements(announcements.filter(a => a.id !== id));
+        toast({
+          title: "Announcement deleted",
+          description: "The announcement has been removed."
+        });
+        saveToLocalStorage();
+      }
+    } catch (error) {
+      console.error('Error deleting announcement:', error);
+      toast({
+        title: "Error",
+        description: "There was an error deleting the announcement.",
+        variant: "destructive"
+      });
+    }
+  };
+  
+  const handleAddAdminUser = async () => {
+    try {
+      if (!newAdminUser.username || !newAdminUser.password) {
+        toast({
+          title: "Error",
+          description: "Username and password are required.",
+          variant: "destructive"
+        });
+        return;
+      }
+      
+      const adminUser = addAdminUser(newAdminUser.username, newAdminUser.password);
+      setAdminUsers([...adminUsers, adminUser]);
+      setNewAdminUser({ username: '', password: '' });
+      setShowAdminUserForm(false);
+      saveToLocalStorage();
+      
+      toast({
+        title: "Admin user added",
+        description: `${adminUser.username} has been added as an admin.`
+      });
+    } catch (error) {
+      console.error('Error adding admin user:', error);
+      toast({
+        title: "Error",
+        description: "There was an error adding the admin user.",
+        variant: "destructive"
+      });
+    }
+  };
+  
+  const handleDeleteAdminUser = async (id) => {
+    try {
+      if (adminUsers.length <= 1) {
+        toast({
+          title: "Error",
+          description: "Cannot delete the last admin user.",
+          variant: "destructive"
+        });
+        return;
+      }
+      
+      const deleted = deleteAdminUser(id);
+      if (deleted) {
+        setAdminUsers(adminUsers.filter(user => user.id !== id));
+        toast({
+          title: "Admin user deleted",
+          description: "The admin user has been removed."
+        });
+        saveToLocalStorage();
+      }
+    } catch (error) {
+      console.error('Error deleting admin user:', error);
+      toast({
+        title: "Error",
+        description: "There was an error deleting the admin user.",
+        variant: "destructive"
+      });
+    }
   };
   
   const getIconComponent = (iconType) => {
@@ -333,6 +406,7 @@ const Admin = () => {
             <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
             <TabsTrigger value="programs">Programs</TabsTrigger>
             <TabsTrigger value="announcements">Announcements</TabsTrigger>
+            <TabsTrigger value="adminUsers">Admin Users</TabsTrigger>
           </TabsList>
           
           <TabsContent value="dashboard" className="space-y-8">
@@ -500,7 +574,7 @@ const Admin = () => {
                   <Button variant="outline" onClick={() => setEditingProgram(null)}>
                     Cancel
                   </Button>
-                  <Button onClick={() => saveProgram(editingProgram)}>
+                  <Button onClick={() => handleSaveProgram(editingProgram)}>
                     <Save size={16} className="mr-2" />
                     Save Program
                   </Button>
@@ -549,7 +623,7 @@ const Admin = () => {
                           <Button 
                             variant="outline" 
                             size="sm"
-                            onClick={() => deleteProgram(program.id)}
+                            onClick={() => handleDeleteProgram(program.id)}
                           >
                             <Trash2 size={16} className="mr-2" />
                             Delete
@@ -640,7 +714,7 @@ const Admin = () => {
                   <Button variant="outline" onClick={() => setEditingAnnouncement(null)}>
                     Cancel
                   </Button>
-                  <Button onClick={() => saveAnnouncement(editingAnnouncement)}>
+                  <Button onClick={() => handleSaveAnnouncement(editingAnnouncement)}>
                     <Save size={16} className="mr-2" />
                     Save Announcement
                   </Button>
@@ -704,7 +778,7 @@ const Admin = () => {
                           <Button 
                             variant="outline" 
                             size="sm"
-                            onClick={() => deleteAnnouncement(announcement.id)}
+                            onClick={() => handleDeleteAnnouncement(announcement.id)}
                           >
                             <Trash2 size={16} className="mr-2" />
                             Delete
@@ -723,6 +797,122 @@ const Admin = () => {
                 </Accordion>
               </div>
             )}
+          </TabsContent>
+          
+          <TabsContent value="adminUsers" className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-2xl font-bold text-gray-900">Admin Users</h2>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={fetchAdminUsers} disabled={adminUsersLoading}>
+                  <RefreshCw size={16} className={adminUsersLoading ? 'animate-spin' : ''} />
+                  <span className="ml-2">Refresh</span>
+                </Button>
+                <Dialog open={showAdminUserForm} onOpenChange={setShowAdminUserForm}>
+                  <DialogTrigger asChild>
+                    <Button size="sm">
+                      <UserPlus size={16} />
+                      <span className="ml-2">Add Admin User</span>
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Add New Admin User</DialogTitle>
+                      <DialogDescription>
+                        Create a new user with admin access to the dashboard.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="username">Username</Label>
+                        <Input
+                          id="username"
+                          value={newAdminUser.username}
+                          onChange={(e) => setNewAdminUser({...newAdminUser, username: e.target.value})}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="password">Password</Label>
+                        <Input
+                          id="password"
+                          type="password"
+                          value={newAdminUser.password}
+                          onChange={(e) => setNewAdminUser({...newAdminUser, password: e.target.value})}
+                        />
+                        <p className="text-sm text-gray-500">
+                          Note: For a production app, use more secure password storage.
+                        </p>
+                      </div>
+                    </div>
+                    <DialogFooter>
+                      <Button variant="outline" onClick={() => setShowAdminUserForm(false)}>
+                        Cancel
+                      </Button>
+                      <Button onClick={handleAddAdminUser}>
+                        Add User
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </div>
+            </div>
+            
+            {adminUsersLoading ? (
+              <div className="bg-white rounded-lg shadow-md p-12 text-center">
+                <div className="inline-block animate-spin mb-4">
+                  <RefreshCw size={36} className="text-forest-500" />
+                </div>
+                <p className="text-gray-600">Loading admin users...</p>
+              </div>
+            ) : adminUsers.length === 0 ? (
+              <div className="bg-white rounded-lg shadow-md p-12 text-center">
+                <p className="text-gray-600 mb-4">No admin users found.</p>
+                <Button onClick={() => setShowAdminUserForm(true)}>
+                  <UserPlus size={16} className="mr-2" />
+                  Add First Admin User
+                </Button>
+              </div>
+            ) : (
+              <div className="bg-white rounded-lg shadow-md overflow-hidden">
+                <table className="w-full">
+                  <thead>
+                    <tr className="bg-gray-50 border-b">
+                      <th className="py-3 px-6 text-left font-medium text-gray-500">Username</th>
+                      <th className="py-3 px-6 text-left font-medium text-gray-500">Created</th>
+                      <th className="py-3 px-6 text-right font-medium text-gray-500">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {adminUsers.map((user) => (
+                      <tr key={user.id} className="border-b">
+                        <td className="py-4 px-6 text-gray-900">{user.username}</td>
+                        <td className="py-4 px-6 text-gray-600">
+                          {new Date(user.createdAt).toLocaleDateString()}
+                        </td>
+                        <td className="py-4 px-6 text-right">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDeleteAdminUser(user.id)}
+                            disabled={adminUsers.length <= 1}
+                            className="text-red-600 hover:text-red-800 hover:bg-red-50"
+                          >
+                            <Trash2 size={16} />
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            
+            <div className="bg-amber-50 border border-amber-200 rounded-md p-4 text-amber-800">
+              <p className="text-sm">
+                <strong>Note:</strong> This is a simplified admin user system for demonstration purposes only.
+                In a production environment, you should implement proper authentication with hashed passwords, 
+                role-based access control, and other security measures.
+              </p>
+            </div>
           </TabsContent>
         </Tabs>
       </main>

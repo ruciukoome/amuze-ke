@@ -11,9 +11,13 @@ import Gallery from '@/components/Gallery';
 import Testimonials from '@/components/Testimonials';
 import ContactForm from '@/components/ContactForm';
 import Footer from '@/components/Footer';
+import { loadFromLocalStorage } from '@/services/dataService';
 
 const Index = () => {
   useEffect(() => {
+    // Load data from local storage on page load
+    loadFromLocalStorage();
+    
     // Handle image lazy loading
     const lazyImages = document.querySelectorAll('.lazy-image');
     

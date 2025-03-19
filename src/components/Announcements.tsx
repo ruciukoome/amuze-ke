@@ -1,9 +1,9 @@
-
 import React, { useState, useEffect } from 'react';
 import { cn } from "@/lib/utils";
 import { Bell, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { getAnnouncements } from "@/services/dataService";
 
 interface Announcement {
   id: string;
@@ -14,42 +14,16 @@ interface Announcement {
 }
 
 const Announcements = () => {
-  const [announcements, setAnnouncements] = useState<Announcement[]>([
-    {
-      id: "1",
-      title: "Registration for Summer Programs Now Open",
-      content: "Secure your child's spot in our exciting summer programs. Early bird discounts available until April 30.",
-      date: "March 15, 2024",
-      priority: "medium"
-    },
-    {
-      id: "2",
-      title: "Parent Orientation Session",
-      content: "Join us for an information session about our programs and meet our dedicated staff. Refreshments will be provided.",
-      date: "April 10, 2024",
-      priority: "low"
-    },
-    {
-      id: "3",
-      title: "Important: New Health and Safety Protocols",
-      content: "We've updated our health and safety protocols for all participants. Please review the new guidelines before attendance.",
-      date: "March 28, 2024",
-      priority: "high"
-    }
-  ]);
-  
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   
   useEffect(() => {
-    // Fetch announcements from backend
-    const fetchAnnouncements = async () => {
+    // Fetch announcements from our data service
+    const fetchAnnouncements = () => {
       try {
-        const response = await fetch('/api/announcements');
-        if (response.ok) {
-          const data = await response.json();
-          if (data.length > 0) {
-            setAnnouncements(data);
-          }
+        const announcementsData = getAnnouncements();
+        if (announcementsData && announcementsData.length > 0) {
+          setAnnouncements(announcementsData);
         }
       } catch (error) {
         console.error('Error fetching announcements:', error);

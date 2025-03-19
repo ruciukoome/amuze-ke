@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { cn } from "@/lib/utils";
 import { TreePine, TentTree, Bird, MapPin } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getPrograms } from "@/services/dataService";
 
 const ProgramHighlights = () => {
   const sectionRef = useRef<HTMLElement>(null);
@@ -37,15 +38,34 @@ const ProgramHighlights = () => {
   ]);
   
   useEffect(() => {
-    // Fetch programs from backend
-    const fetchPrograms = async () => {
+    // Get programs from our data service
+    const fetchPrograms = () => {
       try {
-        const response = await fetch('/api/programs');
-        if (response.ok) {
-          const data = await response.json();
-          if (data.length > 0) {
-            setPrograms(data);
-          }
+        const programsData = getPrograms();
+        if (programsData && programsData.length > 0) {
+          const mappedPrograms = programsData.map(program => {
+            let icon;
+            switch (program.iconType) {
+              case 'TreePine':
+                icon = <TreePine size={24} />;
+                break;
+              case 'TentTree':
+                icon = <TentTree size={24} />;
+                break;
+              case 'Bird':
+                icon = <Bird size={24} />;
+                break;
+              default:
+                icon = <TreePine size={24} />;
+            }
+            
+            return {
+              ...program,
+              icon
+            };
+          });
+          
+          setPrograms(mappedPrograms);
         }
       } catch (error) {
         console.error('Error fetching programs:', error);
@@ -54,6 +74,7 @@ const ProgramHighlights = () => {
     
     fetchPrograms();
     
+    // Animation observer setup
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
