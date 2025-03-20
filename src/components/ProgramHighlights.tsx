@@ -90,12 +90,19 @@ const ProgramHighlights = () => {
     
     fetchPrograms();
     
-    // Animation observer setup
+    // Animation observer setup - Fixed to ensure content remains visible
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add('animate-fade-in-up');
+            // Ensure elements stay visible after animation
+            if (entry.target instanceof HTMLElement) {
+              setTimeout(() => {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+              }, 700); // Set timeout to match animation duration
+            }
             observer.unobserve(entry.target);
           }
         });

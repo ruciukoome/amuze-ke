@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from 'react';
 import { cn } from "@/lib/utils";
 import { X } from 'lucide-react';
@@ -47,6 +46,11 @@ const Gallery = () => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add('animate-fade-in');
+            if (entry.target instanceof HTMLElement) {
+              setTimeout(() => {
+                entry.target.style.opacity = '1';
+              }, 300);
+            }
             observer.unobserve(entry.target);
           }
         });
