@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef } from 'react';
 import { LifeBuoy, TreeDeciduous, Heart, Users } from 'lucide-react';
 
@@ -10,9 +9,8 @@ const AboutSection = () => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           entry.target.classList.add('animate-scale-in');
-        } else {
-          // Only set styles on HTMLElements, not generic Elements
-          if (entry.target instanceof HTMLElement && entry.target.classList.contains('animate-scale-in')) {
+          // Keep the element visible after animation completes
+          if (entry.target instanceof HTMLElement) {
             entry.target.style.opacity = '1';
             entry.target.style.transform = 'scale(1)';
           }

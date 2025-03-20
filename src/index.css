@@ -152,3 +152,40 @@ html, body {
 .accent-forest::before { @apply bg-forest-500; }
 .accent-earth::before { @apply bg-earth-500; }
 .accent-sky::before { @apply bg-sky-500; }
+
+/* Fix for fade-in-element to remain visible after animation */
+.fade-in-element {
+  @apply transition-all duration-500 ease-out;
+}
+
+.fade-in-element.animate-scale-in {
+  animation: scale-in 0.5s ease-out forwards;
+}
+
+@keyframes scale-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Add a subtle animation for the secret button */
+@keyframes pulse-subtle {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 2s infinite ease-in-out;
+}

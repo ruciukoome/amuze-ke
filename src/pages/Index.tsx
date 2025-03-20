@@ -1,5 +1,7 @@
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { toast } from "@/components/ui/use-toast";
 import Navbar from '@/components/Navbar';
 import Hero from '@/components/Hero';
 import AboutSection from '@/components/AboutSection';
@@ -12,8 +14,14 @@ import Testimonials from '@/components/Testimonials';
 import ContactForm from '@/components/ContactForm';
 import Footer from '@/components/Footer';
 import { loadFromLocalStorage } from '@/services/dataService';
+import { Button } from '@/components/ui/button';
+import { LockKeyhole } from 'lucide-react';
 
 const Index = () => {
+  const [secretClicks, setSecretClicks] = useState(0);
+  const [secretVisible, setSecretVisible] = useState(false);
+  const navigate = useNavigate();
+
   useEffect(() => {
     // Load data from local storage on page load
     loadFromLocalStorage();
@@ -45,7 +53,7 @@ const Index = () => {
           }
         });
       }, {
-        rootMargin: '50px 0px', // Load images slightly before they come into view
+        rootMargin: '100px 0px', // Increased threshold to load images earlier
         threshold: 0.01
       });
       
@@ -98,6 +106,25 @@ const Index = () => {
       return () => {};
     }
   }, []);
+
+  const handleSecretClick = () => {
+    setSecretClicks(prev => {
+      const newCount = prev + 1;
+      if (newCount === 5) {
+        setSecretVisible(true);
+        toast({
+          title: "Secret Access Unlocked!",
+          description: "You've found the admin portal access.",
+          duration: 3000,
+        });
+      }
+      return newCount;
+    });
+  };
+
+  const handleAdminAccess = () => {
+    navigate('/admin');
+  };
   
   return (
     <div className="min-h-screen">
@@ -112,6 +139,27 @@ const Index = () => {
       <Testimonials />
       <ContactForm />
       <Footer />
+
+      {/* Secret button that appears in the corner */}
+      <div 
+        className="fixed bottom-6 right-6 z-10 w-12 h-12 flex items-center justify-center rounded-full cursor-pointer opacity-20 hover:opacity-100 transition-opacity"
+        onClick={handleSecretClick}
+      >
+        <LockKeyhole size={20} className="text-gray-500" />
+      </div>
+
+      {/* Admin access button that appears after 5 clicks */}
+      {secretVisible && (
+        <div className="fixed bottom-24 right-6 z-10">
+          <Button 
+            variant="outline" 
+            className="bg-white text-forest-700 border-forest-500 shadow-lg"
+            onClick={handleAdminAccess}
+          >
+            Admin Access
+          </Button>
+        </div>
+      )}
     </div>
   );
 };
