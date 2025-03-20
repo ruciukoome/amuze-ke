@@ -11,6 +11,10 @@ import { useToast } from "@/components/ui/use-toast";
 import { addRegistration, getProgram, saveToLocalStorage } from '@/services/dataService';
 import { ArrowLeft, CreditCard, Phone } from 'lucide-react';
 
+// Define the valid time slot and payment method types
+type TimeSlotType = 'morning' | 'afternoon' | 'fullDay';
+type PaymentMethodType = 'mpesa' | 'card';
+
 const ProgramRegistration = () => {
   const { toast } = useToast();
   const location = useLocation();
@@ -18,11 +22,17 @@ const ProgramRegistration = () => {
   const queryParams = new URLSearchParams(location.search);
   
   const programId = queryParams.get('programId');
-  const timeSlot = queryParams.get('timeSlot') || 'fullDay';
+  const timeSlotParam = queryParams.get('timeSlot') || 'fullDay';
+  // Ensure timeSlot is one of the valid options
+  const timeSlot: TimeSlotType = (
+    timeSlotParam === 'morning' || 
+    timeSlotParam === 'afternoon' || 
+    timeSlotParam === 'fullDay'
+  ) ? timeSlotParam : 'fullDay';
   
   const [program, setProgram] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [paymentMethod, setPaymentMethod] = useState('mpesa');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>('mpesa');
   const [paymentStatus, setPaymentStatus] = useState('pending');
   const [isSubmitting, setIsSubmitting] = useState(false);
   
@@ -104,6 +114,13 @@ const ProgramRegistration = () => {
       case 'fullDay':
       default:
         return 'Full Day (9am - 3pm)';
+    }
+  };
+  
+  const handlePaymentMethodChange = (value: string) => {
+    // Ensure value is one of the valid payment methods
+    if (value === 'mpesa' || value === 'card') {
+      setPaymentMethod(value);
     }
   };
   
@@ -338,7 +355,7 @@ const ProgramRegistration = () => {
                   <RadioGroup 
                     defaultValue="mpesa" 
                     value={paymentMethod} 
-                    onValueChange={setPaymentMethod} 
+                    onValueChange={handlePaymentMethodChange} 
                     className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"
                   >
                     <div>

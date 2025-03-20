@@ -18,34 +18,75 @@ const Index = () => {
     // Load data from local storage on page load
     loadFromLocalStorage();
     
-    // Handle image lazy loading
+    // Handle image lazy loading with better error handling
     const lazyImages = document.querySelectorAll('.lazy-image');
     
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          const img = entry.target as HTMLImageElement;
-          if (img.complete) {
-            img.classList.add('loaded');
-          } else {
-            img.onload = () => {
+    if ('IntersectionObserver' in window) {
+      const imageObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const img = entry.target as HTMLImageElement;
+            // Set loaded class on image load or immediately if already loaded
+            if (img.complete) {
               img.classList.add('loaded');
-            };
+            } else {
+              img.onload = () => {
+                img.classList.add('loaded');
+              };
+              
+              // Handle image loading errors
+              img.onerror = () => {
+                console.warn('Failed to load image:', img.src);
+                // Apply a fallback style or image
+                img.classList.add('error-loading');
+              };
+            }
+            imageObserver.unobserve(img);
           }
-          observer.unobserve(img);
-        }
+        });
+      }, {
+        rootMargin: '50px 0px', // Load images slightly before they come into view
+        threshold: 0.01
       });
-    });
-    
-    lazyImages.forEach((img) => {
-      observer.observe(img);
-    });
-    
-    return () => {
+      
       lazyImages.forEach((img) => {
-        observer.unobserve(img);
+        imageObserver.observe(img);
       });
-    };
+      
+      return () => {
+        lazyImages.forEach((img) => {
+          imageObserver.unobserve(img);
+        });
+      };
+    } else {
+      // Fallback for browsers without IntersectionObserver
+      const lazyLoadImages = () => {
+        lazyImages.forEach((img: HTMLImageElement) => {
+          if (img.getBoundingClientRect().top <= window.innerHeight && 
+              img.getBoundingClientRect().bottom >= 0 &&
+              getComputedStyle(img).display !== 'none') {
+            
+            if (img.complete) {
+              img.classList.add('loaded');
+            } else {
+              img.onload = () => img.classList.add('loaded');
+            }
+          }
+        });
+      };
+      
+      // Initial load
+      lazyLoadImages();
+      
+      // Add scroll listener for fallback
+      window.addEventListener('scroll', lazyLoadImages);
+      window.addEventListener('resize', lazyLoadImages);
+      
+      return () => {
+        window.removeEventListener('scroll', lazyLoadImages);
+        window.removeEventListener('resize', lazyLoadImages);
+      };
+    }
   }, []);
   
   return (

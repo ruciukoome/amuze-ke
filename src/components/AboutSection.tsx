@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef } from 'react';
 import { LifeBuoy, TreeDeciduous, Heart, Users } from 'lucide-react';
 
@@ -6,23 +5,33 @@ const AboutSection = () => {
   const sectionRef = useRef<HTMLElement>(null);
   
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('animate-scale-in');
-            observer.unobserve(entry.target);
+    const handleIntersection = (entries: IntersectionObserverEntry[]) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('animate-scale-in');
+        } else {
+          if (entry.target.classList.contains('animate-scale-in')) {
+            entry.target.style.opacity = '1';
+            entry.target.style.transform = 'scale(1)';
           }
-        });
-      },
-      { threshold: 0.1 }
-    );
+        }
+      });
+    };
+    
+    const observer = new IntersectionObserver(handleIntersection, { 
+      threshold: 0.1,
+      rootMargin: '0px 0px -10% 0px'
+    });
     
     const childElements = sectionRef.current?.querySelectorAll('.fade-in-element');
-    childElements?.forEach((el) => observer.observe(el));
+    childElements?.forEach((el) => {
+      observer.observe(el);
+    });
     
     return () => {
-      childElements?.forEach((el) => observer.unobserve(el));
+      if (childElements) {
+        childElements.forEach((el) => observer.unobserve(el));
+      }
     };
   }, []);
   
@@ -102,7 +111,8 @@ const AboutSection = () => {
               <img 
                 src="https://images.unsplash.com/photo-1465146344425-f00d5f5c8f07" 
                 alt="Children exploring nature" 
-                className="w-full h-full object-cover lazy-image loaded"
+                className="w-full h-full object-cover lazy-image"
+                loading="lazy"
               />
             </div>
           </div>
