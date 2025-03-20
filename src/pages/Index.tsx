@@ -82,14 +82,15 @@ const Index = () => {
       lazyLoadImages();
       
       // Add scroll listener for fallback
-      // Fix: Ensure window is defined and use proper typing
+      // Fix: Properly type the window object to avoid TypeScript errors
       if (typeof window !== 'undefined') {
-        window.addEventListener('scroll', lazyLoadImages);
-        window.addEventListener('resize', lazyLoadImages);
+        const win = window as Window;
+        win.addEventListener('scroll', lazyLoadImages);
+        win.addEventListener('resize', lazyLoadImages);
         
         return () => {
-          window.removeEventListener('scroll', lazyLoadImages);
-          window.removeEventListener('resize', lazyLoadImages);
+          win.removeEventListener('scroll', lazyLoadImages);
+          win.removeEventListener('resize', lazyLoadImages);
         };
       }
       
