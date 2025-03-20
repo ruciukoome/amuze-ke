@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -33,7 +34,8 @@ import {
   deleteAdminUser,
   saveToLocalStorage,
   loginAdminUser,
-  getAuditLogs
+  getAuditLogs,
+  getRegistrations
 } from '@/services/dataService';
 import {
   Table,
@@ -63,7 +65,12 @@ const Admin = () => {
     iconType: 'TreePine',
     colorAccent: 'accent-forest',
     startDate: '',
-    duration: '1 Week'
+    duration: '1 Week',
+    rates: {
+      halfDayMorning: 1500,
+      halfDayAfternoon: 1500,
+      fullDay: 2500
+    }
   });
   
   // Announcement state
@@ -89,6 +96,10 @@ const Admin = () => {
   // Audit log state
   const [auditLogs, setAuditLogs] = useState([]);
   const [auditLogsLoading, setAuditLogsLoading] = useState(false);
+  
+  // Registration state
+  const [registrations, setRegistrations] = useState([]);
+  const [registrationsLoading, setRegistrationsLoading] = useState(false);
   
   // Website stats
   const [stats, setStats] = useState({
@@ -142,7 +153,8 @@ const Admin = () => {
       fetchAnnouncements(),
       fetchAdminUsers(),
       fetchStats(),
-      fetchAuditLogs()
+      fetchAuditLogs(),
+      fetchRegistrations()
     ]);
   };
   
@@ -194,6 +206,18 @@ const Admin = () => {
     }
   };
   
+  const fetchRegistrations = async () => {
+    setRegistrationsLoading(true);
+    try {
+      const registrationsData = getRegistrations();
+      setRegistrations(registrationsData);
+      setRegistrationsLoading(false);
+    } catch (error) {
+      console.error('Error fetching registrations:', error);
+      setRegistrationsLoading(false);
+    }
+  };
+  
   const fetchStats = async () => {
     setStatsLoading(true);
     try {
@@ -207,7 +231,7 @@ const Admin = () => {
             { page: 'Programs', views: 980 },
             { page: 'Contact', views: 750 }
           ],
-          registrations: 32
+          registrations: registrations.length
         });
         setStatsLoading(false);
       }, 500);
@@ -477,6 +501,7 @@ const Admin = () => {
             <TabsTrigger value="announcements">Announcements</TabsTrigger>
             <TabsTrigger value="adminUsers">Admin Users</TabsTrigger>
             <TabsTrigger value="auditLogs">Audit Logs</TabsTrigger>
+            <TabsTrigger value="registrations">Registrations</TabsTrigger>
           </TabsList>
           
           <TabsContent value="dashboard" className="space-y-8">
@@ -495,8 +520,8 @@ const Admin = () => {
               
               <div className="bg-white rounded-lg shadow-md p-6">
                 <h3 className="text-lg font-medium text-gray-900 mb-2">Registrations</h3>
-                <p className="text-3xl font-bold text-forest-600">{statsLoading ? '...' : stats.registrations}</p>
-                <p className="text-sm text-gray-500 mt-1">Last 30 days</p>
+                <p className="text-3xl font-bold text-forest-600">{statsLoading ? '...' : registrations.length}</p>
+                <p className="text-sm text-gray-500 mt-1">Total registrations</p>
               </div>
             </div>
             
@@ -666,6 +691,54 @@ const Admin = () => {
                       className="w-full px-4 py-2 border rounded-md"
                     />
                   </div>
+                  
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-2">Morning Half-Day Rate (KSh)</label>
+                    <input
+                      type="number"
+                      value={editingProgram.rates?.halfDayMorning || 1500}
+                      onChange={(e) => setEditingProgram({
+                        ...editingProgram, 
+                        rates: {
+                          ...editingProgram.rates,
+                          halfDayMorning: parseInt(e.target.value)
+                        }
+                      })}
+                      className="w-full px-4 py-2 border rounded-md"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-2">Afternoon Half-Day Rate (KSh)</label>
+                    <input
+                      type="number"
+                      value={editingProgram.rates?.halfDayAfternoon || 1500}
+                      onChange={(e) => setEditingProgram({
+                        ...editingProgram, 
+                        rates: {
+                          ...editingProgram.rates,
+                          halfDayAfternoon: parseInt(e.target.value)
+                        }
+                      })}
+                      className="w-full px-4 py-2 border rounded-md"
+                    />
+                  </div>
+                  
+                  <div className="md:col-span-2">
+                    <label className="block text-gray-700 font-medium mb-2">Full-Day Rate (KSh)</label>
+                    <input
+                      type="number"
+                      value={editingProgram.rates?.fullDay || 2500}
+                      onChange={(e) => setEditingProgram({
+                        ...editingProgram, 
+                        rates: {
+                          ...editingProgram.rates,
+                          fullDay: parseInt(e.target.value)
+                        }
+                      })}
+                      className="w-full px-4 py-2 border rounded-md"
+                    />
+                  </div>
                 </div>
                 
                 <div className="flex justify-end gap-2">
@@ -717,6 +790,25 @@ const Admin = () => {
                           <div>Start Date: {program.startDate}</div>
                           <div>Duration: {program.duration}</div>
                         </div>
+                        
+                        <div className="mb-4 text-sm">
+                          <h4 className="font-medium mb-2">Program Rates</h4>
+                          <div className="grid grid-cols-3 gap-4">
+                            <div className="p-3 bg-gray-50 rounded-md">
+                              <p className="font-medium">Morning (9am-12:30pm)</p>
+                              <p className="text-forest-600 font-bold">KSh {program.rates?.halfDayMorning || 1500}</p>
+                            </div>
+                            <div className="p-3 bg-gray-50 rounded-md">
+                              <p className="font-medium">Afternoon (12pm-3pm)</p>
+                              <p className="text-forest-600 font-bold">KSh {program.rates?.halfDayAfternoon || 1500}</p>
+                            </div>
+                            <div className="p-3 bg-gray-50 rounded-md">
+                              <p className="font-medium">Full Day (9am-3pm)</p>
+                              <p className="text-forest-600 font-bold">KSh {program.rates?.fullDay || 2500}</p>
+                            </div>
+                          </div>
+                        </div>
+                        
                         <div className="flex justify-end gap-2">
                           <Button 
                             variant="outline" 
@@ -843,4 +935,281 @@ const Admin = () => {
                       <AccordionTrigger className="px-6 py-4 hover:no-underline">
                         <div className="flex items-center justify-between w-full pr-4">
                           <div className="flex items-center">
-                            <div className={`p-2 rounded
+                            <div className={`p-2 rounded-full mr-3 ${
+                              announcement.priority === 'high' ? 'bg-red-100 text-red-600' :
+                              announcement.priority === 'medium' ? 'bg-yellow-100 text-yellow-600' :
+                              'bg-green-100 text-green-600'
+                            }`}>
+                              <Bell size={18} />
+                            </div>
+                            <div className="text-left">
+                              <h3 className="text-lg font-medium text-gray-900">{announcement.title}</h3>
+                              <p className="text-sm text-gray-600">{new Date(announcement.date).toLocaleDateString()}</p>
+                            </div>
+                          </div>
+                          <div className={`px-2 py-1 rounded-full text-xs font-medium ${
+                            announcement.priority === 'high' ? 'bg-red-100 text-red-600' :
+                            announcement.priority === 'medium' ? 'bg-yellow-100 text-yellow-600' :
+                            'bg-green-100 text-green-600'
+                          }`}>
+                            {announcement.priority.charAt(0).toUpperCase() + announcement.priority.slice(1)}
+                          </div>
+                        </div>
+                      </AccordionTrigger>
+                      <AccordionContent className="px-6 pb-6">
+                        <p className="text-gray-700 mb-4 whitespace-pre-line">{announcement.content}</p>
+                        <div className="flex justify-end gap-2">
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => handleDeleteAnnouncement(announcement.id)}
+                          >
+                            <Trash2 size={16} className="mr-2" />
+                            Delete
+                          </Button>
+                          <Button
+                            size="sm"
+                            onClick={() => setEditingAnnouncement(announcement)}
+                          >
+                            <Edit size={16} className="mr-2" />
+                            Edit
+                          </Button>
+                        </div>
+                      </AccordionContent>
+                    </AccordionItem>
+                  ))}
+                </Accordion>
+              </div>
+            )}
+          </TabsContent>
+          
+          <TabsContent value="adminUsers" className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-2xl font-bold text-gray-900">Admin Users</h2>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={fetchAdminUsers} disabled={adminUsersLoading}>
+                  <RefreshCw size={16} className={adminUsersLoading ? 'animate-spin' : ''} />
+                  <span className="ml-2">Refresh</span>
+                </Button>
+                <Button size="sm" onClick={() => setShowAdminUserForm(true)}>
+                  <UserPlus size={16} />
+                  <span className="ml-2">Add Admin</span>
+                </Button>
+              </div>
+            </div>
+            
+            {showAdminUserForm && (
+              <div className="bg-white rounded-lg shadow-md p-6 mb-6">
+                <h3 className="text-lg font-medium text-gray-900 mb-4">Add New Admin User</h3>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-2">Username</label>
+                    <input
+                      type="text"
+                      value={newAdminUser.username}
+                      onChange={(e) => setNewAdminUser({...newAdminUser, username: e.target.value})}
+                      className="w-full px-4 py-2 border rounded-md"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-2">Password</label>
+                    <input
+                      type="password"
+                      value={newAdminUser.password}
+                      onChange={(e) => setNewAdminUser({...newAdminUser, password: e.target.value})}
+                      className="w-full px-4 py-2 border rounded-md"
+                    />
+                  </div>
+                </div>
+                
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" onClick={() => {
+                    setShowAdminUserForm(false);
+                    setNewAdminUser({ username: '', password: '' });
+                  }}>
+                    Cancel
+                  </Button>
+                  <Button onClick={handleAddAdminUser}>
+                    <Save size={16} className="mr-2" />
+                    Save Admin User
+                  </Button>
+                </div>
+              </div>
+            )}
+            
+            {adminUsersLoading ? (
+              <div className="bg-white rounded-lg shadow-md p-12 text-center">
+                <div className="inline-block animate-spin mb-4">
+                  <RefreshCw size={36} className="text-forest-500" />
+                </div>
+                <p className="text-gray-600">Loading admin users...</p>
+              </div>
+            ) : adminUsers.length === 0 ? (
+              <div className="bg-white rounded-lg shadow-md p-12 text-center">
+                <p className="text-gray-600 mb-4">No admin users found.</p>
+                <Button onClick={() => setShowAdminUserForm(true)}>
+                  <UserPlus size={16} className="mr-2" />
+                  Add Your First Admin User
+                </Button>
+              </div>
+            ) : (
+              <div className="bg-white rounded-lg shadow-md overflow-hidden">
+                <table className="w-full">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="py-3 px-6 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Username</th>
+                      <th className="py-3 px-6 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created At</th>
+                      <th className="py-3 px-6 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {adminUsers.map((user) => (
+                      <tr key={user.id}>
+                        <td className="py-4 px-6 text-gray-900">{user.username}</td>
+                        <td className="py-4 px-6 text-gray-500">{new Date(user.createdAt).toLocaleDateString()}</td>
+                        <td className="py-4 px-6 text-right">
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => handleDeleteAdminUser(user.id)}
+                            disabled={adminUsers.length <= 1}
+                          >
+                            <Trash2 size={16} className="text-red-500" />
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </TabsContent>
+          
+          <TabsContent value="auditLogs" className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-2xl font-bold text-gray-900">Audit Logs</h2>
+              <Button size="sm" variant="outline" onClick={fetchAuditLogs} disabled={auditLogsLoading}>
+                <RefreshCw size={16} className={auditLogsLoading ? 'animate-spin' : ''} />
+                <span className="ml-2">Refresh</span>
+              </Button>
+            </div>
+            
+            {auditLogsLoading ? (
+              <div className="bg-white rounded-lg shadow-md p-12 text-center">
+                <div className="inline-block animate-spin mb-4">
+                  <RefreshCw size={36} className="text-forest-500" />
+                </div>
+                <p className="text-gray-600">Loading audit logs...</p>
+              </div>
+            ) : auditLogs.length === 0 ? (
+              <div className="bg-white rounded-lg shadow-md p-12 text-center">
+                <p className="text-gray-600">No audit logs found.</p>
+              </div>
+            ) : (
+              <div className="bg-white rounded-lg shadow-md overflow-hidden">
+                <table className="w-full">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="py-3 px-6 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Admin User</th>
+                      <th className="py-3 px-6 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                      <th className="py-3 px-6 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Entity Type</th>
+                      <th className="py-3 px-6 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Details</th>
+                      <th className="py-3 px-6 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Timestamp</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {auditLogs.map((log) => (
+                      <tr key={log.id}>
+                        <td className="py-4 px-6 text-gray-900 font-medium">{log.adminUsername}</td>
+                        <td className="py-4 px-6 text-gray-900">
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                            log.action === 'create' ? 'bg-green-100 text-green-600' :
+                            log.action === 'update' ? 'bg-blue-100 text-blue-600' :
+                            log.action === 'delete' ? 'bg-red-100 text-red-600' :
+                            'bg-gray-100 text-gray-600'
+                          }`}>
+                            {log.action}
+                          </span>
+                        </td>
+                        <td className="py-4 px-6 text-gray-500">{log.entityType}</td>
+                        <td className="py-4 px-6 text-gray-500">{log.details}</td>
+                        <td className="py-4 px-6 text-gray-500">{formatDate(log.timestamp)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </TabsContent>
+          
+          <TabsContent value="registrations" className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-2xl font-bold text-gray-900">Registrations</h2>
+              <Button size="sm" variant="outline" onClick={fetchRegistrations} disabled={registrationsLoading}>
+                <RefreshCw size={16} className={registrationsLoading ? 'animate-spin' : ''} />
+                <span className="ml-2">Refresh</span>
+              </Button>
+            </div>
+            
+            {registrationsLoading ? (
+              <div className="bg-white rounded-lg shadow-md p-12 text-center">
+                <div className="inline-block animate-spin mb-4">
+                  <RefreshCw size={36} className="text-forest-500" />
+                </div>
+                <p className="text-gray-600">Loading registrations...</p>
+              </div>
+            ) : registrations.length === 0 ? (
+              <div className="bg-white rounded-lg shadow-md p-12 text-center">
+                <p className="text-gray-600">No registrations found.</p>
+              </div>
+            ) : (
+              <div className="bg-white rounded-lg shadow-md overflow-hidden">
+                <table className="w-full">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="py-3 px-6 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Parent Name</th>
+                      <th className="py-3 px-6 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Child Name</th>
+                      <th className="py-3 px-6 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Program</th>
+                      <th className="py-3 px-6 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time Slot</th>
+                      <th className="py-3 px-6 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Payment</th>
+                      <th className="py-3 px-6 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {registrations.map((registration) => {
+                      const program = programs.find(p => p.id === registration.programId);
+                      return (
+                        <tr key={registration.id}>
+                          <td className="py-4 px-6 text-gray-900 font-medium">{registration.parentName}</td>
+                          <td className="py-4 px-6 text-gray-900">{registration.childName} ({registration.childAge})</td>
+                          <td className="py-4 px-6 text-gray-500">{program?.title || 'Unknown Program'}</td>
+                          <td className="py-4 px-6 text-gray-500">
+                            {registration.timeSlot === 'morning' ? 'Morning (9am-12:30pm)' : 
+                             registration.timeSlot === 'afternoon' ? 'Afternoon (12pm-3pm)' : 
+                             'Full Day (9am-3pm)'}
+                          </td>
+                          <td className="py-4 px-6">
+                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                              registration.paymentStatus === 'completed' ? 'bg-green-100 text-green-600' : 'bg-yellow-100 text-yellow-600'
+                            }`}>
+                              {registration.paymentMethod.toUpperCase()} - {registration.paymentStatus}
+                            </span>
+                          </td>
+                          <td className="py-4 px-6 text-gray-500">{new Date(registration.createdAt).toLocaleDateString()}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
+      </main>
+    </div>
+  );
+};
+
+export default Admin;

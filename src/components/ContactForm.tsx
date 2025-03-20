@@ -3,19 +3,25 @@ import React, { useState } from 'react';
 import { cn } from "@/lib/utils";
 import { Mail, Phone, MapPin, Send } from 'lucide-react';
 import { useToast } from "@/components/ui/use-toast";
+import { useNavigate } from 'react-router-dom';
+import { getPrograms } from '@/services/dataService';
 
 const ContactForm = () => {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     parentName: '',
     email: '',
     phone: '',
     childName: '',
     childAge: '',
-    program: 'Forest Explorers',
+    program: '1', // Default to first program
+    timeSlot: 'fullDay', // Default to full day
     message: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  const programs = getPrograms();
   
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -26,25 +32,19 @@ const ContactForm = () => {
     e.preventDefault();
     setIsSubmitting(true);
     
-    // Simulate form submission
-    setTimeout(() => {
+    // Validate phone
+    if (!formData.phone || formData.phone.length < 10) {
       toast({
-        title: "Registration Submitted!",
-        description: "Thank you for your interest in Karura Kids Camp. We'll contact you shortly.",
-        variant: "default",
+        title: "Invalid Phone Number",
+        description: "Please enter a valid phone number.",
+        variant: "destructive",
       });
       setIsSubmitting(false);
-      // Reset form
-      setFormData({
-        parentName: '',
-        email: '',
-        phone: '',
-        childName: '',
-        childAge: '',
-        program: 'Forest Explorers',
-        message: ''
-      });
-    }, 1500);
+      return;
+    }
+    
+    // Forward to registration page with the selected program and time slot
+    navigate(`/register?programId=${formData.program}&timeSlot=${formData.timeSlot}`);
   };
   
   return (
@@ -174,7 +174,7 @@ const ContactForm = () => {
                       id="childAge"
                       name="childAge"
                       min="5"
-                      max="13"
+                      max="15"
                       value={formData.childAge}
                       onChange={handleChange}
                       required
@@ -192,9 +192,27 @@ const ContactForm = () => {
                       required
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all appearance-none bg-white"
                     >
-                      <option value="Forest Explorers">Forest Explorers (Ages 5-7)</option>
-                      <option value="Wilderness Adventurers">Wilderness Adventurers (Ages 8-10)</option>
-                      <option value="Nature Guardians">Nature Guardians (Ages 11-13)</option>
+                      {programs.map(program => (
+                        <option key={program.id} value={program.id}>
+                          {program.title} ({program.ageRange})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="timeSlot" className="block text-gray-700 font-medium mb-2">Time Option</label>
+                    <select
+                      id="timeSlot"
+                      name="timeSlot"
+                      value={formData.timeSlot}
+                      onChange={handleChange}
+                      required
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all appearance-none bg-white"
+                    >
+                      <option value="morning">Morning (9am-12:30pm) - KSh 1,500</option>
+                      <option value="afternoon">Afternoon (12pm-3pm) - KSh 1,500</option>
+                      <option value="fullDay">Full Day (9am-3pm) - KSh 2,500</option>
                     </select>
                   </div>
                 </div>
@@ -232,7 +250,7 @@ const ContactForm = () => {
                     </>
                   ) : (
                     <>
-                      Register Now
+                      Proceed to Registration
                       <Send size={18} />
                     </>
                   )}

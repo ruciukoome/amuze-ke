@@ -15,6 +15,11 @@ interface Program {
   colorAccent: string;
   startDate: string;
   duration: string;
+  rates: {
+    halfDayMorning: number;
+    halfDayAfternoon: number;
+    fullDay: number;
+  };
 }
 
 interface Announcement {
@@ -33,6 +38,20 @@ interface AuditLog {
   entityId: string;
   timestamp: string;
   details: string;
+}
+
+interface Registration {
+  id: string;
+  parentName: string;
+  email: string;
+  phone: string;
+  childName: string;
+  childAge: string;
+  programId: string;
+  timeSlot: 'morning' | 'afternoon' | 'fullDay';
+  paymentMethod: 'card' | 'mpesa';
+  paymentStatus: 'pending' | 'completed';
+  createdAt: string;
 }
 
 // In-memory storage until we have a real backend
@@ -54,7 +73,12 @@ let programs: Program[] = [
     iconType: "TreePine",
     colorAccent: "accent-forest",
     startDate: "June 15, 2024",
-    duration: "1 Week"
+    duration: "1 Week",
+    rates: {
+      halfDayMorning: 1500,
+      halfDayAfternoon: 1500,
+      fullDay: 2500
+    }
   },
   {
     id: '2',
@@ -64,7 +88,12 @@ let programs: Program[] = [
     iconType: "TentTree",
     colorAccent: "accent-earth",
     startDate: "July 8, 2024",
-    duration: "2 Weeks"
+    duration: "2 Weeks",
+    rates: {
+      halfDayMorning: 1500,
+      halfDayAfternoon: 1500,
+      fullDay: 2500
+    }
   },
   {
     id: '3',
@@ -74,7 +103,12 @@ let programs: Program[] = [
     iconType: "Bird",
     colorAccent: "accent-sky",
     startDate: "August 3, 2024",
-    duration: "3 Weeks"
+    duration: "3 Weeks",
+    rates: {
+      halfDayMorning: 1500,
+      halfDayAfternoon: 1500,
+      fullDay: 2500
+    }
   }
 ];
 
@@ -103,6 +137,7 @@ let announcements: Announcement[] = [
 ];
 
 let auditLogs: AuditLog[] = [];
+let registrations: Registration[] = [];
 
 // Admin user functions
 export const getAdminUsers = (): AdminUser[] => {
@@ -180,7 +215,15 @@ export const saveProgram = (program: Partial<Program>, loggedInAdmin: string): P
   } else {
     // Create new program
     const newId = (Math.max(0, ...programs.map(p => parseInt(p.id))) + 1).toString();
-    const newProgram = { id: newId, ...program } as Program;
+    const newProgram = { 
+      id: newId, 
+      ...program,
+      rates: program.rates || {
+        halfDayMorning: 1500,
+        halfDayAfternoon: 1500,
+        fullDay: 2500
+      }
+    } as Program;
     programs = [...programs, newProgram];
     
     // Add audit log
@@ -254,6 +297,30 @@ export const deleteAnnouncement = (id: string, loggedInAdmin: string): boolean =
   return false;
 };
 
+// Registration functions
+export const addRegistration = (registration: Omit<Registration, 'id' | 'createdAt'>): Registration => {
+  // Check if phone number is already registered
+  const existingRegistration = registrations.find(r => r.phone === registration.phone && r.email !== registration.email);
+  if (existingRegistration) {
+    throw new Error('This phone number is already registered with another email address.');
+  }
+
+  const newRegistration: Registration = {
+    ...registration,
+    id: (registrations.length + 1).toString(),
+    createdAt: new Date().toISOString()
+  };
+  
+  registrations = [...registrations, newRegistration];
+  saveToLocalStorage();
+  
+  return newRegistration;
+};
+
+export const getRegistrations = (): Registration[] => {
+  return registrations;
+};
+
 // Audit log functions
 export const getAuditLogs = (): AuditLog[] => {
   return auditLogs;
@@ -302,6 +369,11 @@ export const loadFromLocalStorage = (): void => {
     if (storedAuditLogs) {
       auditLogs = JSON.parse(storedAuditLogs);
     }
+    
+    const storedRegistrations = localStorage.getItem('registrations');
+    if (storedRegistrations) {
+      registrations = JSON.parse(storedRegistrations);
+    }
   } catch (error) {
     console.error('Error loading data from local storage:', error);
   }
@@ -313,6 +385,7 @@ export const saveToLocalStorage = (): void => {
     localStorage.setItem('announcements', JSON.stringify(announcements));
     localStorage.setItem('adminUsers', JSON.stringify(adminUsers));
     localStorage.setItem('auditLogs', JSON.stringify(auditLogs));
+    localStorage.setItem('registrations', JSON.stringify(registrations));
   } catch (error) {
     console.error('Error saving data to local storage:', error);
   }
