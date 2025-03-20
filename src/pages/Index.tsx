@@ -82,13 +82,19 @@ const Index = () => {
       lazyLoadImages();
       
       // Add scroll listener for fallback
-      window.addEventListener('scroll', lazyLoadImages);
-      window.addEventListener('resize', lazyLoadImages);
+      // Fix: Ensure window is defined and use proper typing
+      if (typeof window !== 'undefined') {
+        window.addEventListener('scroll', lazyLoadImages);
+        window.addEventListener('resize', lazyLoadImages);
+        
+        return () => {
+          window.removeEventListener('scroll', lazyLoadImages);
+          window.removeEventListener('resize', lazyLoadImages);
+        };
+      }
       
-      return () => {
-        window.removeEventListener('scroll', lazyLoadImages);
-        window.removeEventListener('resize', lazyLoadImages);
-      };
+      // Return empty cleanup function if window is not defined
+      return () => {};
     }
   }, []);
   
