@@ -1,9 +1,10 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { cn } from "@/lib/utils";
-import { TreePine, TentTree, Bird, MapPin } from 'lucide-react';
+import { TreePine, TentTree, Bird, MapPin, Clock, CreditCard } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getPrograms } from "@/services/dataService";
+import { Link } from 'react-router-dom';
 
 const ProgramHighlights = () => {
   const sectionRef = useRef<HTMLElement>(null);
@@ -15,7 +16,12 @@ const ProgramHighlights = () => {
       icon: <TreePine size={24} />,
       colorAccent: "accent-forest",
       startDate: "June 15, 2024",
-      duration: "1 Week"
+      duration: "1 Week",
+      rates: {
+        halfDayMorning: 1500,
+        halfDayAfternoon: 1500,
+        fullDay: 2500
+      }
     },
     {
       title: "Junior Rangers",
@@ -24,7 +30,12 @@ const ProgramHighlights = () => {
       icon: <TentTree size={24} />,
       colorAccent: "accent-earth",
       startDate: "July 8, 2024",
-      duration: "2 Weeks"
+      duration: "2 Weeks",
+      rates: {
+        halfDayMorning: 1500,
+        halfDayAfternoon: 1500,
+        fullDay: 2500
+      }
     },
     {
       title: "Forest Guardians",
@@ -33,7 +44,12 @@ const ProgramHighlights = () => {
       icon: <Bird size={24} />,
       colorAccent: "accent-sky",
       startDate: "August 3, 2024",
-      duration: "3 Weeks"
+      duration: "3 Weeks",
+      rates: {
+        halfDayMorning: 1500,
+        halfDayAfternoon: 1500,
+        fullDay: 2500
+      }
     }
   ]);
   
@@ -154,12 +170,12 @@ const ProgramHighlights = () => {
         </Tabs>
         
         <div className="mt-16 text-center">
-          <a 
-            href="#contact" 
+          <Link 
+            to="/register" 
             className="inline-block bg-earth-600 hover:bg-earth-700 text-white px-8 py-3 rounded-lg font-medium transition-colors duration-300 shadow-md hover:shadow-lg transform hover:-translate-y-1 transition-transform"
           >
             Register for a Program
-          </a>
+          </Link>
         </div>
       </div>
     </section>
@@ -195,6 +211,37 @@ const ProgramCard = ({ program, index }: { program: any; index: number }) => {
         <p className="text-gray-700 mb-6 leading-relaxed">
           {program.description}
         </p>
+
+        {/* Program Rates Section */}
+        <div className="mb-6 bg-gray-50 rounded-lg p-4">
+          <h4 className="text-sm font-semibold text-gray-800 mb-2 flex items-center">
+            <CreditCard size={16} className="mr-1" />
+            Program Rates (KSh)
+          </h4>
+          <ul className="space-y-2 text-sm">
+            <li className="flex justify-between items-center">
+              <span className="flex items-center">
+                <Clock size={14} className="mr-1" />
+                Morning (9AM - 12:30PM)
+              </span>
+              <span className="font-medium">{program.rates?.halfDayMorning.toLocaleString()}</span>
+            </li>
+            <li className="flex justify-between items-center">
+              <span className="flex items-center">
+                <Clock size={14} className="mr-1" />
+                Afternoon (12PM - 3PM)
+              </span>
+              <span className="font-medium">{program.rates?.halfDayAfternoon.toLocaleString()}</span>
+            </li>
+            <li className="flex justify-between items-center bg-gray-100 p-1 rounded">
+              <span className="flex items-center">
+                <Clock size={14} className="mr-1" />
+                Full Day (9AM - 3PM)
+              </span>
+              <span className="font-semibold">{program.rates?.fullDay.toLocaleString()}</span>
+            </li>
+          </ul>
+        </div>
         
         <div className="border-t border-gray-200 pt-4 mt-auto">
           <div className="flex items-center justify-between text-sm">
@@ -206,8 +253,9 @@ const ProgramCard = ({ program, index }: { program: any; index: number }) => {
           </div>
           <div className="mt-4 flex justify-between items-center">
             <span className="text-sm text-gray-600">Starts: {program.startDate}</span>
-            <a 
-              href="#contact" 
+            <Link 
+              to="/register" 
+              state={{ programId: program.id }}
               className={cn(
                 "inline-flex items-center text-sm font-medium rounded-lg px-3 py-1.5 transition-colors duration-300",
                 program.colorAccent === "accent-forest" ? "bg-forest-100 text-forest-700 hover:bg-forest-200" : 
@@ -216,7 +264,7 @@ const ProgramCard = ({ program, index }: { program: any; index: number }) => {
               )}
             >
               Register
-            </a>
+            </Link>
           </div>
         </div>
       </div>

@@ -61,7 +61,10 @@ const Index = () => {
     } else {
       // Fallback for browsers without IntersectionObserver
       const lazyLoadImages = () => {
-        lazyImages.forEach((img: HTMLImageElement) => {
+        const lazyImagesArray = Array.from(lazyImages);
+        lazyImagesArray.forEach((img) => {
+          if (!(img instanceof HTMLImageElement)) return;
+          
           if (img.getBoundingClientRect().top <= window.innerHeight && 
               img.getBoundingClientRect().bottom >= 0 &&
               getComputedStyle(img).display !== 'none') {
