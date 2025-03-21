@@ -46,12 +46,16 @@ const Gallery = () => {
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            entry.target.classList.add('animate-fade-in');
-            // Fixed: Check if entry.target is an HTMLElement before accessing style property
-            if (entry.target instanceof HTMLElement) {
-              setTimeout(() => {
-                entry.target.style.opacity = '1';
-              }, 300);
+            // First check if the target is an Element before accessing classList
+            if (entry.target instanceof Element) {
+              entry.target.classList.add('animate-fade-in');
+              
+              // Then check if it's specifically an HTMLElement before accessing style
+              if (entry.target instanceof HTMLElement) {
+                setTimeout(() => {
+                  entry.target.style.opacity = '1';
+                }, 300);
+              }
             }
             observer.unobserve(entry.target);
           }
