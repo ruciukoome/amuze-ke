@@ -163,13 +163,18 @@ export const getAdminUserById = (id: string, password?: string): AdminUser | und
   return adminUsers.find(user => user.username === id);
 };
 
-export const addAdminUser = (username: string, password: string, loggedInAdmin: string): AdminUser => {
+export const addAdminUser = (
+  username: string, 
+  password: string, 
+  isSuperAdmin: boolean = false,
+  loggedInAdmin: string
+): AdminUser => {
   const newUser: AdminUser = {
     id: (adminUsers.length + 1).toString(),
     username,
     password, // Not secure, just for demo
     createdAt: new Date().toISOString(),
-    isSuperAdmin: false // New users are regular admins by default
+    isSuperAdmin // Allow setting super admin status
   };
   
   adminUsers = [...adminUsers, newUser];
@@ -178,6 +183,41 @@ export const addAdminUser = (username: string, password: string, loggedInAdmin: 
   addAuditLog(loggedInAdmin, 'create', 'admin', newUser.id, `Created new admin user: ${username}`);
   
   return newUser;
+};
+
+export const updateAdminUser = (
+  id: string,
+  updates: {
+    username?: string;
+    password?: string;
+    isSuperAdmin?: boolean;
+  },
+  loggedInAdmin: string
+): AdminUser => {
+  const userToUpdate = adminUsers.find(user => user.id === id);
+  if (!userToUpdate) {
+    throw new Error(`Admin user with ID ${id} not found`);
+  }
+  
+  const updatedUser = {
+    ...userToUpdate,
+    ...updates
+  };
+  
+  adminUsers = adminUsers.map(user => 
+    user.id === id ? updatedUser : user
+  );
+  
+  // Add audit log
+  addAuditLog(
+    loggedInAdmin, 
+    'update', 
+    'admin', 
+    id, 
+    `Updated admin user: ${updatedUser.username}`
+  );
+  
+  return updatedUser;
 };
 
 export const deleteAdminUser = (id: string, loggedInAdmin: string): boolean => {

@@ -13,11 +13,22 @@ export function useIsMobile() {
       setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
     }
     
+    // Add event listener
     window.addEventListener("resize", handleResize)
-    handleResize() // Set initial value
     
+    // Set initial value
+    handleResize()
+    
+    // Clean up
     return () => window.removeEventListener("resize", handleResize)
   }, [])
 
   return isMobile
+}
+
+// Export the breakpoint for use in other components
+export const BREAKPOINTS = {
+  MOBILE: MOBILE_BREAKPOINT,
+  TABLET: 1024,
+  DESKTOP: 1280
 }
