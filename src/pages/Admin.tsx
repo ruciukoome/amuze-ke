@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "@/components/ui/use-toast";
@@ -30,7 +29,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { PlusCircle, Trash2, Edit, LogOut, AlertTriangle } from "lucide-react";
 
-// Types for admin components
 interface Program {
   id: string;
   title: string;
@@ -77,35 +75,28 @@ const Admin = () => {
   const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
 
-  // Program edit states
   const [programDialogOpen, setProgramDialogOpen] = useState(false);
   const [currentProgram, setCurrentProgram] = useState<Partial<Program> | null>(null);
-  
-  // Announcement edit states
+
   const [announcementDialogOpen, setAnnouncementDialogOpen] = useState(false);
   const [currentAnnouncement, setCurrentAnnouncement] = useState<Partial<Announcement> | null>(null);
-  
-  // Login states
+
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
-  
-  // Use the session timeout hook with 3 minutes timeout
+
   useSessionTimeout({
-    timeoutDuration: 3 * 60 * 1000, // 3 minutes
-    warningDuration: 30 * 1000, // 30 seconds warning
+    timeoutDuration: 3 * 60 * 1000,
+    warningDuration: 30 * 1000,
     redirectPath: '/',
     onTimeout: () => {
-      // Additional logout logic could go here if needed
       localStorage.removeItem('isAuthorized');
     }
   });
-  
-  // Handle login
+
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Simplified login check for demo
     if (username === 'admin' && password === 'password') {
       localStorage.setItem('isAuthorized', 'true');
       localStorage.setItem('adminUsername', username);
@@ -128,31 +119,26 @@ const Admin = () => {
       });
     }
   };
-  
+
   useEffect(() => {
-    // Check if user is authorized (this is a simple check, in a real app use proper auth)
     const checkAuth = () => {
-      // For demo purposes only - in a real app, use a proper authentication system
       const authorized = localStorage.getItem('isAuthorized') === 'true';
       setIsAuthorized(authorized);
       
       if (!authorized) {
-        // No redirect, we'll show the login form
         setIsLoading(false);
       } else {
-        // Load data
         loadData();
       }
     };
     
     checkAuth();
   }, [navigate]);
-  
+
   const loadData = () => {
     setIsLoading(true);
     
     try {
-      // Load data from services
       setPrograms(getPrograms());
       setRegistrations(getRegistrations());
       setAnnouncements(getAnnouncements());
@@ -167,7 +153,7 @@ const Admin = () => {
       setIsLoading(false);
     }
   };
-  
+
   const handleLogout = () => {
     localStorage.removeItem('isAuthorized');
     localStorage.removeItem('adminUsername');
@@ -179,13 +165,12 @@ const Admin = () => {
       duration: 3000,
     });
   };
-  
-  // Program management
+
   const handleEditProgram = (program: Program) => {
     setCurrentProgram({...program});
     setProgramDialogOpen(true);
   };
-  
+
   const handleNewProgram = () => {
     setCurrentProgram({
       title: '',
@@ -203,7 +188,7 @@ const Admin = () => {
     });
     setProgramDialogOpen(true);
   };
-  
+
   const handleSaveProgram = () => {
     if (!currentProgram) return;
     
@@ -236,7 +221,7 @@ const Admin = () => {
       });
     }
   };
-  
+
   const handleDeleteProgram = (id: string) => {
     if (window.confirm('Are you sure you want to delete this program?')) {
       try {
@@ -263,13 +248,12 @@ const Admin = () => {
       }
     }
   };
-  
-  // Announcement management
+
   const handleEditAnnouncement = (announcement: Announcement) => {
     setCurrentAnnouncement({...announcement});
     setAnnouncementDialogOpen(true);
   };
-  
+
   const handleNewAnnouncement = () => {
     setCurrentAnnouncement({
       title: '',
@@ -279,7 +263,7 @@ const Admin = () => {
     });
     setAnnouncementDialogOpen(true);
   };
-  
+
   const handleSaveAnnouncement = () => {
     if (!currentAnnouncement) return;
     
@@ -312,7 +296,7 @@ const Admin = () => {
       });
     }
   };
-  
+
   const handleDeleteAnnouncement = (id: string) => {
     if (window.confirm('Are you sure you want to delete this announcement?')) {
       try {
@@ -339,8 +323,7 @@ const Admin = () => {
       }
     }
   };
-  
-  // Render login form if not authorized
+
   if (!isAuthorized) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
@@ -394,7 +377,7 @@ const Admin = () => {
       </div>
     );
   }
-  
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
@@ -402,7 +385,7 @@ const Admin = () => {
       </div>
     );
   }
-  
+
   return (
     <div className="min-h-screen bg-slate-50 p-4 md:p-8">
       <div className="max-w-7xl mx-auto">
@@ -435,7 +418,6 @@ const Admin = () => {
                 <TabsTrigger value="gallery">Gallery</TabsTrigger>
               </TabsList>
               
-              {/* Programs Tab */}
               <TabsContent value="programs">
                 <div className="p-4 border rounded-md">
                   <div className="flex justify-between items-center mb-4">
@@ -488,7 +470,6 @@ const Admin = () => {
                 </div>
               </TabsContent>
               
-              {/* Registrations Tab */}
               <TabsContent value="registrations">
                 <div className="p-4 border rounded-md">
                   <h3 className="font-semibold mb-4">Registration Management</h3>
@@ -528,7 +509,6 @@ const Admin = () => {
                 </div>
               </TabsContent>
               
-              {/* Announcements Tab */}
               <TabsContent value="announcements">
                 <div className="p-4 border rounded-md">
                   <div className="flex justify-between items-center mb-4">
@@ -585,12 +565,10 @@ const Admin = () => {
                 </div>
               </TabsContent>
               
-              {/* Gallery Tab */}
               <TabsContent value="gallery">
                 <div className="p-4 border rounded-md">
                   <h3 className="font-semibold mb-2">Gallery Management</h3>
                   <p className="text-muted-foreground mb-4">Upload and manage gallery images</p>
-                  {/* Gallery management UI would go here */}
                   <div className="text-center p-8 text-muted-foreground">
                     Gallery management interface to be implemented
                   </div>
@@ -606,7 +584,6 @@ const Admin = () => {
         </Card>
       </div>
       
-      {/* Program Edit Dialog */}
       <Dialog open={programDialogOpen} onOpenChange={setProgramDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -690,10 +667,17 @@ const Admin = () => {
                 id="halfDayMorning"
                 type="number"
                 value={currentProgram?.rates?.halfDayMorning || 0}
-                onChange={(e) => setCurrentProgram(prev => ({
-                  ...prev!, 
-                  rates: {...(prev?.rates || {}), halfDayMorning: Number(e.target.value)}
-                }))}
+                onChange={(e) => setCurrentProgram(prev => {
+                  if (!prev) return prev;
+                  const currentRates = prev.rates || { halfDayMorning: 0, halfDayAfternoon: 0, fullDay: 0 };
+                  return {
+                    ...prev,
+                    rates: {
+                      ...currentRates,
+                      halfDayMorning: Number(e.target.value)
+                    }
+                  };
+                })}
                 className="col-span-3"
               />
             </div>
@@ -706,10 +690,17 @@ const Admin = () => {
                 id="halfDayAfternoon"
                 type="number"
                 value={currentProgram?.rates?.halfDayAfternoon || 0}
-                onChange={(e) => setCurrentProgram(prev => ({
-                  ...prev!, 
-                  rates: {...(prev?.rates || {}), halfDayAfternoon: Number(e.target.value)}
-                }))}
+                onChange={(e) => setCurrentProgram(prev => {
+                  if (!prev) return prev;
+                  const currentRates = prev.rates || { halfDayMorning: 0, halfDayAfternoon: 0, fullDay: 0 };
+                  return {
+                    ...prev,
+                    rates: {
+                      ...currentRates,
+                      halfDayAfternoon: Number(e.target.value)
+                    }
+                  };
+                })}
                 className="col-span-3"
               />
             </div>
@@ -722,10 +713,17 @@ const Admin = () => {
                 id="fullDay"
                 type="number"
                 value={currentProgram?.rates?.fullDay || 0}
-                onChange={(e) => setCurrentProgram(prev => ({
-                  ...prev!, 
-                  rates: {...(prev?.rates || {}), fullDay: Number(e.target.value)}
-                }))}
+                onChange={(e) => setCurrentProgram(prev => {
+                  if (!prev) return prev;
+                  const currentRates = prev.rates || { halfDayMorning: 0, halfDayAfternoon: 0, fullDay: 0 };
+                  return {
+                    ...prev,
+                    rates: {
+                      ...currentRates,
+                      fullDay: Number(e.target.value)
+                    }
+                  };
+                })}
                 className="col-span-3"
               />
             </div>
@@ -742,7 +740,6 @@ const Admin = () => {
         </DialogContent>
       </Dialog>
       
-      {/* Announcement Edit Dialog */}
       <Dialog open={announcementDialogOpen} onOpenChange={setAnnouncementDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
