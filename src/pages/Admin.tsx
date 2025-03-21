@@ -673,8 +673,9 @@ const Admin = () => {
                   return {
                     ...prev,
                     rates: {
-                      ...currentRates,
-                      halfDayMorning: Number(e.target.value)
+                      halfDayMorning: Number(e.target.value),
+                      halfDayAfternoon: currentRates.halfDayAfternoon,
+                      fullDay: currentRates.fullDay
                     }
                   };
                 })}
@@ -696,8 +697,9 @@ const Admin = () => {
                   return {
                     ...prev,
                     rates: {
-                      ...currentRates,
-                      halfDayAfternoon: Number(e.target.value)
+                      halfDayMorning: currentRates.halfDayMorning,
+                      halfDayAfternoon: Number(e.target.value),
+                      fullDay: currentRates.fullDay
                     }
                   };
                 })}
@@ -719,7 +721,8 @@ const Admin = () => {
                   return {
                     ...prev,
                     rates: {
-                      ...currentRates,
+                      halfDayMorning: currentRates.halfDayMorning,
+                      halfDayAfternoon: currentRates.halfDayAfternoon,
                       fullDay: Number(e.target.value)
                     }
                   };
