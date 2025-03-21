@@ -1,25 +1,23 @@
 
-import React, { useEffect, useRef, useState } from 'react';
-import { cn } from "@/lib/utils";
-import { TreePine, TentTree, Bird, MapPin, Clock, CreditCard } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { Card, CardContent } from "@/components/ui/card";
+import { TreePine, TentTree, Bird } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useInView } from '@/hooks/useInView';
 
 interface Program {
   id: string;
   title: string;
-  ageRange: string;
   description: string;
-  iconType: string;
+  ageRange: string;
+  iconType: 'TreePine' | 'TentTree' | 'Bird';
   colorAccent: string;
   startDate: string;
   duration: string;
-  rates: {
-    halfDayMorning: number;
-    halfDayAfternoon: number;
-    fullDay: number;
-  };
 }
 
-const PROGRAMS = [
+// Sample program data
+const programs: Program[] = [
   {
     id: '1',
     title: "Little Explorers",
@@ -28,12 +26,7 @@ const PROGRAMS = [
     iconType: "TreePine",
     colorAccent: "accent-forest",
     startDate: "June 15, 2024",
-    duration: "1 Week",
-    rates: {
-      halfDayMorning: 1500,
-      halfDayAfternoon: 1500,
-      fullDay: 2500
-    }
+    duration: "1 Week"
   },
   {
     id: '2',
@@ -43,12 +36,7 @@ const PROGRAMS = [
     iconType: "TentTree",
     colorAccent: "accent-earth",
     startDate: "July 8, 2024",
-    duration: "2 Weeks",
-    rates: {
-      halfDayMorning: 1500,
-      halfDayAfternoon: 1500,
-      fullDay: 2500
-    }
+    duration: "2 Weeks"
   },
   {
     id: '3',
@@ -58,145 +46,136 @@ const PROGRAMS = [
     iconType: "Bird",
     colorAccent: "accent-sky",
     startDate: "August 3, 2024",
-    duration: "3 Weeks",
-    rates: {
-      halfDayMorning: 1500,
-      halfDayAfternoon: 1500,
-      fullDay: 2500
-    }
+    duration: "3 Weeks"
   }
 ];
 
-const ProgramCard: React.FC<{ program: Program; observerRef: React.RefObject<IntersectionObserver> }> = ({ program, observerRef }) => {
-  const cardRef = useRef<HTMLDivElement>(null);
+const ProgramCard: React.FC<{ program: Program; index: number }> = ({ program, index }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const isInView = useInView(ref, { once: true, threshold: 0.2 });
   
-  useEffect(() => {
-    if (cardRef.current && observerRef.current) {
-      observerRef.current.observe(cardRef.current);
-    }
+  // Function to render the appropriate icon
+  const renderIcon = () => {
+    const iconProps = { className: "w-10 h-10 mb-2" };
     
-    return () => {
-      if (cardRef.current && observerRef.current) {
-        observerRef.current.unobserve(cardRef.current);
-      }
-    };
-  }, [observerRef]);
-  
-  const getIcon = () => {
-    switch (program.iconType) {
+    switch(program.iconType) {
       case 'TreePine':
-        return <TreePine className="w-8 h-8" />;
+        return <TreePine {...iconProps} />;
       case 'TentTree':
-        return <TentTree className="w-8 h-8" />;
+        return <TentTree {...iconProps} />;
       case 'Bird':
-        return <Bird className="w-8 h-8" />;
+        return <Bird {...iconProps} />;
       default:
-        return <TreePine className="w-8 h-8" />;
+        return <TreePine {...iconProps} />;
     }
   };
   
-  const accentClass = () => {
-    switch (program.colorAccent) {
+  // Determine the accent color class
+  const getAccentColorClass = () => {
+    switch(program.colorAccent) {
       case 'accent-forest':
-        return 'bg-green-100 text-green-800';
+        return 'bg-green-100 border-green-200 hover:bg-green-50';
       case 'accent-earth':
-        return 'bg-amber-100 text-amber-800';
+        return 'bg-amber-100 border-amber-200 hover:bg-amber-50';
       case 'accent-sky':
-        return 'bg-blue-100 text-blue-800';
+        return 'bg-blue-100 border-blue-200 hover:bg-blue-50';
       default:
-        return 'bg-green-100 text-green-800';
+        return 'bg-green-100 border-green-200 hover:bg-green-50';
     }
   };
+  
+  // Calculate animation delay
+  const delay = index * 0.2;
   
   return (
-    <div 
-      ref={cardRef}
-      className="opacity-0 bg-white border rounded-lg shadow-sm transition-all duration-300 hover:shadow-md overflow-hidden"
+    <div
+      ref={ref}
+      className="flex-1 min-w-[280px] max-w-md transition-opacity duration-1000 opacity-0"
+      style={{ 
+        transitionDelay: `${delay}s`,
+        opacity: isInView ? 1 : 0
+      }}
     >
-      <div className={cn("p-4 flex items-center gap-3", accentClass())}>
-        {getIcon()}
-        <div>
-          <h3 className="font-bold text-lg">{program.title}</h3>
-          <p className="text-sm">{program.ageRange}</p>
-        </div>
-      </div>
-      
-      <div className="p-4">
-        <p className="text-gray-700 mb-4">{program.description}</p>
-        
-        <div className="space-y-2 text-sm text-gray-600">
-          <div className="flex items-center gap-2">
-            <MapPin className="w-4 h-4" />
-            <span>Forest Camp Location</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4" />
-            <span>{program.startDate} • {program.duration}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <CreditCard className="w-4 h-4" />
-            <span>Ksh. {program.rates.fullDay.toLocaleString()} (Full Day)</span>
-          </div>
-        </div>
-        
-        <div className="mt-4 pt-4 border-t flex justify-end">
-          <a 
-            href="/register" 
-            className="px-4 py-2 bg-green-700 text-white rounded hover:bg-green-800 transition-colors"
-          >
-            Register Now
-          </a>
-        </div>
-      </div>
+      <Link to="/register" className="block h-full">
+        <Card className={`h-full border-2 transition ${getAccentColorClass()}`}>
+          <CardContent className="p-6 flex flex-col h-full">
+            <div className="mb-4">
+              {renderIcon()}
+              <h3 className="text-xl font-semibold mb-1">{program.title}</h3>
+              <p className="text-sm text-gray-600 mb-2">{program.ageRange}</p>
+            </div>
+            <p className="text-gray-700 mb-4 flex-grow">{program.description}</p>
+            <div className="text-sm text-gray-600 mt-auto">
+              <div><span className="font-medium">Starts:</span> {program.startDate}</div>
+              <div><span className="font-medium">Duration:</span> {program.duration}</div>
+            </div>
+          </CardContent>
+        </Card>
+      </Link>
     </div>
   );
 };
 
 const ProgramHighlights: React.FC = () => {
-  const [programs, setPrograms] = useState<Program[]>(PROGRAMS);
-  const observerRef = useRef<IntersectionObserver | null>(null);
+  const sectionRef = useRef<HTMLDivElement>(null);
   
   useEffect(() => {
-    observerRef.current = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          if (entry.target instanceof Element) {
-            entry.target.classList.add('animate-fade-in-up');
-            
+    // Add intersection observer for the animation
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            // Type check that entry.target is HTMLElement before setting style
             if (entry.target instanceof HTMLElement) {
-              setTimeout(() => {
-                entry.target.style.opacity = '1';
-                entry.target.style.transform = 'translateY(0)';
-              }, 100);
+              entry.target.style.transform = 'translateY(0)';
+              entry.target.style.opacity = '1';
             }
           }
-          
-          observerRef.current?.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.1 });
+        });
+      },
+      { threshold: 0.2 }
+    );
     
+    // Observe the section
+    if (sectionRef.current) {
+      observer.observe(sectionRef.current);
+    }
+    
+    // Cleanup
     return () => {
-      if (observerRef.current) {
-        observerRef.current.disconnect();
+      if (sectionRef.current) {
+        observer.unobserve(sectionRef.current);
       }
     };
   }, []);
   
   return (
-    <section id="programs" className="py-16 bg-gradient-to-b from-green-50 to-white">
-      <div className="container mx-auto px-4">
+    <section className="py-20 px-4" id="programs">
+      <div 
+        ref={sectionRef}
+        className="max-w-6xl mx-auto transition-all duration-1000 transform translate-y-10 opacity-0"
+        style={{ transitionDelay: '0.1s' }}
+      >
         <div className="text-center mb-12">
-          <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">Our Programs</h2>
-          <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-            Discover our range of age-appropriate wilderness adventures designed to nurture connection, confidence, and curiosity in the natural world.
+          <h2 className="text-3xl md:text-4xl font-bold mb-4">Our Summer Programs</h2>
+          <p className="text-gray-600 max-w-2xl mx-auto">
+            Discover the perfect summer adventure for your child. Our programs are designed to nurture a deep connection with nature while developing important life skills.
           </p>
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {programs.map(program => (
-            <ProgramCard key={program.id} program={program} observerRef={observerRef} />
+        <div className="flex flex-wrap gap-6 justify-center">
+          {programs.map((program, index) => (
+            <ProgramCard key={program.id} program={program} index={index} />
           ))}
+        </div>
+        
+        <div className="text-center mt-10">
+          <Link 
+            to="/register" 
+            className="inline-block py-3 px-6 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+          >
+            Register Now
+          </Link>
         </div>
       </div>
     </section>
