@@ -1,9 +1,9 @@
-
 interface AdminUser {
   id: string;
   username: string;
   password: string; // In a real app, we would not store passwords in plaintext
   createdAt: string;
+  isSuperAdmin?: boolean;
 }
 
 interface Program {
@@ -60,7 +60,8 @@ let adminUsers: AdminUser[] = [
     id: '1',
     username: 'admin',
     password: 'password', // This is not secure, just for demo
-    createdAt: new Date().toISOString()
+    createdAt: new Date().toISOString(),
+    isSuperAdmin: true
   }
 ];
 
@@ -153,12 +154,13 @@ export const loginAdminUser = (username: string, password: string): AdminUser | 
   return user;
 };
 
-export const getAdminUser = (username: string, password: string): AdminUser | undefined => {
-  return adminUsers.find(user => user.username === username && user.password === password);
-};
-
-export const getAdminUserById = (id: string): AdminUser | undefined => {
-  return adminUsers.find(user => user.id === id);
+export const getAdminUserById = (id: string, password?: string): AdminUser | undefined => {
+  if (password) {
+    // Used for login
+    return adminUsers.find(user => user.username === id && user.password === password);
+  }
+  // Just lookup by username
+  return adminUsers.find(user => user.username === id);
 };
 
 export const addAdminUser = (username: string, password: string, loggedInAdmin: string): AdminUser => {
@@ -166,7 +168,8 @@ export const addAdminUser = (username: string, password: string, loggedInAdmin: 
     id: (adminUsers.length + 1).toString(),
     username,
     password, // Not secure, just for demo
-    createdAt: new Date().toISOString()
+    createdAt: new Date().toISOString(),
+    isSuperAdmin: false // New users are regular admins by default
   };
   
   adminUsers = [...adminUsers, newUser];
@@ -178,7 +181,7 @@ export const addAdminUser = (username: string, password: string, loggedInAdmin: 
 };
 
 export const deleteAdminUser = (id: string, loggedInAdmin: string): boolean => {
-  const userToDelete = getAdminUserById(id);
+  const userToDelete = adminUsers.find(user => user.id === id);
   if (!userToDelete) return false;
   
   const initialLength = adminUsers.length;
@@ -344,6 +347,7 @@ export const addAuditLog = (
   };
   
   auditLogs = [newLog, ...auditLogs]; // Add to the beginning for chronological order
+  saveToLocalStorage(); // Save logs immediately
   return newLog;
 };
 
@@ -363,6 +367,17 @@ export const loadFromLocalStorage = (): void => {
     const storedAdminUsers = localStorage.getItem('adminUsers');
     if (storedAdminUsers) {
       adminUsers = JSON.parse(storedAdminUsers);
+    } else {
+      // Make sure admin is a super admin if it doesn't exist in localStorage
+      adminUsers = [
+        {
+          id: '1',
+          username: 'admin',
+          password: 'password',
+          createdAt: new Date().toISOString(),
+          isSuperAdmin: true
+        }
+      ];
     }
     
     const storedAuditLogs = localStorage.getItem('auditLogs');

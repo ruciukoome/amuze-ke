@@ -5,10 +5,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSessionTimeout } from "@/hooks/useSessionTimeout";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { 
   getPrograms, 
   getRegistrations, 
   getAnnouncements, 
+  getAdminUserById,
   saveAnnouncement, 
   saveProgram, 
   deleteProgram, 
@@ -28,6 +30,7 @@ import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { PlusCircle, Trash2, Edit, LogOut, AlertTriangle } from "lucide-react";
+import AdminUsers from "@/components/AdminUsers";
 
 interface Program {
   id: string;
@@ -69,11 +72,14 @@ interface Registration {
 
 const Admin = () => {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const [isAuthorized, setIsAuthorized] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [currentAdminUsername, setCurrentAdminUsername] = useState<string>('');
+  const [isSuperAdmin, setIsSuperAdmin] = useState<boolean>(false);
 
   const [programDialogOpen, setProgramDialogOpen] = useState(false);
   const [currentProgram, setCurrentProgram] = useState<Partial<Program> | null>(null);
@@ -100,8 +106,10 @@ const Admin = () => {
     if (username === 'admin' && password === 'password') {
       localStorage.setItem('isAuthorized', 'true');
       localStorage.setItem('adminUsername', username);
+      setCurrentAdminUsername(username);
       setIsAuthorized(true);
       setLoginError('');
+      setIsSuperAdmin(true);
       
       toast({
         title: "Welcome Admin",
@@ -109,14 +117,30 @@ const Admin = () => {
         duration: 3000,
       });
     } else {
-      setLoginError('Invalid username or password');
-      
-      toast({
-        title: "Login Failed",
-        description: "Invalid username or password.",
-        variant: "destructive",
-        duration: 3000,
-      });
+      const adminUsers = getAdminUserById(username, password);
+      if (adminUsers) {
+        localStorage.setItem('isAuthorized', 'true');
+        localStorage.setItem('adminUsername', username);
+        setCurrentAdminUsername(username);
+        setIsAuthorized(true);
+        setLoginError('');
+        setIsSuperAdmin(!!adminUsers.isSuperAdmin);
+        
+        toast({
+          title: `Welcome ${username}`,
+          description: "You have successfully logged in.",
+          duration: 3000,
+        });
+      } else {
+        setLoginError('Invalid username or password');
+        
+        toast({
+          title: "Login Failed",
+          description: "Invalid username or password.",
+          variant: "destructive",
+          duration: 3000,
+        });
+      }
     }
   };
 
@@ -128,6 +152,12 @@ const Admin = () => {
       if (!authorized) {
         setIsLoading(false);
       } else {
+        const username = localStorage.getItem('adminUsername') || 'admin';
+        setCurrentAdminUsername(username);
+        
+        const adminUser = getAdminUserById(username);
+        setIsSuperAdmin(!!adminUser?.isSuperAdmin);
+        
         loadData();
       }
     };
@@ -158,6 +188,8 @@ const Admin = () => {
     localStorage.removeItem('isAuthorized');
     localStorage.removeItem('adminUsername');
     setIsAuthorized(false);
+    setCurrentAdminUsername('');
+    setIsSuperAdmin(false);
     
     toast({
       title: "Logged Out",
@@ -193,8 +225,7 @@ const Admin = () => {
     if (!currentProgram) return;
     
     try {
-      const adminUsername = localStorage.getItem('adminUsername') || 'admin';
-      const savedProgram = saveProgram(currentProgram, adminUsername);
+      const savedProgram = saveProgram(currentProgram, currentAdminUsername);
       
       setPrograms(prevPrograms => {
         if (currentProgram.id) {
@@ -268,8 +299,7 @@ const Admin = () => {
     if (!currentAnnouncement) return;
     
     try {
-      const adminUsername = localStorage.getItem('adminUsername') || 'admin';
-      const savedAnnouncement = saveAnnouncement(currentAnnouncement, adminUsername);
+      const savedAnnouncement = saveAnnouncement(currentAnnouncement, currentAdminUsername);
       
       setAnnouncements(prevAnnouncements => {
         if (currentAnnouncement.id) {
@@ -387,65 +417,74 @@ const Admin = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 md:p-8">
+    <div className="min-h-screen bg-slate-50 p-2 md:p-8">
       <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold">Admin Dashboard</h1>
-          <div className="flex items-center gap-4">
-            <p className="text-sm text-muted-foreground">
-              Session expires after 3 minutes of inactivity
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 md:mb-8 gap-2">
+          <h1 className="text-xl md:text-3xl font-bold">Admin Dashboard</h1>
+          <div className="flex flex-col md:flex-row items-start md:items-center gap-2 md:gap-4 w-full md:w-auto">
+            <p className="text-xs md:text-sm text-muted-foreground">
+              Logged in as: <span className="font-semibold">{currentAdminUsername}</span>
+              {isSuperAdmin && <span className="ml-1 text-amber-600">(Super Admin)</span>}
             </p>
-            <Button variant="outline" onClick={handleLogout}>
+            <p className="text-xs md:text-sm text-muted-foreground">
+              Session expires after 3 minutes
+            </p>
+            <Button variant="outline" size={isMobile ? "sm" : "default"} onClick={handleLogout}>
               <LogOut className="mr-2 h-4 w-4" />
               Logout
             </Button>
           </div>
         </div>
         
-        <Card className="mb-8">
-          <CardHeader>
+        <Card className="mb-4 md:mb-8">
+          <CardHeader className="pb-2">
             <CardTitle>Admin Controls</CardTitle>
             <CardDescription>
               Manage your camp programs, registrations, and announcements
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="programs">
-              <TabsList className="mb-4">
-                <TabsTrigger value="programs">Programs</TabsTrigger>
-                <TabsTrigger value="registrations">Registrations</TabsTrigger>
-                <TabsTrigger value="announcements">Announcements</TabsTrigger>
-                <TabsTrigger value="gallery">Gallery</TabsTrigger>
-              </TabsList>
+            <Tabs defaultValue="programs" className="space-y-4">
+              <ScrollArea className="w-full whitespace-nowrap rounded-md p-1">
+                <TabsList className="mb-2 w-full md:w-auto">
+                  <TabsTrigger value="programs" className="text-xs md:text-sm px-2 md:px-4">Programs</TabsTrigger>
+                  <TabsTrigger value="registrations" className="text-xs md:text-sm px-2 md:px-4">Registrations</TabsTrigger>
+                  <TabsTrigger value="announcements" className="text-xs md:text-sm px-2 md:px-4">Announcements</TabsTrigger>
+                  <TabsTrigger value="admins" className="text-xs md:text-sm px-2 md:px-4">Admins</TabsTrigger>
+                  <TabsTrigger value="gallery" className="text-xs md:text-sm px-2 md:px-4">Gallery</TabsTrigger>
+                </TabsList>
+              </ScrollArea>
               
               <TabsContent value="programs">
-                <div className="p-4 border rounded-md">
+                <div className="p-2 md:p-4 border rounded-md">
                   <div className="flex justify-between items-center mb-4">
                     <h3 className="font-semibold">Program Management</h3>
-                    <Button onClick={handleNewProgram} size="sm">
+                    <Button onClick={handleNewProgram} size={isMobile ? "sm" : "default"}>
                       <PlusCircle className="mr-2 h-4 w-4" />
                       Add Program
                     </Button>
                   </div>
                   
-                  <ScrollArea className="h-[400px] rounded-md border p-4">
+                  <ScrollArea className="h-[300px] md:h-[400px] rounded-md border p-2 md:p-4">
                     <div className="space-y-4">
                       {programs.length === 0 ? (
                         <p className="text-center text-gray-500 py-4">No programs found</p>
                       ) : (
                         programs.map((program) => (
-                          <div key={program.id} className="p-4 border rounded-md">
-                            <div className="flex justify-between items-start">
+                          <div key={program.id} className="p-2 md:p-4 border rounded-md">
+                            <div className="flex flex-col md:flex-row justify-between items-start gap-2">
                               <div>
                                 <h4 className="font-medium">{program.title}</h4>
                                 <p className="text-sm text-gray-600">{program.ageRange}</p>
-                                <p className="text-sm mt-1">{program.description}</p>
+                                <p className="text-sm mt-1">{program.description.length > 100 && isMobile ? 
+                                  program.description.substring(0, 100) + '...' : 
+                                  program.description}</p>
                                 <div className="mt-2 text-sm">
                                   <span className="font-medium">Starts:</span> {program.startDate} | 
                                   <span className="font-medium ml-2">Duration:</span> {program.duration}
                                 </div>
                               </div>
-                              <div className="flex space-x-2">
+                              <div className="flex space-x-2 mt-2 md:mt-0">
                                 <Button 
                                   variant="outline" 
                                   size="sm" 
@@ -471,10 +510,10 @@ const Admin = () => {
               </TabsContent>
               
               <TabsContent value="registrations">
-                <div className="p-4 border rounded-md">
+                <div className="p-2 md:p-4 border rounded-md">
                   <h3 className="font-semibold mb-4">Registration Management</h3>
                   
-                  <ScrollArea className="h-[400px] rounded-md border p-4">
+                  <ScrollArea className="h-[300px] md:h-[400px] rounded-md border p-2 md:p-4">
                     {registrations.length === 0 ? (
                       <p className="text-center text-gray-500 py-4">No registrations found</p>
                     ) : (
@@ -483,8 +522,8 @@ const Admin = () => {
                           const program = programs.find(p => p.id === registration.programId);
                           
                           return (
-                            <div key={registration.id} className="p-4 border rounded-md">
-                              <div className="grid grid-cols-2 gap-4">
+                            <div key={registration.id} className="p-2 md:p-4 border rounded-md">
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4">
                                 <div>
                                   <h4 className="font-medium">{registration.childName}</h4>
                                   <p className="text-sm text-gray-600">Age: {registration.childAge}</p>
@@ -510,23 +549,23 @@ const Admin = () => {
               </TabsContent>
               
               <TabsContent value="announcements">
-                <div className="p-4 border rounded-md">
+                <div className="p-2 md:p-4 border rounded-md">
                   <div className="flex justify-between items-center mb-4">
                     <h3 className="font-semibold">Announcement Management</h3>
-                    <Button onClick={handleNewAnnouncement} size="sm">
+                    <Button onClick={handleNewAnnouncement} size={isMobile ? "sm" : "default"}>
                       <PlusCircle className="mr-2 h-4 w-4" />
                       Add Announcement
                     </Button>
                   </div>
                   
-                  <ScrollArea className="h-[400px] rounded-md border p-4">
+                  <ScrollArea className="h-[300px] md:h-[400px] rounded-md border p-2 md:p-4">
                     <div className="space-y-4">
                       {announcements.length === 0 ? (
                         <p className="text-center text-gray-500 py-4">No announcements found</p>
                       ) : (
                         announcements.map((announcement) => (
-                          <div key={announcement.id} className="p-4 border rounded-md">
-                            <div className="flex justify-between items-start">
+                          <div key={announcement.id} className="p-2 md:p-4 border rounded-md">
+                            <div className="flex flex-col md:flex-row justify-between items-start gap-2">
                               <div>
                                 <div className="flex items-center gap-2 mb-1">
                                   <span 
@@ -538,9 +577,11 @@ const Admin = () => {
                                   <h4 className="font-medium">{announcement.title}</h4>
                                 </div>
                                 <p className="text-sm text-gray-600">{new Date(announcement.date).toLocaleDateString()}</p>
-                                <p className="text-sm mt-1">{announcement.content}</p>
+                                <p className="text-sm mt-1">{announcement.content.length > 100 && isMobile ? 
+                                  announcement.content.substring(0, 100) + '...' : 
+                                  announcement.content}</p>
                               </div>
-                              <div className="flex space-x-2">
+                              <div className="flex space-x-2 mt-2 md:mt-0">
                                 <Button 
                                   variant="outline" 
                                   size="sm" 
@@ -565,8 +606,24 @@ const Admin = () => {
                 </div>
               </TabsContent>
               
+              <TabsContent value="admins">
+                {isSuperAdmin ? (
+                  <AdminUsers currentAdminUsername={currentAdminUsername} />
+                ) : (
+                  <div className="p-4 border rounded-md">
+                    <Alert>
+                      <AlertTriangle className="h-4 w-4" />
+                      <AlertTitle>Access Restricted</AlertTitle>
+                      <AlertDescription>
+                        Only super admins can manage administrator accounts.
+                      </AlertDescription>
+                    </Alert>
+                  </div>
+                )}
+              </TabsContent>
+              
               <TabsContent value="gallery">
-                <div className="p-4 border rounded-md">
+                <div className="p-2 md:p-4 border rounded-md">
                   <h3 className="font-semibold mb-2">Gallery Management</h3>
                   <p className="text-muted-foreground mb-4">Upload and manage gallery images</p>
                   <div className="text-center p-8 text-muted-foreground">
@@ -577,15 +634,15 @@ const Admin = () => {
             </Tabs>
           </CardContent>
           <CardFooter className="border-t pt-4">
-            <p className="text-sm text-muted-foreground">
-              Only authorized administrators can access this dashboard
+            <p className="text-xs md:text-sm text-muted-foreground">
+              All changes are logged for accountability
             </p>
           </CardFooter>
         </Card>
       </div>
       
       <Dialog open={programDialogOpen} onOpenChange={setProgramDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {currentProgram?.id ? 'Edit Program' : 'Create New Program'}
@@ -673,9 +730,8 @@ const Admin = () => {
                   return {
                     ...prev,
                     rates: {
-                      halfDayMorning: Number(e.target.value),
-                      halfDayAfternoon: currentRates.halfDayAfternoon,
-                      fullDay: currentRates.fullDay
+                      ...currentRates,
+                      halfDayMorning: Number(e.target.value)
                     }
                   };
                 })}
@@ -697,9 +753,8 @@ const Admin = () => {
                   return {
                     ...prev,
                     rates: {
-                      halfDayMorning: currentRates.halfDayMorning,
-                      halfDayAfternoon: Number(e.target.value),
-                      fullDay: currentRates.fullDay
+                      ...currentRates,
+                      halfDayAfternoon: Number(e.target.value)
                     }
                   };
                 })}
@@ -721,8 +776,7 @@ const Admin = () => {
                   return {
                     ...prev,
                     rates: {
-                      halfDayMorning: currentRates.halfDayMorning,
-                      halfDayAfternoon: currentRates.halfDayAfternoon,
+                      ...currentRates,
                       fullDay: Number(e.target.value)
                     }
                   };
