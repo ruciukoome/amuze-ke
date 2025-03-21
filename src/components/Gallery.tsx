@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useRef } from 'react';
 import { cn } from "@/lib/utils";
 import { X } from 'lucide-react';
@@ -46,6 +47,7 @@ const Gallery = () => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add('animate-fade-in');
+            // Fixed: Check if entry.target is an HTMLElement before accessing style property
             if (entry.target instanceof HTMLElement) {
               setTimeout(() => {
                 entry.target.style.opacity = '1';

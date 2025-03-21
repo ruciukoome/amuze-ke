@@ -1,3 +1,4 @@
+
 import React, { useEffect, useRef, useState } from 'react';
 import { cn } from "@/lib/utils";
 import { TreePine, TentTree, Bird, MapPin, Clock, CreditCard } from 'lucide-react';
@@ -93,6 +94,7 @@ const ProgramHighlights = () => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add('animate-fade-in-up');
+            // Fixed: Check if entry.target is an HTMLElement before accessing style property
             if (entry.target instanceof HTMLElement) {
               setTimeout(() => {
                 entry.target.style.opacity = '1';
