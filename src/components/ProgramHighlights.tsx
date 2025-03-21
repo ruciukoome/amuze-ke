@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef, useState } from 'react';
 import { cn } from "@/lib/utils";
 import { TreePine, TentTree, Bird, MapPin, Clock, CreditCard } from 'lucide-react';
@@ -54,7 +53,6 @@ const ProgramHighlights = () => {
   ]);
   
   useEffect(() => {
-    // Get programs from our data service
     const fetchPrograms = () => {
       try {
         const programsData = getPrograms();
@@ -90,18 +88,16 @@ const ProgramHighlights = () => {
     
     fetchPrograms();
     
-    // Animation observer setup - Fixed to ensure content remains visible
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add('animate-fade-in-up');
-            // Ensure elements stay visible after animation
             if (entry.target instanceof HTMLElement) {
               setTimeout(() => {
                 entry.target.style.opacity = '1';
                 entry.target.style.transform = 'translateY(0)';
-              }, 700); // Set timeout to match animation duration
+              }, 700);
             }
             observer.unobserve(entry.target);
           }
@@ -189,7 +185,6 @@ const ProgramHighlights = () => {
   );
 };
 
-// Extract program card to its own component
 const ProgramCard = ({ program, index }: { program: any; index: number }) => {
   return (
     <div 
@@ -219,7 +214,6 @@ const ProgramCard = ({ program, index }: { program: any; index: number }) => {
           {program.description}
         </p>
 
-        {/* Program Rates Section */}
         <div className="mb-6 bg-gray-50 rounded-lg p-4">
           <h4 className="text-sm font-semibold text-gray-800 mb-2 flex items-center">
             <CreditCard size={16} className="mr-1" />
