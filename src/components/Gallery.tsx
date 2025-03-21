@@ -52,8 +52,9 @@ const Gallery = () => {
               
               // Then check if it's specifically an HTMLElement before accessing style
               if (entry.target instanceof HTMLElement) {
+                const htmlElement = entry.target as HTMLElement;
                 setTimeout(() => {
-                  entry.target.style.opacity = '1';
+                  htmlElement.style.opacity = '1';
                 }, 300);
               }
             }
