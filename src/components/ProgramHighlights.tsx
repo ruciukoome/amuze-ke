@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef, useState } from 'react';
 import { cn } from "@/lib/utils";
 import { TreePine, TentTree, Bird, MapPin, Clock, CreditCard } from 'lucide-react';
@@ -96,7 +95,6 @@ const ProgramHighlights = () => {
             if (entry.target instanceof Element) {
               entry.target.classList.add('animate-fade-in-up');
               
-              // Check if element is an HTMLElement before accessing style property
               if (entry.target instanceof HTMLElement) {
                 setTimeout(() => {
                   entry.target.style.opacity = '1';
