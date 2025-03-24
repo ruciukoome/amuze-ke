@@ -1,9 +1,8 @@
-
 import React, { useState } from 'react';
 import { Calendar } from '@/components/ui/calendar';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Card, CardContent } from '@/components/ui/card';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Download } from 'lucide-react';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Download, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { format, addMonths, subMonths, setMonth } from 'date-fns';
 
@@ -51,7 +50,6 @@ const YearlyCalendar = () => {
     setSelectedMonth(monthIndex);
   };
 
-  // Function to determine if a date has an event
   const hasEvent = (day: Date | undefined) => {
     if (!day) return false;
     return events.some(event => 
@@ -61,7 +59,6 @@ const YearlyCalendar = () => {
     );
   };
 
-  // Function to get event for a specific date
   const getEventForDate = (day: Date) => {
     return events.find(event => 
       event.date.getDate() === day.getDate() && 
@@ -70,7 +67,6 @@ const YearlyCalendar = () => {
     );
   };
 
-  // Download program as text file
   const downloadProgram = (event: typeof events[0]) => {
     const fileName = `${event.title.replace(/\s+/g, '_')}_Program.txt`;
     const fileContent = `
@@ -95,7 +91,6 @@ Contact: info@amuseke.com | (123) 456-7890
     URL.revokeObjectURL(url);
   };
 
-  // Custom rendering for calendar days to show events
   const renderDay = (day: Date) => {
     const event = getEventForDate(day);
     
