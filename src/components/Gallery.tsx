@@ -46,11 +46,9 @@ const Gallery = () => {
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            // First check if the target is an Element before accessing classList
             if (entry.target instanceof Element) {
               entry.target.classList.add('animate-fade-in');
               
-              // Then check if it's specifically an HTMLElement before accessing style
               if (entry.target instanceof HTMLElement) {
                 const htmlElement = entry.target as HTMLElement;
                 setTimeout(() => {
@@ -88,7 +86,7 @@ const Gallery = () => {
   };
   
   return (
-    <section id="gallery" ref={sectionRef} className="py-16 px-4 bg-white">
+    <section id="gallery" ref={sectionRef} className="py-16 px-4 bg-white -mt-8">
       <div className="container mx-auto">
         <div className="max-w-3xl mx-auto text-center mb-12">
           <span className="inline-block text-sky-700 bg-sky-100 px-3 py-1 rounded-full text-sm font-medium mb-4">
@@ -111,15 +109,15 @@ const Gallery = () => {
               style={{ animationDelay: `${0.15 * (index % 3)}s` }}
             >
               <div className="relative aspect-[4/3] overflow-hidden">
-                {/* Fixed: Removed absolute positioning from placeholder to prevent covering the image */}
-                <div className="w-full h-full bg-gray-200 animate-pulse-subtle"></div>
+                <div className={`w-full h-full bg-gray-200 animate-pulse-subtle ${loadedImages.includes(index) ? 'hidden' : 'block'}`}></div>
                 <img 
                   src={image.src}
                   alt={image.alt}
                   className={cn(
-                    "w-full h-full object-cover transition-all duration-500 hover:scale-105 absolute top-0 left-0",
+                    "w-full h-full object-cover transition-all duration-500 hover:scale-105",
                     loadedImages.includes(index) ? "opacity-100" : "opacity-0"
                   )}
+                  style={{ position: loadedImages.includes(index) ? 'static' : 'absolute', top: 0, left: 0 }}
                   onLoad={() => handleImageLoad(index)}
                 />
               </div>

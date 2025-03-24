@@ -150,7 +150,7 @@ const ProgramHighlights: React.FC = () => {
   }, []);
   
   return (
-    <section className="py-20 px-4" id="programs">
+    <section className="pt-16 pb-8 px-4" id="programs">
       <div 
         ref={sectionRef}
         className="max-w-6xl mx-auto transition-all duration-1000 transform translate-y-10 opacity-0"

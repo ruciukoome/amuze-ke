@@ -131,11 +131,11 @@ const Index = () => {
       <Navbar />
       <Hero />
       <AboutSection />
-      <div className="bg-forest-50 py-2"> {/* Connector div to remove white space */}
+      <div className="bg-forest-50 -mt-2">
         <ProgramHighlights />
         <YearlyCalendar />
       </div>
-      <div className="bg-white py-2"> {/* Connector div to remove white space */}
+      <div className="bg-white -mt-2">
         <TeamSection />
         <Announcements />
         <Gallery />
