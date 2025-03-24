@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { cn } from "@/lib/utils";
-import { X } from 'lucide-react';
+import { X, Download } from 'lucide-react';
 
 const Gallery = () => {
   const [activeImage, setActiveImage] = useState<number | null>(null);
@@ -88,9 +88,9 @@ const Gallery = () => {
   };
   
   return (
-    <section id="gallery" ref={sectionRef} className="py-24 px-4 bg-white">
+    <section id="gallery" ref={sectionRef} className="py-16 px-4 bg-white">
       <div className="container mx-auto">
-        <div className="max-w-3xl mx-auto text-center mb-16">
+        <div className="max-w-3xl mx-auto text-center mb-12">
           <span className="inline-block text-sky-700 bg-sky-100 px-3 py-1 rounded-full text-sm font-medium mb-4">
             Camp Moments
           </span>
@@ -111,13 +111,14 @@ const Gallery = () => {
               style={{ animationDelay: `${0.15 * (index % 3)}s` }}
             >
               <div className="relative aspect-[4/3] overflow-hidden">
-                <div className="image-blur-placeholder"></div>
+                {/* Fixed: Removed absolute positioning from placeholder to prevent covering the image */}
+                <div className="w-full h-full bg-gray-200 animate-pulse-subtle"></div>
                 <img 
                   src={image.src}
                   alt={image.alt}
                   className={cn(
-                    "w-full h-full object-cover transition-all duration-500 hover:scale-105 lazy-image",
-                    loadedImages.includes(index) ? "loaded" : ""
+                    "w-full h-full object-cover transition-all duration-500 hover:scale-105 absolute top-0 left-0",
+                    loadedImages.includes(index) ? "opacity-100" : "opacity-0"
                   )}
                   onLoad={() => handleImageLoad(index)}
                 />
