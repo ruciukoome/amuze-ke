@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { cn } from "@/lib/utils";
-import { X, Download } from 'lucide-react';
+import { X } from 'lucide-react';
 
 const Gallery = () => {
   const [activeImage, setActiveImage] = useState<number | null>(null);
@@ -109,15 +109,15 @@ const Gallery = () => {
               style={{ animationDelay: `${0.15 * (index % 3)}s` }}
             >
               <div className="relative aspect-[4/3] overflow-hidden">
-                <div className={`w-full h-full bg-gray-200 animate-pulse-subtle ${loadedImages.includes(index) ? 'hidden' : 'block'}`}></div>
+                <div className={cn(
+                  "w-full h-full bg-gray-200 animate-pulse-subtle absolute top-0 left-0",
+                  loadedImages.includes(index) ? "opacity-0" : "opacity-100"
+                )}></div>
                 <img 
                   src={image.src}
                   alt={image.alt}
-                  className={cn(
-                    "w-full h-full object-cover transition-all duration-500 hover:scale-105",
-                    loadedImages.includes(index) ? "opacity-100" : "opacity-0"
-                  )}
-                  style={{ position: loadedImages.includes(index) ? 'static' : 'absolute', top: 0, left: 0 }}
+                  className="w-full h-full object-cover transition-all duration-500 hover:scale-105"
+                  style={{ opacity: loadedImages.includes(index) ? 1 : 0 }}
                   onLoad={() => handleImageLoad(index)}
                 />
               </div>

@@ -14,13 +14,13 @@ const Hero = () => {
     <section id="home" className="relative h-screen w-full overflow-hidden">
       {/* Background Image */}
       <div className="absolute inset-0 w-full h-full">
-        <div className="image-blur-placeholder"></div>
+        <div className={cn("image-blur-placeholder", isLoaded ? "opacity-0" : "opacity-100")}></div>
         <img 
           src="https://images.unsplash.com/photo-1513836279014-a89f7a76ae86"
           alt="Tall trees in a forest with sunlight"
           className={cn(
-            "w-full h-full object-cover parallax-hero lazy-image",
-            isLoaded ? "loaded" : ""
+            "w-full h-full object-cover parallax-hero",
+            isLoaded ? "opacity-100" : "opacity-0"
           )}
           onLoad={() => setIsLoaded(true)}
         />

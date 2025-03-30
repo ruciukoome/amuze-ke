@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
 import { MapPin, Mail, Phone, Leaf, Trophy, Heart } from 'lucide-react';
@@ -40,6 +40,12 @@ const teamMembers = [
 ];
 
 const TeamSection = () => {
+  const [loadedImages, setLoadedImages] = useState<number[]>([]);
+  
+  const handleImageLoad = (index: number) => {
+    setLoadedImages(prev => [...prev, index]);
+  };
+
   return (
     <section id="team" className="py-24 px-4 bg-gradient-to-b from-white to-forest-50">
       <div className="container mx-auto">
@@ -63,12 +69,13 @@ const TeamSection = () => {
               style={{ animationDelay: `${0.1 * (index + 1)}s` }}
             >
               <div className="relative overflow-hidden aspect-square">
-                <div className="image-blur-placeholder"></div>
+                <div className={`image-blur-placeholder ${loadedImages.includes(index) ? 'opacity-0' : 'opacity-100'}`}></div>
                 <img 
                   src={member.image} 
                   alt={member.name} 
-                  className="w-full h-full object-cover lazy-image"
-                  onLoad={(e) => e.currentTarget.classList.add('loaded')}
+                  className="w-full h-full object-cover transition-opacity duration-500"
+                  style={{ opacity: loadedImages.includes(index) ? 1 : 0 }}
+                  onLoad={() => handleImageLoad(index)}
                 />
               </div>
               <CardContent className="p-6">

@@ -1,3 +1,4 @@
+
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap');
 
 @tailwind base;
@@ -106,9 +107,9 @@ html, body {
   background: linear-gradient(to bottom, rgba(0,0,0,0.1), rgba(0,0,0,0.6));
 }
 
-/* Lazy loading image effect */
+/* Lazy loading image effect - fixed to make images visible */
 .lazy-image {
-  @apply opacity-0 transition-opacity duration-500;
+  @apply transition-opacity duration-500;
 }
 
 .lazy-image.loaded {
@@ -116,12 +117,11 @@ html, body {
 }
 
 .image-blur-placeholder {
-  @apply absolute inset-0 bg-gray-200 animate-pulse-subtle filter blur-md;
+  @apply absolute inset-0 bg-gray-200 animate-pulse-subtle filter blur-md transition-opacity duration-500;
 }
 
 /* Custom animation class */
 .staggered-fade-in > * {
-  @apply opacity-0;
   animation: fade-in-up 0.7s ease-out forwards;
 }
 
@@ -217,4 +217,17 @@ html, body {
 
 .animate-pulse-subtle {
   animation: pulse-subtle 2s infinite ease-in-out;
+}
+
+/* Update TeamSection styles to fix image visibility */
+#team .image-blur-placeholder {
+  @apply transition-opacity duration-500;
+}
+
+#team .lazy-image {
+  @apply z-10 relative transition-opacity duration-500;
+}
+
+#team .lazy-image.loaded {
+  @apply opacity-100;
 }
