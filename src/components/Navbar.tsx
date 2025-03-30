@@ -47,7 +47,7 @@ const Navbar = () => {
 
           {/* Desktop Navigation */}
           <ul className="hidden md:flex items-center space-x-8">
-            {['Home', 'About', 'Programs', 'Announcements', 'Gallery', 'Testimonials', 'Contact'].map((item) => (
+            {['Home', 'Announcements', 'About', 'Programs', 'Gallery', 'Testimonials', 'Contact'].map((item) => (
               <li key={item}>
                 <a 
                   href={`#${item.toLowerCase()}`} 
@@ -87,7 +87,7 @@ const Navbar = () => {
           "glass-card mt-2 rounded-lg"
         )}>
           <ul className="py-2 space-y-3">
-            {['Home', 'About', 'Programs', 'Announcements', 'Gallery', 'Testimonials', 'Contact'].map((item) => (
+            {['Home', 'Announcements', 'About', 'Programs', 'Gallery', 'Testimonials', 'Contact'].map((item) => (
               <li key={item}>
                 <a 
                   href={`#${item.toLowerCase()}`} 
