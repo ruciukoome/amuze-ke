@@ -1,12 +1,11 @@
-
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "@/components/ui/use-toast";
 import Navbar from '@/components/Navbar';
 import Hero from '@/components/Hero';
+import Announcements from '@/components/Announcements';
 import AboutSection from '@/components/AboutSection';
 import ProgramHighlights from '@/components/ProgramHighlights';
-import Announcements from '@/components/Announcements';
 import YearlyCalendar from '@/components/YearlyCalendar';
 import TeamSection from '@/components/TeamSection';
 import Gallery from '@/components/Gallery';
@@ -130,6 +129,7 @@ const Index = () => {
     <div className="min-h-screen">
       <Navbar />
       <Hero />
+      <Announcements />
       <AboutSection />
       <div className="bg-forest-50 -mt-2">
         <ProgramHighlights />
@@ -137,7 +137,6 @@ const Index = () => {
       </div>
       <div className="bg-white -mt-2">
         <TeamSection />
-        <Announcements />
         <Gallery />
       </div>
       <Testimonials />
