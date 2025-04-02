@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Calendar } from '@/components/ui/calendar';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Card, CardContent } from '@/components/ui/card';
@@ -122,7 +122,10 @@ Contact: info@amuseke.com | (123) 456-7890
   }, []);
 
   return (
-    <section id="calendar" className={`py-16 px-4 ${isMobile ? 'pb-8' : 'pb-12'} bg-gradient-to-b from-forest-50 to-white`}>
+    <section 
+      id="calendar" 
+      className={`py-16 px-4 ${isMobile ? 'pb-0' : 'pb-0'} bg-gradient-to-b from-forest-50 to-white`}
+    >
       <div className="container mx-auto">
         <div className="max-w-3xl mx-auto text-center mb-12 fade-in-element opacity-0 transition-opacity duration-500">
           <span className="inline-block text-forest-700 bg-forest-100 px-3 py-1 rounded-full text-sm font-medium mb-4">
@@ -330,7 +333,7 @@ Contact: info@amuseke.com | (123) 456-7890
 
           <div className="mt-12 w-full max-w-4xl mx-auto">
             <h4 className="text-lg font-semibold mb-3">Upcoming Events</h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-0">
               {events.map((event, index) => (
                 <div 
                   key={index} 
