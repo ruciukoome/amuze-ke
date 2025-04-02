@@ -124,7 +124,7 @@ Contact: info@amuseke.com | (123) 456-7890
   return (
     <section 
       id="calendar" 
-      className={`py-16 px-4 ${isMobile ? 'pb-0' : 'pb-0'} bg-gradient-to-b from-forest-50 to-white`}
+      className={`pt-24 pb-12 px-4 bg-gradient-to-b from-forest-50 to-white`}
     >
       <div className="container mx-auto">
         <div className="max-w-3xl mx-auto text-center mb-12 fade-in-element opacity-0 transition-opacity duration-500">
