@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useRef } from 'react';
 import { cn } from "@/lib/utils";
 import { X } from 'lucide-react';
@@ -85,7 +86,7 @@ const Gallery = () => {
   };
   
   return (
-    <section id="gallery" ref={sectionRef} className="py-16 px-4 bg-white -mt-12">
+    <section id="gallery" ref={sectionRef} className="py-16 px-4 bg-white -mt-20">
       <div className="container mx-auto">
         <div className="max-w-3xl mx-auto text-center mb-12">
           <span className="inline-block text-sky-700 bg-sky-100 px-3 py-1 rounded-full text-sm font-medium mb-4">
