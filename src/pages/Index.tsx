@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "@/components/ui/use-toast";
@@ -131,11 +132,11 @@ const Index = () => {
       <Hero />
       <Announcements />
       <AboutSection />
-      <div className="bg-forest-50 -mt-2">
+      <div className="bg-forest-50">
         <ProgramHighlights />
         <YearlyCalendar />
       </div>
-      <div className="bg-white -mt-2">
+      <div className="bg-white">
         <TeamSection />
         <Gallery />
       </div>
