@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { TreePine, TentTree, Bird } from 'lucide-react';
@@ -16,7 +15,6 @@ interface Program {
   duration: string;
 }
 
-// Sample program data
 const programs: Program[] = [
   {
     id: '1',
@@ -54,7 +52,6 @@ const ProgramCard: React.FC<{ program: Program; index: number }> = ({ program, i
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { once: true, threshold: 0.2 });
   
-  // Function to render the appropriate icon
   const renderIcon = () => {
     const iconProps = { className: "w-10 h-10 mb-2" };
     
@@ -70,7 +67,6 @@ const ProgramCard: React.FC<{ program: Program; index: number }> = ({ program, i
     }
   };
   
-  // Determine the accent color class
   const getAccentColorClass = () => {
     switch(program.colorAccent) {
       case 'accent-forest':
@@ -84,7 +80,6 @@ const ProgramCard: React.FC<{ program: Program; index: number }> = ({ program, i
     }
   };
   
-  // Calculate animation delay
   const delay = index * 0.2;
   
   return (
@@ -120,12 +115,10 @@ const ProgramHighlights: React.FC = () => {
   const sectionRef = useRef<HTMLDivElement>(null);
   
   useEffect(() => {
-    // Add intersection observer for the animation
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            // Type check that entry.target is HTMLElement before setting style
             if (entry.target instanceof HTMLElement) {
               entry.target.style.transform = 'translateY(0)';
               entry.target.style.opacity = '1';
@@ -136,12 +129,10 @@ const ProgramHighlights: React.FC = () => {
       { threshold: 0.2 }
     );
     
-    // Observe the section
     if (sectionRef.current) {
       observer.observe(sectionRef.current);
     }
     
-    // Cleanup
     return () => {
       if (sectionRef.current) {
         observer.unobserve(sectionRef.current);
@@ -150,7 +141,7 @@ const ProgramHighlights: React.FC = () => {
   }, []);
   
   return (
-    <section className="pt-16 pb-8 px-4" id="programs">
+    <section className="pt-16 pb-8 px-4 -mb-4" id="programs">
       <div 
         ref={sectionRef}
         className="max-w-6xl mx-auto transition-all duration-1000 transform translate-y-10 opacity-0"

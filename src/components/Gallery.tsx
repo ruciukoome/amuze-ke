@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from 'react';
 import { cn } from "@/lib/utils";
 import { X } from 'lucide-react';
@@ -20,7 +19,7 @@ const Gallery = () => {
       caption: "Discovering the magic of light filtering through the forest"
     },
     {
-      src: "https://images.unsplash.com/photo-1469474968028-56623f02e42e",
+      src: "https://images.unsplash.com/photo-1469474038136-56623f02e42e",
       alt: "Mountain landscape with sun rays",
       caption: "Morning hikes with breathtaking views"
     },
@@ -86,7 +85,7 @@ const Gallery = () => {
   };
   
   return (
-    <section id="gallery" ref={sectionRef} className="py-16 px-4 bg-white -mt-8">
+    <section id="gallery" ref={sectionRef} className="py-16 px-4 bg-white -mt-12">
       <div className="container mx-auto">
         <div className="max-w-3xl mx-auto text-center mb-12">
           <span className="inline-block text-sky-700 bg-sky-100 px-3 py-1 rounded-full text-sm font-medium mb-4">
@@ -129,7 +128,6 @@ const Gallery = () => {
         </div>
       </div>
       
-      {/* Lightbox */}
       {activeImage !== null && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4">
           <button 
