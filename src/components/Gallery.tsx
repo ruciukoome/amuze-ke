@@ -1,13 +1,16 @@
+
 import React, { useState, useEffect, useRef } from 'react';
 import { cn } from "@/lib/utils";
 import { X } from 'lucide-react';
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useInView } from "@/hooks/useInView";
 
 const Gallery = () => {
   const [activeImage, setActiveImage] = useState<number | null>(null);
   const [loadedImages, setLoadedImages] = useState<number[]>([]);
   const sectionRef = useRef<HTMLElement>(null);
   const isMobile = useIsMobile();
+  const isInView = useInView(sectionRef, { threshold: 0.1, once: true });
   
   const images = [
     {
@@ -43,34 +46,18 @@ const Gallery = () => {
   ];
   
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            if (entry.target instanceof Element) {
-              entry.target.classList.add('animate-fade-in');
-              
-              if (entry.target instanceof HTMLElement) {
-                const htmlElement = entry.target as HTMLElement;
-                setTimeout(() => {
-                  htmlElement.style.opacity = '1';
-                }, 300);
-              }
-            }
-            observer.unobserve(entry.target);
+    if (isInView) {
+      const galleryItems = sectionRef.current?.querySelectorAll('.gallery-item');
+      galleryItems?.forEach((el, index) => {
+        setTimeout(() => {
+          el.classList.add('animate-fade-in');
+          if (el instanceof HTMLElement) {
+            el.style.opacity = '1';
           }
-        });
-      },
-      { threshold: 0.1 }
-    );
-    
-    const galleryItems = sectionRef.current?.querySelectorAll('.gallery-item');
-    galleryItems?.forEach((el) => observer.observe(el));
-    
-    return () => {
-      galleryItems?.forEach((el) => observer.unobserve(el));
-    };
-  }, []);
+        }, 150 * (index % 3));
+      });
+    }
+  }, [isInView]);
   
   const handleImageLoad = (index: number) => {
     setLoadedImages(prev => [...prev, index]);
@@ -117,8 +104,10 @@ const Gallery = () => {
                 <img 
                   src={image.src}
                   alt={image.alt}
-                  className="w-full h-full object-cover transition-all duration-500 hover:scale-105"
-                  style={{ opacity: loadedImages.includes(index) ? 1 : 0 }}
+                  className={cn(
+                    "w-full h-full object-cover transition-all duration-500 hover:scale-105",
+                    loadedImages.includes(index) ? "opacity-100" : "opacity-0"
+                  )}
                   onLoad={() => handleImageLoad(index)}
                 />
               </div>
