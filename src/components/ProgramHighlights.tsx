@@ -86,10 +86,10 @@ const ProgramCard: React.FC<{ program: Program; index: number }> = ({ program, i
   return (
     <div
       ref={ref}
-      className="flex-1 min-w-[280px] max-w-md transition-opacity duration-1000 opacity-0"
+      className="flex-1 min-w-[280px] max-w-md transition-opacity duration-1000"
       style={{ 
         transitionDelay: `${delay}s`,
-        opacity: isInView ? 1 : 0
+        opacity: isInView ? 1 : 0.95 // Default to almost visible even before intersection
       }}
     >
       <Link to="/register" className="block h-full">
@@ -114,39 +114,17 @@ const ProgramCard: React.FC<{ program: Program; index: number }> = ({ program, i
 
 const ProgramHighlights: React.FC = () => {
   const sectionRef = useRef<HTMLDivElement>(null);
-  
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            if (entry.target instanceof HTMLElement) {
-              entry.target.style.transform = 'translateY(0)';
-              entry.target.style.opacity = '1';
-            }
-          }
-        });
-      },
-      { threshold: 0.2 }
-    );
-    
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
-    
-    return () => {
-      if (sectionRef.current) {
-        observer.unobserve(sectionRef.current);
-      }
-    };
-  }, []);
+  const isInView = useInView(sectionRef, { once: true, threshold: 0.1 });
   
   return (
     <section className="py-24 px-4" id="programs">
       <div 
         ref={sectionRef}
-        className="max-w-6xl mx-auto transition-all duration-1000 transform translate-y-10 opacity-0"
-        style={{ transitionDelay: '0.1s' }}
+        className="max-w-6xl mx-auto transition-all duration-1000"
+        style={{ 
+          transform: isInView ? 'translateY(0)' : 'translateY(10px)', 
+          opacity: isInView ? 1 : 0.95 // Default to almost visible even before intersection
+        }}
       >
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">Our Summer Programs</h2>
