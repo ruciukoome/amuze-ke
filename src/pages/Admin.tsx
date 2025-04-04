@@ -59,17 +59,24 @@ interface Announcement {
   priority: 'low' | 'medium' | 'high';
 }
 
+interface ChildRegistration {
+  childName: string;
+  childAge: string;
+  timeSlot: 'morning' | 'afternoon' | 'fullDay';
+  amount?: number;
+}
+
 interface Registration {
   id: string;
   parentName: string;
   email: string;
   phone: string;
-  childName: string;
-  childAge: string;
   programId: string;
-  timeSlot: 'morning' | 'afternoon' | 'fullDay';
+  children: ChildRegistration[];
+  totalAmount?: number;
   paymentMethod: 'card' | 'mpesa';
   paymentStatus: 'pending' | 'completed';
+  paymentId?: string;
   createdAt: string;
 }
 
@@ -512,18 +519,29 @@ const Admin = () => {
                         <div key={registration.id} className="p-2 md:p-4 border rounded-md">
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4">
                             <div>
-                              <h4 className="font-medium">{registration.childName}</h4>
-                              <p className="text-sm text-gray-600">Age: {registration.childAge}</p>
-                              <p className="text-sm">Program: {program?.title || 'Unknown program'}</p>
-                              <p className="text-sm">Time Slot: {registration.timeSlot}</p>
-                            </div>
-                            <div>
-                              <p className="text-sm">Parent: {registration.parentName}</p>
-                              <p className="text-sm">Email: {registration.email}</p>
+                              <h4 className="font-medium">Parent: {registration.parentName}</h4>
+                              <p className="text-sm text-gray-600">Email: {registration.email}</p>
                               <p className="text-sm">Phone: {registration.phone}</p>
+                              <p className="text-sm">Program: {program?.title || 'Unknown program'}</p>
                               <p className="text-sm">
                                 Payment: {registration.paymentMethod} ({registration.paymentStatus})
                               </p>
+                              {registration.totalAmount && (
+                                <p className="text-sm font-semibold">Total Amount: ${registration.totalAmount}</p>
+                              )}
+                            </div>
+                            <div>
+                              <h4 className="font-medium">Children ({registration.children.length})</h4>
+                              {registration.children.map((child, index) => (
+                                <div key={index} className="mt-2 border-t pt-2">
+                                  <p className="text-sm"><strong>Child {index + 1}:</strong> {child.childName}</p>
+                                  <p className="text-sm">Age: {child.childAge}</p>
+                                  <p className="text-sm">Time Slot: {child.timeSlot}</p>
+                                  {child.amount && (
+                                    <p className="text-sm">Amount: ${child.amount}</p>
+                                  )}
+                                </div>
+                              ))}
                             </div>
                           </div>
                         </div>
