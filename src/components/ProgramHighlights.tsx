@@ -1,5 +1,5 @@
 
-import React, { useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { TreePine, TentTree, Bird } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -86,10 +86,10 @@ const ProgramCard: React.FC<{ program: Program; index: number }> = ({ program, i
   return (
     <div
       ref={ref}
-      className="flex-1 min-w-[280px] max-w-md transition-opacity duration-1000"
+      className="flex-1 min-w-[280px] max-w-md"
       style={{ 
         transitionDelay: `${delay}s`,
-        opacity: isInView ? 1 : 0.95 // Default to almost visible even before intersection
+        opacity: 1 // Always visible
       }}
     >
       <Link to="/register" className="block h-full">
@@ -114,17 +114,12 @@ const ProgramCard: React.FC<{ program: Program; index: number }> = ({ program, i
 
 const ProgramHighlights: React.FC = () => {
   const sectionRef = useRef<HTMLDivElement>(null);
-  const isInView = useInView(sectionRef, { once: true, threshold: 0.1 });
   
   return (
     <section className="py-24 px-4" id="programs">
       <div 
         ref={sectionRef}
-        className="max-w-6xl mx-auto transition-all duration-1000"
-        style={{ 
-          transform: isInView ? 'translateY(0)' : 'translateY(10px)', 
-          opacity: isInView ? 1 : 0.95 // Default to almost visible even before intersection
-        }}
+        className="max-w-6xl mx-auto"
       >
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">Our Summer Programs</h2>
