@@ -48,22 +48,6 @@ exports.createRegistration = asyncHandler(async (req, res, next) => {
     return next(new ErrorResponse(`Program not found with id of ${req.body.programId}`, 404));
   }
 
-  // Calculate amount based on program and time slot
-  let amount = 0;
-  switch (req.body.timeSlot) {
-    case 'morning':
-      amount = program.rates.halfDayMorning;
-      break;
-    case 'afternoon':
-      amount = program.rates.halfDayAfternoon;
-      break;
-    case 'fullDay':
-      amount = program.rates.fullDay;
-      break;
-    default:
-      amount = program.rates.fullDay;
-  }
-
   // Check if phone is already registered with a different email
   const existingRegistration = await Registration.findOne({
     phone: req.body.phone,
@@ -74,25 +58,72 @@ exports.createRegistration = asyncHandler(async (req, res, next) => {
     return next(new ErrorResponse('This phone number is already registered with another email address', 400));
   }
 
-  // Create registration with amount
+  // Calculate total amount based on all children's selections
+  let totalAmount = 0;
+  const children = req.body.children.map(child => {
+    let childAmount = 0;
+    switch (child.timeSlot) {
+      case 'morning':
+        childAmount = program.rates.halfDayMorning;
+        break;
+      case 'afternoon':
+        childAmount = program.rates.halfDayAfternoon;
+        break;
+      case 'fullDay':
+        childAmount = program.rates.fullDay;
+        break;
+      default:
+        childAmount = program.rates.fullDay;
+    }
+    
+    totalAmount += childAmount;
+    
+    return {
+      ...child,
+      amount: childAmount
+    };
+  });
+
+  // Create registration with calculated amounts
   const registration = await Registration.create({
-    ...req.body,
-    amount
+    parentName: req.body.parentName,
+    email: req.body.email,
+    phone: req.body.phone,
+    programId: req.body.programId,
+    children: children,
+    totalAmount: totalAmount,
+    paymentMethod: req.body.paymentMethod,
+    paymentStatus: 'pending'
   });
 
   // Send confirmation email
   try {
+    let childrenInfo = registration.children.map((child, index) => {
+      return `
+        <p><strong>Child ${index + 1}: ${child.childName}</strong><br>
+        Age: ${child.childAge}<br>
+        Time Slot: ${child.timeSlot === 'morning' ? 'Morning (9am - 12:30pm)' : 
+                     child.timeSlot === 'afternoon' ? 'Afternoon (12pm - 3pm)' : 
+                     'Full Day (9am - 3pm)'}<br>
+        Amount: KSh ${child.amount}</p>
+      `;
+    }).join('');
+
     await sendEmail({
       email: registration.email,
       subject: 'Forest Camp Registration Confirmation',
       html: `
         <h1>Registration Confirmation</h1>
         <p>Dear ${registration.parentName},</p>
-        <p>Thank you for registering ${registration.childName} for the ${program.title} program.</p>
+        <p>Thank you for registering your child(ren) for the ${program.title} program.</p>
         <p><strong>Program Details:</strong><br>
         Start Date: ${program.startDate}<br>
-        Duration: ${program.duration}<br>
-        Time Slot: ${registration.timeSlot === 'morning' ? 'Morning (9am - 12:30pm)' : registration.timeSlot === 'afternoon' ? 'Afternoon (12pm - 3pm)' : 'Full Day (9am - 3pm)'}</p>
+        Duration: ${program.duration}</p>
+        
+        <h2>Children Registered:</h2>
+        ${childrenInfo}
+        
+        <p><strong>Total Amount: KSh ${totalAmount}</strong></p>
         <p><strong>Payment Status:</strong> ${registration.paymentStatus}</p>
         <p>If you have any questions, please contact us.</p>
         <p>Best regards,<br>Forest Camp Team</p>

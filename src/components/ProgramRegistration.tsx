@@ -9,11 +9,24 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/use-toast";
 import { addRegistration, getProgram, saveToLocalStorage } from '@/services/dataService';
-import { ArrowLeft, CreditCard, Phone } from 'lucide-react';
+import { ArrowLeft, CreditCard, Phone, Plus, Trash2, CheckCircle2 } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 
 // Define the valid time slot and payment method types
 type TimeSlotType = 'morning' | 'afternoon' | 'fullDay';
 type PaymentMethodType = 'mpesa' | 'card';
+
+type ChildFormData = {
+  childName: string;
+  childAge: string;
+  timeSlot: TimeSlotType;
+}
+
+type ParentFormData = {
+  parentName: string;
+  email: string;
+  phone: string;
+}
 
 const ProgramRegistration = () => {
   const { toast } = useToast();
@@ -24,7 +37,7 @@ const ProgramRegistration = () => {
   const programId = queryParams.get('programId');
   const timeSlotParam = queryParams.get('timeSlot') || 'fullDay';
   // Ensure timeSlot is one of the valid options
-  const timeSlot: TimeSlotType = (
+  const defaultTimeSlot: TimeSlotType = (
     timeSlotParam === 'morning' || 
     timeSlotParam === 'afternoon' || 
     timeSlotParam === 'fullDay'
@@ -32,17 +45,19 @@ const ProgramRegistration = () => {
   
   const [program, setProgram] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [currentStep, setCurrentStep] = useState(1); // 1 for registration form, 2 for confirmation
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>('mpesa');
-  const [paymentStatus, setPaymentStatus] = useState('pending');
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  const [formData, setFormData] = useState({
+  const [parentFormData, setParentFormData] = useState<ParentFormData>({
     parentName: '',
     email: '',
     phone: '',
-    childName: '',
-    childAge: '',
   });
+
+  const [childrenFormData, setChildrenFormData] = useState<ChildFormData[]>([
+    { childName: '', childAge: '', timeSlot: defaultTimeSlot }
+  ]);
   
   // Card details state
   const [cardDetails, setCardDetails] = useState({
@@ -75,12 +90,31 @@ const ProgramRegistration = () => {
     fetchProgramDetails();
   }, [programId, navigate, toast]);
   
-  const handleInputChange = (e) => {
+  const handleParentInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData({
-      ...formData,
+    setParentFormData({
+      ...parentFormData,
       [name]: value,
     });
+  };
+
+  const handleChildInputChange = (index, e) => {
+    const { name, value } = e.target;
+    const updatedChildren = [...childrenFormData];
+    updatedChildren[index] = {
+      ...updatedChildren[index],
+      [name]: value
+    };
+    setChildrenFormData(updatedChildren);
+  };
+
+  const handleTimeSlotChange = (index, value: TimeSlotType) => {
+    const updatedChildren = [...childrenFormData];
+    updatedChildren[index] = {
+      ...updatedChildren[index],
+      timeSlot: value
+    };
+    setChildrenFormData(updatedChildren);
   };
   
   const handleCardInputChange = (e) => {
@@ -90,8 +124,29 @@ const ProgramRegistration = () => {
       [name]: value,
     });
   };
+
+  const addChild = () => {
+    setChildrenFormData([
+      ...childrenFormData,
+      { childName: '', childAge: '', timeSlot: defaultTimeSlot }
+    ]);
+  };
+
+  const removeChild = (index) => {
+    if (childrenFormData.length > 1) {
+      const updatedChildren = [...childrenFormData];
+      updatedChildren.splice(index, 1);
+      setChildrenFormData(updatedChildren);
+    } else {
+      toast({
+        title: "Cannot remove",
+        description: "You must register at least one child.",
+        variant: "destructive",
+      });
+    }
+  };
   
-  const calculateAmount = () => {
+  const calculateChildAmount = (timeSlot: TimeSlotType) => {
     if (!program || !program.rates) return 0;
     
     switch (timeSlot) {
@@ -104,8 +159,14 @@ const ProgramRegistration = () => {
         return program.rates.fullDay;
     }
   };
+
+  const calculateTotalAmount = () => {
+    return childrenFormData.reduce((total, child) => {
+      return total + calculateChildAmount(child.timeSlot);
+    }, 0);
+  };
   
-  const getTimeSlotText = () => {
+  const getTimeSlotText = (timeSlot: TimeSlotType) => {
     switch (timeSlot) {
       case 'morning':
         return 'Morning (9am - 12:30pm)';
@@ -123,23 +184,52 @@ const ProgramRegistration = () => {
       setPaymentMethod(value);
     }
   };
+
+  const validateForm = () => {
+    // Validate parent information
+    if (!parentFormData.parentName || !parentFormData.email || !parentFormData.phone) {
+      toast({
+        title: "Missing parent information",
+        description: "Please fill in all the parent/guardian fields.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    // Validate all children
+    for (let i = 0; i < childrenFormData.length; i++) {
+      const child = childrenFormData[i];
+      if (!child.childName || !child.childAge) {
+        toast({
+          title: "Missing child information",
+          description: `Please fill in all fields for Child ${i + 1}.`,
+          variant: "destructive",
+        });
+        return false;
+      }
+    }
+
+    return true;
+  };
+
+  const proceedToConfirmation = (e) => {
+    e.preventDefault();
+    
+    if (validateForm()) {
+      setCurrentStep(2);
+      window.scrollTo(0, 0);
+    }
+  };
+
+  const goBackToForm = () => {
+    setCurrentStep(1);
+  };
   
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
     
     try {
-      // Validate form
-      if (!formData.parentName || !formData.email || !formData.phone || !formData.childName || !formData.childAge) {
-        toast({
-          title: "Missing information",
-          description: "Please fill in all the required fields.",
-          variant: "destructive",
-        });
-        setIsSubmitting(false);
-        return;
-      }
-      
       // Validate card details if paying by card
       if (paymentMethod === 'card') {
         if (!cardDetails.cardNumber || !cardDetails.cardholderName || !cardDetails.expiryDate || !cardDetails.cvv) {
@@ -156,15 +246,20 @@ const ProgramRegistration = () => {
       // For demo purposes, we'll simulate payment success
       setTimeout(() => {
         try {
+          // Prepare children data
+          const children = childrenFormData.map(child => ({
+            childName: child.childName,
+            childAge: child.childAge,
+            timeSlot: child.timeSlot
+          }));
+
           // Create registration
           const registration = addRegistration({
-            parentName: formData.parentName,
-            email: formData.email,
-            phone: formData.phone,
-            childName: formData.childName,
-            childAge: formData.childAge,
+            parentName: parentFormData.parentName,
+            email: parentFormData.email,
+            phone: parentFormData.phone,
             programId: programId,
-            timeSlot: timeSlot,
+            children: children,
             paymentMethod: paymentMethod,
             paymentStatus: 'completed', // In a real app, this would be set after payment confirmation
           });
@@ -182,7 +277,7 @@ const ProgramRegistration = () => {
             navigate('/');
           }, 3000);
         } catch (error) {
-          if (error.message.includes('phone number is already registered')) {
+          if (error.message && error.message.includes('phone number is already registered')) {
             toast({
               title: "Registration Failed",
               description: error.message,
@@ -253,100 +348,261 @@ const ProgramRegistration = () => {
             </div>
           </div>
           
-          <div className="p-6">
-            <div className="mb-8">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4">Registration Details</h2>
-              
-              <div className="bg-gray-50 rounded-lg p-4 mb-6">
-                <div className="flex flex-wrap justify-between">
-                  <div className="mb-4">
-                    <p className="text-sm text-gray-500">Program</p>
-                    <p className="font-medium">{program.title}</p>
-                  </div>
-                  <div className="mb-4">
-                    <p className="text-sm text-gray-500">Time Slot</p>
-                    <p className="font-medium">{getTimeSlotText()}</p>
-                  </div>
-                  <div className="mb-4">
-                    <p className="text-sm text-gray-500">Amount</p>
-                    <p className="font-medium text-forest-600">KSh {calculateAmount()}</p>
-                  </div>
+          {/* Registration Step Indicator */}
+          <div className="px-6 py-4 border-b bg-gray-50">
+            <div className="flex items-center justify-center">
+              <div className={`flex flex-col items-center ${currentStep === 1 ? 'text-forest-600' : 'text-gray-500'}`}>
+                <div className={`flex items-center justify-center w-8 h-8 rounded-full ${currentStep === 1 ? 'bg-forest-100 border-2 border-forest-500' : 'bg-gray-200'} mb-1`}>
+                  <span className="text-sm font-semibold">1</span>
                 </div>
+                <span className="text-xs">Registration</span>
               </div>
-              
-              <form onSubmit={handleSubmit}>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                  <div>
-                    <Label htmlFor="parentName">Parent/Guardian Name</Label>
-                    <Input 
-                      id="parentName" 
-                      name="parentName" 
-                      value={formData.parentName} 
-                      onChange={handleInputChange} 
-                      placeholder="Enter your full name" 
-                      required 
-                    />
-                  </div>
+              <div className={`w-16 h-[2px] mx-2 ${currentStep > 1 ? 'bg-forest-500' : 'bg-gray-200'}`}></div>
+              <div className={`flex flex-col items-center ${currentStep === 2 ? 'text-forest-600' : 'text-gray-500'}`}>
+                <div className={`flex items-center justify-center w-8 h-8 rounded-full ${currentStep === 2 ? 'bg-forest-100 border-2 border-forest-500' : 'bg-gray-200'} mb-1`}>
+                  <span className="text-sm font-semibold">2</span>
+                </div>
+                <span className="text-xs">Confirmation</span>
+              </div>
+              <div className={`w-16 h-[2px] mx-2 bg-gray-200`}></div>
+              <div className="flex flex-col items-center text-gray-500">
+                <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gray-200 mb-1">
+                  <span className="text-sm font-semibold">3</span>
+                </div>
+                <span className="text-xs">Payment</span>
+              </div>
+            </div>
+          </div>
+          
+          <div className="p-6">
+            {currentStep === 1 ? (
+              // Step 1: Registration Form
+              <form onSubmit={proceedToConfirmation}>
+                <div className="mb-8">
+                  <h2 className="text-xl font-semibold text-gray-900 mb-4">Parent/Guardian Information</h2>
                   
-                  <div>
-                    <Label htmlFor="email">Email Address</Label>
-                    <Input 
-                      id="email" 
-                      name="email" 
-                      type="email" 
-                      value={formData.email} 
-                      onChange={handleInputChange} 
-                      placeholder="yourname@example.com" 
-                      required 
-                    />
-                  </div>
-                  
-                  <div>
-                    <Label htmlFor="phone">Phone Number</Label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                        <Phone size={16} className="text-gray-400" />
-                      </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div>
+                      <Label htmlFor="parentName">Parent/Guardian Name</Label>
                       <Input 
-                        id="phone" 
-                        name="phone" 
-                        type="tel" 
-                        value={formData.phone} 
-                        onChange={handleInputChange} 
-                        placeholder="e.g., 0712345678" 
-                        className="pl-10" 
+                        id="parentName" 
+                        name="parentName" 
+                        value={parentFormData.parentName} 
+                        onChange={handleParentInputChange} 
+                        placeholder="Enter your full name" 
                         required 
                       />
                     </div>
-                    <p className="text-xs text-gray-500 mt-1">This will be used for M-Pesa payments (if selected)</p>
+                    
+                    <div>
+                      <Label htmlFor="email">Email Address</Label>
+                      <Input 
+                        id="email" 
+                        name="email" 
+                        type="email" 
+                        value={parentFormData.email} 
+                        onChange={handleParentInputChange} 
+                        placeholder="yourname@example.com" 
+                        required 
+                      />
+                    </div>
+                    
+                    <div>
+                      <Label htmlFor="phone">Phone Number</Label>
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                          <Phone size={16} className="text-gray-400" />
+                        </div>
+                        <Input 
+                          id="phone" 
+                          name="phone" 
+                          type="tel" 
+                          value={parentFormData.phone} 
+                          onChange={handleParentInputChange} 
+                          placeholder="e.g., 0712345678" 
+                          className="pl-10" 
+                          required 
+                        />
+                      </div>
+                      <p className="text-xs text-gray-500 mt-1">This will be used for M-Pesa payments (if selected)</p>
+                    </div>
                   </div>
                   
-                  <div>
-                    <Label htmlFor="childName">Child's Name</Label>
-                    <Input 
-                      id="childName" 
-                      name="childName" 
-                      value={formData.childName} 
-                      onChange={handleInputChange} 
-                      placeholder="Enter child's full name" 
-                      required 
-                    />
-                  </div>
+                  <h2 className="text-xl font-semibold text-gray-900 mb-4 mt-10 border-t pt-8">Children Information</h2>
+                  <p className="text-sm text-gray-500 mb-6">Please enter information for each child you are registering</p>
                   
-                  <div>
-                    <Label htmlFor="childAge">Child's Age</Label>
-                    <Input 
-                      id="childAge" 
-                      name="childAge" 
-                      type="number" 
-                      min="5" 
-                      max="15" 
-                      value={formData.childAge} 
-                      onChange={handleInputChange} 
-                      placeholder="e.g., 8" 
-                      required 
-                    />
+                  {childrenFormData.map((child, index) => (
+                    <div 
+                      key={index} 
+                      className="mb-8 p-5 border rounded-lg bg-gray-50 relative"
+                    >
+                      <div className="absolute top-4 right-4 flex items-center">
+                        <span className="text-sm font-medium bg-forest-100 text-forest-700 px-3 py-1 rounded-full mr-2">
+                          Child {index + 1}
+                        </span>
+                        {childrenFormData.length > 1 && (
+                          <Button 
+                            type="button"
+                            size="icon"
+                            variant="destructive"
+                            className="h-8 w-8"
+                            onClick={() => removeChild(index)}
+                          >
+                            <Trash2 size={16} />
+                          </Button>
+                        )}
+                      </div>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                        <div>
+                          <Label htmlFor={`childName-${index}`}>Child's Name</Label>
+                          <Input 
+                            id={`childName-${index}`} 
+                            name="childName" 
+                            value={child.childName} 
+                            onChange={(e) => handleChildInputChange(index, e)} 
+                            placeholder="Enter child's full name" 
+                            required 
+                          />
+                        </div>
+                        
+                        <div>
+                          <Label htmlFor={`childAge-${index}`}>Child's Age</Label>
+                          <Input 
+                            id={`childAge-${index}`} 
+                            name="childAge" 
+                            type="number" 
+                            min="5" 
+                            max="15" 
+                            value={child.childAge} 
+                            onChange={(e) => handleChildInputChange(index, e)} 
+                            placeholder="e.g., 8" 
+                            required 
+                          />
+                        </div>
+                        
+                        <div className="md:col-span-2">
+                          <Label>Time Option</Label>
+                          <RadioGroup 
+                            value={child.timeSlot} 
+                            onValueChange={(value) => handleTimeSlotChange(index, value as TimeSlotType)}
+                            className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2"
+                          >
+                            <Label 
+                              htmlFor={`morning-${index}`} 
+                              className="flex items-start p-4 border rounded-lg cursor-pointer hover:bg-gray-100"
+                            >
+                              <RadioGroupItem id={`morning-${index}`} value="morning" className="mt-1" />
+                              <div className="ml-3">
+                                <p className="font-medium">Morning</p>
+                                <p className="text-sm text-gray-500">9am - 12:30pm</p>
+                                <p className="text-sm font-medium text-forest-600 mt-1">KSh {program.rates.halfDayMorning}</p>
+                              </div>
+                            </Label>
+                            
+                            <Label 
+                              htmlFor={`afternoon-${index}`} 
+                              className="flex items-start p-4 border rounded-lg cursor-pointer hover:bg-gray-100"
+                            >
+                              <RadioGroupItem id={`afternoon-${index}`} value="afternoon" className="mt-1" />
+                              <div className="ml-3">
+                                <p className="font-medium">Afternoon</p>
+                                <p className="text-sm text-gray-500">12pm - 3pm</p>
+                                <p className="text-sm font-medium text-forest-600 mt-1">KSh {program.rates.halfDayAfternoon}</p>
+                              </div>
+                            </Label>
+                            
+                            <Label 
+                              htmlFor={`fullDay-${index}`} 
+                              className="flex items-start p-4 border rounded-lg cursor-pointer hover:bg-gray-100"
+                            >
+                              <RadioGroupItem id={`fullDay-${index}`} value="fullDay" className="mt-1" />
+                              <div className="ml-3">
+                                <p className="font-medium">Full Day</p>
+                                <p className="text-sm text-gray-500">9am - 3pm</p>
+                                <p className="text-sm font-medium text-forest-600 mt-1">KSh {program.rates.fullDay}</p>
+                              </div>
+                            </Label>
+                          </RadioGroup>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  
+                  <Button 
+                    type="button"
+                    variant="outline"
+                    className="w-full py-6 border-dashed border-2 flex items-center justify-center gap-2 text-gray-600 hover:text-forest-700 hover:border-forest-500"
+                    onClick={addChild}
+                  >
+                    <Plus size={18} />
+                    Add Another Child
+                  </Button>
+                  
+                  <div className="mt-10 pt-6 border-t flex justify-between">
+                    <div>
+                      <p className="text-gray-600">Total Amount:</p>
+                      <p className="text-2xl font-bold text-forest-600">KSh {calculateTotalAmount()}</p>
+                      <p className="text-xs text-gray-500">For {childrenFormData.length} {childrenFormData.length === 1 ? 'child' : 'children'}</p>
+                    </div>
+                    
+                    <Button 
+                      type="submit" 
+                      className="w-[200px] h-12"
+                    >
+                      Proceed to Confirmation
+                    </Button>
                   </div>
+                </div>
+              </form>
+            ) : currentStep === 2 ? (
+              // Step 2: Confirmation
+              <div className="mb-8">
+                <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center">
+                  <CheckCircle2 className="mr-2 text-forest-500" size={24} />
+                  Review Your Registration
+                </h2>
+                
+                <div className="mb-6 p-5 border rounded-lg bg-gray-50">
+                  <h3 className="font-semibold text-lg mb-2">Parent/Guardian Information</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm text-gray-500">Name</p>
+                      <p className="font-medium">{parentFormData.parentName}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Email</p>
+                      <p className="font-medium">{parentFormData.email}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-gray-500">Phone</p>
+                      <p className="font-medium">{parentFormData.phone}</p>
+                    </div>
+                  </div>
+                </div>
+                
+                <h3 className="font-semibold text-lg mb-3">Children Information</h3>
+                <div className="space-y-4 mb-6">
+                  {childrenFormData.map((child, index) => (
+                    <div key={index} className="p-5 border rounded-lg">
+                      <div className="flex justify-between items-center mb-3">
+                        <h4 className="font-medium">Child {index + 1}: {child.childName}</h4>
+                        <span className="text-sm px-3 py-1 bg-forest-100 text-forest-700 rounded-full">
+                          Age: {child.childAge}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap justify-between">
+                        <div className="mb-2">
+                          <p className="text-sm text-gray-500">Time Slot</p>
+                          <p className="font-medium">{getTimeSlotText(child.timeSlot)}</p>
+                        </div>
+                        <div className="mb-2">
+                          <p className="text-sm text-gray-500">Amount</p>
+                          <p className="font-medium text-forest-600">KSh {calculateChildAmount(child.timeSlot)}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
                 
                 <div className="border-t pt-6 mt-6">
@@ -443,27 +699,40 @@ const ProgramRegistration = () => {
                   <div className="flex flex-col md:flex-row justify-between items-center pt-6 border-t">
                     <div className="mb-4 md:mb-0">
                       <p className="text-gray-600">Total Amount:</p>
-                      <p className="text-2xl font-bold text-forest-600">KSh {calculateAmount()}</p>
+                      <p className="text-2xl font-bold text-forest-600">KSh {calculateTotalAmount()}</p>
+                      <p className="text-xs text-gray-500">For {childrenFormData.length} {childrenFormData.length === 1 ? 'child' : 'children'}</p>
                     </div>
                     
-                    <Button 
-                      type="submit" 
-                      className="w-full md:w-auto px-8"
-                      disabled={isSubmitting}
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <div className="h-5 w-5 border-t-2 border-b-2 border-white rounded-full animate-spin mr-2"></div>
-                          Processing...
-                        </>
-                      ) : (
-                        `Complete Registration ${paymentMethod === 'mpesa' ? 'with M-Pesa' : 'with Card'}`
-                      )}
-                    </Button>
+                    <div className="flex gap-3 w-full md:w-auto">
+                      <Button 
+                        type="button" 
+                        variant="outline"
+                        onClick={goBackToForm}
+                        className="flex-1 md:flex-initial"
+                      >
+                        Back to Form
+                      </Button>
+
+                      <Button 
+                        type="button" 
+                        className="flex-1 md:flex-initial md:min-w-[200px]"
+                        onClick={handleSubmit}
+                        disabled={isSubmitting}
+                      >
+                        {isSubmitting ? (
+                          <>
+                            <div className="h-5 w-5 border-t-2 border-b-2 border-white rounded-full animate-spin mr-2"></div>
+                            Processing...
+                          </>
+                        ) : (
+                          `Complete Payment ${paymentMethod === 'mpesa' ? 'with M-Pesa' : 'with Card'}`
+                        )}
+                      </Button>
+                    </div>
                   </div>
                 </div>
-              </form>
-            </div>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

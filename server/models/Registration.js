@@ -1,6 +1,27 @@
 
 const mongoose = require('mongoose');
 
+const ChildSchema = new mongoose.Schema({
+  childName: {
+    type: String,
+    required: [true, 'Please add a child name'],
+    trim: true
+  },
+  childAge: {
+    type: String,
+    required: [true, 'Please add a child age']
+  },
+  timeSlot: {
+    type: String,
+    required: [true, 'Please add a time slot'],
+    enum: ['morning', 'afternoon', 'fullDay']
+  },
+  amount: {
+    type: Number,
+    required: [true, 'Please add the payment amount for this child']
+  }
+});
+
 const RegistrationSchema = new mongoose.Schema({
   parentName: {
     type: String,
@@ -19,24 +40,15 @@ const RegistrationSchema = new mongoose.Schema({
     type: String,
     required: [true, 'Please add a phone number']
   },
-  childName: {
-    type: String,
-    required: [true, 'Please add a child name'],
-    trim: true
-  },
-  childAge: {
-    type: String,
-    required: [true, 'Please add a child age']
-  },
   programId: {
     type: mongoose.Schema.ObjectId,
     ref: 'Program',
     required: [true, 'Please add a program ID']
   },
-  timeSlot: {
-    type: String,
-    required: [true, 'Please add a time slot'],
-    enum: ['morning', 'afternoon', 'fullDay']
+  children: [ChildSchema],
+  totalAmount: {
+    type: Number,
+    required: [true, 'Please add the total payment amount']
   },
   paymentMethod: {
     type: String,
@@ -51,10 +63,6 @@ const RegistrationSchema = new mongoose.Schema({
   },
   paymentId: {
     type: String
-  },
-  amount: {
-    type: Number,
-    required: [true, 'Please add the payment amount']
   },
   createdAt: {
     type: Date,
