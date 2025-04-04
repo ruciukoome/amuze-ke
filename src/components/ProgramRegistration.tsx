@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from "@/components/ui/button";
@@ -10,9 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/use-toast";
 import { addRegistration, getProgram, saveToLocalStorage } from '@/services/dataService';
 import { ArrowLeft, CreditCard, Phone, Plus, Trash2, CheckCircle2 } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 
-// Define the valid time slot and payment method types
 type TimeSlotType = 'morning' | 'afternoon' | 'fullDay';
 type PaymentMethodType = 'mpesa' | 'card';
 
@@ -36,7 +33,6 @@ const ProgramRegistration = () => {
   
   const programId = queryParams.get('programId');
   const timeSlotParam = queryParams.get('timeSlot') || 'fullDay';
-  // Ensure timeSlot is one of the valid options
   const defaultTimeSlot: TimeSlotType = (
     timeSlotParam === 'morning' || 
     timeSlotParam === 'afternoon' || 
@@ -45,7 +41,7 @@ const ProgramRegistration = () => {
   
   const [program, setProgram] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [currentStep, setCurrentStep] = useState(1); // 1 for registration form, 2 for confirmation
+  const [currentStep, setCurrentStep] = useState(1);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>('mpesa');
   const [isSubmitting, setIsSubmitting] = useState(false);
   
@@ -59,7 +55,6 @@ const ProgramRegistration = () => {
     { childName: '', childAge: '', timeSlot: defaultTimeSlot }
   ]);
   
-  // Card details state
   const [cardDetails, setCardDetails] = useState({
     cardNumber: '',
     cardholderName: '',
@@ -71,6 +66,7 @@ const ProgramRegistration = () => {
     const fetchProgramDetails = () => {
       if (programId) {
         const programData = getProgram(programId);
+        console.log('Program data fetched:', programData);
         if (programData) {
           setProgram(programData);
         } else {
@@ -161,6 +157,8 @@ const ProgramRegistration = () => {
   };
 
   const calculateTotalAmount = () => {
+    if (!program || !program.rates) return 0;
+    
     return childrenFormData.reduce((total, child) => {
       return total + calculateChildAmount(child.timeSlot);
     }, 0);
@@ -179,14 +177,12 @@ const ProgramRegistration = () => {
   };
   
   const handlePaymentMethodChange = (value: string) => {
-    // Ensure value is one of the valid payment methods
     if (value === 'mpesa' || value === 'card') {
       setPaymentMethod(value);
     }
   };
 
   const validateForm = () => {
-    // Validate parent information
     if (!parentFormData.parentName || !parentFormData.email || !parentFormData.phone) {
       toast({
         title: "Missing parent information",
@@ -196,7 +192,6 @@ const ProgramRegistration = () => {
       return false;
     }
 
-    // Validate all children
     for (let i = 0; i < childrenFormData.length; i++) {
       const child = childrenFormData[i];
       if (!child.childName || !child.childAge) {
@@ -230,7 +225,6 @@ const ProgramRegistration = () => {
     setIsSubmitting(true);
     
     try {
-      // Validate card details if paying by card
       if (paymentMethod === 'card') {
         if (!cardDetails.cardNumber || !cardDetails.cardholderName || !cardDetails.expiryDate || !cardDetails.cvv) {
           toast({
@@ -243,17 +237,14 @@ const ProgramRegistration = () => {
         }
       }
       
-      // For demo purposes, we'll simulate payment success
       setTimeout(() => {
         try {
-          // Prepare children data
           const children = childrenFormData.map(child => ({
             childName: child.childName,
             childAge: child.childAge,
             timeSlot: child.timeSlot
           }));
 
-          // Create registration
           const registration = addRegistration({
             parentName: parentFormData.parentName,
             email: parentFormData.email,
@@ -261,7 +252,7 @@ const ProgramRegistration = () => {
             programId: programId,
             children: children,
             paymentMethod: paymentMethod,
-            paymentStatus: 'completed', // In a real app, this would be set after payment confirmation
+            paymentStatus: 'completed',
           });
           
           saveToLocalStorage();
@@ -272,11 +263,11 @@ const ProgramRegistration = () => {
             variant: "default",
           });
           
-          // Redirect to home page
           setTimeout(() => {
             navigate('/');
           }, 3000);
         } catch (error) {
+          console.error('Registration error:', error);
           if (error.message && error.message.includes('phone number is already registered')) {
             toast({
               title: "Registration Failed",
@@ -325,6 +316,19 @@ const ProgramRegistration = () => {
     );
   }
   
+  if (!program.rates) {
+    console.error('Program rates are missing:', program);
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold text-gray-900 mb-4">Program Configuration Error</h2>
+          <p className="text-gray-600 mb-6">Sorry, there is an issue with the program rates. Please contact support.</p>
+          <Button onClick={() => navigate('/')}>Return to Home</Button>
+        </div>
+      </div>
+    );
+  }
+  
   return (
     <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="container mx-auto max-w-4xl">
@@ -348,7 +352,6 @@ const ProgramRegistration = () => {
             </div>
           </div>
           
-          {/* Registration Step Indicator */}
           <div className="px-6 py-4 border-b bg-gray-50">
             <div className="flex items-center justify-center">
               <div className={`flex flex-col items-center ${currentStep === 1 ? 'text-forest-600' : 'text-gray-500'}`}>
@@ -376,7 +379,6 @@ const ProgramRegistration = () => {
           
           <div className="p-6">
             {currentStep === 1 ? (
-              // Step 1: Registration Form
               <form onSubmit={proceedToConfirmation}>
                 <div className="mb-8">
                   <h2 className="text-xl font-semibold text-gray-900 mb-4">Parent/Guardian Information</h2>
@@ -488,41 +490,45 @@ const ProgramRegistration = () => {
                             onValueChange={(value) => handleTimeSlotChange(index, value as TimeSlotType)}
                             className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2"
                           >
-                            <Label 
-                              htmlFor={`morning-${index}`} 
-                              className="flex items-start p-4 border rounded-lg cursor-pointer hover:bg-gray-100"
-                            >
-                              <RadioGroupItem id={`morning-${index}`} value="morning" className="mt-1" />
-                              <div className="ml-3">
-                                <p className="font-medium">Morning</p>
-                                <p className="text-sm text-gray-500">9am - 12:30pm</p>
-                                <p className="text-sm font-medium text-forest-600 mt-1">KSh {program.rates.halfDayMorning}</p>
-                              </div>
-                            </Label>
-                            
-                            <Label 
-                              htmlFor={`afternoon-${index}`} 
-                              className="flex items-start p-4 border rounded-lg cursor-pointer hover:bg-gray-100"
-                            >
-                              <RadioGroupItem id={`afternoon-${index}`} value="afternoon" className="mt-1" />
-                              <div className="ml-3">
-                                <p className="font-medium">Afternoon</p>
-                                <p className="text-sm text-gray-500">12pm - 3pm</p>
-                                <p className="text-sm font-medium text-forest-600 mt-1">KSh {program.rates.halfDayAfternoon}</p>
-                              </div>
-                            </Label>
-                            
-                            <Label 
-                              htmlFor={`fullDay-${index}`} 
-                              className="flex items-start p-4 border rounded-lg cursor-pointer hover:bg-gray-100"
-                            >
-                              <RadioGroupItem id={`fullDay-${index}`} value="fullDay" className="mt-1" />
-                              <div className="ml-3">
-                                <p className="font-medium">Full Day</p>
-                                <p className="text-sm text-gray-500">9am - 3pm</p>
-                                <p className="text-sm font-medium text-forest-600 mt-1">KSh {program.rates.fullDay}</p>
-                              </div>
-                            </Label>
+                            {program && program.rates && (
+                              <>
+                                <Label 
+                                  htmlFor={`morning-${index}`} 
+                                  className="flex items-start p-4 border rounded-lg cursor-pointer hover:bg-gray-100"
+                                >
+                                  <RadioGroupItem id={`morning-${index}`} value="morning" className="mt-1" />
+                                  <div className="ml-3">
+                                    <p className="font-medium">Morning</p>
+                                    <p className="text-sm text-gray-500">9am - 12:30pm</p>
+                                    <p className="text-sm font-medium text-forest-600 mt-1">KSh {program.rates.halfDayMorning}</p>
+                                  </div>
+                                </Label>
+                                
+                                <Label 
+                                  htmlFor={`afternoon-${index}`} 
+                                  className="flex items-start p-4 border rounded-lg cursor-pointer hover:bg-gray-100"
+                                >
+                                  <RadioGroupItem id={`afternoon-${index}`} value="afternoon" className="mt-1" />
+                                  <div className="ml-3">
+                                    <p className="font-medium">Afternoon</p>
+                                    <p className="text-sm text-gray-500">12pm - 3pm</p>
+                                    <p className="text-sm font-medium text-forest-600 mt-1">KSh {program.rates.halfDayAfternoon}</p>
+                                  </div>
+                                </Label>
+                                
+                                <Label 
+                                  htmlFor={`fullDay-${index}`} 
+                                  className="flex items-start p-4 border rounded-lg cursor-pointer hover:bg-gray-100"
+                                >
+                                  <RadioGroupItem id={`fullDay-${index}`} value="fullDay" className="mt-1" />
+                                  <div className="ml-3">
+                                    <p className="font-medium">Full Day</p>
+                                    <p className="text-sm text-gray-500">9am - 3pm</p>
+                                    <p className="text-sm font-medium text-forest-600 mt-1">KSh {program.rates.fullDay}</p>
+                                  </div>
+                                </Label>
+                              </>
+                            )}
                           </RadioGroup>
                         </div>
                       </div>
@@ -556,7 +562,6 @@ const ProgramRegistration = () => {
                 </div>
               </form>
             ) : currentStep === 2 ? (
-              // Step 2: Confirmation
               <div className="mb-8">
                 <h2 className="text-xl font-semibold text-gray-900 mb-6 flex items-center">
                   <CheckCircle2 className="mr-2 text-forest-500" size={24} />
