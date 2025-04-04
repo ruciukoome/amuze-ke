@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from "@/components/ui/button";
@@ -25,6 +24,12 @@ type ParentFormData = {
   email: string;
   phone: string;
 }
+
+const DEFAULT_RATES = {
+  halfDayMorning: 1500,
+  halfDayAfternoon: 1500,
+  fullDay: 2500
+};
 
 const ProgramRegistration = () => {
   const { toast } = useToast();
@@ -68,7 +73,12 @@ const ProgramRegistration = () => {
       if (programId) {
         const programData = getProgram(programId);
         console.log('Program data fetched:', programData);
+        
         if (programData) {
+          if (!programData.rates) {
+            programData.rates = DEFAULT_RATES;
+            console.log('Added default rates to program:', programData);
+          }
           setProgram(programData);
         } else {
           toast({
@@ -144,21 +154,21 @@ const ProgramRegistration = () => {
   };
   
   const calculateChildAmount = (timeSlot: TimeSlotType) => {
-    if (!program || !program.rates) return 0;
+    const rates = program?.rates || DEFAULT_RATES;
     
     switch (timeSlot) {
       case 'morning':
-        return program.rates.halfDayMorning;
+        return rates.halfDayMorning;
       case 'afternoon':
-        return program.rates.halfDayAfternoon;
+        return rates.halfDayAfternoon;
       case 'fullDay':
       default:
-        return program.rates.fullDay;
+        return rates.fullDay;
     }
   };
 
   const calculateTotalAmount = () => {
-    if (!program || !program.rates) return 0;
+    if (!program) return 0;
     
     return childrenFormData.reduce((total, child) => {
       return total + calculateChildAmount(child.timeSlot);

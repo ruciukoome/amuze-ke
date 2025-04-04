@@ -37,6 +37,15 @@ exports.getProgram = asyncHandler(async (req, res, next) => {
 // @route   POST /api/programs
 // @access  Private
 exports.createProgram = asyncHandler(async (req, res, next) => {
+  // Ensure rates are included in the request
+  if (!req.body.rates) {
+    req.body.rates = {
+      halfDayMorning: 1500,
+      halfDayAfternoon: 1500,
+      fullDay: 2500
+    };
+  }
+  
   const program = await Program.create(req.body);
 
   // Log admin action
@@ -62,6 +71,11 @@ exports.updateProgram = asyncHandler(async (req, res, next) => {
 
   if (!program) {
     return next(new ErrorResponse(`Program not found with id of ${req.params.id}`, 404));
+  }
+
+  // Ensure rates structure is preserved if not included in update
+  if (!req.body.rates && program.rates) {
+    req.body.rates = program.rates;
   }
 
   program = await Program.findByIdAndUpdate(req.params.id, req.body, {
