@@ -40,17 +40,24 @@ interface AuditLog {
   details: string;
 }
 
+interface ChildRegistration {
+  childName: string;
+  childAge: string;
+  timeSlot: 'morning' | 'afternoon' | 'fullDay';
+  amount?: number;
+}
+
 interface Registration {
   id: string;
   parentName: string;
   email: string;
   phone: string;
-  childName: string;
-  childAge: string;
   programId: string;
-  timeSlot: 'morning' | 'afternoon' | 'fullDay';
+  children: ChildRegistration[];
+  totalAmount?: number;
   paymentMethod: 'card' | 'mpesa';
   paymentStatus: 'pending' | 'completed';
+  paymentId?: string;
   createdAt: string;
 }
 

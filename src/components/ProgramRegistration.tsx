@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from "@/components/ui/button";
@@ -239,10 +240,11 @@ const ProgramRegistration = () => {
       
       setTimeout(() => {
         try {
-          const children = childrenFormData.map(child => ({
+          const childrenData = childrenFormData.map(child => ({
             childName: child.childName,
             childAge: child.childAge,
-            timeSlot: child.timeSlot
+            timeSlot: child.timeSlot,
+            amount: calculateChildAmount(child.timeSlot)
           }));
 
           const registration = addRegistration({
@@ -250,7 +252,8 @@ const ProgramRegistration = () => {
             email: parentFormData.email,
             phone: parentFormData.phone,
             programId: programId,
-            children: children,
+            children: childrenData,
+            totalAmount: calculateTotalAmount(),
             paymentMethod: paymentMethod,
             paymentStatus: 'completed',
           });
