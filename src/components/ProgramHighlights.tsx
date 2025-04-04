@@ -1,5 +1,5 @@
 
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { TreePine, TentTree, Bird } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -86,10 +86,10 @@ const ProgramCard: React.FC<{ program: Program; index: number }> = ({ program, i
   return (
     <div
       ref={ref}
-      className="flex-1 min-w-[280px] max-w-md"
+      className="flex-1 min-w-[280px] max-w-md transition-opacity duration-1000 opacity-0"
       style={{ 
         transitionDelay: `${delay}s`,
-        opacity: 1 // Always visible
+        opacity: isInView ? 1 : 0
       }}
     >
       <Link to="/register" className="block h-full">
@@ -115,11 +115,38 @@ const ProgramCard: React.FC<{ program: Program; index: number }> = ({ program, i
 const ProgramHighlights: React.FC = () => {
   const sectionRef = useRef<HTMLDivElement>(null);
   
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            if (entry.target instanceof HTMLElement) {
+              entry.target.style.transform = 'translateY(0)';
+              entry.target.style.opacity = '1';
+            }
+          }
+        });
+      },
+      { threshold: 0.2 }
+    );
+    
+    if (sectionRef.current) {
+      observer.observe(sectionRef.current);
+    }
+    
+    return () => {
+      if (sectionRef.current) {
+        observer.unobserve(sectionRef.current);
+      }
+    };
+  }, []);
+  
   return (
     <section className="py-24 px-4" id="programs">
       <div 
         ref={sectionRef}
-        className="max-w-6xl mx-auto"
+        className="max-w-6xl mx-auto transition-all duration-1000 transform translate-y-10 opacity-0"
+        style={{ transitionDelay: '0.1s' }}
       >
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">Our Summer Programs</h2>
