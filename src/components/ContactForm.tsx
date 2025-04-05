@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils";
 import { Mail, Phone, MapPin, Send, MessageSquare } from 'lucide-react';
 import { useToast } from "@/components/ui/use-toast";
 import { useNavigate } from 'react-router-dom';
-import { getPrograms } from '@/services/dataService';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -16,8 +15,6 @@ const ContactForm = () => {
     parentName: '',
     email: '',
     phone: '',
-    program: '1', // Default to first program
-    message: ''
   });
   
   const [commentFormData, setCommentFormData] = useState({
@@ -28,8 +25,6 @@ const ContactForm = () => {
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCommentSubmitting, setIsCommentSubmitting] = useState(false);
-  
-  const programs = getPrograms();
   
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -56,8 +51,11 @@ const ContactForm = () => {
       return;
     }
     
-    // Forward to registration page with all the form data
-    navigate(`/register?programId=${formData.program}&parentName=${encodeURIComponent(formData.parentName)}&email=${encodeURIComponent(formData.email)}&phone=${encodeURIComponent(formData.phone)}&message=${encodeURIComponent(formData.message || '')}`);
+    // Save parent data to localStorage for use in registration form
+    localStorage.setItem('parentInfo', JSON.stringify(formData));
+    
+    // Forward to registration form with parent information
+    navigate(`/register`);
   };
   
   const handleCommentSubmit = (e) => {
@@ -174,7 +172,7 @@ const ContactForm = () => {
                   <form onSubmit={handleSubmit}>
                     <div className="mb-8">
                       <h3 className="font-semibold text-lg mb-4">Parent/Guardian Information</h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                      <div className="grid grid-cols-1 gap-6 mb-6">
                         <div>
                           <label htmlFor="parentName" className="block text-gray-700 font-medium mb-2">Parent/Guardian Name</label>
                           <input
@@ -214,37 +212,7 @@ const ContactForm = () => {
                             placeholder="Your Phone Number"
                           />
                         </div>
-                        <div>
-                          <label htmlFor="program" className="block text-gray-700 font-medium mb-2">Select Program</label>
-                          <select
-                            id="program"
-                            name="program"
-                            value={formData.program}
-                            onChange={handleChange}
-                            required
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all appearance-none bg-white"
-                          >
-                            {programs.map(program => (
-                              <option key={program.id} value={program.id}>
-                                {program.title} ({program.ageRange})
-                              </option>
-                            ))}
-                          </select>
-                        </div>
                       </div>
-                    </div>
-                    
-                    <div className="mb-6">
-                      <label htmlFor="message" className="block text-gray-700 font-medium mb-2">Additional Information</label>
-                      <textarea
-                        id="message"
-                        name="message"
-                        value={formData.message}
-                        onChange={handleChange}
-                        rows={4}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all resize-none"
-                        placeholder="Any allergies, special needs, or questions?"
-                      ></textarea>
                     </div>
                     
                     <button
