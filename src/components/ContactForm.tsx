@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { cn } from "@/lib/utils";
-import { Mail, Phone, MapPin, Send, MessageSquare, Plus, Trash2 } from 'lucide-react';
+import { Mail, Phone, MapPin, Send, MessageSquare } from 'lucide-react';
 import { useToast } from "@/components/ui/use-toast";
 import { useNavigate } from 'react-router-dom';
 import { getPrograms } from '@/services/dataService';
@@ -20,10 +20,6 @@ const ContactForm = () => {
     message: ''
   });
   
-  const [childrenData, setChildrenData] = useState([
-    { childName: '', childAge: '', timeSlot: 'fullDay' }
-  ]);
-  
   const [commentFormData, setCommentFormData] = useState({
     name: '',
     email: '',
@@ -40,49 +36,9 @@ const ContactForm = () => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
   
-  const handleChildChange = (index, e) => {
-    const { name, value } = e.target;
-    const updatedChildren = [...childrenData];
-    updatedChildren[index] = {
-      ...updatedChildren[index],
-      [name]: value
-    };
-    setChildrenData(updatedChildren);
-  };
-
-  const handleChildTimeSlotChange = (index, value) => {
-    const updatedChildren = [...childrenData];
-    updatedChildren[index] = {
-      ...updatedChildren[index],
-      timeSlot: value
-    };
-    setChildrenData(updatedChildren);
-  };
-  
   const handleCommentChange = (e) => {
     const { name, value } = e.target;
     setCommentFormData(prev => ({ ...prev, [name]: value }));
-  };
-
-  const addChild = () => {
-    setChildrenData([
-      ...childrenData,
-      { childName: '', childAge: '', timeSlot: 'fullDay' }
-    ]);
-  };
-
-  const removeChild = (index) => {
-    if (childrenData.length > 1) {
-      const updatedChildren = [...childrenData];
-      updatedChildren.splice(index, 1);
-      setChildrenData(updatedChildren);
-    } else {
-      toast({
-        title: "Cannot remove",
-        description: "You must register at least one child.",
-        variant: "destructive",
-      });
-    }
   };
   
   const handleSubmit = (e) => {
@@ -99,23 +55,9 @@ const ContactForm = () => {
       setIsSubmitting(false);
       return;
     }
-
-    // Validate all children
-    for (let i = 0; i < childrenData.length; i++) {
-      const child = childrenData[i];
-      if (!child.childName || !child.childAge) {
-        toast({
-          title: "Missing child information",
-          description: `Please fill in all fields for Child ${i + 1}.`,
-          variant: "destructive",
-        });
-        setIsSubmitting(false);
-        return;
-      }
-    }
     
-    // Forward to registration page with the selected program
-    navigate(`/register?programId=${formData.program}`);
+    // Forward to registration page with all the form data
+    navigate(`/register?programId=${formData.program}&parentName=${encodeURIComponent(formData.parentName)}&email=${encodeURIComponent(formData.email)}&phone=${encodeURIComponent(formData.phone)}&message=${encodeURIComponent(formData.message || '')}`);
   };
   
   const handleCommentSubmit = (e) => {
@@ -226,7 +168,7 @@ const ContactForm = () => {
                 </TabsTrigger>
               </TabsList>
               
-              {/* Registration Form Tab */}
+              {/* Registration Form Tab - Simplified */}
               <TabsContent value="register">
                 <div className="glass-card rounded-xl shadow-lg p-8">
                   <form onSubmit={handleSubmit}>
@@ -290,118 +232,6 @@ const ContactForm = () => {
                           </select>
                         </div>
                       </div>
-                    </div>
-
-                    <div className="mb-6">
-                      <h3 className="font-semibold text-lg mb-4">Children Information</h3>
-                      
-                      {childrenData.map((child, index) => (
-                        <div key={index} className="mb-6 p-4 border rounded-lg bg-gray-50 relative">
-                          <div className="absolute top-3 right-3 flex items-center">
-                            <span className="text-sm font-medium bg-forest-100 text-forest-700 px-3 py-1 rounded-full mr-2">
-                              Child {index + 1}
-                            </span>
-                            {childrenData.length > 1 && (
-                              <button 
-                                type="button"
-                                className="text-red-500 hover:text-red-700"
-                                onClick={() => removeChild(index)}
-                              >
-                                <Trash2 size={16} />
-                              </button>
-                            )}
-                          </div>
-                          
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                            <div>
-                              <label htmlFor={`childName-${index}`} className="block text-gray-700 font-medium mb-2">Child's Name</label>
-                              <input
-                                type="text"
-                                id={`childName-${index}`}
-                                name="childName"
-                                value={child.childName}
-                                onChange={(e) => handleChildChange(index, e)}
-                                required
-                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all"
-                                placeholder="Child's Name"
-                              />
-                            </div>
-                            <div>
-                              <label htmlFor={`childAge-${index}`} className="block text-gray-700 font-medium mb-2">Child's Age</label>
-                              <input
-                                type="number"
-                                id={`childAge-${index}`}
-                                name="childAge"
-                                min="5"
-                                max="15"
-                                value={child.childAge}
-                                onChange={(e) => handleChildChange(index, e)}
-                                required
-                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all"
-                                placeholder="Child's Age"
-                              />
-                            </div>
-                          </div>
-                          
-                          <div className="mt-4">
-                            <label className="block text-gray-700 font-medium mb-2">Time Option</label>
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                              <label className={`flex items-center p-3 border rounded-lg cursor-pointer ${child.timeSlot === 'morning' ? 'border-forest-500 bg-forest-50' : ''}`}>
-                                <input
-                                  type="radio"
-                                  name={`timeSlot-${index}`}
-                                  value="morning"
-                                  checked={child.timeSlot === 'morning'}
-                                  onChange={() => handleChildTimeSlotChange(index, 'morning')}
-                                  className="mr-2"
-                                />
-                                <div>
-                                  <p className="font-medium">Morning</p>
-                                  <p className="text-xs text-gray-500">9am-12:30pm</p>
-                                </div>
-                              </label>
-                              <label className={`flex items-center p-3 border rounded-lg cursor-pointer ${child.timeSlot === 'afternoon' ? 'border-forest-500 bg-forest-50' : ''}`}>
-                                <input
-                                  type="radio"
-                                  name={`timeSlot-${index}`}
-                                  value="afternoon"
-                                  checked={child.timeSlot === 'afternoon'}
-                                  onChange={() => handleChildTimeSlotChange(index, 'afternoon')}
-                                  className="mr-2"
-                                />
-                                <div>
-                                  <p className="font-medium">Afternoon</p>
-                                  <p className="text-xs text-gray-500">12pm-3pm</p>
-                                </div>
-                              </label>
-                              <label className={`flex items-center p-3 border rounded-lg cursor-pointer ${child.timeSlot === 'fullDay' ? 'border-forest-500 bg-forest-50' : ''}`}>
-                                <input
-                                  type="radio"
-                                  name={`timeSlot-${index}`}
-                                  value="fullDay"
-                                  checked={child.timeSlot === 'fullDay'}
-                                  onChange={() => handleChildTimeSlotChange(index, 'fullDay')}
-                                  className="mr-2"
-                                />
-                                <div>
-                                  <p className="font-medium">Full Day</p>
-                                  <p className="text-xs text-gray-500">9am-3pm</p>
-                                </div>
-                              </label>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                      
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="w-full py-2 mt-2 flex items-center justify-center gap-2"
-                        onClick={addChild}
-                      >
-                        <Plus size={18} />
-                        Add Another Child
-                      </Button>
                     </div>
                     
                     <div className="mb-6">

@@ -79,39 +79,35 @@ const Announcements = () => {
     }
   };
   
-  // Fallback to sample posters if no announcements with posters are available
-  const samplePosters = [
-    {
-      id: "poster1",
-      imageUrl: "https://source.unsplash.com/photo-1500673922987-e212871fec22",
-      title: "Nature Camp Registration Open",
-      date: "June 15, 2023"
-    },
-    {
-      id: "poster2",
-      imageUrl: "https://source.unsplash.com/photo-1433086966358-54859d0ed716",
-      title: "Summer Adventure Program",
-      date: "July 10, 2023"
-    },
-    {
-      id: "poster3",
-      imageUrl: "https://source.unsplash.com/photo-1472396961693-142e6e269027",
-      title: "Wildlife Photography Workshop",
-      date: "August 5, 2023"
-    }
-  ];
-  
-  // Use real posters if available, otherwise use sample posters
+  // Use actual posters if available, otherwise use sample posters as fallback
   const displayPosters = postersWithAnnouncements.length > 0 
     ? postersWithAnnouncements 
-    : samplePosters.map(p => ({
-        id: p.id,
-        title: p.title,
-        date: p.date,
-        content: '',
-        priority: 'medium' as 'low' | 'medium' | 'high',
-        poster: p.imageUrl
-      }));
+    : [
+        {
+          id: "poster1",
+          title: "Nature Camp Registration Open",
+          date: "June 15, 2023",
+          content: '',
+          priority: 'medium' as 'low' | 'medium' | 'high',
+          poster: "https://source.unsplash.com/photo-1500673922987-e212871fec22"
+        },
+        {
+          id: "poster2",
+          title: "Summer Adventure Program",
+          date: "July 10, 2023",
+          content: '',
+          priority: 'medium' as 'low' | 'medium' | 'high',
+          poster: "https://source.unsplash.com/photo-1433086966358-54859d0ed716"
+        },
+        {
+          id: "poster3",
+          title: "Wildlife Photography Workshop",
+          date: "August 5, 2023",
+          content: '',
+          priority: 'medium' as 'low' | 'medium' | 'high',
+          poster: "https://source.unsplash.com/photo-1472396961693-142e6e269027"
+        }
+      ];
   
   return (
     <section id="announcements" className="py-24 px-4 bg-gray-50">
@@ -129,38 +125,40 @@ const Announcements = () => {
         </div>
         
         {/* Visual Announcements Carousel */}
-        <div className="max-w-4xl mx-auto mb-16">
-          <h3 className="text-2xl font-semibold text-center mb-6">Upcoming Events</h3>
-          <Carousel className="w-full">
-            <CarouselContent>
-              {displayPosters.map((poster) => (
-                <CarouselItem key={poster.id} className="md:basis-1/2 lg:basis-1/3">
-                  <div className="p-1">
-                    <div className="overflow-hidden rounded-xl shadow-lg bg-white">
-                      <div className="relative">
-                        <AspectRatio ratio={3/4} className="bg-muted">
-                          <img
-                            src={poster.poster}
-                            alt={poster.title}
-                            className="object-cover w-full h-full transition-all hover:scale-105 duration-500"
-                          />
-                        </AspectRatio>
-                        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4">
-                          <h4 className="text-white font-semibold line-clamp-2">{poster.title}</h4>
-                          <p className="text-white/80 text-sm mt-1">{poster.date}</p>
+        {displayPosters.length > 0 && (
+          <div className="max-w-4xl mx-auto mb-16">
+            <h3 className="text-2xl font-semibold text-center mb-6">Upcoming Events</h3>
+            <Carousel className="w-full">
+              <CarouselContent>
+                {displayPosters.map((poster) => (
+                  <CarouselItem key={poster.id} className="md:basis-1/2 lg:basis-1/3">
+                    <div className="p-1">
+                      <div className="overflow-hidden rounded-xl shadow-lg bg-white">
+                        <div className="relative">
+                          <AspectRatio ratio={3/4} className="bg-muted">
+                            <img
+                              src={poster.poster}
+                              alt={poster.title}
+                              className="object-cover w-full h-full transition-all hover:scale-105 duration-500"
+                            />
+                          </AspectRatio>
+                          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4">
+                            <h4 className="text-white font-semibold line-clamp-2">{poster.title}</h4>
+                            <p className="text-white/80 text-sm mt-1">{poster.date}</p>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                </CarouselItem>
-              ))}
-            </CarouselContent>
-            <div className="flex justify-center gap-2 mt-4">
-              <CarouselPrevious className="relative static left-0 right-auto translate-y-0" />
-              <CarouselNext className="relative static right-0 left-auto translate-y-0" />
-            </div>
-          </Carousel>
-        </div>
+                  </CarouselItem>
+                ))}
+              </CarouselContent>
+              <div className="flex justify-center gap-2 mt-4">
+                <CarouselPrevious className="relative static left-0 right-auto translate-y-0" />
+                <CarouselNext className="relative static right-0 left-auto translate-y-0" />
+              </div>
+            </Carousel>
+          </div>
+        )}
         
         {/* Text Announcements */}
         <div className="max-w-4xl mx-auto">
