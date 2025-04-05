@@ -19,14 +19,6 @@ const ChildSchema = new mongoose.Schema({
   amount: {
     type: Number,
     required: [true, 'Please add the payment amount for this child']
-  },
-  additionalInfo: {
-    type: String,
-    default: ''
-  },
-  programId: {
-    type: mongoose.Schema.ObjectId,
-    ref: 'Program'
   }
 });
 

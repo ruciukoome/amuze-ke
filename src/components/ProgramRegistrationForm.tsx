@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { z } from "zod";
 import { useForm, useFieldArray } from "react-hook-form";
@@ -29,8 +29,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
-import { getProgram, getPrograms, addRegistration } from "@/services/dataService";
+import { getProgram, addRegistration } from "@/services/dataService";
 
 // Define schemas for form validation
 const childSchema = z.object({
@@ -39,8 +38,6 @@ const childSchema = z.object({
   timeSlot: z.enum(["morning", "afternoon", "fullDay"], {
     required_error: "Please select a time slot",
   }),
-  programId: z.string().min(1, "Please select a program"),
-  additionalInfo: z.string().optional(),
 });
 
 const formSchema = z.object({
@@ -55,48 +52,21 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-const ProgramRegistrationForm: React.FC = () => {
-  const navigate = useNavigate();
-  const programs = getPrograms();
+interface ProgramRegistrationFormProps {
+  programId: string;
+}
 
-  // Initialize form with parent info from localStorage if available
-  const getParentInfo = () => {
-    try {
-      const storedParentInfo = localStorage.getItem('parentInfo');
-      if (storedParentInfo) {
-        const { parentName, email, phone } = JSON.parse(storedParentInfo);
-        return {
-          parentName: parentName || "",
-          email: email || "",
-          phone: phone || "",
-        };
-      }
-    } catch (error) {
-      console.error("Error parsing stored parent info:", error);
-    }
-    
-    return {
-      parentName: "",
-      email: "",
-      phone: "",
-    };
-  };
-  
-  const parentInfo = getParentInfo();
+const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ programId }) => {
+  const navigate = useNavigate();
+  const program = getProgram(programId);
   
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      parentName: parentInfo.parentName,
-      email: parentInfo.email,
-      phone: parentInfo.phone,
-      children: [{ 
-        childName: "", 
-        childAge: "", 
-        timeSlot: "fullDay",
-        programId: programs.length > 0 ? programs[0].id : "",
-        additionalInfo: "" 
-      }],
+      parentName: "",
+      email: "",
+      phone: "",
+      children: [{ childName: "", childAge: "", timeSlot: "fullDay" }],
       paymentMethod: "mpesa",
     },
   });
@@ -107,12 +77,11 @@ const ProgramRegistrationForm: React.FC = () => {
     name: "children",
   });
 
-  // Calculate total amount based on selected programs and time slots
+  // Calculate total amount based on selected time slots
   const calculateTotal = (data: FormValues) => {
+    if (!program) return 0;
+    
     return data.children.reduce((total, child) => {
-      const program = getProgram(child.programId);
-      if (!program) return total;
-      
       switch(child.timeSlot) {
         case 'morning':
           return total + program.rates.halfDayMorning;
@@ -130,41 +99,31 @@ const ProgramRegistrationForm: React.FC = () => {
     try {
       const totalAmount = calculateTotal(data);
       
-      const children = data.children.map(child => {
-        const program = getProgram(child.programId);
-        if (!program) {
-          throw new Error("Program not found");
-        }
-        
-        return {
-          childName: child.childName,
-          childAge: child.childAge,
-          timeSlot: child.timeSlot,
-          // Add amount for each child
-          amount: child.timeSlot === 'morning' 
-            ? program.rates.halfDayMorning 
-            : child.timeSlot === 'afternoon'
-              ? program.rates.halfDayAfternoon
-              : program.rates.fullDay,
-          additionalInfo: child.additionalInfo
-        };
-      });
+      const children = data.children.map(child => ({
+        childName: child.childName,
+        childAge: child.childAge,
+        timeSlot: child.timeSlot,
+        // Add amount for each child
+        amount: child.timeSlot === 'morning' 
+          ? program?.rates.halfDayMorning 
+          : child.timeSlot === 'afternoon'
+            ? program?.rates.halfDayAfternoon
+            : program?.rates.fullDay
+      }));
       
       const registration = {
         parentName: data.parentName,
         email: data.email,
         phone: data.phone,
-        programId: data.children[0].programId, // For backward compatibility, use the first child's program
+        programId,
         children,
         totalAmount,
         paymentMethod: data.paymentMethod,
+        // Explicitly set to 'pending' to match the expected type
         paymentStatus: 'pending' as 'pending'
       };
       
       addRegistration(registration);
-      
-      // Clear parent info from localStorage after successful registration
-      localStorage.removeItem('parentInfo');
       
       toast({
         title: "Registration Successful",
@@ -183,13 +142,7 @@ const ProgramRegistrationForm: React.FC = () => {
 
   // Add child field
   const addChildField = () => {
-    append({ 
-      childName: "", 
-      childAge: "", 
-      timeSlot: "fullDay",
-      programId: programs.length > 0 ? programs[0].id : "",
-      additionalInfo: "" 
-    });
+    append({ childName: "", childAge: "", timeSlot: "fullDay" });
   };
 
   // Remove child field
@@ -199,17 +152,17 @@ const ProgramRegistrationForm: React.FC = () => {
     }
   };
 
-  if (programs.length === 0) {
-    return <div className="text-center p-8">No programs available</div>;
+  if (!program) {
+    return <div className="text-center p-8">Program not found</div>;
   }
 
   return (
     <div className="max-w-4xl mx-auto">
       <Card>
         <CardHeader>
-          <CardTitle>Complete Registration</CardTitle>
+          <CardTitle>Register for {program.title}</CardTitle>
           <CardDescription>
-            Please fill out the details below to register your child/children for our programs.
+            Complete this form to register your child/children for {program.title} ({program.ageRange}).
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -323,85 +276,33 @@ const ProgramRegistrationForm: React.FC = () => {
                       />
                     </div>
                     
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                      <FormField
-                        control={form.control}
-                        name={`children.${index}.programId`}
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Program</FormLabel>
-                            <Select
-                              onValueChange={field.onChange}
-                              defaultValue={field.value}
-                            >
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select a program" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {programs.map(program => (
-                                  <SelectItem key={program.id} value={program.id}>
-                                    {program.title} ({program.ageRange})
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      
-                      <FormField
-                        control={form.control}
-                        name={`children.${index}.timeSlot`}
-                        render={({ field }) => {
-                          const selectedProgram = getProgram(form.watch(`children.${index}.programId`));
-                          
-                          return (
-                            <FormItem>
-                              <FormLabel>Time Slot</FormLabel>
-                              <Select
-                                onValueChange={field.onChange}
-                                defaultValue={field.value}
-                              >
-                                <FormControl>
-                                  <SelectTrigger>
-                                    <SelectValue placeholder="Select time slot" />
-                                  </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                  <SelectItem value="morning">
-                                    Half Day (Morning) - {selectedProgram?.rates.halfDayMorning} KES
-                                  </SelectItem>
-                                  <SelectItem value="afternoon">
-                                    Half Day (Afternoon) - {selectedProgram?.rates.halfDayAfternoon} KES
-                                  </SelectItem>
-                                  <SelectItem value="fullDay">
-                                    Full Day - {selectedProgram?.rates.fullDay} KES
-                                  </SelectItem>
-                                </SelectContent>
-                              </Select>
-                              <FormMessage />
-                            </FormItem>
-                          );
-                        }}
-                      />
-                    </div>
-                    
                     <FormField
                       control={form.control}
-                      name={`children.${index}.additionalInfo`}
+                      name={`children.${index}.timeSlot`}
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Additional Information</FormLabel>
-                          <FormControl>
-                            <Textarea 
-                              placeholder="Any allergies, special needs, or questions about this child?" 
-                              {...field} 
-                              className="min-h-[80px]"
-                            />
-                          </FormControl>
+                          <FormLabel>Time Slot</FormLabel>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select time slot" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="morning">
+                                Half Day (Morning) - {program.rates.halfDayMorning} KES
+                              </SelectItem>
+                              <SelectItem value="afternoon">
+                                Half Day (Afternoon) - {program.rates.halfDayAfternoon} KES
+                              </SelectItem>
+                              <SelectItem value="fullDay">
+                                Full Day - {program.rates.fullDay} KES
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
                           <FormMessage />
                         </FormItem>
                       )}

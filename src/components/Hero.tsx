@@ -1,19 +1,14 @@
+
 import React, { useEffect, useState } from 'react';
 import { cn } from "@/lib/utils";
 import { ArrowDown } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
 const Hero = () => {
   const [isLoaded, setIsLoaded] = useState(false);
-  const navigate = useNavigate();
 
   useEffect(() => {
     setIsLoaded(true);
   }, []);
-
-  const handleRegisterNow = () => {
-    navigate('/register');
-  };
 
   return (
     <section id="home" className="relative h-screen w-full overflow-hidden">
@@ -51,12 +46,12 @@ const Hero = () => {
             >
               Explore Programs
             </a>
-            <button 
-              onClick={handleRegisterNow}
+            <a 
+              href="#contact" 
               className="bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/30 text-white px-8 py-3 rounded-lg font-medium transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-transform"
             >
               Register Now
-            </button>
+            </a>
           </div>
         </div>
 
