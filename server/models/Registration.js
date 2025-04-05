@@ -64,6 +64,10 @@ const RegistrationSchema = new mongoose.Schema({
   paymentId: {
     type: String
   },
+  poster: {
+    type: String,
+    default: null
+  },
   createdAt: {
     type: Date,
     default: Date.now

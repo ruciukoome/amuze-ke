@@ -13,6 +13,9 @@ const router = express.Router();
 // Protect middleware
 const { protect } = require('../middleware/auth');
 
+// For file uploads
+const path = require('path');
+
 router.route('/')
   .get(protect, getRegistrations)
   .post(createRegistration);

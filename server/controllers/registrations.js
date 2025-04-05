@@ -93,7 +93,8 @@ exports.createRegistration = asyncHandler(async (req, res, next) => {
     children: children,
     totalAmount: totalAmount,
     paymentMethod: req.body.paymentMethod,
-    paymentStatus: 'pending'
+    paymentStatus: 'pending',
+    poster: req.body.poster || null
   });
 
   // Send confirmation email
@@ -150,15 +151,56 @@ exports.updateRegistration = asyncHandler(async (req, res, next) => {
     return next(new ErrorResponse(`Registration not found with id of ${req.params.id}`, 404));
   }
 
-  registration = await Registration.findByIdAndUpdate(req.params.id, req.body, {
-    new: true,
-    runValidators: true
-  });
+  // Handle file upload if there is one
+  if (req.files && req.files.poster) {
+    const file = req.files.poster;
 
-  res.status(200).json({
-    success: true,
-    data: registration
-  });
+    // Make sure the image is a photo
+    if (!file.mimetype.startsWith('image')) {
+      return next(new ErrorResponse('Please upload an image file', 400));
+    }
+
+    // Check filesize
+    if (file.size > process.env.MAX_FILE_UPLOAD) {
+      return next(new ErrorResponse(`Please upload an image less than ${process.env.MAX_FILE_UPLOAD / 1000000}MB`, 400));
+    }
+
+    // Create custom filename
+    file.name = `poster_${registration._id}${path.parse(file.name).ext}`;
+
+    // Move file to upload path
+    file.mv(`${process.env.FILE_UPLOAD_PATH}/posters/${file.name}`, async err => {
+      if (err) {
+        console.error(err);
+        return next(new ErrorResponse('Problem with file upload', 500));
+      }
+
+      // Update registration with poster path
+      req.body.poster = `${process.env.FILE_UPLOAD_BASE_URL}/posters/${file.name}`;
+      
+      // Continue with update
+      registration = await Registration.findByIdAndUpdate(req.params.id, req.body, {
+        new: true,
+        runValidators: true
+      });
+
+      res.status(200).json({
+        success: true,
+        data: registration
+      });
+    });
+  } else {
+    // Just update without poster
+    registration = await Registration.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+      runValidators: true
+    });
+
+    res.status(200).json({
+      success: true,
+      data: registration
+    });
+  }
 });
 
 // @desc    Delete registration
