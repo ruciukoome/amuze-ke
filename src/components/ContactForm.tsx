@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { cn } from "@/lib/utils";
 import { Mail, Phone, MapPin, Send, MessageSquare } from 'lucide-react';
@@ -55,19 +54,9 @@ const ContactForm = () => {
     localStorage.setItem('parentInfo', JSON.stringify(formData));
     console.log('Saved to localStorage:', formData);
     
-    // Navigate directly without timeout
-    try {
-      // Force a hard navigation to the registration page
-      window.location.href = '/register';
-    } catch (error) {
-      console.error('Navigation error:', error);
-      toast({
-        title: "Navigation Error",
-        description: "Unable to navigate to registration page. Please try again.",
-        variant: "destructive",
-      });
-      setIsSubmitting(false);
-    }
+    // Navigate to registration page
+    navigate('/register');
+    setIsSubmitting(false);
   };
   
   const handleCommentSubmit = (e) => {
@@ -105,7 +94,6 @@ const ContactForm = () => {
   
   return (
     <section id="contact" className="py-24 px-4 bg-earth-50 relative overflow-hidden">
-      {/* Background Element */}
       <div className="absolute top-0 right-0 w-1/3 h-full bg-earth-100 -skew-x-12 transform translate-x-1/2 z-0"></div>
       
       <div className="container mx-auto relative z-10">
@@ -122,7 +110,6 @@ const ContactForm = () => {
         </div>
         
         <div className="flex flex-col md:flex-row gap-8 max-w-6xl mx-auto">
-          {/* Contact Information */}
           <div className="w-full md:w-2/5 bg-forest-700 text-white rounded-xl shadow-xl overflow-hidden">
             <div className="p-8 h-full flex flex-col">
               <h3 className="text-2xl font-bold mb-6">Contact Information</h3>
@@ -166,7 +153,6 @@ const ContactForm = () => {
             </div>
           </div>
           
-          {/* Tabs for Registration and Comments */}
           <div className="w-full md:w-3/5">
             <Tabs defaultValue="register" className="w-full">
               <TabsList className="w-full mb-6 bg-white">
@@ -178,7 +164,6 @@ const ContactForm = () => {
                 </TabsTrigger>
               </TabsList>
               
-              {/* Registration Form Tab - Simplified */}
               <TabsContent value="register">
                 <div className="glass-card rounded-xl shadow-lg p-8">
                   <form onSubmit={handleSubmit}>
@@ -256,7 +241,6 @@ const ContactForm = () => {
                 </div>
               </TabsContent>
               
-              {/* Comment Form Tab */}
               <TabsContent value="comment">
                 <div className="glass-card rounded-xl shadow-lg p-8">
                   <form onSubmit={handleCommentSubmit}>
