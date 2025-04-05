@@ -57,7 +57,11 @@ const ContactForm = () => {
     // Forward to registration form with parent information
     setTimeout(() => {
       setIsSubmitting(false);
-      navigate('/register');
+      // Use the explicit path to ensure correct navigation
+      navigate('/register', { replace: true });
+      
+      // Debugging
+      console.log('Navigating to registration page');
     }, 500);
   };
   
@@ -218,7 +222,7 @@ const ContactForm = () => {
                       </div>
                     </div>
                     
-                    <button
+                    <Button
                       type="submit"
                       disabled={isSubmitting}
                       className={cn(
@@ -242,7 +246,7 @@ const ContactForm = () => {
                           <Send size={18} />
                         </>
                       )}
-                    </button>
+                    </Button>
                   </form>
                 </div>
               </TabsContent>
