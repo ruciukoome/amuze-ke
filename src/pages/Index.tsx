@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "@/components/ui/use-toast";
@@ -135,7 +136,7 @@ const Index = () => {
         <ProgramHighlights />
         <YearlyCalendar />
       </div>
-      <div className="bg-white">
+      <div className="bg-white py-16"> {/* Added py-16 for vertical padding */}
         <TeamSection />
         <Gallery />
       </div>
