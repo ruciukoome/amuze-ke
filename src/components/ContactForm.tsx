@@ -36,7 +36,7 @@ const ContactForm = () => {
     setCommentFormData(prev => ({ ...prev, [name]: value }));
   };
   
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
     
@@ -51,18 +51,23 @@ const ContactForm = () => {
       return;
     }
     
-    // Save parent data to localStorage for use in registration form
+    // First, save parent data to localStorage
     localStorage.setItem('parentInfo', JSON.stringify(formData));
+    console.log('Saved to localStorage:', formData);
     
-    // Forward to registration form with parent information
-    setTimeout(() => {
+    // Navigate directly without timeout
+    try {
+      // Force a hard navigation to the registration page
+      window.location.href = '/register';
+    } catch (error) {
+      console.error('Navigation error:', error);
+      toast({
+        title: "Navigation Error",
+        description: "Unable to navigate to registration page. Please try again.",
+        variant: "destructive",
+      });
       setIsSubmitting(false);
-      // Use the explicit path to ensure correct navigation
-      navigate('/register', { replace: true });
-      
-      // Debugging
-      console.log('Navigating to registration page');
-    }, 500);
+    }
   };
   
   const handleCommentSubmit = (e) => {
