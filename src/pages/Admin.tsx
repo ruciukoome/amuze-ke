@@ -179,9 +179,10 @@ const Admin = () => {
     setIsLoading(true);
     
     try {
-      setPrograms(getPrograms());
-      setRegistrations(getRegistrations());
-      setAnnouncements(getAnnouncements());
+      // Initialize with empty arrays if the data is undefined
+      setPrograms(getPrograms() || []);
+      setRegistrations(getRegistrations() || []);
+      setAnnouncements(getAnnouncements() || []);
     } catch (error) {
       console.error('Error loading data:', error);
       toast({
@@ -189,6 +190,11 @@ const Admin = () => {
         description: "Failed to load data. Please try again.",
         variant: "destructive",
       });
+      
+      // Initialize with empty arrays in case of error
+      setPrograms([]);
+      setRegistrations([]);
+      setAnnouncements([]);
     } finally {
       setIsLoading(false);
     }
@@ -531,8 +537,8 @@ const Admin = () => {
                               )}
                             </div>
                             <div>
-                              <h4 className="font-medium">Children ({registration.children.length})</h4>
-                              {registration.children.map((child, index) => (
+                              <h4 className="font-medium">Children ({registration.children?.length || 0})</h4>
+                              {registration.children && registration.children.map((child, index) => (
                                 <div key={index} className="mt-2 border-t pt-2">
                                   <p className="text-sm"><strong>Child {index + 1}:</strong> {child.childName}</p>
                                   <p className="text-sm">Age: {child.childAge}</p>
@@ -564,7 +570,7 @@ const Admin = () => {
               
               <ScrollArea className="h-[300px] md:h-[400px] rounded-md border p-2 md:p-4">
                 <div className="space-y-4">
-                  {announcements.length === 0 ? (
+                  {!announcements || announcements.length === 0 ? (
                     <p className="text-center text-gray-500 py-4">No announcements found</p>
                   ) : (
                     announcements.map((announcement) => (
