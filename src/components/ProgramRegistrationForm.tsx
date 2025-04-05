@@ -1,8 +1,7 @@
-
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { z } from "zod";
-import { useForm } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -84,8 +83,9 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
     },
   });
 
-  const { fields, append, remove } = form.useFieldArray({
+  const { fields, append, remove } = useFieldArray({
     name: "children",
+    control: form.control,
   });
 
   // Calculate total amount based on selected time slots
@@ -117,12 +117,18 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
     try {
       const totalAmount = calculateTotal(formData);
       
+      const children = formData.children.map(child => ({
+        childName: child.childName,
+        childAge: child.childAge,
+        timeSlot: child.timeSlot,
+      }));
+      
       const registration = {
         parentName: formData.parentName,
         email: formData.email,
         phone: formData.phone,
         programId,
-        children: formData.children,
+        children,
         totalAmount,
         paymentMethod: formData.paymentMethod,
         paymentStatus: 'pending'
