@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { cn } from "@/lib/utils";
 import { Mail, Phone, MapPin, Send, MessageSquare } from 'lucide-react';
@@ -6,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 const ContactForm = () => {
   const { toast } = useToast();
@@ -35,7 +37,7 @@ const ContactForm = () => {
     setCommentFormData(prev => ({ ...prev, [name]: value }));
   };
   
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     setIsSubmitting(true);
     
@@ -50,13 +52,12 @@ const ContactForm = () => {
       return;
     }
     
-    // First, save parent data to localStorage
+    // Save parent data to localStorage
     localStorage.setItem('parentInfo', JSON.stringify(formData));
     console.log('Saved to localStorage:', formData);
     
-    // Navigate to registration page
-    navigate('/register');
-    setIsSubmitting(false);
+    // Direct navigation approach - this should work without any issues
+    window.location.href = '/register';
   };
   
   const handleCommentSubmit = (e) => {
@@ -172,40 +173,40 @@ const ContactForm = () => {
                       <div className="grid grid-cols-1 gap-6 mb-6">
                         <div>
                           <label htmlFor="parentName" className="block text-gray-700 font-medium mb-2">Parent/Guardian Name</label>
-                          <input
+                          <Input
                             type="text"
                             id="parentName"
                             name="parentName"
                             value={formData.parentName}
                             onChange={handleChange}
                             required
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all"
+                            className="w-full"
                             placeholder="Your Name"
                           />
                         </div>
                         <div>
                           <label htmlFor="email" className="block text-gray-700 font-medium mb-2">Email Address</label>
-                          <input
+                          <Input
                             type="email"
                             id="email"
                             name="email"
                             value={formData.email}
                             onChange={handleChange}
                             required
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all"
+                            className="w-full"
                             placeholder="your.email@example.com"
                           />
                         </div>
                         <div>
                           <label htmlFor="phone" className="block text-gray-700 font-medium mb-2">Phone Number</label>
-                          <input
+                          <Input
                             type="tel"
                             id="phone"
                             name="phone"
                             value={formData.phone}
                             onChange={handleChange}
                             required
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all"
+                            className="w-full"
                             placeholder="Your Phone Number"
                           />
                         </div>
@@ -247,28 +248,28 @@ const ContactForm = () => {
                     <div className="space-y-6">
                       <div>
                         <label htmlFor="comment-name" className="block text-gray-700 font-medium mb-2">Your Name</label>
-                        <input
+                        <Input
                           type="text"
                           id="comment-name"
                           name="name"
                           value={commentFormData.name}
                           onChange={handleCommentChange}
                           required
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all"
+                          className="w-full"
                           placeholder="Your Name"
                         />
                       </div>
                       
                       <div>
                         <label htmlFor="comment-email" className="block text-gray-700 font-medium mb-2">Email Address</label>
-                        <input
+                        <Input
                           type="email"
                           id="comment-email"
                           name="email"
                           value={commentFormData.email}
                           onChange={handleCommentChange}
                           required
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all"
+                          className="w-full"
                           placeholder="your.email@example.com"
                         />
                       </div>
@@ -286,7 +287,7 @@ const ContactForm = () => {
                         />
                       </div>
                       
-                      <button
+                      <Button
                         type="submit"
                         disabled={isCommentSubmitting}
                         className={cn(
@@ -310,7 +311,7 @@ const ContactForm = () => {
                             <MessageSquare size={18} />
                           </>
                         )}
-                      </button>
+                      </Button>
                     </div>
                   </form>
                 </div>
