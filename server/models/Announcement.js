@@ -21,6 +21,10 @@ const AnnouncementSchema = new mongoose.Schema({
     enum: ['low', 'medium', 'high'],
     default: 'medium'
   },
+  poster: {
+    type: String,
+    default: null
+  },
   createdAt: {
     type: Date,
     default: Date.now

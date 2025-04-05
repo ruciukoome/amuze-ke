@@ -1,14 +1,30 @@
+
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/use-toast";
 import { addRegistration, getProgram, saveToLocalStorage } from '@/services/dataService';
-import { ArrowLeft, CreditCard, Phone, Plus, Trash2, CheckCircle2 } from 'lucide-react';
+import { 
+  ArrowLeft, 
+  CreditCard, 
+  Phone, 
+  Plus, 
+  Trash2, 
+  CheckCircle2 
+} from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from "@/components/ui/dialog";
 
 type TimeSlotType = 'morning' | 'afternoon' | 'fullDay';
 type PaymentMethodType = 'mpesa' | 'card';
@@ -43,13 +59,14 @@ const ProgramRegistration = () => {
     timeSlotParam === 'morning' || 
     timeSlotParam === 'afternoon' || 
     timeSlotParam === 'fullDay'
-  ) ? timeSlotParam : 'fullDay';
+  ) ? timeSlotParam as TimeSlotType : 'fullDay';
   
-  const [program, setProgram] = useState(null);
+  const [program, setProgram] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [currentStep, setCurrentStep] = useState(1);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>('mpesa');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   
   const [parentFormData, setParentFormData] = useState<ParentFormData>({
     parentName: '',
@@ -97,7 +114,7 @@ const ProgramRegistration = () => {
     fetchProgramDetails();
   }, [programId, navigate, toast]);
   
-  const handleParentInputChange = (e) => {
+  const handleParentInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setParentFormData({
       ...parentFormData,
@@ -105,7 +122,7 @@ const ProgramRegistration = () => {
     });
   };
 
-  const handleChildInputChange = (index, e) => {
+  const handleChildInputChange = (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     const updatedChildren = [...childrenFormData];
     updatedChildren[index] = {
@@ -115,7 +132,7 @@ const ProgramRegistration = () => {
     setChildrenFormData(updatedChildren);
   };
 
-  const handleTimeSlotChange = (index, value: TimeSlotType) => {
+  const handleTimeSlotChange = (index: number, value: TimeSlotType) => {
     const updatedChildren = [...childrenFormData];
     updatedChildren[index] = {
       ...updatedChildren[index],
@@ -124,7 +141,7 @@ const ProgramRegistration = () => {
     setChildrenFormData(updatedChildren);
   };
   
-  const handleCardInputChange = (e) => {
+  const handleCardInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setCardDetails({
       ...cardDetails,
@@ -139,7 +156,7 @@ const ProgramRegistration = () => {
     ]);
   };
 
-  const removeChild = (index) => {
+  const removeChild = (index: number) => {
     if (childrenFormData.length > 1) {
       const updatedChildren = [...childrenFormData];
       updatedChildren.splice(index, 1);
@@ -189,7 +206,7 @@ const ProgramRegistration = () => {
   
   const handlePaymentMethodChange = (value: string) => {
     if (value === 'mpesa' || value === 'card') {
-      setPaymentMethod(value);
+      setPaymentMethod(value as PaymentMethodType);
     }
   };
 
@@ -218,20 +235,26 @@ const ProgramRegistration = () => {
     return true;
   };
 
-  const proceedToConfirmation = (e) => {
+  const proceedToConfirmation = (e: React.FormEvent) => {
     e.preventDefault();
     
     if (validateForm()) {
-      setCurrentStep(2);
-      window.scrollTo(0, 0);
+      // Show confirmation dialog
+      setIsDialogOpen(true);
     }
+  };
+
+  const confirmRegistration = () => {
+    setIsDialogOpen(false);
+    setCurrentStep(2);
+    window.scrollTo(0, 0);
   };
 
   const goBackToForm = () => {
     setCurrentStep(1);
   };
   
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     
@@ -261,7 +284,7 @@ const ProgramRegistration = () => {
             parentName: parentFormData.parentName,
             email: parentFormData.email,
             phone: parentFormData.phone,
-            programId: programId,
+            programId: programId || '',
             children: childrenData,
             totalAmount: calculateTotalAmount(),
             paymentMethod: paymentMethod,
@@ -279,7 +302,7 @@ const ProgramRegistration = () => {
           setTimeout(() => {
             navigate('/');
           }, 3000);
-        } catch (error) {
+        } catch (error: any) {
           console.error('Registration error:', error);
           if (error.message && error.message.includes('phone number is already registered')) {
             toast({
@@ -754,6 +777,41 @@ const ProgramRegistration = () => {
           </div>
         </div>
       </div>
+      
+      {/* Confirmation Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Registration Confirmation</DialogTitle>
+            <DialogDescription>
+              Please review your registration details before proceeding.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="py-4">
+            <Card>
+              <CardContent className="pt-6">
+                <p className="font-medium">Program: {program?.title}</p>
+                <p className="text-sm text-gray-600 mt-1">{program?.ageRange}</p>
+                
+                <div className="mt-4">
+                  <p><strong>Children:</strong> {childrenFormData.length}</p>
+                  <p><strong>Total Amount:</strong> KSh {calculateTotalAmount()}</p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+          
+          <DialogFooter className="sm:justify-between">
+            <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+              Make Changes
+            </Button>
+            <Button type="button" onClick={confirmRegistration}>
+              Confirm & Continue
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

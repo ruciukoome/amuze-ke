@@ -28,6 +28,7 @@ interface Announcement {
   content: string;
   date: string;
   priority: 'low' | 'medium' | 'high';
+  poster?: string; // URL to poster image
 }
 
 interface AuditLog {
@@ -126,14 +127,16 @@ let announcements: Announcement[] = [
     title: "Registration for Summer Programs Now Open",
     content: "Secure your child's spot in our exciting summer programs. Early bird discounts available until April 30.",
     date: "2024-03-15",
-    priority: "medium"
+    priority: "medium",
+    poster: "https://source.unsplash.com/photo-1500673922987-e212871fec22"
   },
   {
     id: "2",
     title: "Parent Orientation Session",
     content: "Join us for an information session about our programs and meet our dedicated staff. Refreshments will be provided.",
     date: "2024-04-10",
-    priority: "low"
+    priority: "low",
+    poster: "https://source.unsplash.com/photo-1433086966358-54859d0ed716"
   },
   {
     id: "3",

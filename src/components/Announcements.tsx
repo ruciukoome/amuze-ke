@@ -23,39 +23,23 @@ interface Announcement {
   poster?: string; // URL to poster image
 }
 
-// Sample poster images for demonstration
-const samplePosters = [
-  {
-    id: "poster1",
-    imageUrl: "https://source.unsplash.com/photo-1500673922987-e212871fec22",
-    title: "Nature Camp Registration Open",
-    date: "June 15, 2023"
-  },
-  {
-    id: "poster2",
-    imageUrl: "https://source.unsplash.com/photo-1433086966358-54859d0ed716",
-    title: "Summer Adventure Program",
-    date: "July 10, 2023"
-  },
-  {
-    id: "poster3",
-    imageUrl: "https://source.unsplash.com/photo-1472396961693-142e6e269027",
-    title: "Wildlife Photography Workshop",
-    date: "August 5, 2023"
-  }
-];
-
 const Announcements = () => {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [postersWithAnnouncements, setPostersWithAnnouncements] = useState<Announcement[]>([]);
   
   useEffect(() => {
     // Fetch announcements from our data service
     const fetchAnnouncements = () => {
       try {
-        const announcementsData = getAnnouncements();
+        const announcementsData = getAnnouncements() || [];
         if (announcementsData && announcementsData.length > 0) {
           setAnnouncements(announcementsData);
+          // Filter announcements with posters
+          const withPosters = announcementsData.filter(
+            announcement => announcement.poster && announcement.poster.length > 0
+          );
+          setPostersWithAnnouncements(withPosters);
         }
       } catch (error) {
         console.error('Error fetching announcements:', error);
@@ -95,6 +79,40 @@ const Announcements = () => {
     }
   };
   
+  // Fallback to sample posters if no announcements with posters are available
+  const samplePosters = [
+    {
+      id: "poster1",
+      imageUrl: "https://source.unsplash.com/photo-1500673922987-e212871fec22",
+      title: "Nature Camp Registration Open",
+      date: "June 15, 2023"
+    },
+    {
+      id: "poster2",
+      imageUrl: "https://source.unsplash.com/photo-1433086966358-54859d0ed716",
+      title: "Summer Adventure Program",
+      date: "July 10, 2023"
+    },
+    {
+      id: "poster3",
+      imageUrl: "https://source.unsplash.com/photo-1472396961693-142e6e269027",
+      title: "Wildlife Photography Workshop",
+      date: "August 5, 2023"
+    }
+  ];
+  
+  // Use real posters if available, otherwise use sample posters
+  const displayPosters = postersWithAnnouncements.length > 0 
+    ? postersWithAnnouncements 
+    : samplePosters.map(p => ({
+        id: p.id,
+        title: p.title,
+        date: p.date,
+        content: '',
+        priority: 'medium' as 'low' | 'medium' | 'high',
+        poster: p.imageUrl
+      }));
+  
   return (
     <section id="announcements" className="py-24 px-4 bg-gray-50">
       <div className="container mx-auto">
@@ -115,14 +133,14 @@ const Announcements = () => {
           <h3 className="text-2xl font-semibold text-center mb-6">Upcoming Events</h3>
           <Carousel className="w-full">
             <CarouselContent>
-              {samplePosters.map((poster) => (
+              {displayPosters.map((poster) => (
                 <CarouselItem key={poster.id} className="md:basis-1/2 lg:basis-1/3">
                   <div className="p-1">
                     <div className="overflow-hidden rounded-xl shadow-lg bg-white">
                       <div className="relative">
                         <AspectRatio ratio={3/4} className="bg-muted">
                           <img
-                            src={poster.imageUrl}
+                            src={poster.poster}
                             alt={poster.title}
                             className="object-cover w-full h-full transition-all hover:scale-105 duration-500"
                           />
@@ -147,7 +165,7 @@ const Announcements = () => {
         {/* Text Announcements */}
         <div className="max-w-4xl mx-auto">
           <h3 className="text-2xl font-semibold text-center mb-6">Latest Updates</h3>
-          {announcements.length === 0 ? (
+          {!announcements || announcements.length === 0 ? (
             <div className="text-center py-8">
               <p className="text-gray-500">No announcements at this time.</p>
             </div>

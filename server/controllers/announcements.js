@@ -37,6 +37,7 @@ exports.getAnnouncement = asyncHandler(async (req, res, next) => {
 // @route   POST /api/announcements
 // @access  Private
 exports.createAnnouncement = asyncHandler(async (req, res, next) => {
+  // We can now handle poster uploads from the frontend
   const announcement = await Announcement.create(req.body);
 
   // Log admin action
