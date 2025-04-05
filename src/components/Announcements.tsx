@@ -1,9 +1,18 @@
+
 import React, { useState, useEffect } from 'react';
 import { cn } from "@/lib/utils";
 import { Bell, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { getAnnouncements } from "@/services/dataService";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious
+} from "@/components/ui/carousel";
+import { AspectRatio } from "@/components/ui/aspect-ratio";
 
 interface Announcement {
   id: string;
@@ -11,7 +20,30 @@ interface Announcement {
   content: string;
   date: string;
   priority: 'low' | 'medium' | 'high';
+  poster?: string; // URL to poster image
 }
+
+// Sample poster images for demonstration
+const samplePosters = [
+  {
+    id: "poster1",
+    imageUrl: "https://source.unsplash.com/photo-1500673922987-e212871fec22",
+    title: "Nature Camp Registration Open",
+    date: "June 15, 2023"
+  },
+  {
+    id: "poster2",
+    imageUrl: "https://source.unsplash.com/photo-1433086966358-54859d0ed716",
+    title: "Summer Adventure Program",
+    date: "July 10, 2023"
+  },
+  {
+    id: "poster3",
+    imageUrl: "https://source.unsplash.com/photo-1472396961693-142e6e269027",
+    title: "Wildlife Photography Workshop",
+    date: "August 5, 2023"
+  }
+];
 
 const Announcements = () => {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
@@ -78,7 +110,43 @@ const Announcements = () => {
           </p>
         </div>
         
+        {/* Visual Announcements Carousel */}
+        <div className="max-w-4xl mx-auto mb-16">
+          <h3 className="text-2xl font-semibold text-center mb-6">Upcoming Events</h3>
+          <Carousel className="w-full">
+            <CarouselContent>
+              {samplePosters.map((poster) => (
+                <CarouselItem key={poster.id} className="md:basis-1/2 lg:basis-1/3">
+                  <div className="p-1">
+                    <div className="overflow-hidden rounded-xl shadow-lg bg-white">
+                      <div className="relative">
+                        <AspectRatio ratio={3/4} className="bg-muted">
+                          <img
+                            src={poster.imageUrl}
+                            alt={poster.title}
+                            className="object-cover w-full h-full transition-all hover:scale-105 duration-500"
+                          />
+                        </AspectRatio>
+                        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4">
+                          <h4 className="text-white font-semibold line-clamp-2">{poster.title}</h4>
+                          <p className="text-white/80 text-sm mt-1">{poster.date}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </CarouselItem>
+              ))}
+            </CarouselContent>
+            <div className="flex justify-center gap-2 mt-4">
+              <CarouselPrevious className="relative static left-0 right-auto translate-y-0" />
+              <CarouselNext className="relative static right-0 left-auto translate-y-0" />
+            </div>
+          </Carousel>
+        </div>
+        
+        {/* Text Announcements */}
         <div className="max-w-4xl mx-auto">
+          <h3 className="text-2xl font-semibold text-center mb-6">Latest Updates</h3>
           {announcements.length === 0 ? (
             <div className="text-center py-8">
               <p className="text-gray-500">No announcements at this time.</p>
