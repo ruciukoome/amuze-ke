@@ -55,7 +55,10 @@ const ContactForm = () => {
     localStorage.setItem('parentInfo', JSON.stringify(formData));
     
     // Forward to registration form with parent information
-    navigate(`/register`);
+    setTimeout(() => {
+      setIsSubmitting(false);
+      navigate('/register');
+    }, 500);
   };
   
   const handleCommentSubmit = (e) => {
