@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "@/components/ui/use-toast";
@@ -75,9 +74,10 @@ interface Registration {
   children: ChildRegistration[];
   totalAmount?: number;
   paymentMethod: 'card' | 'mpesa';
-  paymentStatus: 'pending' | 'completed';
+  paymentStatus: 'pending' | 'completed' | 'failed';
   paymentId?: string;
   createdAt: string;
+  poster?: string;
 }
 
 const Admin = () => {
@@ -179,7 +179,6 @@ const Admin = () => {
     setIsLoading(true);
     
     try {
-      // Initialize with empty arrays if the data is undefined
       setPrograms(getPrograms() || []);
       setRegistrations(getRegistrations() || []);
       setAnnouncements(getAnnouncements() || []);
@@ -191,7 +190,6 @@ const Admin = () => {
         variant: "destructive",
       });
       
-      // Initialize with empty arrays in case of error
       setPrograms([]);
       setRegistrations([]);
       setAnnouncements([]);
@@ -441,10 +439,8 @@ const Admin = () => {
       isSuperAdmin={isSuperAdmin}
     >
       <div className="space-y-4">
-        {/* Add proper Tabs component wrapper */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="hidden">
-            {/* Hidden TabsList to satisfy the Tabs API requirement */}
             <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
             <TabsTrigger value="programs">Programs</TabsTrigger>
             <TabsTrigger value="registrations">Registrations</TabsTrigger>
