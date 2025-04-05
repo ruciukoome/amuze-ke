@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { z } from "zod";
@@ -131,7 +132,7 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
         children,
         totalAmount,
         paymentMethod: formData.paymentMethod,
-        paymentStatus: 'pending'
+        paymentStatus: 'pending' as 'pending' | 'completed' // Type assertion to match expected union type
       };
       
       addRegistration(registration);
