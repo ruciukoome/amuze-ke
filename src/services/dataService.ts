@@ -57,9 +57,10 @@ interface Registration {
   children: ChildRegistration[];
   totalAmount?: number;
   paymentMethod: 'card' | 'mpesa';
-  paymentStatus: 'pending' | 'completed';
+  paymentStatus: 'pending' | 'completed' | 'failed';
   paymentId?: string;
   createdAt: string;
+  poster?: string;
 }
 
 // In-memory storage until we have a real backend

@@ -1,8 +1,8 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { z } from "zod";
-import { useForm } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,14 +29,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { getProgram, addRegistration } from "@/services/dataService";
 
 // Define schemas for form validation
@@ -67,7 +59,6 @@ interface ProgramRegistrationFormProps {
 const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ programId }) => {
   const navigate = useNavigate();
   const program = getProgram(programId);
-  const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
   
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -80,15 +71,11 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
     },
   });
   
-  // Auto-open confirmation dialog when form is valid
-  useEffect(() => {
-    const subscription = form.watch(() => {
-      if (form.formState.isValid) {
-        // Don't auto-submit, wait for button click
-      }
-    });
-    return () => subscription.unsubscribe();
-  }, [form]);
+  // Use field array from react-hook-form for the children array
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "children",
+  });
 
   // Calculate total amount based on selected time slots
   const calculateTotal = (data: FormValues) => {
@@ -109,16 +96,10 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
   };
 
   const onSubmit = (data: FormValues) => {
-    // Open the confirmation dialog directly
-    setIsConfirmDialogOpen(true);
-  };
-
-  const handleConfirmRegistration = () => {
     try {
-      const formData = form.getValues();
-      const totalAmount = calculateTotal(formData);
+      const totalAmount = calculateTotal(data);
       
-      const children = formData.children.map(child => ({
+      const children = data.children.map(child => ({
         childName: child.childName,
         childAge: child.childAge,
         timeSlot: child.timeSlot,
@@ -131,14 +112,15 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
       }));
       
       const registration = {
-        parentName: formData.parentName,
-        email: formData.email,
-        phone: formData.phone,
+        parentName: data.parentName,
+        email: data.email,
+        phone: data.phone,
         programId,
         children,
         totalAmount,
-        paymentMethod: formData.paymentMethod,
-        paymentStatus: 'pending' as 'pending' | 'completed' | 'failed'
+        paymentMethod: data.paymentMethod,
+        // Explicitly set to 'pending' to match the expected type
+        paymentStatus: 'pending' as 'pending'
       };
       
       addRegistration(registration);
@@ -148,7 +130,6 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
         description: "Your registration has been submitted successfully.",
       });
       
-      setIsConfirmDialogOpen(false);
       navigate('/');
     } catch (error: any) {
       toast({
@@ -161,19 +142,13 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
 
   // Add child field
   const addChildField = () => {
-    const children = form.getValues().children || [];
-    form.setValue('children', [
-      ...children,
-      { childName: "", childAge: "", timeSlot: "fullDay" }
-    ]);
+    append({ childName: "", childAge: "", timeSlot: "fullDay" });
   };
 
   // Remove child field
   const removeChildField = (index: number) => {
-    const children = form.getValues().children || [];
-    if (children.length > 1) {
-      const updated = children.filter((_, i) => i !== index);
-      form.setValue('children', updated);
+    if (fields.length > 1) {
+      remove(index);
     }
   };
 
@@ -254,11 +229,11 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
                   </Button>
                 </div>
                 
-                {form.getValues().children.map((child, index) => (
-                  <div key={index} className="p-4 border rounded-md">
+                {fields.map((field, index) => (
+                  <div key={field.id} className="p-4 border rounded-md">
                     <div className="flex justify-between items-center mb-2">
                       <h4 className="font-medium">Child {index + 1}</h4>
-                      {form.getValues().children.length > 1 && (
+                      {fields.length > 1 && (
                         <Button
                           type="button"
                           variant="ghost"
@@ -366,77 +341,12 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
               </div>
 
               <Button type="submit" className="w-full">
-                Continue to Payment
+                Complete Registration
               </Button>
             </form>
           </Form>
         </CardContent>
       </Card>
-
-      <Dialog open={isConfirmDialogOpen} onOpenChange={setIsConfirmDialogOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Confirm Registration</DialogTitle>
-            <DialogDescription>
-              Please review your registration details before proceeding.
-            </DialogDescription>
-          </DialogHeader>
-          
-          {form && (
-            <div className="space-y-4">
-              <div>
-                <h4 className="font-medium mb-2">Parent/Guardian Information</h4>
-                <div className="bg-gray-50 p-3 rounded-md">
-                  <p><span className="font-medium">Name:</span> {form.getValues().parentName}</p>
-                  <p><span className="font-medium">Email:</span> {form.getValues().email}</p>
-                  <p><span className="font-medium">Phone:</span> {form.getValues().phone}</p>
-                </div>
-              </div>
-              
-              <div>
-                <h4 className="font-medium mb-2">Registered Children</h4>
-                <div className="space-y-2">
-                  {form.getValues().children.map((child, index) => (
-                    <div key={index} className="bg-gray-50 p-3 rounded-md">
-                      <p><span className="font-medium">Name:</span> {child.childName}</p>
-                      <p><span className="font-medium">Age:</span> {child.childAge}</p>
-                      <p><span className="font-medium">Time Slot:</span> {
-                        child.timeSlot === 'morning' ? 'Half Day (Morning)' :
-                        child.timeSlot === 'afternoon' ? 'Half Day (Afternoon)' :
-                        'Full Day'
-                      }</p>
-                      <p><span className="font-medium">Fee:</span> {
-                        child.timeSlot === 'morning' ? program.rates.halfDayMorning :
-                        child.timeSlot === 'afternoon' ? program.rates.halfDayAfternoon :
-                        program.rates.fullDay
-                      } KES</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              
-              <div className="border-t pt-4">
-                <div className="flex justify-between items-center">
-                  <p className="font-medium">Total Amount:</p>
-                  <p className="font-bold text-lg">{calculateTotal(form.getValues())} KES</p>
-                </div>
-                <p><span className="font-medium">Payment Method:</span> {
-                  form.getValues().paymentMethod === 'card' ? 'Credit/Debit Card' : 'M-Pesa'
-                }</p>
-              </div>
-            </div>
-          )}
-          
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsConfirmDialogOpen(false)}>
-              Back to Edit
-            </Button>
-            <Button onClick={handleConfirmRegistration}>
-              Confirm & Pay
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 };
