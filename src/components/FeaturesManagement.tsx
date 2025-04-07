@@ -1,10 +1,18 @@
+
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/use-toast";
 import { Label } from "@/components/ui/label";
-import { setLocalFeature, getLocalFeature } from "@/services/featuresService";
+import { 
+  Feature, 
+  getFeatures, 
+  toggleFeature, 
+  setLocalFeature, 
+  getLocalFeature 
+} from "@/services/featuresService";
 import { useAuth } from '@/hooks/useAuth';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 const FeaturesManagement = () => {
   const [featureStates, setFeatureStates] = useState({
@@ -14,15 +22,49 @@ const FeaturesManagement = () => {
     showRecruitment: false,
   });
   
-  const [isLoading, setIsLoading] = useState(false);
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  
+  // Use React Query for API data fetching
+  const { 
+    data: apiFeatures, 
+    isLoading, 
+    error 
+  } = useQuery({
+    queryKey: ['features'],
+    queryFn: getFeatures,
+    onSuccess: (data) => {
+      if (data && data.length > 0) {
+        const newFeatureStates = { ...featureStates };
+        
+        data.forEach(feature => {
+          newFeatureStates[feature.key] = feature.enabled;
+        });
+        
+        setFeatureStates(newFeatureStates);
+      }
+    },
+    onError: () => {
+      // If API fails, load from local storage as fallback
+      loadFromLocalStorage();
+    }
+  });
+  
+  // Setup mutation for toggling features
+  const toggleFeatureMutation = useMutation({
+    mutationFn: (id: string) => toggleFeature(id),
+    onSuccess: () => {
+      // Invalidate and refetch features after a successful toggle
+      queryClient.invalidateQueries({ queryKey: ['features'] });
+    },
+    onError: (error) => {
+      console.error("API error, falling back to localStorage:", error);
+      // Note: We don't need to do anything here as the UI state
+      // is already updated optimistically and will stay that way
+    }
+  });
 
-  useEffect(() => {
-    loadFeatures();
-  }, []);
-
-  const loadFeatures = async () => {
-    setIsLoading(true);
-    
+  const loadFromLocalStorage = () => {
     try {
       setFeatureStates({
         galleryEnabled: getLocalFeature('galleryEnabled', true),
@@ -31,22 +73,25 @@ const FeaturesManagement = () => {
         showRecruitment: getLocalFeature('showRecruitment', false),
       });
     } catch (error) {
-      console.error("Failed to load features:", error);
-      toast({
-        title: "Error Loading Features",
-        description: "Could not load feature settings. Please try again later.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
+      console.error("Failed to load features from localStorage:", error);
     }
   };
 
   const handleFeatureToggle = async (feature, value) => {
+    // Optimistically update UI state
     setFeatureStates(prev => ({ ...prev, [feature]: value }));
     
     try {
+      // First set in localStorage as fallback
       setLocalFeature(feature, value);
+      
+      // If we have API features, find the matching one and toggle it
+      if (apiFeatures && apiFeatures.length > 0) {
+        const apiFeature = apiFeatures.find(f => f.key === feature);
+        if (apiFeature) {
+          await toggleFeatureMutation.mutateAsync(apiFeature._id);
+        }
+      }
       
       toast({
         title: `${value ? 'Enabled' : 'Disabled'} ${getFeatureDisplayName(feature)}`,
@@ -56,6 +101,7 @@ const FeaturesManagement = () => {
     } catch (error) {
       console.error("Failed to toggle feature:", error);
       
+      // Revert UI state on error
       setFeatureStates(prev => ({ ...prev, [feature]: !value }));
       
       toast({
