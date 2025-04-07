@@ -1,106 +1,8 @@
 import React from 'react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Users, Briefcase, Users2 } from 'lucide-react';
+import { Users, Briefcase } from 'lucide-react';
 
 const AboutSection = () => {
-  const teamMembers = [
-    {
-      name: "Peter Okata",
-      role: "Co-founder",
-      bio: "Coach Okata is a co-founder at Amuse Kenya and a physical education teacher who excels at merging the great outdoors with impactful learning experiences. His passion for outdoor adventure and physical education is complemented by certifications in applied behavior analysis, and wilderness and pediatric first aid."
-    },
-    {
-      name: "Dancan Egesa",
-      role: "Co-founder",
-      bio: "Coach Dan is a Co-founder at Amuse Kenya and a dedicated child development enthusiast who believes in the transformative power of the great outdoors for learning and growth. He holds a Bachelor of Education degree from Kenyatta University and certifications in applied behavior analysis."
-    },
-    {
-      name: "Griffin Amudavi",
-      role: "Operations Manager",
-      bio: "Griffin is the operations manager at Amuse Kenya, responsible for client relationships and overseeing day-to-day operations. He holds a Bachelor of Arts degree in Sociology and French. Prior to his role at Amuse, Griffin spent 3 years at MultiChoice managing client relationships from Francophone countries."
-    },
-    {
-      name: "Faith Njoki",
-      role: "Accountant & Financial Consultant",
-      bio: "Faith is an accomplished accountant, and financial consultant with extensive experience in financial management, investment planning, and customer service. Faith’s expertise in financial reconciliations, payroll management, and tax planning not only supports Amuse Kenya’s mission but also fosters trust and confidence among stakeholders."
-    },
-    {
-      name: "Wawuda Osiemo",
-      role: "Social Media Marketer",
-      bio: "Wawuda Osiemo is a well-rounded social media marketer, holding a BA in English Literature, Media and Journalism as well as an MA in Corporate Communications, Marketing and PR. With a passion for children and connecting with people in the online world, she is able to bring more people to the knowledge of Amuse Kenya’s exciting programmes."
-    },
-    {
-      name: "Maureen Wairimu",
-      role: "Administrator",
-      bio: "Maureen is a seasoned administrator with over four years of experience in managing operations, coordinating teams, and creating efficient systems. Holding a Bachelor’s degree in Public Relations, she combines exceptional organizational skills with strong communication abilities, ensuring that every task is executed with precision and care."
-    },
-    {
-      name: "Rael Boke",
-      role: "Coach",
-      bio: "Rael is a dedicated coach with a passion for equipping young minds with vital life skills, promoting physical activity, and fostering environmental stewardship through outdoor experiences. She holds certifications as a trained wilderness coach and a lifesaver for babies and children from St. John Ambulance Kenya."
-    },
-    {
-      name: "Hazaria Ouma",
-      role: "Sports Enthusiast & French Tutor",
-      bio: "Hazaria is a highly talented sports enthusiast with a passion for helping individuals achieve their desired physical and mental fitness levels, professional athletic goals, and overall well-being. He is skilled in over 15 different sports, including ball games, racket games, and individual sports like swimming."
-    },
-    {
-      name: "Gracia Wishelulema",
-      role: "Volunteer Camp Facilitator",
-      bio: "Gracia is a volunteer camp facilitator at Amuse Kenya from DRC Congo, passionate about fostering growth and learning in children through outdoor activities. Fluent in French, English, Kiswahili, and conversationally fluent in German, Gracia’s child-centered approach focuses on creating positive, enriching experiences."
-    },
-    {
-      name: "Mary Aoko",
-      role: "Fitness Coach",
-      bio: "Mary Aoko is a dedicated fitness coach passionate about teaching fitness and instilling core values in children through engaging activities. She emphasizes holistic development, ensuring each child not only improves their physical health but also learns essential life skills and values."
-    },
-    {
-      name: "Karim Manyasa",
-      role: "Martial Arts Coach",
-      bio: "Karim is a seasoned martial arts coach specializing in Shotokan Karate, holding a prestigious 2nd Kyu brown belt. With 15 years of experience, Karim has refined his skills through participation in esteemed competitions like the Kenya Opens."
-    },
-    {
-      name: "Joan Liboyi",
-      role: "Coach",
-      bio: "Joan is a coach at Amuse Kenya who is enthusiastic about health and fitness. She holds a certificate as a gym instructor and has 10 years of industry experience, including practicing yoga. Joan’s passion for fitness drives her motivation to help people feel good and make better choices about their health and well-being."
-    },
-    {
-      name: "Ruth Mwangi",
-      role: "Kindergarten Teacher & Coach",
-      bio: "Ruth is a professionally trained kindergarten teacher and coach, with specialized training in special needs education and over 15 years of experience working with children. She leverages her skills daily to foster children’s creativity, enhance their physical fitness, and holistically develop them."
-    },
-    {
-      name: "Spencer Oyata",
-      role: "Physical Fitness Coach",
-      bio: "Spencer is a dynamic and dedicated physical fitness coach with extensive experience in boxing fitness, Zumba choreography, and children’s biking instruction. His commitment to fostering a safe, positive, and enriching environment aligns with Amuse Kenya’s standards for expert coaches."
-    },
-    {
-      name: "Binton Aswani",
-      role: "Coach",
-      bio: "Binton Aswani is a dynamic coach at Amuse, dedicated to nurturing young talents through a diverse range of outdoor activities. With a rich background in professional soccer, Binton brings extensive experience to his role, focusing on skill development in games, warm-ups, and soccer techniques."
-    },
-    {
-      name: "Linet Wanjiru",
-      role: "Coach",
-      bio: "Linet is an accomplished coach who adeptly adapts to various situations. With experience in organizations like VICCO and SHOFCO, she has a strong background in organizing and participating in youth-led community initiatives. Inspired by her own story, she is committed to empowering children from disadvantaged communities to overcome barriers and excel."
-    },
-    {
-      name: "Mary Luvutse",
-      role: "Coach",
-      bio: "Having interned and trained at Amuse for an extended period, Mary has distinguished herself through her dedication to the organization’s values and demonstrates exceptional responsibility for the children assigned to her."
-    },
-    {
-      name: "Elizabeth Ang’iya",
-      role: "Sports Professional",
-      bio: "Elizabeth is a dedicated sports professional with extensive experience, demonstrating a strong foundation in coaching, team management, and sports administration. She is adept at fostering a positive team atmosphere, promoting physical fitness, and implementing effective training programs, all while maintaining a commitment to a fun and inclusive environment for all participants."
-    },
-    {
-      name: "Paul Odia",
-      role: "Cycling Instructor & Coach",
-      bio: "Paul is a seasoned cycling instructor and coach, dedicated to guiding children from novices to skilled bikers. With a rich background as a camp organizer at the International School of Kenya, Odia brings a unique blend of leadership, outdoor education, and team-building skills."
-    },
-  ];
-
   return (
     <section id="about" className="py-24 px-4 bg-white">
       <div className="container mx-auto max-w-4xl">
@@ -379,26 +281,6 @@ const AboutSection = () => {
                     <p>Discover the power of teamwork with Amuse Kenya’s dynamic team building activities. Our customized programs blend adventure and learning to strengthen bonds and foster collaboration. Let us ignite your team’s potential and create unforgettable experiences together.</p>
                   </div>
                 </div>
-              </div>
-            </AccordionContent>
-          </AccordionItem>
-
-          <AccordionItem value="meet-our-team">
-            <AccordionTrigger className="text-xl font-semibold hover:no-underline">
-              <div className="flex items-center gap-2">
-                <Users2 className="h-5 w-5 text-forest-600" />
-                Meet Our Team
-              </div>
-            </AccordionTrigger>
-            <AccordionContent className="text-gray-700 pt-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {teamMembers.map((member, index) => (
-                  <div key={index} className="bg-forest-50 p-6 rounded-lg">
-                    <h3 className="text-lg font-semibold text-forest-700 mb-1">{member.name}</h3>
-                    <p className="text-forest-600 text-sm mb-3">{member.role}</p>
-                    <p className="text-gray-600 text-sm">{member.bio}</p>
-                  </div>
-                ))}
               </div>
             </AccordionContent>
           </AccordionItem>
