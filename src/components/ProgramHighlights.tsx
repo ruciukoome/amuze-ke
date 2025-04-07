@@ -1,8 +1,7 @@
-
 import React, { useEffect, useRef } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { TreePine, TentTree, Bird } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useInView } from '@/hooks/useInView';
 
 interface Program {
@@ -113,6 +112,7 @@ const ProgramCard: React.FC<{ program: Program; index: number }> = ({ program, i
 };
 
 const ProgramHighlights: React.FC = () => {
+  const navigate = useNavigate();
   const sectionRef = useRef<HTMLDivElement>(null);
   
   useEffect(() => {
@@ -141,6 +141,10 @@ const ProgramHighlights: React.FC = () => {
     };
   }, []);
   
+  const handleRegisterClick = () => {
+    navigate('/contact');
+  };
+  
   return (
     <section className="py-24 px-4" id="programs">
       <div 
@@ -162,12 +166,12 @@ const ProgramHighlights: React.FC = () => {
         </div>
         
         <div className="text-center mt-10">
-          <Link 
-            to="/register" 
+          <button 
+            onClick={handleRegisterClick}
             className="inline-block py-3 px-6 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
           >
             Register Now
-          </Link>
+          </button>
         </div>
       </div>
     </section>

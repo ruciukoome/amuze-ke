@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import { cn } from "@/lib/utils";
 import { ArrowDown } from 'lucide-react';
@@ -13,7 +12,7 @@ const Hero = () => {
   }, []);
 
   const handleRegisterClick = () => {
-    navigate('/register');
+    navigate('/contact');
   };
 
   return (

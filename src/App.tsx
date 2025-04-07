@@ -7,7 +7,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
-import ProgramRegistration from "./components/ProgramRegistration";
+import ContactForm from "./components/ContactForm";
 import Login from "./pages/Login";
 import { AuthProvider } from "./hooks/useAuth";
 
@@ -23,7 +23,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/admin" element={<Admin />} />
-            <Route path="/register" element={<ProgramRegistration />} />
+            <Route path="/contact" element={<ContactForm />} /> {/* New contact route */}
             <Route path="/login" element={<Login />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
