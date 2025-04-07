@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/use-toast";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { 
   Feature, 
   getFeatures, 
@@ -13,9 +14,6 @@ import {
 } from "@/services/featuresService";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
-// Remove the useAuth import since we're not using it anymore
-// import { useAuth } from '@/hooks/useAuth';
-
 const FeaturesManagement = () => {
   const [featureStates, setFeatureStates] = useState({
     galleryEnabled: true,
@@ -24,11 +22,9 @@ const FeaturesManagement = () => {
     showRecruitment: false,
   });
   
-  // Remove the user destructuring from useAuth
-  // const { user } = useAuth();
   const queryClient = useQueryClient();
   
-  // Use React Query for API data fetching with updated callback structure
+  // Add a staleTime and cacheTime to prevent unnecessary refetches
   const { 
     data: apiFeatures, 
     isLoading, 
@@ -36,6 +32,8 @@ const FeaturesManagement = () => {
   } = useQuery({
     queryKey: ['features'],
     queryFn: getFeatures,
+    staleTime: 60000, // 1 minute
+    retry: 1, // Only retry once
   });
 
   // Setup separate effect to handle the success callback functionality
@@ -54,21 +52,19 @@ const FeaturesManagement = () => {
   // Setup separate effect to handle error fallback
   useEffect(() => {
     if (error) {
+      console.log("Error loading features, using local storage:", error);
       loadFromLocalStorage();
     }
   }, [error]);
   
-  // Setup mutation for toggling features
+  // Setup mutation for toggling features with optimistic updates
   const toggleFeatureMutation = useMutation({
     mutationFn: (id: string) => toggleFeature(id),
     onSuccess: () => {
-      // Invalidate and refetch features after a successful toggle
       queryClient.invalidateQueries({ queryKey: ['features'] });
     },
     onError: (error) => {
       console.error("API error, falling back to localStorage:", error);
-      // Note: We don't need to do anything here as the UI state
-      // is already updated optimistically and will stay that way
     }
   });
 
@@ -148,8 +144,23 @@ const FeaturesManagement = () => {
       
       <CardContent className="px-0 pb-0">
         {isLoading ? (
-          <div className="flex justify-center p-8">
-            <div className="animate-spin h-8 w-8 border-4 border-forest-600 rounded-full border-t-transparent"></div>
+          <div className="space-y-4">
+            {[1, 2, 3, 4].map((i) => (
+              <Card key={i}>
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-2">
+                      <Skeleton className="h-4 w-[200px]" />
+                      <Skeleton className="h-3 w-[150px]" />
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Skeleton className="h-5 w-[60px]" />
+                      <Skeleton className="h-5 w-5 rounded-full" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
           </div>
         ) : (
           <div className="space-y-4">
