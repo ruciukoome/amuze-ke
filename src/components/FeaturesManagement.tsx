@@ -33,24 +33,6 @@ const FeaturesManagement = () => {
   } = useQuery({
     queryKey: ['features'],
     queryFn: getFeatures,
-    // In v5 callbacks need to be in meta for type safety
-    meta: {
-      onSuccess: (data: Feature[]) => {
-        if (data && data.length > 0) {
-          const newFeatureStates = { ...featureStates };
-          
-          data.forEach(feature => {
-            newFeatureStates[feature.key] = feature.enabled;
-          });
-          
-          setFeatureStates(newFeatureStates);
-        }
-      },
-      onError: () => {
-        // If API fails, load from local storage as fallback
-        loadFromLocalStorage();
-      }
-    }
   });
 
   // Setup separate effect to handle the success callback functionality
