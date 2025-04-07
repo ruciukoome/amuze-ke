@@ -1,11 +1,12 @@
-
 import React, { useState, useEffect } from 'react';
 import { cn } from "@/lib/utils";
-import { Menu, X } from "lucide-react";
+import { Menu, X, LogIn } from "lucide-react";
+import { useNavigate } from 'react-router-dom';
 
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -24,6 +25,10 @@ const Navbar = () => {
     setMobileMenuOpen(!mobileMenuOpen);
   };
 
+  const handleLoginClick = () => {
+    navigate('/login');
+  };
+
   return (
     <nav 
       className={cn(
@@ -35,7 +40,6 @@ const Navbar = () => {
     >
       <div className="container mx-auto">
         <div className="flex items-center justify-between">
-          {/* Logo */}
           <a href="#" className="flex items-center gap-2">
             <span className={cn(
               "text-xl md:text-2xl font-bold transition-colors duration-300",
@@ -45,7 +49,6 @@ const Navbar = () => {
             </span>
           </a>
 
-          {/* Desktop Navigation */}
           <ul className="hidden md:flex items-center space-x-8">
             {['Home', 'Announcements', 'About', 'Programs', 'Gallery', 'Testimonials', 'Contact'].map((item) => (
               <li key={item}>
@@ -64,21 +67,34 @@ const Navbar = () => {
             ))}
           </ul>
 
-          {/* Mobile Menu Button */}
-          <button 
-            className="md:hidden"
-            onClick={toggleMobileMenu}
-            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-          >
-            {mobileMenuOpen ? (
-              <X className={isScrolled ? "text-gray-800" : "text-white"} size={24} />
-            ) : (
-              <Menu className={isScrolled ? "text-gray-800" : "text-white"} size={24} />
-            )}
-          </button>
+          <div className="flex items-center space-x-4">
+            <button 
+              onClick={handleLoginClick}
+              className={cn(
+                "hover:bg-white/20 rounded-full p-2 transition-colors duration-300",
+                isScrolled 
+                  ? "text-gray-700 hover:text-forest-600" 
+                  : "text-white hover:text-forest-100"
+              )}
+              aria-label="Login"
+            >
+              <LogIn size={20} />
+            </button>
+
+            <button 
+              className="md:hidden"
+              onClick={toggleMobileMenu}
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            >
+              {mobileMenuOpen ? (
+                <X className={isScrolled ? "text-gray-800" : "text-white"} size={24} />
+              ) : (
+                <Menu className={isScrolled ? "text-gray-800" : "text-white"} size={24} />
+              )}
+            </button>
+          </div>
         </div>
 
-        {/* Mobile Menu */}
         <div className={cn(
           "md:hidden absolute left-0 right-0 top-full px-4 py-2 transition-all duration-300 ease-in-out transform origin-top",
           mobileMenuOpen 
