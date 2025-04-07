@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
@@ -43,7 +42,7 @@ const teamMembers = [
 
 const TeamSection = () => {
   const [loadedImages, setLoadedImages] = useState<number[]>([]);
-  const [showRecruitment, setShowRecruitment] = useState<boolean>(true);
+  const [showRecruitment, setShowRecruitment] = useState<boolean>(false);
   const sectionRef = useRef<HTMLElement>(null);
   const isInView = useInView(sectionRef, { once: true, threshold: 0.1 });
   
@@ -51,9 +50,12 @@ const TeamSection = () => {
     setLoadedImages(prev => [...prev, index]);
   };
 
-  const toggleRecruitmentSection = () => {
-    setShowRecruitment(prev => !prev);
-  };
+  useEffect(() => {
+    const savedRecruitmentState = localStorage.getItem('showRecruitment');
+    if (savedRecruitmentState !== null) {
+      setShowRecruitment(JSON.parse(savedRecruitmentState));
+    }
+  }, []);
 
   useEffect(() => {
     if (isInView) {
@@ -86,13 +88,6 @@ const TeamSection = () => {
           <p className="text-lg text-gray-700 leading-relaxed">
             Our dedicated team brings diverse expertise and a shared passion for connecting children with the natural world at Amuse.Ke.
           </p>
-          <Button 
-            variant="outline" 
-            onClick={toggleRecruitmentSection}
-            className="mt-4 border-forest-200 text-forest-700 hover:bg-forest-50"
-          >
-            {showRecruitment ? "Hide Recruitment Section" : "Show Recruitment Section"}
-          </Button>
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
