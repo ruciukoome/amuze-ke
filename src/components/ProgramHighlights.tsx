@@ -51,6 +51,7 @@ const programs: Program[] = [
 const ProgramCard: React.FC<{ program: Program; index: number }> = ({ program, index }) => {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { once: true, threshold: 0.2 });
+  const navigate = useNavigate();
   
   const renderIcon = () => {
     const iconProps = { className: "w-10 h-10 mb-2" };
@@ -82,6 +83,10 @@ const ProgramCard: React.FC<{ program: Program; index: number }> = ({ program, i
   
   const delay = index * 0.2;
   
+  const handleCardClick = () => {
+    navigate('/contact');
+  };
+  
   return (
     <div
       ref={ref}
@@ -91,7 +96,7 @@ const ProgramCard: React.FC<{ program: Program; index: number }> = ({ program, i
         opacity: isInView ? 1 : 0
       }}
     >
-      <Link to="/register" className="block h-full">
+      <div onClick={handleCardClick} className="block h-full cursor-pointer">
         <Card className={`h-full border-2 transition ${getAccentColorClass()}`}>
           <CardContent className="p-6 flex flex-col h-full">
             <div className="mb-4">
@@ -106,7 +111,7 @@ const ProgramCard: React.FC<{ program: Program; index: number }> = ({ program, i
             </div>
           </CardContent>
         </Card>
-      </Link>
+      </div>
     </div>
   );
 };
