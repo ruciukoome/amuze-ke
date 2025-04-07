@@ -11,8 +11,10 @@ import {
   setLocalFeature, 
   getLocalFeature 
 } from "@/services/featuresService";
-import { useAuth } from '@/hooks/useAuth';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
+// Remove the useAuth import since we're not using it anymore
+// import { useAuth } from '@/hooks/useAuth';
 
 const FeaturesManagement = () => {
   const [featureStates, setFeatureStates] = useState({
@@ -22,7 +24,8 @@ const FeaturesManagement = () => {
     showRecruitment: false,
   });
   
-  const { user } = useAuth();
+  // Remove the user destructuring from useAuth
+  // const { user } = useAuth();
   const queryClient = useQueryClient();
   
   // Use React Query for API data fetching with updated callback structure
