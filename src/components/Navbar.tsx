@@ -1,12 +1,11 @@
+
 import React, { useState, useEffect } from 'react';
 import { cn } from "@/lib/utils";
-import { Menu, X, LogIn } from "lucide-react";
-import { useNavigate } from 'react-router-dom';
+import { Menu, X } from "lucide-react";
 
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const navigate = useNavigate();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -23,10 +22,6 @@ const Navbar = () => {
 
   const toggleMobileMenu = () => {
     setMobileMenuOpen(!mobileMenuOpen);
-  };
-
-  const handleLoginClick = () => {
-    navigate('/login');
   };
 
   return (
@@ -67,20 +62,7 @@ const Navbar = () => {
             ))}
           </ul>
 
-          <div className="flex items-center space-x-4">
-            <button 
-              onClick={handleLoginClick}
-              className={cn(
-                "hover:bg-white/20 rounded-full p-2 transition-colors duration-300",
-                isScrolled 
-                  ? "text-gray-700 hover:text-forest-600" 
-                  : "text-white hover:text-forest-100"
-              )}
-              aria-label="Login"
-            >
-              <LogIn size={20} />
-            </button>
-
+          <div className="flex items-center">
             <button 
               className="md:hidden"
               onClick={toggleMobileMenu}
