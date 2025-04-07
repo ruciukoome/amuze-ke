@@ -1,10 +1,10 @@
-
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/use-toast";
 import { Label } from "@/components/ui/label";
-import { saveToLocalStorage } from "@/services/dataService";
+import { setLocalFeature, getLocalFeature } from "@/services/featuresService";
+import { useAuth } from '@/hooks/useAuth';
 
 const FeaturesManagement = () => {
   const [featureStates, setFeatureStates] = useState({
@@ -13,32 +13,57 @@ const FeaturesManagement = () => {
     blogEnabled: false,
     showRecruitment: false,
   });
+  
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    // Load feature states from localStorage
-    const savedGalleryState = localStorage.getItem('galleryEnabled');
-    const savedTestimonialsState = localStorage.getItem('testimonialsEnabled');
-    const savedBlogState = localStorage.getItem('blogEnabled');
-    const savedRecruitmentState = localStorage.getItem('showRecruitment');
-
-    setFeatureStates({
-      galleryEnabled: savedGalleryState !== null ? JSON.parse(savedGalleryState) : true,
-      testimonialsEnabled: savedTestimonialsState !== null ? JSON.parse(savedTestimonialsState) : true,
-      blogEnabled: savedBlogState !== null ? JSON.parse(savedBlogState) : false,
-      showRecruitment: savedRecruitmentState !== null ? JSON.parse(savedRecruitmentState) : false,
-    });
+    loadFeatures();
   }, []);
 
-  const handleFeatureToggle = (feature, value) => {
-    setFeatureStates(prev => ({ ...prev, [feature]: value }));
-    localStorage.setItem(feature, JSON.stringify(value));
-    saveToLocalStorage(); // Save all data changes
+  const loadFeatures = async () => {
+    setIsLoading(true);
+    
+    try {
+      setFeatureStates({
+        galleryEnabled: getLocalFeature('galleryEnabled', true),
+        testimonialsEnabled: getLocalFeature('testimonialsEnabled', true),
+        blogEnabled: getLocalFeature('blogEnabled', false),
+        showRecruitment: getLocalFeature('showRecruitment', false),
+      });
+    } catch (error) {
+      console.error("Failed to load features:", error);
+      toast({
+        title: "Error Loading Features",
+        description: "Could not load feature settings. Please try again later.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-    toast({
-      title: `${value ? 'Enabled' : 'Disabled'} ${getFeatureDisplayName(feature)}`,
-      description: `The ${getFeatureDisplayName(feature).toLowerCase()} feature has been ${value ? 'enabled' : 'disabled'}.`,
-      duration: 3000,
-    });
+  const handleFeatureToggle = async (feature, value) => {
+    setFeatureStates(prev => ({ ...prev, [feature]: value }));
+    
+    try {
+      setLocalFeature(feature, value);
+      
+      toast({
+        title: `${value ? 'Enabled' : 'Disabled'} ${getFeatureDisplayName(feature)}`,
+        description: `The ${getFeatureDisplayName(feature).toLowerCase()} feature has been ${value ? 'enabled' : 'disabled'}.`,
+        duration: 3000,
+      });
+    } catch (error) {
+      console.error("Failed to toggle feature:", error);
+      
+      setFeatureStates(prev => ({ ...prev, [feature]: !value }));
+      
+      toast({
+        title: "Error Updating Feature",
+        description: "Could not update feature settings. Please try again later.",
+        variant: "destructive",
+      });
+    }
   };
 
   const getFeatureDisplayName = (feature) => {
@@ -68,32 +93,38 @@ const FeaturesManagement = () => {
       </CardHeader>
       
       <CardContent className="px-0 pb-0">
-        <div className="space-y-4">
-          {features.map((feature) => (
-            <Card key={feature.id}>
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <h4 className="font-medium">{feature.name}</h4>
-                    <p className="text-sm text-muted-foreground">
-                      {feature.description}
-                    </p>
+        {isLoading ? (
+          <div className="flex justify-center p-8">
+            <div className="animate-spin h-8 w-8 border-4 border-forest-600 rounded-full border-t-transparent"></div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {features.map((feature) => (
+              <Card key={feature.id}>
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <h4 className="font-medium">{feature.name}</h4>
+                      <p className="text-sm text-muted-foreground">
+                        {feature.description}
+                      </p>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Label htmlFor={feature.id}>
+                        {featureStates[feature.id] ? 'Enabled' : 'Disabled'}
+                      </Label>
+                      <Switch
+                        id={feature.id}
+                        checked={featureStates[feature.id]}
+                        onCheckedChange={(value) => handleFeatureToggle(feature.id, value)}
+                      />
+                    </div>
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <Label htmlFor={feature.id}>
-                      {featureStates[feature.id] ? 'Enabled' : 'Disabled'}
-                    </Label>
-                    <Switch
-                      id={feature.id}
-                      checked={featureStates[feature.id]}
-                      onCheckedChange={(value) => handleFeatureToggle(feature.id, value)}
-                    />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
       </CardContent>
     </div>
   );

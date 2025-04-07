@@ -26,6 +26,7 @@ app.use('/api/announcements', require('./routes/announcements'));
 app.use('/api/registrations', require('./routes/registrations'));
 app.use('/api/contact', require('./routes/contact'));
 app.use('/api/payment', require('./routes/payment'));
+app.use('/api/features', require('./routes/features')); // Add features route
 
 // Error handler (should be last piece of middleware)
 app.use(errorHandler);
