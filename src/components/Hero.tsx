@@ -1,18 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { cn } from "@/lib/utils";
 import { ArrowDown } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
 const Hero = () => {
   const [isLoaded, setIsLoaded] = useState(false);
-  const navigate = useNavigate();
 
   useEffect(() => {
     setIsLoaded(true);
   }, []);
 
   const handleRegisterClick = () => {
-    navigate('/contact');
+    const contactSection = document.getElementById('contact');
+    contactSection?.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (

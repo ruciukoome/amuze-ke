@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { TreePine, TentTree, Bird } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import { useInView } from '@/hooks/useInView';
 
 interface Program {
@@ -51,7 +50,6 @@ const programs: Program[] = [
 const ProgramCard: React.FC<{ program: Program; index: number }> = ({ program, index }) => {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { once: true, threshold: 0.2 });
-  const navigate = useNavigate();
   
   const renderIcon = () => {
     const iconProps = { className: "w-10 h-10 mb-2" };
@@ -84,7 +82,8 @@ const ProgramCard: React.FC<{ program: Program; index: number }> = ({ program, i
   const delay = index * 0.2;
   
   const handleCardClick = () => {
-    navigate('/contact');
+    const contactSection = document.getElementById('contact');
+    contactSection?.scrollIntoView({ behavior: 'smooth' });
   };
   
   return (
@@ -117,7 +116,6 @@ const ProgramCard: React.FC<{ program: Program; index: number }> = ({ program, i
 };
 
 const ProgramHighlights: React.FC = () => {
-  const navigate = useNavigate();
   const sectionRef = useRef<HTMLDivElement>(null);
   
   useEffect(() => {
@@ -147,7 +145,8 @@ const ProgramHighlights: React.FC = () => {
   }, []);
   
   const handleRegisterClick = () => {
-    navigate('/contact');
+    const contactSection = document.getElementById('contact');
+    contactSection?.scrollIntoView({ behavior: 'smooth' });
   };
   
   return (
