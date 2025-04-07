@@ -136,10 +136,8 @@ const Index = () => {
         <ProgramHighlights />
         <YearlyCalendar />
       </div>
-      <div className="bg-white py-16"> {/* Added py-16 for vertical padding */}
-        <TeamSection />
-        <Gallery />
-      </div>
+      <TeamSection />
+      <Gallery />
       <Testimonials />
       <ContactForm />
       <Footer />
