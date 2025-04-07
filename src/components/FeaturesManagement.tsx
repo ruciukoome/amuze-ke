@@ -25,7 +25,7 @@ const FeaturesManagement = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   
-  // Use React Query for API data fetching
+  // Use React Query for API data fetching with updated callback structure
   const { 
     data: apiFeatures, 
     isLoading, 
@@ -33,22 +33,45 @@ const FeaturesManagement = () => {
   } = useQuery({
     queryKey: ['features'],
     queryFn: getFeatures,
-    onSuccess: (data) => {
-      if (data && data.length > 0) {
-        const newFeatureStates = { ...featureStates };
-        
-        data.forEach(feature => {
-          newFeatureStates[feature.key] = feature.enabled;
-        });
-        
-        setFeatureStates(newFeatureStates);
+    // In v5 callbacks need to be in meta for type safety
+    meta: {
+      onSuccess: (data: Feature[]) => {
+        if (data && data.length > 0) {
+          const newFeatureStates = { ...featureStates };
+          
+          data.forEach(feature => {
+            newFeatureStates[feature.key] = feature.enabled;
+          });
+          
+          setFeatureStates(newFeatureStates);
+        }
+      },
+      onError: () => {
+        // If API fails, load from local storage as fallback
+        loadFromLocalStorage();
       }
-    },
-    onError: () => {
-      // If API fails, load from local storage as fallback
-      loadFromLocalStorage();
     }
   });
+
+  // Setup separate effect to handle the success callback functionality
+  useEffect(() => {
+    if (apiFeatures && apiFeatures.length > 0) {
+      const newFeatureStates = { ...featureStates };
+      
+      apiFeatures.forEach(feature => {
+        newFeatureStates[feature.key] = feature.enabled;
+      });
+      
+      setFeatureStates(newFeatureStates);
+    }
+  }, [apiFeatures]);
+
+  // Setup separate effect to handle error fallback
+  useEffect(() => {
+    if (error) {
+      loadFromLocalStorage();
+    }
+  }, [error]);
   
   // Setup mutation for toggling features
   const toggleFeatureMutation = useMutation({
