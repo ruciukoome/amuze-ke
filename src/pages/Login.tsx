@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useNavigate } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -16,9 +17,21 @@ const Login = () => {
     navigate('/admin');
   };
 
+  const handleBackToHome = () => {
+    navigate('/');
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-forest-50 px-4">
-      <div className="w-full max-w-md bg-white p-8 rounded-xl shadow-md">
+      <div className="w-full max-w-md bg-white p-8 rounded-xl shadow-md relative">
+        <button 
+          onClick={handleBackToHome}
+          className="absolute top-4 left-4 p-2 rounded-full hover:bg-gray-100 transition-colors"
+          aria-label="Back to home"
+        >
+          <ArrowLeft size={20} className="text-gray-700" />
+        </button>
+        
         <h2 className="text-2xl font-bold text-center mb-6">Login to Amuse.Ke</h2>
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
