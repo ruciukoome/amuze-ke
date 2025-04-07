@@ -1,8 +1,9 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
 import { MapPin, Mail, Phone, Leaf, Trophy, Heart } from 'lucide-react';
+import { useInView } from '@/hooks/useInView';
 
 const teamMembers = [
   {
@@ -41,15 +42,35 @@ const teamMembers = [
 
 const TeamSection = () => {
   const [loadedImages, setLoadedImages] = useState<number[]>([]);
+  const sectionRef = useRef<HTMLElement>(null);
+  const isInView = useInView(sectionRef, { once: true, threshold: 0.1 });
   
   const handleImageLoad = (index: number) => {
     setLoadedImages(prev => [...prev, index]);
   };
 
+  useEffect(() => {
+    if (isInView) {
+      const fadeElements = sectionRef.current?.querySelectorAll('.fade-in-element');
+      fadeElements?.forEach((el, index) => {
+        setTimeout(() => {
+          if (el instanceof HTMLElement) {
+            el.style.opacity = '1';
+            el.style.transform = 'translateY(0)';
+          }
+        }, 150 * index);
+      });
+    }
+  }, [isInView]);
+
   return (
-    <section id="team" className="py-24 px-4 bg-gradient-to-b from-white to-forest-50">
+    <section 
+      id="team" 
+      ref={sectionRef}
+      className="py-24 px-4 bg-gradient-to-b from-white to-forest-50"
+    >
       <div className="container mx-auto">
-        <div className="max-w-3xl mx-auto text-center mb-16 fade-in-element opacity-0">
+        <div className="max-w-3xl mx-auto text-center mb-16 fade-in-element opacity-0 transform translate-y-10 transition-all duration-700">
           <span className="inline-block text-forest-700 bg-forest-100 px-3 py-1 rounded-full text-sm font-medium mb-4">
             Our Team
           </span>
@@ -65,11 +86,15 @@ const TeamSection = () => {
           {teamMembers.map((member, index) => (
             <Card 
               key={index} 
-              className="fade-in-element opacity-0 hover:shadow-lg transition-all duration-300 border-forest-100 overflow-hidden"
-              style={{ animationDelay: `${0.1 * (index + 1)}s` }}
+              className="fade-in-element opacity-0 transform translate-y-10 hover:shadow-lg transition-all duration-700"
+              style={{ transitionDelay: `${0.1 * (index + 1)}s` }}
             >
               <div className="relative overflow-hidden aspect-square">
-                <div className={`image-blur-placeholder ${loadedImages.includes(index) ? 'opacity-0' : 'opacity-100'}`}></div>
+                <div 
+                  className={`w-full h-full bg-gray-200 absolute top-0 left-0 transition-opacity duration-500 ${
+                    loadedImages.includes(index) ? 'opacity-0' : 'opacity-100'
+                  }`}
+                ></div>
                 <img 
                   src={member.image} 
                   alt={member.name} 
@@ -101,7 +126,7 @@ const TeamSection = () => {
           ))}
         </div>
         
-        <div className="mt-20 bg-forest-100 rounded-2xl p-8 md:p-12 fade-in-element opacity-0">
+        <div className="mt-20 bg-forest-100 rounded-2xl p-8 md:p-12 fade-in-element opacity-0 transform translate-y-10 transition-all duration-700" style={{ transitionDelay: '0.5s' }}>
           <div className="text-center mb-8">
             <h3 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">Join Our Team</h3>
             <p className="text-gray-700 max-w-2xl mx-auto">

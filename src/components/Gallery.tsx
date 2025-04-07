@@ -50,9 +50,10 @@ const Gallery = () => {
       const galleryItems = sectionRef.current?.querySelectorAll('.gallery-item');
       galleryItems?.forEach((el, index) => {
         setTimeout(() => {
-          el.classList.add('animate-fade-in');
           if (el instanceof HTMLElement) {
+            el.classList.add('animate-fade-in');
             el.style.opacity = '1';
+            el.style.transform = 'translateY(0)';
           }
         }, 150 * (index % 3));
       });
@@ -74,9 +75,10 @@ const Gallery = () => {
   };
   
   return (
-    <section id="gallery" ref={sectionRef} className={`py-16 ${isMobile ? 'mt-0' : 'mt-0'} px-4 bg-white`}>
+    <section id="gallery" ref={sectionRef} className="py-16 px-4 bg-white">
       <div className="container mx-auto">
-        <div className="max-w-3xl mx-auto text-center mb-12">
+        <div className="max-w-3xl mx-auto text-center mb-12 opacity-0 transform translate-y-10 transition-all duration-700"
+          style={{ opacity: isInView ? 1 : 0, transform: isInView ? 'translateY(0)' : 'translateY(10px)' }}>
           <span className="inline-block text-sky-700 bg-sky-100 px-3 py-1 rounded-full text-sm font-medium mb-4">
             Camp Moments
           </span>
@@ -92,9 +94,9 @@ const Gallery = () => {
           {images.map((image, index) => (
             <div 
               key={index} 
-              className="gallery-item opacity-0 rounded-xl overflow-hidden shadow-md cursor-pointer hover:shadow-lg transition-shadow duration-300"
+              className="gallery-item opacity-0 transform translate-y-10 rounded-xl overflow-hidden shadow-md cursor-pointer hover:shadow-lg transition-all duration-500"
               onClick={() => openLightbox(index)}
-              style={{ animationDelay: `${0.15 * (index % 3)}s` }}
+              style={{ transitionDelay: `${0.15 * (index % 3)}s` }}
             >
               <div className="relative aspect-[4/3] overflow-hidden">
                 <div className={cn(
