@@ -4,6 +4,7 @@ const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
 const errorHandler = require('./middleware/error');
+const { apiLimiter } = require('./middleware/rateLimit');
 
 // Connect to database
 connectDB();
@@ -17,6 +18,9 @@ app.use(cors({
     ? 'https://yourdomain.com' // Change this to your production domain
     : 'http://localhost:3000'
 }));
+
+// Apply rate limiting to all API routes
+app.use('/api', apiLimiter);
 
 // Routes
 app.use('/api/auth', require('./routes/auth'));

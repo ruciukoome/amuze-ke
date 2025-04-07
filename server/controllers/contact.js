@@ -10,12 +10,27 @@ const sendEmail = require('../utils/sendEmail');
 exports.submitContactForm = asyncHandler(async (req, res, next) => {
   const { name, email, subject, message } = req.body;
 
+  // Basic spam validation - reject if message contains suspicious links
+  const spamKeywords = ['casino', 'viagra', 'lottery', 'prize', 'winner', 'buy now'];
+  const containsSpam = spamKeywords.some(keyword => 
+    message.toLowerCase().includes(keyword) || subject.toLowerCase().includes(keyword)
+  );
+  
+  if (containsSpam) {
+    return next(new ErrorResponse('Message detected as spam', 400));
+  }
+
+  // Rate limiting is handled by middleware
+  // IP address tracking could be added here
+  const ipAddress = req.headers['x-forwarded-for'] || req.connection.remoteAddress;
+  
   // Create contact entry
   const contact = await Contact.create({
     name,
     email,
     subject,
-    message
+    message,
+    ipAddress // Store IP for tracking potential abuse
   });
 
   // Send notification email to admin
@@ -29,6 +44,7 @@ exports.submitContactForm = asyncHandler(async (req, res, next) => {
         <p><strong>Subject:</strong> ${subject}</p>
         <p><strong>Message:</strong></p>
         <p>${message}</p>
+        <p><small>IP: ${ipAddress}</small></p>
       `
     });
   } catch (error) {

@@ -13,9 +13,10 @@ const router = express.Router();
 
 // Protect middleware
 const { protect } = require('../middleware/auth');
+const { contactLimiter } = require('../middleware/rateLimit');
 
 router.route('/')
-  .post(submitContactForm)
+  .post(contactLimiter, submitContactForm)
   .get(protect, getContactSubmissions);
 
 router.route('/:id')

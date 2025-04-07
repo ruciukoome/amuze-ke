@@ -29,6 +29,10 @@ const ContactSchema = new mongoose.Schema({
     enum: ['unread', 'read', 'replied'],
     default: 'unread'
   },
+  ipAddress: {
+    type: String,
+    trim: true
+  },
   createdAt: {
     type: Date,
     default: Date.now
