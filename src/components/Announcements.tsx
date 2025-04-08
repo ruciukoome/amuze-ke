@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { cn } from "@/lib/utils";
 import { Bell, ChevronRight } from "lucide-react";
@@ -29,13 +28,11 @@ const Announcements = () => {
   const [postersWithAnnouncements, setPostersWithAnnouncements] = useState<Announcement[]>([]);
   
   useEffect(() => {
-    // Fetch announcements from our data service
     const fetchAnnouncements = () => {
       try {
         const announcementsData = getAnnouncements() || [];
         if (announcementsData && announcementsData.length > 0) {
           setAnnouncements(announcementsData);
-          // Filter announcements with posters
           const withPosters = announcementsData.filter(
             announcement => announcement.poster && announcement.poster.length > 0
           );
@@ -79,7 +76,6 @@ const Announcements = () => {
     }
   };
   
-  // Use actual posters if available, otherwise use sample posters as fallback
   const displayPosters = postersWithAnnouncements.length > 0 
     ? postersWithAnnouncements 
     : [
@@ -140,6 +136,10 @@ const Announcements = () => {
                               src={poster.poster}
                               alt={poster.title}
                               className="object-cover w-full h-full transition-all hover:scale-105 duration-500"
+                              onError={(e) => {
+                                const target = e.target as HTMLImageElement;
+                                target.src = 'https://images.unsplash.com/photo-1500673922987-e212871fec22';
+                              }}
                             />
                           </AspectRatio>
                           <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4">
