@@ -25,4 +25,7 @@ router.route('/:id')
   .put(protect, updateRegistration)
   .delete(protect, deleteRegistration);
 
+// Add a specific route for program registrations
+router.post('/program/:programId', createRegistration);
+
 module.exports = router;
