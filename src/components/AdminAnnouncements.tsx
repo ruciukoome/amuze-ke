@@ -49,12 +49,14 @@ interface Announcement {
   poster?: string;
 }
 
-interface ImageItem {
+interface MediaItem {
   id: string;
   url: string;
   alt: string;
   section: string;
   uploadedAt: string;
+  type: 'image' | 'pdf';
+  filename?: string;
 }
 
 interface AdminAnnouncementsProps {
@@ -77,12 +79,14 @@ const AdminAnnouncements: React.FC<AdminAnnouncementsProps> = ({
   const [previewUrl, setPreviewUrl] = useState<string | undefined>(undefined);
   const [error, setError] = useState('');
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
-  const [galleryImages, setGalleryImages] = useLocalStorage<ImageItem[]>('site-images', []);
-  const [filteredImages, setFilteredImages] = useState<ImageItem[]>([]);
+  const [galleryImages, setGalleryImages] = useLocalStorage<MediaItem[]>('site-images', []);
+  const [filteredImages, setFilteredImages] = useState<MediaItem[]>([]);
 
   useEffect(() => {
     // Filter images from the Announcements section
-    setFilteredImages(galleryImages.filter(img => img.section === 'announcements'));
+    setFilteredImages(galleryImages.filter(img => 
+      img.section === 'announcements' && img.type === 'image'
+    ));
   }, [galleryImages]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -160,12 +164,13 @@ const AdminAnnouncements: React.FC<AdminAnnouncementsProps> = ({
   const handleSaveImageToLibrary = () => {
     if (posterFile && previewUrl) {
       // Add the new image to the gallery
-      const newImage: ImageItem = {
+      const newImage: MediaItem = {
         id: `ann_img_${Date.now()}`,
         url: previewUrl,
         alt: title || 'Announcement image',
         section: 'announcements',
         uploadedAt: new Date().toISOString(),
+        type: 'image',
       };
 
       setGalleryImages([...galleryImages, newImage]);

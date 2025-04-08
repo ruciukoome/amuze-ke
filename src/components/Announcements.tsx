@@ -1,6 +1,7 @@
+
 import React, { useState, useEffect } from 'react';
 import { cn } from "@/lib/utils";
-import { Bell, ChevronRight } from "lucide-react";
+import { Bell, ChevronRight, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { getAnnouncements } from "@/services/dataService";
@@ -23,19 +24,22 @@ interface Announcement {
   poster?: string; // URL to poster image
 }
 
-interface ImageItem {
+interface MediaItem {
   id: string;
   url: string;
   alt: string;
   section: string;
   uploadedAt: string;
+  type: 'image' | 'pdf';
+  filename?: string;
 }
 
 const Announcements = () => {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [postersWithAnnouncements, setPostersWithAnnouncements] = useState<Announcement[]>([]);
-  const [galleryImages] = useLocalStorage<ImageItem[]>('site-images', []);
+  const [galleryImages] = useLocalStorage<MediaItem[]>('site-images', []);
+  const [documents, setDocuments] = useState<MediaItem[]>([]);
   
   useEffect(() => {
     const fetchAnnouncements = () => {
@@ -44,13 +48,21 @@ const Announcements = () => {
         if (announcementsData && announcementsData.length > 0) {
           setAnnouncements(announcementsData);
           
-          // Filter announcements with posters and enhance with image library posters if available
+          console.log("Fetched announcements:", announcementsData);
+          
+          // Filter announcements with posters
           const withPosters = announcementsData.filter(
             announcement => announcement.poster && announcement.poster.length > 0
           );
 
+          console.log("Announcements with posters:", withPosters);
+          
           // Check if we have announcement images in the image library
-          const announcementImages = galleryImages.filter(img => img.section === 'announcements');
+          const announcementImages = galleryImages.filter(img => 
+            img.section === 'announcements' && img.type === 'image'
+          );
+          
+          console.log("Announcement images from gallery:", announcementImages);
           
           if (announcementImages.length > 0) {
             // Add images from the library to announcements that don't have posters
@@ -86,11 +98,20 @@ const Announcements = () => {
               }
             });
             
+            console.log("Enhanced announcements:", enhancedAnnouncements);
             setPostersWithAnnouncements(enhancedAnnouncements);
           } else {
             setPostersWithAnnouncements(withPosters);
           }
         }
+        
+        // Get PDF documents
+        const docs = galleryImages.filter(item => 
+          item.type === 'pdf' && 
+          (item.section === 'announcements' || item.section === 'documents')
+        );
+        setDocuments(docs);
+        
       } catch (error) {
         console.error('Error fetching announcements:', error);
       }
@@ -214,7 +235,7 @@ const Announcements = () => {
         )}
         
         {/* Text Announcements */}
-        <div className="max-w-4xl mx-auto">
+        <div className="max-w-4xl mx-auto mb-16">
           <h3 className="text-2xl font-semibold text-center mb-6">Latest Updates</h3>
           {!announcements || announcements.length === 0 ? (
             <div className="text-center py-8">
@@ -270,6 +291,35 @@ const Announcements = () => {
             </div>
           )}
         </div>
+        
+        {/* Downloadable Documents Section */}
+        {documents.length > 0 && (
+          <div className="max-w-4xl mx-auto">
+            <h3 className="text-2xl font-semibold text-center mb-6">Documents & Resources</h3>
+            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+              {documents.map(doc => (
+                <a 
+                  href={doc.url} 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  download={doc.filename}
+                  key={doc.id}
+                  className="flex items-center p-4 bg-white rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors"
+                >
+                  <div className="bg-forest-100 p-3 rounded-md mr-4">
+                    <FileText className="h-6 w-6 text-forest-700" />
+                  </div>
+                  <div>
+                    <h4 className="font-medium text-gray-900 mb-1 line-clamp-1">{doc.alt}</h4>
+                    <p className="text-sm text-gray-500">
+                      {doc.filename || 'Download PDF'}
+                    </p>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

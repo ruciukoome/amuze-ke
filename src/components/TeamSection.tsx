@@ -28,6 +28,10 @@ const TeamSection = () => {
   const [teamMembers] = useLocalStorage<TeamMember[]>('team-members', []);
   const [siteImages] = useLocalStorage<any[]>('site-images', []);
   
+  useEffect(() => {
+    console.log("Team members from local storage:", teamMembers);
+  }, [teamMembers]);
+  
   const headingContent = content.find(item => item.section === 'team' && item.key === 'heading')?.content || 
     "Meet The Nature Enthusiasts";
     
@@ -42,8 +46,9 @@ const TeamSection = () => {
     return teamImage ? teamImage.url : defaultImage;
   };
   
-  const displayedMembers = teamMembers.slice(0, 8);
-  const remainingMembers = teamMembers.length > 8 ? teamMembers.slice(8) : [];
+  // Don't slice the team members to ensure all members are displayed
+  const displayedMembers = teamMembers;
+  const remainingMembers = [];
 
   const handleImageLoad = (index: number) => {
     setLoadedImages(prev => [...prev, index]);
@@ -132,6 +137,7 @@ const TeamSection = () => {
                       // Fallback for broken images
                       const target = e.target as HTMLImageElement;
                       target.src = 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d';
+                      handleImageLoad(index);
                     }}
                   />
                 </div>

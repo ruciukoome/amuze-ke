@@ -6,15 +6,17 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/use-toast';
-import { Upload, Image as ImageIcon, Trash2 } from 'lucide-react';
+import { Upload, Image as ImageIcon, Trash2, FileText } from 'lucide-react';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 
-interface ImageItem {
+interface MediaItem {
   id: string;
   url: string;
   alt: string;
   section: string;
   uploadedAt: string;
+  type: 'image' | 'pdf';
+  filename?: string; // For PDFs to track the original filename
 }
 
 interface AdminImageManagerProps {
@@ -28,28 +30,42 @@ const initialSections = [
   { id: 'programs', name: 'Programs' },
   { id: 'gallery', name: 'Gallery' },
   { id: 'announcements', name: 'Announcements' },
+  { id: 'documents', name: 'Documents' },
 ];
 
 const AdminImageManager: React.FC<AdminImageManagerProps> = ({ currentAdminUsername }) => {
-  const [images, setImages] = useLocalStorage<ImageItem[]>('site-images', []);
+  const [media, setMedia] = useLocalStorage<MediaItem[]>('site-images', []);
   const [selectedSection, setSelectedSection] = useState<string>('all');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [imageAlt, setImageAlt] = useState<string>('');
-  const [imageSection, setImageSection] = useState<string>('');
+  const [mediaAlt, setMediaAlt] = useState<string>('');
+  const [mediaSection, setMediaSection] = useState<string>('');
   const [isUploading, setIsUploading] = useState<boolean>(false);
+  const [uploadType, setUploadType] = useState<'image' | 'pdf'>('image');
 
-  const filteredImages = selectedSection === 'all' 
-    ? images 
-    : images.filter(img => img.section === selectedSection);
+  const filteredMedia = selectedSection === 'all' 
+    ? media 
+    : media.filter(item => item.section === selectedSection);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setSelectedFile(e.target.files[0]);
+      const file = e.target.files[0];
+      setSelectedFile(file);
+      
+      // Set upload type based on file type
+      if (file.type.startsWith('image/')) {
+        setUploadType('image');
+      } else if (file.type === 'application/pdf') {
+        setUploadType('pdf');
+        // Use filename as default alt text for PDFs
+        if (!mediaAlt) {
+          setMediaAlt(file.name.replace(/\.[^/.]+$/, "")); // Remove extension
+        }
+      }
     }
   };
 
   const handleUpload = async () => {
-    if (!selectedFile || !imageSection) {
+    if (!selectedFile || !mediaSection) {
       toast({
         title: "Missing information",
         description: "Please select a file and section",
@@ -61,35 +77,48 @@ const AdminImageManager: React.FC<AdminImageManagerProps> = ({ currentAdminUsern
     setIsUploading(true);
 
     try {
-      // In a real app, we would upload to a server or storage service
-      // For now, we'll create a local URL for the image
-      const imageUrl = URL.createObjectURL(selectedFile);
+      // Create object URL for images or data URL for PDFs
+      let fileUrl;
+      if (uploadType === 'image') {
+        fileUrl = URL.createObjectURL(selectedFile);
+      } else {
+        // For PDFs, create a data URL
+        fileUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(selectedFile);
+        });
+      }
 
-      const newImage: ImageItem = {
-        id: `img_${Date.now()}`,
-        url: imageUrl,
-        alt: imageAlt || selectedFile.name,
-        section: imageSection,
+      const newItem: MediaItem = {
+        id: `media_${Date.now()}`,
+        url: fileUrl,
+        alt: mediaAlt || selectedFile.name,
+        section: mediaSection,
         uploadedAt: new Date().toISOString(),
+        type: uploadType,
+        filename: selectedFile.name,
       };
 
-      setImages([...images, newImage]);
+      setMedia([...media, newItem]);
       setSelectedFile(null);
-      setImageAlt('');
-      setImageSection('');
+      setMediaAlt('');
+      setMediaSection('');
+      setUploadType('image');
       
       toast({
-        title: "Image added",
-        description: "Your image has been added to the library",
+        title: `${uploadType === 'image' ? 'Image' : 'PDF'} added`,
+        description: `Your ${uploadType} has been added to the library`,
       });
 
       // Log the action for audit purposes
-      console.log(`Admin ${currentAdminUsername} uploaded image: ${newImage.id}`);
+      console.log(`Admin ${currentAdminUsername} uploaded ${uploadType}: ${newItem.id}`);
     } catch (error) {
-      console.error('Error uploading image:', error);
+      console.error('Error uploading file:', error);
       toast({
         title: "Upload failed",
-        description: "There was an error uploading your image",
+        description: "There was an error uploading your file",
         variant: "destructive",
       });
     } finally {
@@ -98,25 +127,25 @@ const AdminImageManager: React.FC<AdminImageManagerProps> = ({ currentAdminUsern
   };
 
   const handleDelete = (id: string) => {
-    if (window.confirm('Are you sure you want to delete this image?')) {
-      // Find the image to get its URL before removing
-      const imageToDelete = images.find(img => img.id === id);
+    if (window.confirm('Are you sure you want to delete this item?')) {
+      // Find the item to get its URL before removing
+      const itemToDelete = media.find(item => item.id === id);
       
-      // Filter out the deleted image
-      setImages(images.filter(img => img.id !== id));
+      // Filter out the deleted item
+      setMedia(media.filter(item => item.id !== id));
       
-      // If using real URLs from blob storage, we'd need to clean up the URL
-      if (imageToDelete?.url.startsWith('blob:')) {
-        URL.revokeObjectURL(imageToDelete.url);
+      // If using real URLs from blob storage, clean up the URL
+      if (itemToDelete?.url.startsWith('blob:')) {
+        URL.revokeObjectURL(itemToDelete.url);
       }
       
       toast({
-        title: "Image deleted",
-        description: "The image has been removed from the library",
+        title: `${itemToDelete?.type === 'image' ? 'Image' : 'PDF'} deleted`,
+        description: "The item has been removed from the library",
       });
 
       // Log the action for audit purposes
-      console.log(`Admin ${currentAdminUsername} deleted image: ${id}`);
+      console.log(`Admin ${currentAdminUsername} deleted ${itemToDelete?.type}: ${id}`);
     }
   };
 
@@ -124,9 +153,9 @@ const AdminImageManager: React.FC<AdminImageManagerProps> = ({ currentAdminUsern
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Image Management</CardTitle>
+          <CardTitle>Media Management</CardTitle>
           <CardDescription>
-            Upload and manage images used across the website
+            Upload and manage images and documents used across the website
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -134,30 +163,33 @@ const AdminImageManager: React.FC<AdminImageManagerProps> = ({ currentAdminUsern
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="file-upload">Select Image</Label>
+                  <Label htmlFor="file-upload">Select File</Label>
                   <Input 
                     id="file-upload" 
                     type="file" 
-                    accept="image/*" 
+                    accept="image/*,application/pdf" 
                     onChange={handleFileChange}
                   />
+                  <div className="text-xs text-muted-foreground">
+                    Supported formats: JPG, PNG, GIF, PDF
+                  </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="image-alt">Alt Text</Label>
+                  <Label htmlFor="media-alt">Description</Label>
                   <Input
-                    id="image-alt"
-                    placeholder="Describe the image"
-                    value={imageAlt}
-                    onChange={(e) => setImageAlt(e.target.value)}
+                    id="media-alt"
+                    placeholder="Describe the file"
+                    value={mediaAlt}
+                    onChange={(e) => setMediaAlt(e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="image-section">Section</Label>
+                  <Label htmlFor="media-section">Section</Label>
                   <select
-                    id="image-section"
+                    id="media-section"
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                    value={imageSection}
-                    onChange={(e) => setImageSection(e.target.value)}
+                    value={mediaSection}
+                    onChange={(e) => setMediaSection(e.target.value)}
                   >
                     <option value="">Select a section</option>
                     {initialSections.map((section) => (
@@ -171,23 +203,33 @@ const AdminImageManager: React.FC<AdminImageManagerProps> = ({ currentAdminUsern
                   className="w-full"
                 >
                   <Upload className="mr-2 h-4 w-4" />
-                  {isUploading ? "Uploading..." : "Upload Image"}
+                  {isUploading ? "Uploading..." : `Upload ${uploadType === 'image' ? 'Image' : 'PDF'}`}
                 </Button>
               </div>
               
               <div className="border rounded-md p-4">
                 {selectedFile ? (
                   <div className="aspect-square flex items-center justify-center overflow-hidden rounded-md bg-muted">
-                    <img 
-                      src={URL.createObjectURL(selectedFile)} 
-                      alt="Preview" 
-                      className="max-h-full max-w-full object-contain"
-                    />
+                    {uploadType === 'image' ? (
+                      <img 
+                        src={URL.createObjectURL(selectedFile)} 
+                        alt="Preview" 
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center justify-center p-4 text-center">
+                        <FileText className="h-16 w-16 text-forest-600 mb-2" />
+                        <span className="font-medium text-forest-700">{selectedFile.name}</span>
+                        <span className="text-sm text-muted-foreground mt-1">
+                          {(selectedFile.size / 1024).toFixed(0)} KB
+                        </span>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="aspect-square flex flex-col items-center justify-center rounded-md border border-dashed text-muted-foreground">
                     <ImageIcon className="h-10 w-10 mb-2" />
-                    <span className="text-sm">Image preview will appear here</span>
+                    <span className="text-sm">File preview will appear here</span>
                   </div>
                 )}
               </div>
@@ -199,7 +241,7 @@ const AdminImageManager: React.FC<AdminImageManagerProps> = ({ currentAdminUsern
       <Card>
         <CardHeader className="space-y-0 pb-2">
           <div className="flex items-center justify-between">
-            <CardTitle>Image Library</CardTitle>
+            <CardTitle>Media Library</CardTitle>
             <select
               className="w-40 rounded-md border border-input bg-background px-3 py-1 text-sm"
               value={selectedSection}
@@ -212,41 +254,50 @@ const AdminImageManager: React.FC<AdminImageManagerProps> = ({ currentAdminUsern
             </select>
           </div>
           <CardDescription>
-            {filteredImages.length} images in library
+            {filteredMedia.length} items in library
           </CardDescription>
         </CardHeader>
         <CardContent>
           <ScrollArea className="h-[400px]">
-            {filteredImages.length === 0 ? (
+            {filteredMedia.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-40 text-center text-muted-foreground">
                 <ImageIcon className="h-10 w-10 mb-2" />
-                <p>No images found in this section</p>
-                <p className="text-sm">Upload images to get started</p>
+                <p>No files found in this section</p>
+                <p className="text-sm">Upload files to get started</p>
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                {filteredImages.map((image) => (
-                  <div key={image.id} className="group relative">
+                {filteredMedia.map((item) => (
+                  <div key={item.id} className="group relative">
                     <div className="aspect-square overflow-hidden rounded-md border bg-muted">
-                      <img 
-                        src={image.url} 
-                        alt={image.alt}
-                        className="h-full w-full object-cover transition-all hover:scale-105"
-                      />
+                      {item.type === 'image' ? (
+                        <img 
+                          src={item.url} 
+                          alt={item.alt}
+                          className="h-full w-full object-cover transition-all hover:scale-105"
+                        />
+                      ) : (
+                        <div className="h-full w-full flex flex-col items-center justify-center p-3">
+                          <FileText className="h-12 w-12 text-forest-600 mb-2" />
+                          <span className="text-xs text-center font-medium truncate max-w-full">
+                            {item.filename || 'PDF Document'}
+                          </span>
+                        </div>
+                      )}
                     </div>
                     <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <Button
                         variant="destructive"
                         size="icon"
                         className="h-7 w-7"
-                        onClick={() => handleDelete(image.id)}
+                        onClick={() => handleDelete(item.id)}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
-                    <div className="mt-1 text-xs truncate">{image.alt}</div>
+                    <div className="mt-1 text-xs truncate">{item.alt}</div>
                     <div className="text-xs text-muted-foreground truncate">
-                      {initialSections.find(s => s.id === image.section)?.name || image.section}
+                      {initialSections.find(s => s.id === item.section)?.name || item.section}
                     </div>
                   </div>
                 ))}
