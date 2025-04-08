@@ -63,6 +63,16 @@ interface Registration {
   poster?: string;
 }
 
+interface TeamMember {
+  id: string;
+  name: string;
+  role: string;
+  bio: string;
+  image: string;
+  specialization: string;
+  icon: string;
+}
+
 // In-memory storage until we have a real backend
 let adminUsers: AdminUser[] = [
   {
@@ -150,6 +160,81 @@ let announcements: Announcement[] = [
 
 let auditLogs: AuditLog[] = [];
 let registrations: Registration[] = [];
+
+let teamMembers: TeamMember[] = [
+  {
+    id: '1',
+    name: "Peter Okata",
+    role: "Co-founder",
+    bio: "Coach Okata is a co-founder at Amuse Kenya and a physical education teacher who excels at merging the great outdoors with impactful learning experiences. His passion for outdoor adventure and physical education is complemented by certifications in applied behavior analysis, and wilderness and pediatric first aid.",
+    image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d",
+    specialization: "Outdoor Education",
+    icon: "Trophy",
+  },
+  {
+    id: '2',
+    name: "Dancan Egesa",
+    role: "Co-founder",
+    bio: "Coach Dan is a Co-founder at Amuse Kenya and a dedicated child development enthusiast who believes in the transformative power of the great outdoors for learning and growth. He holds a Bachelor of Education degree from Kenyatta University and certifications in applied behavior analysis.",
+    image: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e",
+    specialization: "Child Development",
+    icon: "Heart",
+  },
+  {
+    id: '3',
+    name: "Griffin Amudavi",
+    role: "Operations Manager",
+    bio: "Griffin is the operations manager at Amuse Kenya, responsible for client relationships and overseeing day-to-day operations. He holds a Bachelor of Arts degree in Sociology and French. Prior to his role at Amuse, Griffin spent 3 years at MultiChoice managing client relationships from Francophone countries.",
+    image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d",
+    specialization: "Operations Management",
+    icon: "Briefcase",
+  },
+  {
+    id: '4',
+    name: "Faith Njoki",
+    role: "Accountant & Financial Consultant",
+    bio: "Faith is an accomplished accountant, and financial consultant with extensive experience in financial management, investment planning, and customer service. Faith's expertise in financial reconciliations, payroll management, and tax planning not only supports Amuse Kenya's mission but also fosters trust and confidence among stakeholders.",
+    image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80",
+    specialization: "Financial Management",
+    icon: "Trophy",
+  },
+  {
+    id: '5',
+    name: "Wawuda Osiemo",
+    role: "Social Media Marketer",
+    bio: "Wawuda Osiemo is a well-rounded social media marketer, holding a BA in English Literature, Media and Journalism as well as an MA in Corporate Communications, Marketing and PR. With a passion for children and connecting with people in the online world, she is able to bring more people to the knowledge of Amuse Kenya's exciting programmes.",
+    image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80",
+    specialization: "Digital Marketing",
+    icon: "Heart",
+  },
+  {
+    id: '6',
+    name: "Maureen Wairimu",
+    role: "Administrator",
+    bio: "Maureen is a seasoned administrator with over four years of experience in managing operations, coordinating teams, and creating efficient systems. Holding a Bachelor's degree in Public Relations, she combines exceptional organizational skills with strong communication abilities, ensuring that every task is executed with precision and care.",
+    image: "https://images.unsplash.com/photo-1494790108377-be9c29b29330",
+    specialization: "Administration",
+    icon: "Briefcase",
+  },
+  {
+    id: '7',
+    name: "Rael Boke",
+    role: "Coach",
+    bio: "Rael is a dedicated coach with a passion for equipping young minds with vital life skills, promoting physical activity, and fostering environmental stewardship through outdoor experiences. She holds certifications as a trained wilderness coach and a lifesaver for babies and children from St. John Ambulance Kenya.",
+    image: "https://images.unsplash.com/photo-1494790108377-be9c29b29330",
+    specialization: "Wilderness Coaching",
+    icon: "Leaf",
+  },
+  {
+    id: '8',
+    name: "Hazaria Ouma",
+    role: "Sports Enthusiast & French Tutor",
+    bio: "Hazaria is a highly talented sports enthusiast with a passion for helping individuals achieve their desired physical and mental fitness levels, professional athletic goals, and overall well-being. He is skilled in over 15 different sports, including ball games, racket games, and individual sports like swimming.",
+    image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d",
+    specialization: "Sports Training",
+    icon: "Trophy",
+  }
+];
 
 // Admin user functions
 export const getAdminUsers = (): AdminUser[] => {
@@ -429,6 +514,13 @@ export const loadFromLocalStorage = (): void => {
           isSuperAdmin: true
         }
       ];
+    }
+    
+    const storedTeamMembers = localStorage.getItem('team-members');
+    if (storedTeamMembers) {
+      teamMembers = JSON.parse(storedTeamMembers);
+    } else {
+      localStorage.setItem('team-members', JSON.stringify(teamMembers));
     }
     
     const storedAuditLogs = localStorage.getItem('auditLogs');

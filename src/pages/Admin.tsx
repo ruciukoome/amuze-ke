@@ -35,6 +35,7 @@ import AdminDashboard from "@/components/AdminDashboard";
 import FeaturesManagement from "@/components/FeaturesManagement";
 import AdminImageManager from "@/components/AdminImageManager";
 import AdminContentManager from "@/components/AdminContentManager";
+import TeamManagement from "@/components/TeamManagement";
 
 interface Program {
   id: string;
@@ -447,6 +448,7 @@ const Admin = () => {
             <TabsTrigger value="programs">Programs</TabsTrigger>
             <TabsTrigger value="registrations">Registrations</TabsTrigger>
             <TabsTrigger value="announcements">Announcements</TabsTrigger>
+            <TabsTrigger value="team">Team</TabsTrigger>
             <TabsTrigger value="admins">Admins</TabsTrigger>
             <TabsTrigger value="features">Features</TabsTrigger>
             <TabsTrigger value="gallery">Gallery</TabsTrigger>
@@ -603,6 +605,23 @@ const Admin = () => {
                   )}
                 </div>
               </ScrollArea>
+            </div>
+          </TabsContent>
+          
+          <TabsContent value="team" className="m-0">
+            <div className="p-4 border rounded-md">
+              <h3 className="font-semibold mb-4">Team Management</h3>
+              {isSuperAdmin ? (
+                <TeamManagement currentAdminUsername={currentAdminUsername} />
+              ) : (
+                <Alert>
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertTitle>Access Restricted</AlertTitle>
+                  <AlertDescription>
+                    Only super admins can manage team members.
+                  </AlertDescription>
+                </Alert>
+              )}
             </div>
           </TabsContent>
           

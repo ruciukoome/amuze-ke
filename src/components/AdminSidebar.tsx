@@ -24,6 +24,7 @@ import {
   UserCircle,
   FileText,
   Image,
+  UsersRound,
 } from "lucide-react";
 
 interface AdminSidebarProps {
@@ -66,6 +67,11 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({
       title: "Announcements",
       icon: Bell,
       id: "announcements",
+    },
+    {
+      title: "Team",
+      icon: UsersRound,
+      id: "team",
     },
     // Only show Admins to superadmins
     ...(isSuperAdmin ? [{
