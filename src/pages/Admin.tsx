@@ -36,6 +36,7 @@ import FeaturesManagement from "@/components/FeaturesManagement";
 import AdminImageManager from "@/components/AdminImageManager";
 import AdminContentManager from "@/components/AdminContentManager";
 import TeamManagement from "@/components/TeamManagement";
+import AdminGalleryManager from "@/components/AdminGalleryManager";
 
 interface Program {
   id: string;
@@ -648,9 +649,10 @@ const Admin = () => {
           <TabsContent value="gallery" className="m-0">
             <div className="p-4 border rounded-md">
               <h3 className="font-semibold mb-2">Gallery Management</h3>
-              <p className="text-muted-foreground mb-4">Upload and manage gallery images</p>
-              {isSuperAdmin && <AdminImageManager currentAdminUsername={currentAdminUsername} />}
-              {!isSuperAdmin && (
+              <p className="text-muted-foreground mb-4">Add, edit and remove gallery images</p>
+              {isSuperAdmin ? (
+                <AdminGalleryManager currentAdminUsername={currentAdminUsername} />
+              ) : (
                 <Alert>
                   <AlertTriangle className="h-4 w-4" />
                   <AlertTitle>Access Restricted</AlertTitle>

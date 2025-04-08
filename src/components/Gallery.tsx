@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { X } from 'lucide-react';
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useInView } from "@/hooks/useInView";
+import { useLocalStorage } from "@/hooks/useLocalStorage";
 
 const Gallery = () => {
   const [activeImage, setActiveImage] = useState<number | null>(null);
@@ -12,7 +13,20 @@ const Gallery = () => {
   const isMobile = useIsMobile();
   const isInView = useInView(sectionRef, { threshold: 0.1, once: true });
   
-  const images = [
+  // Get gallery images from localStorage
+  const [siteImages] = useLocalStorage<any[]>('site-images', []);
+  
+  // Filter only gallery images
+  const galleryImages = siteImages
+    .filter(img => img.section === 'gallery')
+    .map(img => ({
+      src: img.url,
+      alt: img.alt,
+      caption: img.alt
+    }));
+  
+  // Use default images if no gallery images are found
+  const images = galleryImages.length > 0 ? galleryImages : [
     {
       src: "https://images.unsplash.com/photo-1472396961693-142e6e269027",
       alt: "Deer in forest",
@@ -111,6 +125,12 @@ const Gallery = () => {
                     loadedImages.includes(index) ? "opacity-100" : "opacity-0"
                   )}
                   onLoad={() => handleImageLoad(index)}
+                  onError={(e) => {
+                    // Fallback for broken images
+                    const target = e.target as HTMLImageElement;
+                    target.src = 'https://images.unsplash.com/photo-1472396961693-142e6e269027';
+                    handleImageLoad(index);
+                  }}
                 />
               </div>
               <div className="p-4 bg-white">
