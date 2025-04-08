@@ -27,6 +27,7 @@ const initialSections = [
   { id: 'team', name: 'Team Members' },
   { id: 'programs', name: 'Programs' },
   { id: 'gallery', name: 'Gallery' },
+  { id: 'announcements', name: 'Announcements' },
 ];
 
 const AdminImageManager: React.FC<AdminImageManagerProps> = ({ currentAdminUsername }) => {

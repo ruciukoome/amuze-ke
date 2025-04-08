@@ -12,6 +12,7 @@ import {
   CarouselPrevious
 } from "@/components/ui/carousel";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
+import { useLocalStorage } from "@/hooks/useLocalStorage";
 
 interface Announcement {
   id: string;
@@ -22,10 +23,19 @@ interface Announcement {
   poster?: string; // URL to poster image
 }
 
+interface ImageItem {
+  id: string;
+  url: string;
+  alt: string;
+  section: string;
+  uploadedAt: string;
+}
+
 const Announcements = () => {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [postersWithAnnouncements, setPostersWithAnnouncements] = useState<Announcement[]>([]);
+  const [galleryImages] = useLocalStorage<ImageItem[]>('site-images', []);
   
   useEffect(() => {
     const fetchAnnouncements = () => {
@@ -33,10 +43,53 @@ const Announcements = () => {
         const announcementsData = getAnnouncements() || [];
         if (announcementsData && announcementsData.length > 0) {
           setAnnouncements(announcementsData);
+          
+          // Filter announcements with posters and enhance with image library posters if available
           const withPosters = announcementsData.filter(
             announcement => announcement.poster && announcement.poster.length > 0
           );
-          setPostersWithAnnouncements(withPosters);
+
+          // Check if we have announcement images in the image library
+          const announcementImages = galleryImages.filter(img => img.section === 'announcements');
+          
+          if (announcementImages.length > 0) {
+            // Add images from the library to announcements that don't have posters
+            const enhancedAnnouncements = [...withPosters];
+            
+            announcementImages.forEach(image => {
+              // Check if this image is not already used in an announcement
+              const existingAnnouncement = enhancedAnnouncements.find(
+                a => a.poster === image.url
+              );
+              
+              if (!existingAnnouncement) {
+                // Find if there's an announcement that matches the image alt text
+                const matchingAnnouncement = announcementsData.find(
+                  a => !a.poster && a.title.toLowerCase().includes(image.alt.toLowerCase())
+                );
+                
+                if (matchingAnnouncement) {
+                  // Update the existing announcement with the image
+                  const updatedAnnouncement = {...matchingAnnouncement, poster: image.url};
+                  enhancedAnnouncements.push(updatedAnnouncement);
+                } else {
+                  // Create a placeholder announcement with the image
+                  enhancedAnnouncements.push({
+                    id: `img_${image.id}`,
+                    title: image.alt,
+                    content: '',
+                    date: new Date().toLocaleDateString(),
+                    priority: 'medium',
+                    poster: image.url
+                  });
+                }
+              }
+            });
+            
+            setPostersWithAnnouncements(enhancedAnnouncements);
+          } else {
+            setPostersWithAnnouncements(withPosters);
+          }
         }
       } catch (error) {
         console.error('Error fetching announcements:', error);
@@ -44,7 +97,7 @@ const Announcements = () => {
     };
     
     fetchAnnouncements();
-  }, []);
+  }, [galleryImages]);
   
   const toggleExpand = (id: string) => {
     setExpandedId(expandedId === id ? null : id);

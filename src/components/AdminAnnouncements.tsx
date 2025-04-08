@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { PlusCircle, Trash2, Edit, ImageIcon, X } from "lucide-react";
+import { PlusCircle, Trash2, Edit, ImageIcon, X, Image } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
 import { 
   getAnnouncements, 
@@ -38,6 +38,7 @@ import {
   saveToLocalStorage 
 } from "@/services/dataService";
 import { format } from 'date-fns';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 
 interface Announcement {
   id: string;
@@ -46,6 +47,14 @@ interface Announcement {
   date: string;
   priority: 'low' | 'medium' | 'high';
   poster?: string;
+}
+
+interface ImageItem {
+  id: string;
+  url: string;
+  alt: string;
+  section: string;
+  uploadedAt: string;
 }
 
 interface AdminAnnouncementsProps {
@@ -67,6 +76,14 @@ const AdminAnnouncements: React.FC<AdminAnnouncementsProps> = ({
   const [posterFile, setPosterFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | undefined>(undefined);
   const [error, setError] = useState('');
+  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+  const [galleryImages, setGalleryImages] = useLocalStorage<ImageItem[]>('site-images', []);
+  const [filteredImages, setFilteredImages] = useState<ImageItem[]>([]);
+
+  useEffect(() => {
+    // Filter images from the Announcements section
+    setFilteredImages(galleryImages.filter(img => img.section === 'announcements'));
+  }, [galleryImages]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -133,6 +150,35 @@ const AdminAnnouncements: React.FC<AdminAnnouncementsProps> = ({
     return true;
   };
 
+  const handleSelectLibraryImage = (imageUrl: string) => {
+    setPreviewUrl(imageUrl);
+    setPoster(imageUrl);
+    setPosterFile(null);
+    setIsLibraryOpen(false);
+  };
+
+  const handleSaveImageToLibrary = () => {
+    if (posterFile && previewUrl) {
+      // Add the new image to the gallery
+      const newImage: ImageItem = {
+        id: `ann_img_${Date.now()}`,
+        url: previewUrl,
+        alt: title || 'Announcement image',
+        section: 'announcements',
+        uploadedAt: new Date().toISOString(),
+      };
+
+      setGalleryImages([...galleryImages, newImage]);
+      saveToLocalStorage();
+      
+      toast({
+        title: "Image saved",
+        description: "Image has been added to your media library",
+        duration: 3000,
+      });
+    }
+  };
+
   const handleSaveAnnouncement = async () => {
     if (!validateForm()) return;
 
@@ -144,6 +190,9 @@ const AdminAnnouncements: React.FC<AdminAnnouncementsProps> = ({
         // For our demo, we're storing the data URL directly
         // In a production app, this would be a URL after uploading to a server
         posterUrl = previewUrl;
+        
+        // Save the image to the library for reuse
+        handleSaveImageToLibrary();
       }
 
       const announcementData: Partial<Announcement> = {
@@ -245,6 +294,10 @@ const AdminAnnouncements: React.FC<AdminAnnouncementsProps> = ({
                         src={announcement.poster} 
                         alt={announcement.title}
                         className="w-full h-full object-cover"
+                        onError={(e) => {
+                          const target = e.target as HTMLImageElement;
+                          target.src = 'https://source.unsplash.com/photo-1500673922987-e212871fec22';
+                        }}
                       />
                     </div>
                   )}
@@ -372,26 +425,42 @@ const AdminAnnouncements: React.FC<AdminAnnouncementsProps> = ({
                     </Button>
                   </div>
                 ) : (
-                  <div className="flex items-center justify-center w-full">
-                    <label 
-                      htmlFor="poster-upload" 
-                      className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100"
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-center w-full">
+                      <label 
+                        htmlFor="poster-upload" 
+                        className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100"
+                      >
+                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                          <ImageIcon className="w-8 h-8 mb-3 text-gray-400" />
+                          <p className="mb-2 text-sm text-gray-500">
+                            <span className="font-semibold">Click to upload</span> or drag and drop
+                          </p>
+                          <p className="text-xs text-gray-500">PNG, JPG or GIF</p>
+                        </div>
+                        <Input 
+                          id="poster-upload" 
+                          type="file" 
+                          className="hidden" 
+                          accept="image/*"
+                          onChange={handleFileChange}
+                        />
+                      </label>
+                    </div>
+                    
+                    <div className="flex justify-center">
+                      <span className="text-sm text-gray-500">or</span>
+                    </div>
+                    
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full"
+                      onClick={() => setIsLibraryOpen(true)}
                     >
-                      <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                        <ImageIcon className="w-8 h-8 mb-3 text-gray-400" />
-                        <p className="mb-2 text-sm text-gray-500">
-                          <span className="font-semibold">Click to upload</span> or drag and drop
-                        </p>
-                        <p className="text-xs text-gray-500">PNG, JPG or GIF</p>
-                      </div>
-                      <Input 
-                        id="poster-upload" 
-                        type="file" 
-                        className="hidden" 
-                        accept="image/*"
-                        onChange={handleFileChange}
-                      />
-                    </label>
+                      <Image className="mr-2 h-4 w-4" />
+                      Choose from Media Library
+                    </Button>
                   </div>
                 )}
               </div>
@@ -404,6 +473,53 @@ const AdminAnnouncements: React.FC<AdminAnnouncementsProps> = ({
             </Button>
             <Button onClick={handleSaveAnnouncement}>
               {isEditing ? 'Update Announcement' : 'Create Announcement'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Media Library Dialog */}
+      <Dialog open={isLibraryOpen} onOpenChange={setIsLibraryOpen}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Media Library</DialogTitle>
+            <DialogDescription>
+              Select an image from your media library
+            </DialogDescription>
+          </DialogHeader>
+          
+          <ScrollArea className="h-[400px]">
+            {filteredImages.length === 0 ? (
+              <div className="flex flex-col items-center justify-center h-40 text-center text-muted-foreground">
+                <ImageIcon className="h-10 w-10 mb-2" />
+                <p>No images found in the Announcements section</p>
+                <p className="text-sm">Upload images to get started</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                {filteredImages.map((image) => (
+                  <div 
+                    key={image.id} 
+                    className="group relative cursor-pointer"
+                    onClick={() => handleSelectLibraryImage(image.url)}
+                  >
+                    <div className="aspect-square overflow-hidden rounded-md border bg-muted">
+                      <img 
+                        src={image.url} 
+                        alt={image.alt}
+                        className="h-full w-full object-cover transition-all hover:scale-105"
+                      />
+                    </div>
+                    <div className="mt-1 text-xs truncate">{image.alt}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </ScrollArea>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsLibraryOpen(false)}>
+              Cancel
             </Button>
           </DialogFooter>
         </DialogContent>
