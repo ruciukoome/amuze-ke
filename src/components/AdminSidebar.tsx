@@ -22,6 +22,8 @@ import {
   Bell,
   LogOut,
   UserCircle,
+  FileText,
+  Image,
 } from "lucide-react";
 
 interface AdminSidebarProps {
@@ -81,6 +83,18 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({
       icon: Images,
       id: "gallery",
     },
+    // Add new content management option for superadmins
+    ...(isSuperAdmin ? [{
+      title: "Content",
+      icon: FileText,
+      id: "content",
+    }] : []),
+    // Add media library for superadmins
+    ...(isSuperAdmin ? [{
+      title: "Media Library",
+      icon: Image,
+      id: "media",
+    }] : []),
   ];
 
   return (

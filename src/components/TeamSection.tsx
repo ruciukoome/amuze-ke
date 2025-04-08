@@ -1,19 +1,19 @@
-
 import React, { useState, useEffect, useRef } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
 import { MapPin, Mail, Phone, Leaf, Trophy, Heart, Users, Briefcase, Users2 } from 'lucide-react';
 import { useInView } from '@/hooks/useInView';
 import { Button } from '@/components/ui/button';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 
-const teamMembers = [
+const defaultTeamMembers = [
   {
     name: "Peter Okata",
     role: "Co-founder",
     bio: "Coach Okata is a co-founder at Amuse Kenya and a physical education teacher who excels at merging the great outdoors with impactful learning experiences. His passion for outdoor adventure and physical education is complemented by certifications in applied behavior analysis, and wilderness and pediatric first aid.",
     image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d",
     specialization: "Outdoor Education",
-    icon: <Trophy className="h-4 w-4 text-forest-500" />,
+    icon: "Trophy",
   },
   {
     name: "Dancan Egesa",
@@ -21,7 +21,7 @@ const teamMembers = [
     bio: "Coach Dan is a Co-founder at Amuse Kenya and a dedicated child development enthusiast who believes in the transformative power of the great outdoors for learning and growth. He holds a Bachelor of Education degree from Kenyatta University and certifications in applied behavior analysis.",
     image: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e",
     specialization: "Child Development",
-    icon: <Heart className="h-4 w-4 text-forest-500" />,
+    icon: "Heart",
   },
   {
     name: "Griffin Amudavi",
@@ -29,7 +29,7 @@ const teamMembers = [
     bio: "Griffin is the operations manager at Amuse Kenya, responsible for client relationships and overseeing day-to-day operations. He holds a Bachelor of Arts degree in Sociology and French. Prior to his role at Amuse, Griffin spent 3 years at MultiChoice managing client relationships from Francophone countries.",
     image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d",
     specialization: "Operations Management",
-    icon: <Briefcase className="h-4 w-4 text-forest-500" />,
+    icon: "Briefcase",
   },
   {
     name: "Faith Njoki",
@@ -37,7 +37,7 @@ const teamMembers = [
     bio: "Faith is an accomplished accountant, and financial consultant with extensive experience in financial management, investment planning, and customer service. Faith's expertise in financial reconciliations, payroll management, and tax planning not only supports Amuse Kenya's mission but also fosters trust and confidence among stakeholders.",
     image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80",
     specialization: "Financial Management",
-    icon: <Trophy className="h-4 w-4 text-forest-500" />,
+    icon: "Trophy",
   },
   {
     name: "Wawuda Osiemo",
@@ -45,7 +45,7 @@ const teamMembers = [
     bio: "Wawuda Osiemo is a well-rounded social media marketer, holding a BA in English Literature, Media and Journalism as well as an MA in Corporate Communications, Marketing and PR. With a passion for children and connecting with people in the online world, she is able to bring more people to the knowledge of Amuse Kenya's exciting programmes.",
     image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80",
     specialization: "Digital Marketing",
-    icon: <Heart className="h-4 w-4 text-forest-500" />,
+    icon: "Heart",
   },
   {
     name: "Maureen Wairimu",
@@ -53,7 +53,7 @@ const teamMembers = [
     bio: "Maureen is a seasoned administrator with over four years of experience in managing operations, coordinating teams, and creating efficient systems. Holding a Bachelor's degree in Public Relations, she combines exceptional organizational skills with strong communication abilities, ensuring that every task is executed with precision and care.",
     image: "https://images.unsplash.com/photo-1494790108377-be9c29b29330",
     specialization: "Administration",
-    icon: <Briefcase className="h-4 w-4 text-forest-500" />,
+    icon: "Briefcase",
   },
   {
     name: "Rael Boke",
@@ -61,7 +61,7 @@ const teamMembers = [
     bio: "Rael is a dedicated coach with a passion for equipping young minds with vital life skills, promoting physical activity, and fostering environmental stewardship through outdoor experiences. She holds certifications as a trained wilderness coach and a lifesaver for babies and children from St. John Ambulance Kenya.",
     image: "https://images.unsplash.com/photo-1494790108377-be9c29b29330",
     specialization: "Wilderness Coaching",
-    icon: <Leaf className="h-4 w-4 text-forest-500" />,
+    icon: "Leaf",
   },
   {
     name: "Hazaria Ouma",
@@ -69,13 +69,19 @@ const teamMembers = [
     bio: "Hazaria is a highly talented sports enthusiast with a passion for helping individuals achieve their desired physical and mental fitness levels, professional athletic goals, and overall well-being. He is skilled in over 15 different sports, including ball games, racket games, and individual sports like swimming.",
     image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d",
     specialization: "Sports Training",
-    icon: <Trophy className="h-4 w-4 text-forest-500" />,
+    icon: "Trophy",
   }
 ];
 
-// Display first 8 team members in the main grid, you can modify this number as needed
-const displayedMembers = teamMembers.slice(0, 8);
-const remainingMembers = teamMembers.length > 8 ? teamMembers.slice(8) : [];
+interface TeamMember {
+  id?: string;
+  name: string;
+  role: string;
+  bio: string;
+  image: string;
+  specialization: string;
+  icon: string;
+}
 
 const TeamSection = () => {
   const [loadedImages, setLoadedImages] = useState<number[]>([]);
@@ -84,6 +90,27 @@ const TeamSection = () => {
   const sectionRef = useRef<HTMLElement>(null);
   const isInView = useInView(sectionRef, { once: true, threshold: 0.1 });
   
+  const [content] = useLocalStorage<any[]>('site-content', []);
+  const [teamMembers] = useLocalStorage<TeamMember[]>('team-members', defaultTeamMembers);
+  const [siteImages] = useLocalStorage<any[]>('site-images', []);
+  
+  const headingContent = content.find(item => item.section === 'team' && item.key === 'heading')?.content || 
+    "Meet The Nature Enthusiasts";
+    
+  const subheadingContent = content.find(item => item.section === 'team' && item.key === 'subheading')?.content || 
+    "Our dedicated team brings diverse expertise and a shared passion for connecting children with the natural world at Amuse.Ke.";
+
+  const getTeamMemberImage = (defaultImage: string, memberName: string) => {
+    const teamImage = siteImages.find(img => 
+      img.section === 'team' && 
+      img.alt.toLowerCase().includes(memberName.toLowerCase())
+    );
+    return teamImage ? teamImage.url : defaultImage;
+  };
+  
+  const displayedMembers = teamMembers.slice(0, 8);
+  const remainingMembers = teamMembers.length > 8 ? teamMembers.slice(8) : [];
+
   const handleImageLoad = (index: number) => {
     setLoadedImages(prev => [...prev, index]);
   };
@@ -109,6 +136,25 @@ const TeamSection = () => {
     }
   }, [isInView]);
 
+  const renderIcon = (iconName: string) => {
+    const iconProps = { className: "h-4 w-4 text-forest-500" };
+    
+    switch(iconName) {
+      case 'Trophy':
+        return <Trophy {...iconProps} />;
+      case 'Heart':
+        return <Heart {...iconProps} />;
+      case 'Briefcase':
+        return <Briefcase {...iconProps} />;
+      case 'Leaf':
+        return <Leaf {...iconProps} />;
+      case 'Users':
+        return <Users {...iconProps} />;
+      default:
+        return <Trophy {...iconProps} />;
+    }
+  };
+
   return (
     <section 
       id="team" 
@@ -121,10 +167,10 @@ const TeamSection = () => {
             Our Team
           </span>
           <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6">
-            Meet The Nature Enthusiasts
+            {headingContent}
           </h2>
           <p className="text-lg text-gray-700 leading-relaxed">
-            Our dedicated team brings diverse expertise and a shared passion for connecting children with the natural world at Amuse.Ke.
+            {subheadingContent}
           </p>
         </div>
         
@@ -142,7 +188,7 @@ const TeamSection = () => {
                   }`}
                 ></div>
                 <img 
-                  src={member.image} 
+                  src={getTeamMemberImage(member.image, member.name)} 
                   alt={member.name} 
                   className="w-full h-full object-cover transition-opacity duration-500"
                   style={{ opacity: loadedImages.includes(index) ? 1 : 0 }}
@@ -155,7 +201,7 @@ const TeamSection = () => {
                 <p className="text-gray-600 text-sm mb-4">{member.bio}</p>
                 
                 <div className="flex items-center text-sm text-gray-700 mb-4">
-                  {member.icon}
+                  {renderIcon(member.icon)}
                   <span className="ml-2">{member.specialization}</span>
                 </div>
                 

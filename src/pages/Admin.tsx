@@ -33,6 +33,8 @@ import AdminUsers from "@/components/AdminUsers";
 import AdminSidebar from "@/components/AdminSidebar";
 import AdminDashboard from "@/components/AdminDashboard";
 import FeaturesManagement from "@/components/FeaturesManagement";
+import AdminImageManager from "@/components/AdminImageManager";
+import AdminContentManager from "@/components/AdminContentManager";
 
 interface Program {
   id: string;
@@ -448,6 +450,8 @@ const Admin = () => {
             <TabsTrigger value="admins">Admins</TabsTrigger>
             <TabsTrigger value="features">Features</TabsTrigger>
             <TabsTrigger value="gallery">Gallery</TabsTrigger>
+            <TabsTrigger value="content">Content</TabsTrigger>
+            <TabsTrigger value="media">Media Library</TabsTrigger>
           </TabsList>
           
           <TabsContent value="dashboard" className="m-0">
@@ -626,9 +630,50 @@ const Admin = () => {
             <div className="p-4 border rounded-md">
               <h3 className="font-semibold mb-2">Gallery Management</h3>
               <p className="text-muted-foreground mb-4">Upload and manage gallery images</p>
-              <div className="text-center p-8 text-muted-foreground">
-                Gallery management interface to be implemented
-              </div>
+              {isSuperAdmin && <AdminImageManager currentAdminUsername={currentAdminUsername} />}
+              {!isSuperAdmin && (
+                <Alert>
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertTitle>Access Restricted</AlertTitle>
+                  <AlertDescription>
+                    Only super admins can manage gallery images.
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
+          </TabsContent>
+          
+          <TabsContent value="content" className="m-0">
+            <div className="p-4 border rounded-md">
+              <h3 className="font-semibold mb-2">Content Management</h3>
+              <p className="text-muted-foreground mb-4">Edit website content and texts</p>
+              {isSuperAdmin && <AdminContentManager currentAdminUsername={currentAdminUsername} />}
+              {!isSuperAdmin && (
+                <Alert>
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertTitle>Access Restricted</AlertTitle>
+                  <AlertDescription>
+                    Only super admins can manage website content.
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
+          </TabsContent>
+          
+          <TabsContent value="media" className="m-0">
+            <div className="p-4 border rounded-md">
+              <h3 className="font-semibold mb-2">Media Library</h3>
+              <p className="text-muted-foreground mb-4">Manage all website images</p>
+              {isSuperAdmin && <AdminImageManager currentAdminUsername={currentAdminUsername} />}
+              {!isSuperAdmin && (
+                <Alert>
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertTitle>Access Restricted</AlertTitle>
+                  <AlertDescription>
+                    Only super admins can manage media library.
+                  </AlertDescription>
+                </Alert>
+              )}
             </div>
           </TabsContent>
         </Tabs>
