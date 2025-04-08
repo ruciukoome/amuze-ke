@@ -1,16 +1,13 @@
 
 import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
 import { 
   Dialog, 
   DialogContent, 
@@ -18,18 +15,9 @@ import {
   DialogFooter, 
   DialogHeader, 
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { PlusCircle, Trash2, Edit, ImageIcon, X, Image } from "lucide-react";
+import { PlusCircle } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
 import { 
   getAnnouncements, 
@@ -39,6 +27,9 @@ import {
 } from "@/services/dataService";
 import { format } from 'date-fns';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { AnnouncementCard } from './announcements/AnnouncementCard';
+import { AnnouncementForm } from './announcements/AnnouncementForm';
+import { MediaLibrary } from './announcements/MediaLibrary';
 
 interface Announcement {
   id: string;
@@ -276,55 +267,12 @@ const AdminAnnouncements: React.FC<AdminAnnouncementsProps> = ({
             </div>
           ) : (
             announcements.map(announcement => (
-              <Card key={announcement.id}>
-                <CardHeader className="pb-2">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <CardTitle>{announcement.title}</CardTitle>
-                      <CardDescription>{announcement.date}</CardDescription>
-                    </div>
-                    <div className={`px-2 py-1 rounded text-xs font-medium ${
-                      announcement.priority === 'high' ? 'bg-red-100 text-red-800' :
-                      announcement.priority === 'medium' ? 'bg-amber-100 text-amber-800' :
-                      'bg-green-100 text-green-800'
-                    }`}>
-                      {announcement.priority.charAt(0).toUpperCase() + announcement.priority.slice(1)}
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="pb-2">
-                  {announcement.poster && (
-                    <div className="mb-3 relative rounded-md overflow-hidden h-40">
-                      <img 
-                        src={announcement.poster} 
-                        alt={announcement.title}
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          const target = e.target as HTMLImageElement;
-                          target.src = 'https://source.unsplash.com/photo-1500673922987-e212871fec22';
-                        }}
-                      />
-                    </div>
-                  )}
-                  <p className="text-sm text-gray-600 line-clamp-3">{announcement.content}</p>
-                </CardContent>
-                <CardFooter className="pt-0 flex justify-end gap-2">
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    onClick={() => handleEditAnnouncement(announcement)}
-                  >
-                    <Edit className="h-4 w-4 mr-1" /> Edit
-                  </Button>
-                  <Button 
-                    variant="destructive" 
-                    size="sm" 
-                    onClick={() => handleDeleteAnnouncement(announcement.id, announcement.title)}
-                  >
-                    <Trash2 className="h-4 w-4 mr-1" /> Delete
-                  </Button>
-                </CardFooter>
-              </Card>
+              <AnnouncementCard 
+                key={announcement.id}
+                announcement={announcement}
+                onEdit={handleEditAnnouncement}
+                onDelete={handleDeleteAnnouncement}
+              />
             ))
           )}
         </div>
@@ -342,135 +290,21 @@ const AdminAnnouncements: React.FC<AdminAnnouncementsProps> = ({
             </DialogDescription>
           </DialogHeader>
           
-          <div className="grid gap-4 py-4">
-            {error && (
-              <div className="px-3 py-2 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md">
-                {error}
-              </div>
-            )}
-            
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="title" className="text-right">
-                Title
-              </Label>
-              <Input
-                id="title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className="col-span-3"
-                placeholder="Announcement title"
-              />
-            </div>
-            
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="date" className="text-right">
-                Date
-              </Label>
-              <Input
-                id="date"
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="col-span-3"
-              />
-            </div>
-            
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="priority" className="text-right">
-                Priority
-              </Label>
-              <Select 
-                value={priority} 
-                onValueChange={(value: 'low' | 'medium' | 'high') => setPriority(value)}
-              >
-                <SelectTrigger className="col-span-3">
-                  <SelectValue placeholder="Select priority" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="low">Low</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            
-            <div className="grid grid-cols-4 items-start gap-4">
-              <Label htmlFor="content" className="text-right pt-2">
-                Content
-              </Label>
-              <Textarea
-                id="content"
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                className="col-span-3"
-                rows={5}
-                placeholder="Announcement details"
-              />
-            </div>
-            
-            <div className="grid grid-cols-4 items-start gap-4">
-              <Label htmlFor="poster" className="text-right pt-2">
-                Poster Image
-              </Label>
-              <div className="col-span-3">
-                {previewUrl ? (
-                  <div className="relative mb-4">
-                    <img 
-                      src={previewUrl} 
-                      alt="Poster preview" 
-                      className="w-full max-h-48 object-contain rounded-md border"
-                    />
-                    <Button 
-                      variant="destructive" 
-                      size="icon" 
-                      className="absolute top-2 right-2 h-8 w-8"
-                      onClick={handleRemovePoster}
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-center w-full">
-                      <label 
-                        htmlFor="poster-upload" 
-                        className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100"
-                      >
-                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                          <ImageIcon className="w-8 h-8 mb-3 text-gray-400" />
-                          <p className="mb-2 text-sm text-gray-500">
-                            <span className="font-semibold">Click to upload</span> or drag and drop
-                          </p>
-                          <p className="text-xs text-gray-500">PNG, JPG or GIF</p>
-                        </div>
-                        <Input 
-                          id="poster-upload" 
-                          type="file" 
-                          className="hidden" 
-                          accept="image/*"
-                          onChange={handleFileChange}
-                        />
-                      </label>
-                    </div>
-                    
-                    <div className="flex justify-center">
-                      <span className="text-sm text-gray-500">or</span>
-                    </div>
-                    
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => setIsLibraryOpen(true)}
-                    >
-                      <Image className="mr-2 h-4 w-4" />
-                      Choose from Media Library
-                    </Button>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
+          <AnnouncementForm 
+            title={title}
+            content={content}
+            date={date}
+            priority={priority}
+            previewUrl={previewUrl}
+            error={error}
+            onTitleChange={setTitle}
+            onContentChange={setContent}
+            onDateChange={setDate}
+            onPriorityChange={setPriority}
+            onFileChange={handleFileChange}
+            onRemovePoster={handleRemovePoster}
+            onOpenMediaLibrary={() => setIsLibraryOpen(true)}
+          />
           
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
@@ -484,51 +318,12 @@ const AdminAnnouncements: React.FC<AdminAnnouncementsProps> = ({
       </Dialog>
 
       {/* Media Library Dialog */}
-      <Dialog open={isLibraryOpen} onOpenChange={setIsLibraryOpen}>
-        <DialogContent className="sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Media Library</DialogTitle>
-            <DialogDescription>
-              Select an image from your media library
-            </DialogDescription>
-          </DialogHeader>
-          
-          <ScrollArea className="h-[400px]">
-            {filteredImages.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-40 text-center text-muted-foreground">
-                <ImageIcon className="h-10 w-10 mb-2" />
-                <p>No images found in the Announcements section</p>
-                <p className="text-sm">Upload images to get started</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                {filteredImages.map((image) => (
-                  <div 
-                    key={image.id} 
-                    className="group relative cursor-pointer"
-                    onClick={() => handleSelectLibraryImage(image.url)}
-                  >
-                    <div className="aspect-square overflow-hidden rounded-md border bg-muted">
-                      <img 
-                        src={image.url} 
-                        alt={image.alt}
-                        className="h-full w-full object-cover transition-all hover:scale-105"
-                      />
-                    </div>
-                    <div className="mt-1 text-xs truncate">{image.alt}</div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </ScrollArea>
-          
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsLibraryOpen(false)}>
-              Cancel
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <MediaLibrary 
+        isOpen={isLibraryOpen}
+        onOpenChange={setIsLibraryOpen}
+        filteredImages={filteredImages}
+        onSelectImage={handleSelectLibraryImage}
+      />
     </div>
   );
 };

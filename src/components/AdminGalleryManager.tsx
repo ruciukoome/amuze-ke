@@ -1,14 +1,10 @@
 
 import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/use-toast';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { Trash2, Edit, Plus, Upload, ImageIcon, X } from 'lucide-react';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { GalleryUploadForm } from './gallery/GalleryUploadForm';
+import { GalleryGrid } from './gallery/GalleryGrid';
+import { GalleryEditDialog } from './gallery/GalleryEditDialog';
 
 interface ImageItem {
   id: string;
@@ -24,8 +20,6 @@ interface AdminGalleryManagerProps {
 
 const AdminGalleryManager: React.FC<AdminGalleryManagerProps> = ({ currentAdminUsername }) => {
   const [images, setImages] = useLocalStorage<ImageItem[]>('site-images', []);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [imageAlt, setImageAlt] = useState<string>('');
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const [editDialogOpen, setEditDialogOpen] = useState<boolean>(false);
   const [currentImage, setCurrentImage] = useState<ImageItem | null>(null);
@@ -34,27 +28,11 @@ const AdminGalleryManager: React.FC<AdminGalleryManagerProps> = ({ currentAdminU
   // Filter only gallery images
   const galleryImages = images.filter(img => img.section === 'gallery');
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setSelectedFile(e.target.files[0]);
-    }
-  };
-
-  const handleUpload = async () => {
-    if (!selectedFile) {
-      toast({
-        title: "Missing file",
-        description: "Please select an image to upload",
-        variant: "destructive",
-      });
-      return;
-    }
-
+  const handleUpload = async (file: File, caption: string) => {
     setIsUploading(true);
 
     try {
-      const imageUrl = URL.createObjectURL(selectedFile);
-      const caption = imageAlt || selectedFile.name;
+      const imageUrl = URL.createObjectURL(file);
 
       const newImage: ImageItem = {
         id: `gallery_${Date.now()}`,
@@ -65,8 +43,6 @@ const AdminGalleryManager: React.FC<AdminGalleryManagerProps> = ({ currentAdminU
       };
 
       setImages([...images, newImage]);
-      setSelectedFile(null);
-      setImageAlt('');
       
       toast({
         title: "Gallery image added",
@@ -137,162 +113,22 @@ const AdminGalleryManager: React.FC<AdminGalleryManagerProps> = ({ currentAdminU
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Gallery Management</CardTitle>
-          <CardDescription>
-            Upload and manage images for the gallery section
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="gallery-upload">Select Image</Label>
-                  <Input 
-                    id="gallery-upload" 
-                    type="file" 
-                    accept="image/*" 
-                    onChange={handleFileChange}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="image-caption">Caption</Label>
-                  <Input
-                    id="image-caption"
-                    placeholder="Enter a caption for this image"
-                    value={imageAlt}
-                    onChange={(e) => setImageAlt(e.target.value)}
-                  />
-                </div>
-                <Button 
-                  onClick={handleUpload} 
-                  disabled={isUploading || !selectedFile}
-                  className="w-full"
-                >
-                  <Upload className="mr-2 h-4 w-4" />
-                  {isUploading ? "Uploading..." : "Add to Gallery"}
-                </Button>
-              </div>
-              
-              <div className="border rounded-md p-4">
-                {selectedFile ? (
-                  <div className="aspect-square flex items-center justify-center overflow-hidden rounded-md bg-muted">
-                    <img 
-                      src={URL.createObjectURL(selectedFile)} 
-                      alt="Preview" 
-                      className="max-h-full max-w-full object-contain"
-                    />
-                  </div>
-                ) : (
-                  <div className="aspect-square flex flex-col items-center justify-center rounded-md border border-dashed text-muted-foreground">
-                    <ImageIcon className="h-10 w-10 mb-2" />
-                    <span className="text-sm">Image preview will appear here</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <GalleryUploadForm onUpload={handleUpload} isUploading={isUploading} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Gallery Images</CardTitle>
-          <CardDescription>
-            {galleryImages.length} images in gallery
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ScrollArea className="h-[400px]">
-            {galleryImages.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-40 text-center text-muted-foreground">
-                <ImageIcon className="h-10 w-10 mb-2" />
-                <p>No gallery images found</p>
-                <p className="text-sm">Upload images to get started</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                {galleryImages.map((image) => (
-                  <div key={image.id} className="group relative">
-                    <div className="aspect-square overflow-hidden rounded-md border bg-muted">
-                      <img 
-                        src={image.url} 
-                        alt={image.alt}
-                        className="h-full w-full object-cover transition-all hover:scale-105"
-                      />
-                    </div>
-                    <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
-                      <Button
-                        variant="secondary"
-                        size="icon"
-                        className="h-7 w-7 bg-white/80 hover:bg-white"
-                        onClick={() => openEditDialog(image)}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="destructive"
-                        size="icon"
-                        className="h-7 w-7"
-                        onClick={() => handleDelete(image.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                    <div className="mt-1 text-xs truncate">{image.alt}</div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </ScrollArea>
-        </CardContent>
-      </Card>
+      <GalleryGrid 
+        galleryImages={galleryImages} 
+        onEdit={openEditDialog} 
+        onDelete={handleDelete} 
+      />
 
-      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Edit Gallery Image</DialogTitle>
-            <DialogDescription>
-              Update the caption for this gallery image
-            </DialogDescription>
-          </DialogHeader>
-          
-          {currentImage && (
-            <div className="grid gap-4 py-4">
-              <div className="mx-auto w-full max-w-xs aspect-square overflow-hidden rounded-md border">
-                <img 
-                  src={currentImage.url} 
-                  alt={currentImage.alt}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-              
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="edit-caption" className="text-right">
-                  Caption
-                </Label>
-                <Input
-                  id="edit-caption"
-                  value={newImageAlt}
-                  onChange={(e) => setNewImageAlt(e.target.value)}
-                  className="col-span-3"
-                />
-              </div>
-            </div>
-          )}
-          
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleSaveEdit}>
-              Save changes
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <GalleryEditDialog 
+        open={editDialogOpen}
+        onOpenChange={setEditDialogOpen}
+        currentImage={currentImage}
+        newAlt={newImageAlt}
+        onAltChange={setNewImageAlt}
+        onSave={handleSaveEdit}
+      />
     </div>
   );
 };
