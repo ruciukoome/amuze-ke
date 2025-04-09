@@ -14,11 +14,22 @@ const ChildSchema = new mongoose.Schema({
   timeSlot: {
     type: String,
     required: [true, 'Please add a time slot'],
-    enum: ['morning', 'afternoon', 'fullDay']
+    enum: ['morning', 'afternoon', 'fullDay', 'weeklong']
   },
   amount: {
     type: Number,
     required: [true, 'Please add the payment amount for this child']
+  },
+  programId: {
+    type: String,
+    required: [true, 'Please add a program ID']
+  },
+  programName: {
+    type: String,
+    required: [true, 'Please add a program name']
+  },
+  ageGroup: {
+    type: String
   }
 });
 

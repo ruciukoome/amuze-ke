@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { z } from "zod";
@@ -32,6 +31,7 @@ import {
 } from "@/components/ui/card";
 import { getAvailablePrograms, calculateProgramCost } from "@/services/calendarService";
 import { addRegistration } from "@/services/dataService";
+import { Registration, ChildRegistration } from '@/types/registration';
 import { Badge } from "@/components/ui/badge";
 import { Calendar, CalendarIcon, Download, Info } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -130,7 +130,7 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
     try {
       const totalAmount = calculateTotal(data);
       
-      const children = data.children.map(child => {
+      const children: ChildRegistration[] = data.children.map(child => {
         // Get the program for this child
         const selectedProgram = availablePrograms.find(p => p.id === child.programId);
         
@@ -149,15 +149,15 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
       });
       
       // Use the first child's programId as the main programId for the registration
-      const registration = {
+      const registration: Omit<Registration, 'id' | 'createdAt'> = {
         parentName: data.parentName,
         email: data.email,
         phone: data.phone,
-        programId: children.length > 0 ? children[0].programId : undefined,
+        programId: children.length > 0 ? children[0].programId : '',
         children,
         totalAmount,
         paymentMethod: data.paymentMethod,
-        paymentStatus: 'pending' as 'pending'
+        paymentStatus: 'pending'
       };
       
       addRegistration(registration);
