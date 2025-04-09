@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { z } from "zod";
@@ -143,10 +142,13 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
         };
       });
       
+      // Use the first child's programId as the main programId for the registration
+      // This maintains backward compatibility with the Registration interface
       const registration = {
         parentName: data.parentName,
         email: data.email,
         phone: data.phone,
+        programId: children.length > 0 ? children[0].programId : undefined,  // Use first child's programId or undefined
         children,
         totalAmount,
         paymentMethod: data.paymentMethod,

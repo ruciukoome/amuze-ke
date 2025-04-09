@@ -53,7 +53,7 @@ interface Registration {
   parentName: string;
   email: string;
   phone: string;
-  programId: string;
+  programId?: string; // Make programId optional since we now track it per child
   children: ChildRegistration[];
   totalAmount?: number;
   paymentMethod: 'card' | 'mpesa';
