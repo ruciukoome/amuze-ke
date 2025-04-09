@@ -15,7 +15,8 @@ import {
   saveProgram,
   deleteProgram,
   saveAnnouncement,
-  deleteAnnouncement
+  deleteAnnouncement,
+  Registration
 } from "@/services/dataService";
 import { 
   Dialog, 
@@ -60,28 +61,6 @@ interface Announcement {
   content: string;
   date: string;
   priority: 'low' | 'medium' | 'high';
-}
-
-interface ChildRegistration {
-  childName: string;
-  childAge: string;
-  timeSlot: 'morning' | 'afternoon' | 'fullDay';
-  amount?: number;
-}
-
-interface Registration {
-  id: string;
-  parentName: string;
-  email: string;
-  phone: string;
-  programId: string;
-  children: ChildRegistration[];
-  totalAmount?: number;
-  paymentMethod: 'card' | 'mpesa';
-  paymentStatus: 'pending' | 'completed' | 'failed';
-  paymentId?: string;
-  createdAt: string;
-  poster?: string;
 }
 
 const Admin = () => {
@@ -184,7 +163,8 @@ const Admin = () => {
     
     try {
       setPrograms(getPrograms() || []);
-      setRegistrations(getRegistrations() || []);
+      const fetchedRegistrations = getRegistrations() || [];
+      setRegistrations(fetchedRegistrations);
       setAnnouncements(getAnnouncements() || []);
     } catch (error) {
       console.error('Error loading data:', error);

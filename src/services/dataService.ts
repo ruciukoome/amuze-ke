@@ -41,14 +41,14 @@ interface AuditLog {
   details: string;
 }
 
-interface ChildRegistration {
+export interface ChildRegistration {
   childName: string;
   childAge: string;
   timeSlot: 'morning' | 'afternoon' | 'fullDay';
   amount?: number;
 }
 
-interface Registration {
+export interface Registration {
   id: string;
   parentName: string;
   email: string;
