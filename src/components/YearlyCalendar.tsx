@@ -55,7 +55,11 @@ const YearlyCalendar = () => {
 
         <div className="max-w-6xl mx-auto">
           <Card className="shadow-lg border-forest-100 overflow-hidden">
-            <EventCalendar events={events} />
+            <EventCalendar 
+              events={events}
+              showAgeGroups={true}
+              showPdfDownload={true}
+            />
           </Card>
           
           <div className="mt-6 text-center">

@@ -28,17 +28,22 @@ import {
   Users, 
   Grid3X3, 
   LayoutGrid,
-  X
+  X,
+  FileText,
+  Calendar as CalendarDateIcon
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from '@/components/ui/badge';
 import { Event, loadEvents, createProgramDownload } from '@/services/calendarService';
+import { Separator } from '@/components/ui/separator';
 
 interface EventCalendarProps {
   className?: string;
   showControls?: boolean;
   isAdmin?: boolean;
   events?: Event[];
+  showAgeGroups?: boolean;
+  showPdfDownload?: boolean;
   onDeleteEvent?: (eventId: string) => void;
 }
 
@@ -47,6 +52,8 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
   showControls = true,
   isAdmin = false,
   events: externalEvents,
+  showAgeGroups = false,
+  showPdfDownload = false,
   onDeleteEvent
 }) => {
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
@@ -54,6 +61,7 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
   const [view, setView] = useState<'month' | 'week' | 'day'>('month');
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [isEventDialogOpen, setIsEventDialogOpen] = useState<boolean>(false);
+  const [selectedAgeGroup, setSelectedAgeGroup] = useState<string | null>(null);
   
   useEffect(() => {
     if (externalEvents) {
@@ -135,6 +143,21 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
   const handleDeleteEvent = (eventId: string) => {
     if (onDeleteEvent) {
       onDeleteEvent(eventId);
+    }
+  };
+  
+  const getEventDuration = (event: Event) => {
+    const start = event.start instanceof Date ? event.start : new Date(event.start);
+    const end = event.end instanceof Date ? event.end : new Date(event.end);
+    
+    const daysDiff = Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+    
+    if (daysDiff === 0) {
+      return "1 day";
+    } else if (daysDiff >= 4 && daysDiff <= 6) {
+      return "Week-long";
+    } else {
+      return `${daysDiff + 1} days`;
     }
   };
 
@@ -362,7 +385,7 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
       </CardContent>
 
       <Dialog open={isEventDialogOpen} onOpenChange={setIsEventDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="sm:max-w-[550px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <div className="flex justify-between items-center">
               <DialogTitle className="text-xl">{selectedEvent?.title}</DialogTitle>
@@ -376,7 +399,18 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
               </Button>
             </div>
             <DialogDescription>
-              {selectedEvent && format(selectedEvent.start, 'EEEE, MMMM d, yyyy')}
+              {selectedEvent && (
+                <div className="flex items-center space-x-2">
+                  <CalendarDateIcon className="h-4 w-4" />
+                  <span>{format(selectedEvent.start instanceof Date ? selectedEvent.start : new Date(selectedEvent.start), 'EEEE, MMMM d, yyyy')}</span>
+                  
+                  {selectedEvent.isWeeklong && (
+                    <Badge variant="outline" className="ml-2">
+                      Week-long Event
+                    </Badge>
+                  )}
+                </div>
+              )}
             </DialogDescription>
           </DialogHeader>
           
@@ -384,7 +418,13 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
             <div className="space-y-4">
               <div className="flex items-center text-sm">
                 <Clock className="h-4 w-4 mr-2 text-gray-500" />
-                {getEventTimeDisplay(selectedEvent)}
+                <span>{getEventTimeDisplay(selectedEvent)}</span>
+                
+                {selectedEvent.isWeeklong && (
+                  <Badge variant="outline" className="ml-2">
+                    {getEventDuration(selectedEvent)}
+                  </Badge>
+                )}
               </div>
               
               {selectedEvent.location && (
@@ -401,36 +441,105 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
                 </p>
               </div>
               
+              {showAgeGroups && selectedEvent.ageGroups && selectedEvent.ageGroups.length > 0 && (
+                <div className="space-y-2">
+                  <h4 className="font-medium text-sm">Age Groups:</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedEvent.ageGroups.map((group, index) => (
+                      <Badge 
+                        key={index}
+                        variant={selectedAgeGroup === group.name ? "default" : "outline"}
+                        className="cursor-pointer"
+                        onClick={() => setSelectedAgeGroup(selectedAgeGroup === group.name ? null : group.name)}
+                      >
+                        {group.name}
+                      </Badge>
+                    ))}
+                  </div>
+                  
+                  {selectedAgeGroup && (
+                    <div className="bg-slate-50 p-3 rounded-md text-sm mt-2">
+                      {selectedEvent.ageGroups.find(g => g.name === selectedAgeGroup)?.description || (
+                        <span>Activities designed for {selectedEvent.ageGroups.find(g => g.name === selectedAgeGroup)?.ageRange}</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+              
+              {selectedEvent.pricing && (
+                <div className="space-y-2">
+                  <h4 className="font-medium text-sm">Pricing:</h4>
+                  <div className="grid grid-cols-2 gap-2 text-sm">
+                    <div>Morning Session: <span className="font-medium">{selectedEvent.pricing.morning} KES</span></div>
+                    <div>Afternoon Session: <span className="font-medium">{selectedEvent.pricing.afternoon} KES</span></div>
+                    <div>Full Day: <span className="font-medium">{selectedEvent.pricing.fullDay} KES</span></div>
+                    {selectedEvent.isWeeklong && selectedEvent.pricing.weeklong && (
+                      <div>Full Week: <span className="font-medium">{selectedEvent.pricing.weeklong} KES</span></div>
+                    )}
+                  </div>
+                </div>
+              )}
+              
               {selectedEvent.maxAttendees && (
                 <div className="text-sm">
                   <span className="font-medium">Maximum Attendees:</span> {selectedEvent.maxAttendees}
                 </div>
               )}
               
-              <div className="flex justify-end pt-4">
+              <Separator />
+              
+              <div className="flex justify-end pt-2">
                 {isAdmin ? (
                   <div className="space-x-2">
                     <Button variant="outline" size="sm">
                       Edit
                     </Button>
                     <Button
-                      className="gap-1.5"
+                      variant="destructive"
                       size="sm"
-                      onClick={() => downloadProgram(selectedEvent)}
+                      onClick={() => {
+                        handleDeleteEvent(selectedEvent.id);
+                        setIsEventDialogOpen(false);
+                      }}
                     >
-                      <Download className="h-4 w-4" />
-                      Download
+                      Delete
                     </Button>
+                    {showPdfDownload && (
+                      <Button
+                        variant="outline"
+                        className="gap-1.5"
+                        size="sm"
+                        onClick={() => downloadProgram(selectedEvent)}
+                      >
+                        <Download className="h-4 w-4" />
+                        Download
+                      </Button>
+                    )}
                   </div>
                 ) : (
-                  <Button
-                    className="gap-1.5"
-                    size="sm"
-                    onClick={() => downloadProgram(selectedEvent)}
-                  >
-                    <Download className="h-4 w-4" />
-                    Download Program
-                  </Button>
+                  <div className="space-x-2">
+                    <Button
+                      variant="default"
+                      size="sm"
+                      asChild
+                    >
+                      <a href="/register">
+                        Register
+                      </a>
+                    </Button>
+                    {showPdfDownload && (
+                      <Button
+                        variant="outline"
+                        className="gap-1.5"
+                        size="sm"
+                        onClick={() => downloadProgram(selectedEvent)}
+                      >
+                        <FileText className="h-4 w-4" />
+                        {selectedEvent.programPdf ? "Download Brochure" : "Program Details"}
+                      </Button>
+                    )}
+                  </div>
                 )}
               </div>
             </div>

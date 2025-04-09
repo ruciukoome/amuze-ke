@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "@/components/ui/use-toast";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSessionTimeout } from "@/hooks/useSessionTimeout";
@@ -15,8 +14,7 @@ import {
   saveProgram,
   deleteProgram,
   saveAnnouncement,
-  deleteAnnouncement,
-  Registration
+  deleteAnnouncement
 } from "@/services/dataService";
 import { 
   Dialog, 
@@ -38,6 +36,8 @@ import AdminImageManager from "@/components/AdminImageManager";
 import AdminContentManager from "@/components/AdminContentManager";
 import TeamManagement from "@/components/TeamManagement";
 import AdminGalleryManager from "@/components/AdminGalleryManager";
+import AdminCalendar from "@/components/admin/AdminCalendar";
+import { Registration } from "@/services/dataService";
 
 interface Program {
   id: string;
@@ -429,6 +429,7 @@ const Admin = () => {
             <TabsTrigger value="programs">Programs</TabsTrigger>
             <TabsTrigger value="registrations">Registrations</TabsTrigger>
             <TabsTrigger value="announcements">Announcements</TabsTrigger>
+            <TabsTrigger value="events">Event Calendar</TabsTrigger>
             <TabsTrigger value="team">Team</TabsTrigger>
             <TabsTrigger value="admins">Admins</TabsTrigger>
             <TabsTrigger value="features">Features</TabsTrigger>
@@ -492,6 +493,10 @@ const Admin = () => {
             </div>
           </TabsContent>
           
+          <TabsContent value="events" className="m-0">
+            <AdminCalendar />
+          </TabsContent>
+          
           <TabsContent value="registrations" className="m-0">
             <div className="p-4 border rounded-md">
               <h3 className="font-semibold mb-4">Registration Management</h3>
@@ -525,7 +530,10 @@ const Admin = () => {
                                 <div key={index} className="mt-2 border-t pt-2">
                                   <p className="text-sm"><strong>Child {index + 1}:</strong> {child.childName}</p>
                                   <p className="text-sm">Age: {child.childAge}</p>
-                                  <p className="text-sm">Time Slot: {child.timeSlot}</p>
+                                  <p className="text-sm">
+                                    Time Slot: {child.timeSlot}
+                                    {child.ageGroup && ` | Age Group: ${child.ageGroup}`}
+                                  </p>
                                   {child.amount && (
                                     <p className="text-sm">Amount: ${child.amount}</p>
                                   )}

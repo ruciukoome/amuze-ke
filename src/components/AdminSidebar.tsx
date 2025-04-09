@@ -25,6 +25,7 @@ import {
   FileText,
   Image,
   UsersRound,
+  Calendar
 } from "lucide-react";
 
 interface AdminSidebarProps {
@@ -57,6 +58,11 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({
       title: "Programs",
       icon: FileEdit,
       id: "programs",
+    },
+    {
+      title: "Event Calendar",
+      icon: Calendar,
+      id: "events",
     },
     {
       title: "Registrations",
