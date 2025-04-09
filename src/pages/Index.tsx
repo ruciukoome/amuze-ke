@@ -25,7 +25,8 @@ const Index = () => {
 
   useEffect(() => {
     // Load data from local storage on page load
-    loadFromLocalStorage();
+    const data = loadFromLocalStorage();
+    console.log('Data loaded on Index page:', data);
     
     // Load calendar events
     const events = loadEvents();

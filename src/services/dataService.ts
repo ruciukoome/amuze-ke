@@ -3,6 +3,39 @@ import { Registration, ChildRegistration } from '@/types/registration';
 // Function to generate a unique ID
 const generateId = () => Date.now().toString(36) + Math.random().toString(36).substr(2);
 
+// Function to load data from local storage
+export const loadFromLocalStorage = () => {
+  // Get all data from local storage
+  const programsData = localStorage.getItem('programsData');
+  const adminUsersData = localStorage.getItem('adminUsersData');
+  const announcementsData = localStorage.getItem('announcementsData');
+  const featuresData = localStorage.getItem('featuresData');
+  const galleryImagesData = localStorage.getItem('galleryImages');
+  const contentData = localStorage.getItem('contentData');
+  const teamMembersData = localStorage.getItem('teamMembers');
+  
+  // Log the data being loaded
+  console.log('Loading data from local storage:', {
+    programsData,
+    adminUsersData,
+    announcementsData,
+    featuresData,
+    galleryImagesData,
+    contentData,
+    teamMembersData
+  });
+
+  return {
+    programsData,
+    adminUsersData,
+    announcementsData,
+    featuresData,
+    galleryImagesData,
+    contentData,
+    teamMembersData
+  };
+};
+
 // Function to simulate saving data to local storage
 export const saveToLocalStorage = () => {
   // Get all data from local storage
@@ -102,6 +135,60 @@ export const saveAdminUser = (adminUser: any, currentAdminUsername: string) => {
     localStorage.setItem('adminUsersData', JSON.stringify(adminUsers));
     return newAdminUser;
   }
+};
+
+// Function to add a new admin user
+export const addAdminUser = (username: string, password: string, isSuperAdmin: boolean, currentAdminUsername: string) => {
+  const adminUsers = getAdminUsers() || [];
+  
+  // Check if username already exists
+  if (adminUsers.some((user: any) => user.username === username)) {
+    throw new Error(`Username ${username} already exists`);
+  }
+  
+  // Create new admin user
+  const newAdminUser = { 
+    id: generateId(), 
+    username, 
+    password, 
+    isSuperAdmin,
+    createdBy: currentAdminUsername,
+    createdAt: new Date().toISOString()
+  };
+  
+  adminUsers.push(newAdminUser);
+  localStorage.setItem('adminUsersData', JSON.stringify(adminUsers));
+  return newAdminUser;
+};
+
+// Function to update an admin user
+export const updateAdminUser = (id: string, updates: any, currentAdminUsername: string) => {
+  const adminUsers = getAdminUsers() || [];
+  
+  // Find the admin to update
+  const adminIndex = adminUsers.findIndex((user: any) => user.id === id);
+  if (adminIndex === -1) {
+    throw new Error(`Admin user with ID ${id} not found`);
+  }
+  
+  // Prepare updated admin user
+  const updatedAdmin = { 
+    ...adminUsers[adminIndex],
+    ...updates,
+    updatedBy: currentAdminUsername,
+    updatedAt: new Date().toISOString()
+  };
+  
+  // If no password was provided, keep the existing one
+  if (!updates.password) {
+    delete updatedAdmin.password;
+    updatedAdmin.password = adminUsers[adminIndex].password;
+  }
+  
+  // Update the admin user
+  adminUsers[adminIndex] = updatedAdmin;
+  localStorage.setItem('adminUsersData', JSON.stringify(adminUsers));
+  return updatedAdmin;
 };
 
 // Function to delete an admin user from local storage
