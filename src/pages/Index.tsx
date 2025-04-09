@@ -14,6 +14,7 @@ import Testimonials from '@/components/Testimonials';
 import ContactForm from '@/components/ContactForm';
 import Footer from '@/components/Footer';
 import { loadFromLocalStorage } from '@/services/dataService';
+import { loadEvents } from '@/services/calendarService';
 import { Button } from '@/components/ui/button';
 import { LockKeyhole } from 'lucide-react';
 
@@ -25,6 +26,10 @@ const Index = () => {
   useEffect(() => {
     // Load data from local storage on page load
     loadFromLocalStorage();
+    
+    // Load calendar events
+    const events = loadEvents();
+    console.log('Calendar events loaded:', events.length);
     
     // Handle image lazy loading with better error handling
     const lazyImages = document.querySelectorAll('.lazy-image');
