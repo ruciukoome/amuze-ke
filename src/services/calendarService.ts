@@ -31,6 +31,7 @@ export const saveEvents = (events: Event[]): void => {
   }));
   
   localStorage.setItem('calendar_events', JSON.stringify(eventsToSave));
+  console.log('Events saved to localStorage:', eventsToSave.length);
 };
 
 // Load events from local storage
@@ -40,6 +41,7 @@ export const loadEvents = (): Event[] => {
   if (storedEvents) {
     try {
       const parsedEvents: Event[] = JSON.parse(storedEvents);
+      console.log('Events loaded from localStorage:', parsedEvents.length);
       return ensureDateObjects(parsedEvents);
     } catch (error) {
       console.error('Failed to parse stored events:', error);
@@ -47,6 +49,7 @@ export const loadEvents = (): Event[] => {
     }
   }
   
+  console.log('No events found in localStorage');
   return [];
 };
 

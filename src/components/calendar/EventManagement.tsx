@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { format } from "date-fns";
+import { format, set } from "date-fns";
 import { CalendarIcon, Clock, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Event } from '@/services/calendarService';

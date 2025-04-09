@@ -30,6 +30,9 @@ const AdminCalendar: React.FC = () => {
         end: event.end instanceof Date ? event.end : new Date(event.end)
       }));
       setEvents(formattedEvents);
+      console.log('AdminCalendar loaded events:', formattedEvents.length);
+    } else {
+      console.log('AdminCalendar: No events found');
     }
   }, []);
   
@@ -43,6 +46,7 @@ const AdminCalendar: React.FC = () => {
       duration: 3000,
     });
     setActiveTab("calendar");
+    console.log('Event added and saved:', newEvent.title);
   };
   
   const handleDeleteEvent = (eventId: string) => {
@@ -54,6 +58,7 @@ const AdminCalendar: React.FC = () => {
       description: "The event has been removed from the calendar.",
       duration: 3000,
     });
+    console.log('Event deleted:', eventId);
   };
 
   return (

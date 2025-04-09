@@ -13,9 +13,18 @@ const YearlyCalendar = () => {
   const [events, setEvents] = useState<Event[]>([]);
   
   useEffect(() => {
-    // Load events when component mounts
+    // Load events when component mounts and initialize with proper dates
     const loadedEvents = loadEvents();
-    setEvents(loadedEvents);
+    console.log('YearlyCalendar loaded events:', loadedEvents.length);
+    
+    // Ensure all events have proper Date objects
+    const formattedEvents = loadedEvents.map(event => ({
+      ...event,
+      start: event.start instanceof Date ? event.start : new Date(event.start),
+      end: event.end instanceof Date ? event.end : new Date(event.end)
+    }));
+    
+    setEvents(formattedEvents);
     
     const sectionTitle = document.querySelector('.fade-in-element');
     if (sectionTitle) {
