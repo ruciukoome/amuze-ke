@@ -1,10 +1,9 @@
-
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { cn } from "@/lib/utils";
 import { Mail, Phone, MapPin, Send, MessageSquare } from 'lucide-react';
 import { useToast } from "@/components/ui/use-toast";
 import { useNavigate } from 'react-router-dom';
-import { getPrograms } from '@/services/dataService';
+import { getAvailablePrograms } from '@/services/calendarService';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -16,7 +15,7 @@ const ContactForm = () => {
     parentName: '',
     email: '',
     phone: '',
-    program: '1', // Default to first program
+    program: '',
     message: ''
   });
   
@@ -28,8 +27,16 @@ const ContactForm = () => {
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCommentSubmitting, setIsCommentSubmitting] = useState(false);
+  const [availablePrograms, setAvailablePrograms] = useState<any[]>([]);
   
-  const programs = getPrograms();
+  useEffect(() => {
+    // Load available programs from calendar events
+    const programs = getAvailablePrograms();
+    setAvailablePrograms(programs);
+    if (programs.length > 0) {
+      setFormData(prev => ({ ...prev, program: programs[0].id }));
+    }
+  }, []);
   
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -92,6 +99,8 @@ const ContactForm = () => {
       setIsCommentSubmitting(false);
     }, 1000);
   };
+  
+  const noProgramsAvailable = availablePrograms.length === 0;
   
   return (
     <section id="contact" className="py-24 px-4 bg-earth-50 relative overflow-hidden">
@@ -171,113 +180,126 @@ const ContactForm = () => {
               {/* Registration Form Tab - Simplified */}
               <TabsContent value="register">
                 <div className="glass-card rounded-xl shadow-lg p-8">
-                  <form onSubmit={handleSubmit}>
-                    <div className="mb-8">
-                      <h3 className="font-semibold text-lg mb-4">Parent/Guardian Information</h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                        <div>
-                          <label htmlFor="parentName" className="block text-gray-700 font-medium mb-2">Parent/Guardian Name</label>
-                          <input
-                            type="text"
-                            id="parentName"
-                            name="parentName"
-                            value={formData.parentName}
-                            onChange={handleChange}
-                            required
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all"
-                            placeholder="Your Name"
-                          />
-                        </div>
-                        <div>
-                          <label htmlFor="email" className="block text-gray-700 font-medium mb-2">Email Address</label>
-                          <input
-                            type="email"
-                            id="email"
-                            name="email"
-                            value={formData.email}
-                            onChange={handleChange}
-                            required
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all"
-                            placeholder="your.email@example.com"
-                          />
-                        </div>
-                        <div>
-                          <label htmlFor="phone" className="block text-gray-700 font-medium mb-2">Phone Number</label>
-                          <input
-                            type="tel"
-                            id="phone"
-                            name="phone"
-                            value={formData.phone}
-                            onChange={handleChange}
-                            required
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all"
-                            placeholder="Your Phone Number"
-                          />
-                        </div>
-                        <div>
-                          <label htmlFor="program" className="block text-gray-700 font-medium mb-2">Select Program</label>
-                          <select
-                            id="program"
-                            name="program"
-                            value={formData.program}
-                            onChange={handleChange}
-                            required
-                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all appearance-none bg-white"
-                          >
-                            {programs.map(program => (
-                              <option key={program.id} value={program.id}>
-                                {program.title} ({program.ageRange})
-                              </option>
-                            ))}
-                          </select>
+                  {noProgramsAvailable ? (
+                    <div className="text-center py-8">
+                      <h3 className="text-xl font-semibold mb-4">No Programs Available</h3>
+                      <p className="mb-6 text-gray-600">
+                        There are currently no upcoming programs available for registration. 
+                        Please check back later or contact us for more information.
+                      </p>
+                      <Button onClick={() => document.getElementById('comment')?.click()}>
+                        Leave a Comment Instead
+                      </Button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleSubmit}>
+                      <div className="mb-8">
+                        <h3 className="font-semibold text-lg mb-4">Parent/Guardian Information</h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                          <div>
+                            <label htmlFor="parentName" className="block text-gray-700 font-medium mb-2">Parent/Guardian Name</label>
+                            <input
+                              type="text"
+                              id="parentName"
+                              name="parentName"
+                              value={formData.parentName}
+                              onChange={handleChange}
+                              required
+                              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all"
+                              placeholder="Your Name"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="email" className="block text-gray-700 font-medium mb-2">Email Address</label>
+                            <input
+                              type="email"
+                              id="email"
+                              name="email"
+                              value={formData.email}
+                              onChange={handleChange}
+                              required
+                              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all"
+                              placeholder="your.email@example.com"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="phone" className="block text-gray-700 font-medium mb-2">Phone Number</label>
+                            <input
+                              type="tel"
+                              id="phone"
+                              name="phone"
+                              value={formData.phone}
+                              onChange={handleChange}
+                              required
+                              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all"
+                              placeholder="Your Phone Number"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="program" className="block text-gray-700 font-medium mb-2">Select Program</label>
+                            <select
+                              id="program"
+                              name="program"
+                              value={formData.program}
+                              onChange={handleChange}
+                              required
+                              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all appearance-none bg-white"
+                            >
+                              {availablePrograms.map(program => (
+                                <option key={program.id} value={program.id}>
+                                  {program.title} ({program.date})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    
-                    <div className="mb-6">
-                      <label htmlFor="message" className="block text-gray-700 font-medium mb-2">Additional Information</label>
-                      <textarea
-                        id="message"
-                        name="message"
-                        value={formData.message}
-                        onChange={handleChange}
-                        rows={4}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all resize-none"
-                        placeholder="Any allergies, special needs, or questions?"
-                      ></textarea>
-                    </div>
-                    
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className={cn(
-                        "w-full py-3 px-4 rounded-lg font-medium transition-all duration-300 flex items-center justify-center gap-2",
-                        isSubmitting
-                          ? "bg-gray-400 cursor-not-allowed"
-                          : "bg-forest-600 hover:bg-forest-700 text-white shadow-md hover:shadow-lg"
-                      )}
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                          </svg>
-                          Processing...
-                        </>
-                      ) : (
-                        <>
-                          Proceed to Registration
-                          <Send size={18} />
-                        </>
-                      )}
-                    </button>
-                  </form>
+                      
+                      <div className="mb-6">
+                        <label htmlFor="message" className="block text-gray-700 font-medium mb-2">Additional Information</label>
+                        <textarea
+                          id="message"
+                          name="message"
+                          value={formData.message}
+                          onChange={handleChange}
+                          rows={4}
+                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all resize-none"
+                          placeholder="Any allergies, special needs, or questions?"
+                        ></textarea>
+                      </div>
+                      
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className={cn(
+                          "w-full py-3 px-4 rounded-lg font-medium transition-all duration-300 flex items-center justify-center gap-2",
+                          isSubmitting
+                            ? "bg-gray-400 cursor-not-allowed"
+                            : "bg-forest-600 hover:bg-forest-700 text-white shadow-md hover:shadow-lg"
+                        )}
+                      >
+                        {isSubmitting ? (
+                          <>
+                            <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            Processing...
+                          </>
+                        ) : (
+                          <>
+                            Proceed to Registration
+                            <Send size={18} />
+                          </>
+                        )}
+                      </button>
+                    </form>
+                  )}
                 </div>
               </TabsContent>
               
               {/* Comment Form Tab */}
-              <TabsContent value="comment">
+              <TabsContent value="comment" id="comment">
                 <div className="glass-card rounded-xl shadow-lg p-8">
                   <form onSubmit={handleCommentSubmit}>
                     <div className="space-y-6">

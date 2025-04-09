@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { z } from "zod";
 import { useForm, useFieldArray } from "react-hook-form";
@@ -29,6 +29,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { getAvailablePrograms } from "@/services/calendarService";
 import { getProgram, addRegistration } from "@/services/dataService";
 
 // Define schemas for form validation
@@ -38,6 +39,7 @@ const childSchema = z.object({
   timeSlot: z.enum(["morning", "afternoon", "fullDay"], {
     required_error: "Please select a time slot",
   }),
+  programId: z.string().min(1, "Program selection is required"),
 });
 
 const formSchema = z.object({
@@ -53,12 +55,18 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 interface ProgramRegistrationFormProps {
-  programId: string;
+  programId?: string;
 }
 
-const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ programId }) => {
+const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ programId: initialProgramId }) => {
   const navigate = useNavigate();
-  const program = getProgram(programId);
+  const [availablePrograms, setAvailablePrograms] = useState<any[]>([]);
+  
+  useEffect(() => {
+    // Load available programs from calendar events
+    const programs = getAvailablePrograms();
+    setAvailablePrograms(programs);
+  }, []);
   
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -66,7 +74,12 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
       parentName: "",
       email: "",
       phone: "",
-      children: [{ childName: "", childAge: "", timeSlot: "fullDay" }],
+      children: [{ 
+        childName: "", 
+        childAge: "", 
+        timeSlot: "fullDay",
+        programId: initialProgramId || "" 
+      }],
       paymentMethod: "mpesa",
     },
   });
@@ -77,18 +90,21 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
     name: "children",
   });
 
-  // Calculate total amount based on selected time slots
+  // Calculate total amount based on selected program and time slots
   const calculateTotal = (data: FormValues) => {
-    if (!program) return 0;
-    
     return data.children.reduce((total, child) => {
+      // Find the program for this child
+      const program = availablePrograms.find(p => p.id === child.programId);
+      if (!program) return total;
+      
+      // Apply rates based on time slot (these are just example rates)
       switch(child.timeSlot) {
         case 'morning':
-          return total + program.rates.halfDayMorning;
+          return total + 1500;
         case 'afternoon':
-          return total + program.rates.halfDayAfternoon;
+          return total + 1500;
         case 'fullDay':
-          return total + program.rates.fullDay;
+          return total + 2500;
         default:
           return total;
       }
@@ -99,27 +115,41 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
     try {
       const totalAmount = calculateTotal(data);
       
-      const children = data.children.map(child => ({
-        childName: child.childName,
-        childAge: child.childAge,
-        timeSlot: child.timeSlot,
-        // Add amount for each child
-        amount: child.timeSlot === 'morning' 
-          ? program?.rates.halfDayMorning 
-          : child.timeSlot === 'afternoon'
-            ? program?.rates.halfDayAfternoon
-            : program?.rates.fullDay
-      }));
+      const children = data.children.map(child => {
+        // Get the program for this child
+        const selectedProgram = availablePrograms.find(p => p.id === child.programId);
+        
+        // Calculate amount based on time slot
+        let amount = 0;
+        switch(child.timeSlot) {
+          case 'morning':
+            amount = 1500;
+            break;
+          case 'afternoon':
+            amount = 1500;
+            break;
+          case 'fullDay':
+            amount = 2500;
+            break;
+        }
+        
+        return {
+          childName: child.childName,
+          childAge: child.childAge,
+          timeSlot: child.timeSlot,
+          programId: child.programId,
+          programName: selectedProgram ? selectedProgram.title : '',
+          amount
+        };
+      });
       
       const registration = {
         parentName: data.parentName,
         email: data.email,
         phone: data.phone,
-        programId,
         children,
         totalAmount,
         paymentMethod: data.paymentMethod,
-        // Explicitly set to 'pending' to match the expected type
         paymentStatus: 'pending' as 'pending'
       };
       
@@ -142,7 +172,12 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
 
   // Add child field
   const addChildField = () => {
-    append({ childName: "", childAge: "", timeSlot: "fullDay" });
+    append({ 
+      childName: "", 
+      childAge: "", 
+      timeSlot: "fullDay",
+      programId: ""  
+    });
   };
 
   // Remove child field
@@ -152,17 +187,31 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
     }
   };
 
-  if (!program) {
-    return <div className="text-center p-8">Program not found</div>;
+  if (availablePrograms.length === 0) {
+    return (
+      <div className="max-w-4xl mx-auto">
+        <Card>
+          <CardHeader>
+            <CardTitle>Program Registration</CardTitle>
+            <CardDescription>
+              There are currently no available programs for registration. Please check back later.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button onClick={() => navigate('/')}>Return to Home</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   return (
     <div className="max-w-4xl mx-auto">
       <Card>
         <CardHeader>
-          <CardTitle>Register for {program.title}</CardTitle>
+          <CardTitle>Program Registration</CardTitle>
           <CardDescription>
-            Complete this form to register your child/children for {program.title} ({program.ageRange}).
+            Complete this form to register your child/children for our programs.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -278,35 +327,67 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
                     
                     <FormField
                       control={form.control}
-                      name={`children.${index}.timeSlot`}
+                      name={`children.${index}.programId`}
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Time Slot</FormLabel>
+                          <FormLabel>Select Program</FormLabel>
                           <Select
                             onValueChange={field.onChange}
                             defaultValue={field.value}
+                            value={field.value}
                           >
                             <FormControl>
                               <SelectTrigger>
-                                <SelectValue placeholder="Select time slot" />
+                                <SelectValue placeholder="Select a program" />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              <SelectItem value="morning">
-                                Half Day (Morning) - {program.rates.halfDayMorning} KES
-                              </SelectItem>
-                              <SelectItem value="afternoon">
-                                Half Day (Afternoon) - {program.rates.halfDayAfternoon} KES
-                              </SelectItem>
-                              <SelectItem value="fullDay">
-                                Full Day - {program.rates.fullDay} KES
-                              </SelectItem>
+                              {availablePrograms.map(program => (
+                                <SelectItem key={program.id} value={program.id}>
+                                  {program.title} - {program.date}
+                                </SelectItem>
+                              ))}
                             </SelectContent>
                           </Select>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
+                    
+                    <div className="mt-4">
+                      <FormField
+                        control={form.control}
+                        name={`children.${index}.timeSlot`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Time Slot</FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value}
+                              value={field.value}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select time slot" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="morning">
+                                  Half Day (Morning) - 1,500 KES
+                                </SelectItem>
+                                <SelectItem value="afternoon">
+                                  Half Day (Afternoon) - 1,500 KES
+                                </SelectItem>
+                                <SelectItem value="fullDay">
+                                  Full Day - 2,500 KES
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
                   </div>
                 ))}
               </div>

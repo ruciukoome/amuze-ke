@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { 
   addDays, 
@@ -33,90 +32,38 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from '@/components/ui/badge';
-
-interface Event {
-  id: string;
-  title: string;
-  start: Date;
-  end: Date;
-  description: string;
-  color: string;
-  location?: string;
-  maxAttendees?: number;
-  program?: string;
-}
+import { Event, loadEvents, createProgramDownload } from '@/services/calendarService';
 
 interface EventCalendarProps {
   className?: string;
   showControls?: boolean;
   isAdmin?: boolean;
+  events?: Event[];
+  onDeleteEvent?: (eventId: string) => void;
 }
-
-const SAMPLE_EVENTS: Event[] = [
-  {
-    id: '1',
-    title: 'Winter Adventure Camp',
-    start: new Date(2024, 0, 15, 9, 0),
-    end: new Date(2024, 0, 15, 15, 0),
-    description: 'Our Winter Adventure Camp focuses on snow ecology, winter survival skills, and indoor nature crafts.',
-    color: 'bg-forest-500',
-    location: 'Main Center',
-    maxAttendees: 20,
-  },
-  {
-    id: '2',
-    title: 'Spring Nature Exploration',
-    start: new Date(2024, 3, 5, 9, 30),
-    end: new Date(2024, 3, 5, 14, 0),
-    description: 'Spring exploration includes bird watching, wildflower identification, and learning about seasonal changes.',
-    color: 'bg-forest-400',
-    location: 'Field Area B',
-    maxAttendees: 15,
-  },
-  {
-    id: '3',
-    title: 'Summer Wildlife Program',
-    start: new Date(2024, 6, 10, 8, 0),
-    end: new Date(2024, 6, 10, 17, 0),
-    description: 'Our flagship summer program includes hiking, swimming, campfires, and overnight camping experiences.',
-    color: 'bg-sky-500',
-    location: 'Campground',
-    maxAttendees: 30,
-  },
-  {
-    id: '4',
-    title: 'Fall Harvest Celebration',
-    start: new Date(2024, 9, 20, 10, 0),
-    end: new Date(2024, 9, 20, 16, 0),
-    description: 'Fall activities center around harvest themes, leaf identification, and autumn ecology.',
-    color: 'bg-earth-500',
-    location: 'Garden Area',
-    maxAttendees: 25,
-  },
-  {
-    id: '5',
-    title: 'Holiday Nature Crafts',
-    start: new Date(2024, 11, 20, 13, 0),
-    end: new Date(2024, 11, 20, 16, 0),
-    description: 'Create beautiful holiday decorations using natural materials gathered from the forest.',
-    color: 'bg-earth-400', 
-    location: 'Indoor Hall',
-    maxAttendees: 15,
-  }
-];
 
 const EventCalendar: React.FC<EventCalendarProps> = ({ 
   className, 
   showControls = true,
-  isAdmin = false
+  isAdmin = false,
+  events: externalEvents,
+  onDeleteEvent
 }) => {
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
-  const [events, setEvents] = useState<Event[]>(SAMPLE_EVENTS);
+  const [events, setEvents] = useState<Event[]>([]);
   const [view, setView] = useState<'month' | 'week' | 'day'>('month');
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [isEventDialogOpen, setIsEventDialogOpen] = useState<boolean>(false);
   
-  // Generate days for the current view
+  useEffect(() => {
+    if (externalEvents) {
+      setEvents(externalEvents);
+    } else {
+      const loadedEvents = loadEvents();
+      setEvents(loadedEvents);
+    }
+  }, [externalEvents]);
+  
   const getDays = () => {
     if (view === 'month') {
       const start = startOfMonth(currentDate);
@@ -131,7 +78,6 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
       
       return eachDayOfInterval({ start, end });
     } else {
-      // Day view
       return [currentDate];
     }
   };
@@ -164,51 +110,32 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
   
   const getEventsByDay = (day: Date) => {
     return events.filter(event => 
-      isSameDay(event.start, day)
+      isSameDay(event.start instanceof Date ? event.start : new Date(event.start), day)
     );
   };
   
   const getEventTimeDisplay = (event: Event) => {
-    const startTime = format(event.start, 'h:mm a');
-    const endTime = format(event.end, 'h:mm a');
+    const startTime = format(event.start instanceof Date ? event.start : new Date(event.start), 'h:mm a');
+    const endTime = format(event.end instanceof Date ? event.end : new Date(event.end), 'h:mm a');
     return `${startTime} - ${endTime}`;
   };
   
   const downloadProgram = (event: Event) => {
-    const fileName = `${event.title.replace(/\s+/g, '_')}_Program.txt`;
-    const fileContent = `
-${event.title}
-Date: ${format(event.start, 'MMMM d, yyyy')}
-Time: ${format(event.start, 'h:mm a')} - ${format(event.end, 'h:mm a')}
-Location: ${event.location || 'TBD'}
-
-PROGRAM DETAILS:
-${event.description}
-
-Attendee Limit: ${event.maxAttendees || 'Unlimited'}
-Location: ${event.location || 'Amuse.Ke Forest Center'}
-Contact: info@amuseke.com | (123) 456-7890
-    `;
-    
-    const blob = new Blob([fileContent], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    createProgramDownload(event);
   };
   
-  // Determine if the current day is today
   const isToday = (day: Date) => {
     return isSameDay(day, new Date());
   };
   
-  // Determine if the day is in the current month
   const isCurrentMonth = (day: Date) => {
     return isSameMonth(day, currentDate);
+  };
+
+  const handleDeleteEvent = (eventId: string) => {
+    if (onDeleteEvent) {
+      onDeleteEvent(eventId);
+    }
   };
 
   return (
@@ -283,7 +210,6 @@ Contact: info@amuseke.com | (123) 456-7890
       </CardHeader>
       
       <CardContent className="p-0 pt-0">
-        {/* Month View */}
         {view === 'month' && (
           <div className="grid grid-cols-7 text-center">
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
@@ -337,7 +263,6 @@ Contact: info@amuseke.com | (123) 456-7890
           </div>
         )}
         
-        {/* Week View */}
         {view === 'week' && (
           <div className="grid grid-cols-7 divide-x">
             {days.map((day, i) => (
@@ -380,7 +305,6 @@ Contact: info@amuseke.com | (123) 456-7890
           </div>
         )}
         
-        {/* Day View */}
         {view === 'day' && (
           <div className="p-4">
             <div className="text-center mb-4">
@@ -437,7 +361,6 @@ Contact: info@amuseke.com | (123) 456-7890
         )}
       </CardContent>
 
-      {/* Event Details Dialog */}
       <Dialog open={isEventDialogOpen} onOpenChange={setIsEventDialogOpen}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>

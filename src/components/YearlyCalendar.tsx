@@ -4,13 +4,19 @@ import EventCalendar from './calendar/EventCalendar';
 import { format } from 'date-fns';
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Card } from '@/components/ui/card';
+import { Event, loadEvents } from '@/services/calendarService';
 
 const currentYear = new Date().getFullYear();
 
 const YearlyCalendar = () => {
   const isMobile = useIsMobile();
+  const [events, setEvents] = useState<Event[]>([]);
   
   useEffect(() => {
+    // Load events when component mounts
+    const loadedEvents = loadEvents();
+    setEvents(loadedEvents);
+    
     const sectionTitle = document.querySelector('.fade-in-element');
     if (sectionTitle) {
       setTimeout(() => {
@@ -40,7 +46,7 @@ const YearlyCalendar = () => {
 
         <div className="max-w-6xl mx-auto">
           <Card className="shadow-lg border-forest-100 overflow-hidden">
-            <EventCalendar />
+            <EventCalendar events={events} />
           </Card>
           
           <div className="mt-6 text-center">

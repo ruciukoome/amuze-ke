@@ -10,6 +10,7 @@ export interface Event {
   color: string;
   location?: string;
   maxAttendees?: number;
+  programId?: string; // Added to link events to programs
 }
 
 // Helper function to ensure dates are proper Date objects
@@ -79,8 +80,30 @@ Contact: info@amuseke.com | (123) 456-7890
   URL.revokeObjectURL(url);
 };
 
+// Get available programs from events for registration
+export const getAvailablePrograms = () => {
+  const events = loadEvents();
+  const now = new Date();
+  
+  // Only return events that are in the future
+  const futureEvents = events.filter(event => {
+    const eventDate = event.start instanceof Date ? event.start : new Date(event.start);
+    return eventDate > now;
+  });
+  
+  return futureEvents.map(event => ({
+    id: event.id,
+    title: event.title,
+    date: format(event.start instanceof Date ? event.start : new Date(event.start), 'MMMM d, yyyy'),
+    time: `${format(event.start instanceof Date ? event.start : new Date(event.start), 'h:mm a')} - ${format(event.end instanceof Date ? event.end : new Date(event.end), 'h:mm a')}`,
+    location: event.location || 'TBD',
+    maxAttendees: event.maxAttendees || 'Unlimited',
+  }));
+};
+
 export default {
   saveEvents,
   loadEvents,
-  createProgramDownload
+  createProgramDownload,
+  getAvailablePrograms
 };

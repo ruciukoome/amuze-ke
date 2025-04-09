@@ -11,25 +11,13 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 import EventCalendar from '@/components/calendar/EventCalendar';
 import EventManagement from '@/components/calendar/EventManagement';
-import { saveEvents, loadEvents } from '@/services/calendarService';
+import { Event, saveEvents, loadEvents } from '@/services/calendarService';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlusCircle, CalendarDays } from 'lucide-react';
 import { format } from 'date-fns';
 
-// Import the Event type from calendarService to ensure type consistency
-interface CalendarEvent {
-  id: string;
-  title: string;
-  start: Date;
-  end: Date;
-  description: string;
-  color: string;
-  location?: string;
-  maxAttendees?: number;
-}
-
 const AdminCalendar: React.FC = () => {
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [events, setEvents] = useState<Event[]>([]);
   const [activeTab, setActiveTab] = useState("calendar");
   
   useEffect(() => {
@@ -45,7 +33,7 @@ const AdminCalendar: React.FC = () => {
     }
   }, []);
   
-  const handleAddEvent = (newEvent: CalendarEvent) => {
+  const handleAddEvent = (newEvent: Event) => {
     const updatedEvents = [...events, newEvent];
     setEvents(updatedEvents);
     saveEvents(updatedEvents);
@@ -103,7 +91,9 @@ const AdminCalendar: React.FC = () => {
           <Card>
             <CardContent className="p-0">
               <EventCalendar 
-                isAdmin={true} 
+                isAdmin={true}
+                events={events}
+                onDeleteEvent={handleDeleteEvent} 
               />
             </CardContent>
           </Card>
@@ -120,7 +110,11 @@ const AdminCalendar: React.FC = () => {
                 <div className="space-y-4">
                   {events.length > 0 ? (
                     events
-                      .sort((a, b) => a.start.getTime() - b.start.getTime())
+                      .sort((a, b) => {
+                        const dateA = a.start instanceof Date ? a.start : new Date(a.start);
+                        const dateB = b.start instanceof Date ? b.start : new Date(b.start);
+                        return dateA.getTime() - dateB.getTime();
+                      })
                       .map((event) => (
                         <Card key={event.id} className="overflow-hidden">
                           <div className={`h-1 ${event.color}`} />
@@ -128,7 +122,7 @@ const AdminCalendar: React.FC = () => {
                             <div>
                               <h4 className="font-medium">{event.title}</h4>
                               <p className="text-sm text-gray-500">
-                                {format(event.start, 'MMM d, yyyy')}
+                                {format(event.start instanceof Date ? event.start : new Date(event.start), 'MMM d, yyyy')}
                               </p>
                             </div>
                             <Button 
