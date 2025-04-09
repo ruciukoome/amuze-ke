@@ -91,6 +91,8 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
     }
   };
   
+  const days = getDays();
+  
   const navigatePrevious = () => {
     if (view === 'month') {
       setCurrentDate(subMonths(currentDate, 1));
