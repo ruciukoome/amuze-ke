@@ -11,9 +11,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { format } from "date-fns";
 import { CalendarIcon, Clock, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Event } from '@/services/calendarService';
 
 interface EventManagementProps {
-  onAddEvent?: (event: any) => void;
+  onAddEvent?: (event: Event) => void;
   className?: string;
 }
 

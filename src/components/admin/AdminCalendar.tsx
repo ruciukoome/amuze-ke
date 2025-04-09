@@ -14,8 +14,10 @@ import EventManagement from '@/components/calendar/EventManagement';
 import { saveEvents, loadEvents } from '@/services/calendarService';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlusCircle, CalendarDays } from 'lucide-react';
+import { format } from 'date-fns';
 
-interface Event {
+// Import the Event type from calendarService to ensure type consistency
+interface CalendarEvent {
   id: string;
   title: string;
   start: Date;
@@ -27,17 +29,23 @@ interface Event {
 }
 
 const AdminCalendar: React.FC = () => {
-  const [events, setEvents] = useState<Event[]>([]);
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [activeTab, setActiveTab] = useState("calendar");
   
   useEffect(() => {
     const loadedEvents = loadEvents();
     if (loadedEvents.length > 0) {
-      setEvents(loadedEvents);
+      // Ensure all events have proper Date objects
+      const formattedEvents = loadedEvents.map(event => ({
+        ...event,
+        start: event.start instanceof Date ? event.start : new Date(event.start),
+        end: event.end instanceof Date ? event.end : new Date(event.end)
+      }));
+      setEvents(formattedEvents);
     }
   }, []);
   
-  const handleAddEvent = (newEvent: Event) => {
+  const handleAddEvent = (newEvent: CalendarEvent) => {
     const updatedEvents = [...events, newEvent];
     setEvents(updatedEvents);
     saveEvents(updatedEvents);
@@ -120,10 +128,7 @@ const AdminCalendar: React.FC = () => {
                             <div>
                               <h4 className="font-medium">{event.title}</h4>
                               <p className="text-sm text-gray-500">
-                                {event.start instanceof Date 
-                                  ? format(event.start, 'MMM d, yyyy')
-                                  : format(new Date(event.start), 'MMM d, yyyy')
-                                }
+                                {format(event.start, 'MMM d, yyyy')}
                               </p>
                             </div>
                             <Button 

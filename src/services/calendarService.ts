@@ -1,7 +1,7 @@
 
 import { format, parseISO } from 'date-fns';
 
-interface Event {
+export interface Event {
   id: string;
   title: string;
   start: Date | string;
