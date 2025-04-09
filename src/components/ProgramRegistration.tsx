@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/
 import { useNavigate } from 'react-router-dom';
 import Navbar from './Navbar';
 import Footer from './Footer';
+import { getAvailablePrograms } from '@/services/calendarService';
 
 const ProgramRegistration = () => {
   const [program, setProgram] = useState<any>(null);
@@ -18,11 +19,16 @@ const ProgramRegistration = () => {
   useEffect(() => {
     const loadProgram = () => {
       try {
-        const programs = getPrograms();
-        if (programId && programs) {
-          const foundProgram = programs.find((p: any) => p.id === programId);
+        // Get available programs from calendar events
+        const availablePrograms = getAvailablePrograms();
+        
+        if (programId && availablePrograms.length > 0) {
+          const foundProgram = availablePrograms.find((p: any) => p.id === programId);
           if (foundProgram) {
             setProgram(foundProgram);
+            console.log("Found program:", foundProgram);
+          } else {
+            console.log("Program not found with ID:", programId);
           }
         }
       } catch (error) {
@@ -45,6 +51,16 @@ const ProgramRegistration = () => {
           </div>
         ) : (
           <div className="space-y-8">
+            {program && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>{program.title}</CardTitle>
+                  <CardDescription>
+                    {program.date} • {program.time}
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            )}
             <ProgramRegistrationForm programId={programId} />
           </div>
         )}

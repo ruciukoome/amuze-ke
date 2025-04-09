@@ -36,6 +36,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from '@/components/ui/badge';
 import { Event, loadEvents, createProgramDownload } from '@/services/calendarService';
 import { Separator } from '@/components/ui/separator';
+import { Link } from 'react-router-dom';
 
 interface EventCalendarProps {
   className?: string;
@@ -89,8 +90,6 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
       return [currentDate];
     }
   };
-  
-  const days = getDays();
   
   const navigatePrevious = () => {
     if (view === 'month') {
@@ -524,9 +523,9 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
                       size="sm"
                       asChild
                     >
-                      <a href="/register">
+                      <Link to={`/register/${selectedEvent.id}`}>
                         Register
-                      </a>
+                      </Link>
                     </Button>
                     {showPdfDownload && (
                       <Button
