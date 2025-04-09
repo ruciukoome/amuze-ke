@@ -1,7 +1,6 @@
-
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { toast } from "@/components/ui/use-toast";
+import { toast } from "@/hooks/use-toast";
 import Navbar from '@/components/Navbar';
 import Hero from '@/components/Hero';
 import Announcements from '@/components/Announcements';
@@ -24,15 +23,12 @@ const Index = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Load data from local storage on page load
     const data = loadFromLocalStorage();
     console.log('Data loaded on Index page:', data);
     
-    // Load calendar events
     const events = loadEvents();
     console.log('Calendar events loaded:', events.length);
     
-    // Handle image lazy loading with better error handling
     const lazyImages = document.querySelectorAll('.lazy-image');
     
     if ('IntersectionObserver' in window) {
@@ -40,7 +36,6 @@ const Index = () => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             const img = entry.target as HTMLImageElement;
-            // Set loaded class on image load or immediately if already loaded
             if (img.complete) {
               img.classList.add('loaded');
             } else {
@@ -48,10 +43,8 @@ const Index = () => {
                 img.classList.add('loaded');
               };
               
-              // Handle image loading errors
               img.onerror = () => {
                 console.warn('Failed to load image:', img.src);
-                // Apply a fallback style or image
                 img.classList.add('error-loading');
               };
             }
@@ -59,7 +52,7 @@ const Index = () => {
           }
         });
       }, {
-        rootMargin: '100px 0px', // Increased threshold to load images earlier
+        rootMargin: '100px 0px',
         threshold: 0.01
       });
       
@@ -73,7 +66,6 @@ const Index = () => {
         });
       };
     } else {
-      // Fallback for browsers without IntersectionObserver
       const lazyLoadImages = () => {
         const lazyImagesArray = Array.from(lazyImages);
         lazyImagesArray.forEach((img) => {
@@ -92,11 +84,8 @@ const Index = () => {
         });
       };
       
-      // Initial load
       lazyLoadImages();
       
-      // Add scroll listener for fallback
-      // Fix: Properly type the window object to avoid TypeScript errors
       if (typeof window !== 'undefined') {
         const win = window as Window;
         win.addEventListener('scroll', lazyLoadImages);
@@ -108,7 +97,6 @@ const Index = () => {
         };
       }
       
-      // Return empty cleanup function if window is not defined
       return () => {};
     }
   }, []);
@@ -148,7 +136,6 @@ const Index = () => {
       <ContactForm />
       <Footer />
 
-      {/* Secret button that appears in the corner */}
       <div 
         className="fixed bottom-6 right-6 z-10 w-12 h-12 flex items-center justify-center rounded-full cursor-pointer opacity-20 hover:opacity-100 transition-opacity"
         onClick={handleSecretClick}
@@ -156,7 +143,6 @@ const Index = () => {
         <LockKeyhole size={20} className="text-gray-500" />
       </div>
 
-      {/* Admin access button that appears after 5 clicks */}
       {secretVisible && (
         <div className="fixed bottom-24 right-6 z-10">
           <Button 

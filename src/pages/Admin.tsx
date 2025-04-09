@@ -13,6 +13,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertTriangle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { toast } from "@/hooks/use-toast";
 import AdminUsers from "@/components/AdminUsers";
 import AdminSidebar from "@/components/AdminSidebar";
 import AdminDashboard from "@/components/AdminDashboard";
@@ -22,7 +25,18 @@ import AdminContentManager from "@/components/AdminContentManager";
 import TeamManagement from "@/components/TeamManagement";
 import AdminGalleryManager from "@/components/AdminGalleryManager";
 import AdminCalendar from "@/components/admin/AdminCalendar";
-import { Registration } from "@/services/dataService";
+import { 
+  getPrograms, 
+  getRegistrations, 
+  getAnnouncements, 
+  saveToLocalStorage, 
+  saveProgram,
+  deleteProgram,
+  saveAnnouncement,
+  deleteAnnouncement,
+  getAdminUserById
+} from "@/services/dataService";
+import { Registration } from "@/types/registration";
 
 interface Program {
   id: string;
