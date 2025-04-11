@@ -31,7 +31,7 @@ const Login = () => {
           className="absolute top-4 left-4 rounded-full"
           aria-label="Back to home"
         >
-          <Home size={20} className="text-gray-700" />
+          <Home size={24} className="text-gray-700" /> {/* Increased size for better visibility */}
         </Button>
         
         <h2 className="text-2xl font-bold text-center mb-6">Login to Amuse.Ke</h2>
