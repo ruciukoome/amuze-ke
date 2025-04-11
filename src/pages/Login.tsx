@@ -31,17 +31,17 @@ const Login = () => {
           className="absolute top-4 left-4 rounded-full"
           aria-label="Back to home"
         >
-          <Home size={24} className="text-gray-700" /> {/* Increased size for better visibility */}
+          <Home size={24} className="text-gray-700" />
         </Button>
         
-        <h2 className="text-2xl font-bold text-center mb-6">Login to Amuse.Ke</h2>
+        <h2 className="text-2xl font-bold text-center mb-6">Admin Login</h2>
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="username">Username</Label>
             <Input 
-              type="email" 
-              id="email" 
-              placeholder="Enter your email" 
+              type="text" 
+              id="username" 
+              placeholder="Enter your username" 
               required 
             />
           </div>
@@ -57,6 +57,9 @@ const Login = () => {
           <Button type="submit" className="w-full">
             Log In
           </Button>
+          <p className="text-center text-sm text-gray-600 mt-2">
+            For demo: username = 'admin', password = 'password'
+          </p>
         </form>
       </div>
     </div>
