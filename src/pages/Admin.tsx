@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
@@ -82,6 +82,10 @@ const Admin = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
+
+  const handleBackToHome = () => {
+    navigate('/');
+  };
 
   useSessionTimeout({
     timeoutDuration: 3 * 60 * 1000,
@@ -353,7 +357,17 @@ const Admin = () => {
 
   if (!isAuthorized) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 relative">
+        <Button 
+          variant="ghost"
+          size="icon"
+          onClick={handleBackToHome}
+          className="absolute top-4 left-4 z-10 rounded-full"
+          aria-label="Back to home"
+        >
+          <Home size={24} className="text-gray-700" />
+        </Button>
+        
         <Card className="w-full max-w-md">
           <CardHeader>
             <CardTitle>Admin Login</CardTitle>
