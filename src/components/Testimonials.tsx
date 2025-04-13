@@ -68,7 +68,7 @@ const Testimonials = () => {
   return (
     <section id="testimonials" ref={sectionRef} className="py-24 px-4 bg-forest-50">
       <div className="container mx-auto">
-        <div className="max-w-3xl mx-auto text-center mb-16 opacity-0 animate-delay-100">
+        <div className="max-w-3xl mx-auto text-center mb-16">
           <span className="inline-block text-forest-700 bg-forest-100 px-3 py-1 rounded-full text-sm font-medium mb-4">
             What Parents Say
           </span>
