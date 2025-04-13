@@ -22,18 +22,18 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-forest-50 px-4">
-      <div className="w-full max-w-md bg-white p-8 rounded-xl shadow-md relative">
-        <Button 
-          variant="ghost"
-          size="icon"
-          onClick={handleBackToHome}
-          className="absolute top-4 left-4 rounded-full"
-          aria-label="Back to home"
-        >
-          <Home size={24} className="text-gray-700" />
-        </Button>
-        
+    <div className="min-h-screen flex items-center justify-center bg-forest-50 px-4 relative">
+      <Button 
+        variant="ghost"
+        size="icon"
+        onClick={handleBackToHome}
+        className="absolute top-4 left-4 z-10 rounded-full"
+        aria-label="Back to home"
+      >
+        <Home size={24} className="text-gray-700" />
+      </Button>
+      
+      <div className="w-full max-w-md bg-white p-8 rounded-xl shadow-md">
         <h2 className="text-2xl font-bold text-center mb-6">Admin Login</h2>
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
@@ -67,4 +67,3 @@ const Login = () => {
 };
 
 export default Login;
-
