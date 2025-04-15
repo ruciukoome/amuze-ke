@@ -25,6 +25,8 @@ import AdminContentManager from "@/components/AdminContentManager";
 import TeamManagement from "@/components/TeamManagement";
 import AdminGalleryManager from "@/components/AdminGalleryManager";
 import AdminCalendar from "@/components/admin/AdminCalendar";
+import CustomerDashboard from "@/components/admin/CustomerDashboard";
+import { useAuth } from "@/hooks/useAuth";
 import { 
   getPrograms, 
   getRegistrations, 
@@ -64,20 +66,19 @@ interface Announcement {
 
 const Admin = () => {
   const navigate = useNavigate();
-  const [isAuthorized, setIsAuthorized] = useState<boolean>(false);
+  const { isAuthenticated, isLoading: authLoading, user, isSuperAdmin, login, logout } = useAuth();
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [programs, setPrograms] = useState<Program[]>([]);
+  const [programs, setPrograms] = useState<any[]>([]);
   const [registrations, setRegistrations] = useState<Registration[]>([]);
-  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [announcements, setAnnouncements] = useState<any[]>([]);
   const [currentAdminUsername, setCurrentAdminUsername] = useState<string>('');
-  const [isSuperAdmin, setIsSuperAdmin] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<string>('dashboard');
 
   const [programDialogOpen, setProgramDialogOpen] = useState(false);
-  const [currentProgram, setCurrentProgram] = useState<Partial<Program> | null>(null);
+  const [currentProgram, setCurrentProgram] = useState<any | null>(null);
 
   const [announcementDialogOpen, setAnnouncementDialogOpen] = useState(false);
-  const [currentAnnouncement, setCurrentAnnouncement] = useState<Partial<Announcement> | null>(null);
+  const [currentAnnouncement, setCurrentAnnouncement] = useState<any | null>(null);
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -92,35 +93,19 @@ const Admin = () => {
     warningDuration: 30 * 1000,
     redirectPath: '/',
     onTimeout: () => {
-      localStorage.removeItem('isAuthorized');
+      logout();
     }
   });
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (username === 'admin' && password === 'password') {
-      localStorage.setItem('isAuthorized', 'true');
-      localStorage.setItem('adminUsername', username);
-      setCurrentAdminUsername(username);
-      setIsAuthorized(true);
-      setLoginError('');
-      setIsSuperAdmin(true);
+    try {
+      const success = await login(username, password);
       
-      toast({
-        title: "Welcome Admin",
-        description: "You have successfully logged in.",
-        duration: 3000,
-      });
-    } else {
-      const adminUsers = getAdminUserById(username, password);
-      if (adminUsers) {
-        localStorage.setItem('isAuthorized', 'true');
-        localStorage.setItem('adminUsername', username);
+      if (success) {
         setCurrentAdminUsername(username);
-        setIsAuthorized(true);
         setLoginError('');
-        setIsSuperAdmin(!!adminUsers.isSuperAdmin);
         
         toast({
           title: `Welcome ${username}`,
@@ -137,29 +122,32 @@ const Admin = () => {
           duration: 3000,
         });
       }
+    } catch (error) {
+      console.error('Login error:', error);
+      setLoginError('An error occurred during login');
+      
+      toast({
+        title: "Login Error",
+        description: "An unexpected error occurred during login.",
+        variant: "destructive",
+        duration: 3000,
+      });
     }
   };
 
   useEffect(() => {
-    const checkAuth = () => {
-      const authorized = localStorage.getItem('isAuthorized') === 'true';
-      setIsAuthorized(authorized);
-      
-      if (!authorized) {
-        setIsLoading(false);
-      } else {
-        const username = localStorage.getItem('adminUsername') || 'admin';
-        setCurrentAdminUsername(username);
-        
-        const adminUser = getAdminUserById(username);
-        setIsSuperAdmin(!!adminUser?.isSuperAdmin);
-        
-        loadData();
-      }
-    };
+    if (authLoading) return;
     
-    checkAuth();
-  }, [navigate]);
+    if (!isAuthenticated) {
+      setIsLoading(false);
+    } else {
+      if (user) {
+        setCurrentAdminUsername(user.username || 'admin');
+      }
+      
+      loadData();
+    }
+  }, [isAuthenticated, authLoading, user]);
 
   const loadData = () => {
     setIsLoading(true);
@@ -169,6 +157,10 @@ const Admin = () => {
       const fetchedRegistrations = getRegistrations() || [];
       setRegistrations(fetchedRegistrations);
       setAnnouncements(getAnnouncements() || []);
+      
+      console.log('Fetched registrations:', fetchedRegistrations);
+      console.log('Using admin username:', currentAdminUsername);
+      console.log('Admin is super admin:', isSuperAdmin);
     } catch (error) {
       console.error('Error loading data:', error);
       toast({
@@ -186,11 +178,8 @@ const Admin = () => {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('isAuthorized');
-    localStorage.removeItem('adminUsername');
-    setIsAuthorized(false);
-    setCurrentAdminUsername('');
-    setIsSuperAdmin(false);
+    logout();
+    navigate('/');
     
     toast({
       title: "Logged Out",
@@ -355,7 +344,7 @@ const Admin = () => {
     }
   };
 
-  if (!isAuthorized) {
+  if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 relative">
         <Button 
@@ -409,10 +398,14 @@ const Admin = () => {
               </Button>
             </form>
           </CardContent>
-          <CardFooter className="flex justify-center">
-            <p className="text-sm text-gray-500">
+          <CardFooter className="flex flex-col justify-center">
+            <p className="text-sm text-gray-500 mb-2">
               For demo: username = 'admin', password = 'password'
             </p>
+            <div className="flex justify-center space-x-2 text-xs text-gray-400">
+              <span className="px-2 py-1 bg-gray-100 rounded">Super Admin: admin/password</span>
+              <span className="px-2 py-1 bg-gray-100 rounded">Regular Admin: user/password</span>
+            </div>
           </CardFooter>
         </Card>
       </div>
@@ -445,6 +438,7 @@ const Admin = () => {
             <TabsTrigger value="events">Event Calendar</TabsTrigger>
             <TabsTrigger value="team">Team</TabsTrigger>
             <TabsTrigger value="admins">Admins</TabsTrigger>
+            <TabsTrigger value="customers">Customers</TabsTrigger>
             <TabsTrigger value="features">Features</TabsTrigger>
             <TabsTrigger value="gallery">Gallery</TabsTrigger>
             <TabsTrigger value="content">Content</TabsTrigger>
@@ -508,6 +502,10 @@ const Admin = () => {
           
           <TabsContent value="events" className="m-0">
             <AdminCalendar />
+          </TabsContent>
+          
+          <TabsContent value="customers" className="m-0">
+            <CustomerDashboard />
           </TabsContent>
           
           <TabsContent value="registrations" className="m-0">

@@ -8,6 +8,7 @@ interface AuthContextType {
   login: (username: string, password: string) => Promise<boolean>;
   logout: () => void;
   isAuthenticated: boolean;
+  isSuperAdmin: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -15,11 +16,20 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
   useEffect(() => {
+    // Check if user is already logged in from localStorage
     const storedUser = localStorage.getItem('currentAdmin');
     if (storedUser) {
-      setUser(JSON.parse(storedUser));
+      try {
+        const parsedUser = JSON.parse(storedUser);
+        setUser(parsedUser);
+        setIsSuperAdmin(!!parsedUser.isSuperAdmin);
+      } catch (error) {
+        console.error('Failed to parse stored user data:', error);
+        localStorage.removeItem('currentAdmin');
+      }
     }
     setIsLoading(false);
   }, []);
@@ -32,6 +42,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (adminUser) {
           localStorage.setItem('currentAdmin', JSON.stringify(adminUser));
           setUser(adminUser);
+          setIsSuperAdmin(!!adminUser.isSuperAdmin);
           return true;
         }
       }
@@ -47,6 +58,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const logout = () => {
     localStorage.removeItem('currentAdmin');
     setUser(null);
+    setIsSuperAdmin(false);
   };
 
   return (
@@ -56,7 +68,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         isLoading, 
         login, 
         logout, 
-        isAuthenticated: !!user 
+        isAuthenticated: !!user,
+        isSuperAdmin 
       }}
     >
       {children}
