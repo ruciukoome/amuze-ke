@@ -11,10 +11,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { format, addDays, isSameDay, differenceInDays } from "date-fns";
 import { CalendarIcon, Clock, Plus, Trash2, Calendar as CalendarFullIcon, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Event, defaultCampAgeGroups, AgeGroup } from '@/services/calendarService';
+import { Event, defaultCampAgeGroups, AgeGroup, defaultActivities, Activity } from '@/services/calendarService';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 
 interface EventManagementProps {
   onAddEvent?: (event: Event) => void;
@@ -44,6 +45,10 @@ const EventManagement: React.FC<EventManagementProps> = ({
   const [weeklongPrice, setWeeklongPrice] = useState("12000");
   const [programPdf, setProgramPdf] = useState<string>("");
   const [activeTab, setActiveTab] = useState("basicDetails");
+  
+  // New state for default activities
+  const [enableDefaultActivities, setEnableDefaultActivities] = useState(false);
+  const [selectedActivities, setSelectedActivities] = useState<Activity[]>([...defaultActivities]);
 
   // Reset or initialize age groups based on event type
   useEffect(() => {
@@ -56,23 +61,24 @@ const EventManagement: React.FC<EventManagementProps> = ({
     }
   }, [eventType]);
 
-  // Update end date when checking/unchecking weeklong
-  useEffect(() => {
-    if (isWeeklong && eventStartDate) {
-      setEventEndDate(addDays(eventStartDate, 4)); // 5-day camp (Monday-Friday)
-    } else if (eventStartDate) {
-      setEventEndDate(eventStartDate);
-    }
-  }, [isWeeklong, eventStartDate]);
-
   // Handle start date change
   const handleStartDateChange = (date: Date | undefined) => {
     setEventStartDate(date);
-    if (date) {
-      if (isWeeklong) {
-        setEventEndDate(addDays(date, 4));
-      } else {
-        setEventEndDate(date);
+    // Only auto-update end date if it's before the new start date
+    if (date && (!eventEndDate || eventEndDate < date)) {
+      setEventEndDate(date);
+    }
+  };
+  
+  // Handle end date change
+  const handleEndDateChange = (date: Date | undefined) => {
+    if (date && eventStartDate && date >= eventStartDate) {
+      setEventEndDate(date);
+      
+      // If multi-day event, automatically set isWeeklong if it spans more than 4 days
+      const daysDiff = differenceInDays(date, eventStartDate);
+      if (daysDiff >= 4) {
+        setIsWeeklong(true);
       }
     }
   };
@@ -94,6 +100,18 @@ const EventManagement: React.FC<EventManagementProps> = ({
     const updatedGroups = [...ageGroups];
     updatedGroups[index] = { ...updatedGroups[index], [field]: value };
     setAgeGroups(updatedGroups);
+  };
+  
+  // Toggle activity selection
+  const toggleActivity = (activity: Activity, isChecked: boolean) => {
+    if (isChecked) {
+      // Make sure activity isn't already in the list
+      if (!selectedActivities.some(a => a.id === activity.id)) {
+        setSelectedActivities([...selectedActivities, activity]);
+      }
+    } else {
+      setSelectedActivities(selectedActivities.filter(a => a.id !== activity.id));
+    }
   };
 
   const handleAddEvent = () => {
@@ -132,7 +150,9 @@ const EventManagement: React.FC<EventManagementProps> = ({
         fullDay: parseInt(fullDayPrice, 10),
         weeklong: isWeeklong ? parseInt(weeklongPrice, 10) : undefined
       },
-      programPdf: programPdf || undefined
+      programPdf: programPdf || undefined,
+      enableDefaultActivities: enableDefaultActivities,
+      defaultActivities: enableDefaultActivities ? selectedActivities : undefined
     };
     
     if (onAddEvent) {
@@ -155,6 +175,8 @@ const EventManagement: React.FC<EventManagementProps> = ({
     setAfternoonPrice("1500");
     setFullDayPrice("2500");
     setWeeklongPrice("12000");
+    setEnableDefaultActivities(false);
+    setSelectedActivities([...defaultActivities]);
   };
 
   const handlePdfUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -198,6 +220,7 @@ const EventManagement: React.FC<EventManagementProps> = ({
           <TabsList className="w-full">
             <TabsTrigger value="basicDetails">Basic Details</TabsTrigger>
             <TabsTrigger value="pricing">Pricing</TabsTrigger>
+            <TabsTrigger value="activities">Activities</TabsTrigger>
             <TabsTrigger value="ageGroups">Age Groups</TabsTrigger>
             <TabsTrigger value="programMaterials">Program Materials</TabsTrigger>
           </TabsList>
@@ -290,19 +313,33 @@ const EventManagement: React.FC<EventManagementProps> = ({
                     </Popover>
                   </div>
                   
-                  {isWeeklong && (
-                    <div className="space-y-2">
-                      <Label>End Date (Auto-calculated)</Label>
-                      <Button
-                        variant={"outline"}
-                        className="w-full justify-start text-left font-normal"
-                        disabled
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {eventEndDate ? format(eventEndDate, "PPP") : <span>End date</span>}
-                      </Button>
-                    </div>
-                  )}
+                  <div className="space-y-2">
+                    <Label>End Date</Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant={"outline"}
+                          className={cn(
+                            "w-full justify-start text-left font-normal",
+                            !eventEndDate && "text-muted-foreground"
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {eventEndDate ? format(eventEndDate, "PPP") : <span>Pick a date</span>}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={eventEndDate}
+                          onSelect={handleEndDateChange}
+                          disabled={(date) => !eventStartDate || date < eventStartDate}
+                          initialFocus
+                          className="pointer-events-auto"
+                        />
+                      </PopoverContent>
+                    </Popover>
+                  </div>
                 </div>
               </div>
               
@@ -422,6 +459,65 @@ const EventManagement: React.FC<EventManagementProps> = ({
                   </div>
                 )}
               </div>
+            </div>
+          </TabsContent>
+          
+          <TabsContent value="activities">
+            <div className="space-y-6">
+              <div className="flex items-center space-x-2">
+                <Switch 
+                  id="enableActivities" 
+                  checked={enableDefaultActivities} 
+                  onCheckedChange={setEnableDefaultActivities}
+                />
+                <Label htmlFor="enableActivities">Enable Default Activities</Label>
+              </div>
+              
+              {enableDefaultActivities && (
+                <div className="space-y-4 mt-4">
+                  <h3 className="text-sm font-medium">Select Available Activities:</h3>
+                  
+                  <div className="grid gap-4">
+                    {defaultActivities.map((activity) => (
+                      <div key={activity.id} className="border rounded-md p-3 bg-slate-50">
+                        <div className="flex items-start">
+                          <Checkbox
+                            id={`activity-${activity.id}`}
+                            checked={selectedActivities.some(a => a.id === activity.id)}
+                            onCheckedChange={(checked) => toggleActivity(activity, checked === true)}
+                            className="mt-1"
+                          />
+                          <div className="ml-3 space-y-1 flex-1">
+                            <Label 
+                              htmlFor={`activity-${activity.id}`}
+                              className="font-medium"
+                            >
+                              {activity.name}
+                            </Label>
+                            <div className="text-sm text-gray-600">
+                              {activity.price} KES
+                              {activity.specialPricing && (
+                                <span className="ml-2">
+                                  ({activity.specialPricing.condition}: {activity.specialPricing.price} KES)
+                                </span>
+                              )}
+                            </div>
+                            {activity.description && (
+                              <div className="text-xs text-gray-500">
+                                {activity.description}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <div className="text-sm text-gray-600 mt-2">
+                    <p>Activities are charged separately when selected by participants.</p>
+                  </div>
+                </div>
+              )}
             </div>
           </TabsContent>
           

@@ -30,7 +30,18 @@ const ChildSchema = new mongoose.Schema({
   },
   ageGroup: {
     type: String
-  }
+  },
+  selectedActivities: [{
+    activityId: {
+      type: String
+    },
+    activityName: {
+      type: String
+    },
+    price: {
+      type: Number
+    }
+  }]
 });
 
 const RegistrationSchema = new mongoose.Schema({

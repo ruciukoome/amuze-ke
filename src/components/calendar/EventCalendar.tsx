@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { 
   addDays, 
@@ -30,11 +31,12 @@ import {
   LayoutGrid,
   X,
   FileText,
-  Calendar as CalendarDateIcon
+  Calendar as CalendarDateIcon,
+  Tag
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from '@/components/ui/badge';
-import { Event, loadEvents, createProgramDownload } from '@/services/calendarService';
+import { Event, Activity, loadEvents, createProgramDownload } from '@/services/calendarService';
 import { Separator } from '@/components/ui/separator';
 import { Link } from 'react-router-dom';
 
@@ -63,6 +65,7 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [isEventDialogOpen, setIsEventDialogOpen] = useState<boolean>(false);
   const [selectedAgeGroup, setSelectedAgeGroup] = useState<string | null>(null);
+  const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
   
   useEffect(() => {
     if (externalEvents) {
@@ -403,7 +406,15 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
               {selectedEvent && (
                 <div className="flex items-center space-x-2">
                   <CalendarDateIcon className="h-4 w-4" />
-                  <span>{format(selectedEvent.start instanceof Date ? selectedEvent.start : new Date(selectedEvent.start), 'EEEE, MMMM d, yyyy')}</span>
+                  <span>
+                    {format(selectedEvent.start instanceof Date ? selectedEvent.start : new Date(selectedEvent.start), 'EEEE, MMMM d, yyyy')}
+                    {!isSameDay(
+                      selectedEvent.start instanceof Date ? selectedEvent.start : new Date(selectedEvent.start),
+                      selectedEvent.end instanceof Date ? selectedEvent.end : new Date(selectedEvent.end)
+                    ) && (
+                      <> - {format(selectedEvent.end instanceof Date ? selectedEvent.end : new Date(selectedEvent.end), 'EEEE, MMMM d, yyyy')}</>
+                    )}
+                  </span>
                   
                   {selectedEvent.isWeeklong && (
                     <Badge variant="outline" className="ml-2">
@@ -479,6 +490,41 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
                       <div>Full Week: <span className="font-medium">{selectedEvent.pricing.weeklong} KES</span></div>
                     )}
                   </div>
+                </div>
+              )}
+              
+              {selectedEvent.enableDefaultActivities && selectedEvent.defaultActivities && selectedEvent.defaultActivities.length > 0 && (
+                <div className="space-y-2">
+                  <h4 className="font-medium text-sm">Optional Activities:</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedEvent.defaultActivities.map((activity, index) => (
+                      <Badge 
+                        key={index}
+                        variant={selectedActivity?.id === activity.id ? "default" : "outline"}
+                        className="cursor-pointer"
+                        onClick={() => setSelectedActivity(selectedActivity?.id === activity.id ? null : activity)}
+                      >
+                        {activity.name}
+                      </Badge>
+                    ))}
+                  </div>
+                  
+                  {selectedActivity && (
+                    <div className="bg-slate-50 p-3 rounded-md text-sm mt-2">
+                      <div className="flex items-center justify-between">
+                        <span>{selectedActivity.description || selectedActivity.name}</span>
+                        <div className="flex items-center text-foreground">
+                          <Tag className="h-3.5 w-3.5 mr-1" />
+                          <span className="font-medium">{selectedActivity.price} KES</span>
+                          {selectedActivity.specialPricing && (
+                            <span className="ml-2 text-xs text-gray-600">
+                              ({selectedActivity.specialPricing.condition}: {selectedActivity.specialPricing.price} KES)
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
               

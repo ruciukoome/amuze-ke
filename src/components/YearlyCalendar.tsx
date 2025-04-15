@@ -64,7 +64,7 @@ const YearlyCalendar = () => {
           
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-500">
-              Click on any event in the calendar to view details and download program information.
+              Click on any event in the calendar to view details, optional activities, and download program information.
             </p>
           </div>
         </div>
