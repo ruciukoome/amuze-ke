@@ -1,11 +1,12 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { authenticateAdmin, getAdminByUsername } from '@/utils/adminAuth';
 
 interface AuthContextType {
   user: any | null;
   isLoading: boolean;
-  login: (username: string, password: string) => Promise<void>;
-  logout: () => Promise<void>;
+  login: (username: string, password: string) => Promise<boolean>;
+  logout: () => void;
   isAuthenticated: boolean;
 }
 
@@ -16,44 +17,35 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Check if user is already logged in (from localStorage)
-    const checkAuth = async () => {
-      try {
-        const storedUser = localStorage.getItem('user');
-        if (storedUser) {
-          setUser(JSON.parse(storedUser));
-        }
-      } catch (error) {
-        console.error('Authentication check failed:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    checkAuth();
+    const storedUser = localStorage.getItem('currentAdmin');
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+    setIsLoading(false);
   }, []);
 
-  const login = async (username: string, password: string) => {
+  const login = async (username: string, password: string): Promise<boolean> => {
     setIsLoading(true);
     try {
-      // This will be replaced with actual API call
-      // const response = await loginAdmin({ username, password });
-      // Mock login for now
-      const mockUser = { id: '1', username, isSuperAdmin: username === 'admin' };
-      localStorage.setItem('user', JSON.stringify(mockUser));
-      setUser(mockUser);
+      if (authenticateAdmin(username, password)) {
+        const adminUser = getAdminByUsername(username);
+        if (adminUser) {
+          localStorage.setItem('currentAdmin', JSON.stringify(adminUser));
+          setUser(adminUser);
+          return true;
+        }
+      }
+      return false;
     } catch (error) {
       console.error('Login failed:', error);
-      throw error;
+      return false;
     } finally {
       setIsLoading(false);
     }
   };
 
-  const logout = async () => {
-    // This will be replaced with actual API call
-    // await logoutAdmin();
-    localStorage.removeItem('user');
+  const logout = () => {
+    localStorage.removeItem('currentAdmin');
     setUser(null);
   };
 
