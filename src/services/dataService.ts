@@ -99,7 +99,7 @@ export const deleteProgram = (id: string, adminUsername: string) => {
 // Function to get admin users from local storage
 export const getAdminUsers = () => {
   const adminUsersData = localStorage.getItem('adminUsersData');
-  return adminUsersData ? JSON.parse(adminUsersData) : null;
+  return adminUsersData ? JSON.parse(adminUsersData) : [];
 };
 
 // Function to get admin user by ID from local storage

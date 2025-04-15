@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,7 +42,7 @@ interface AdminUsersProps {
 }
 
 const AdminUsers: React.FC<AdminUsersProps> = ({ currentAdminUsername }) => {
-  const [adminUsers, setAdminUsers] = useState<AdminUser[]>(getAdminUsers());
+  const [adminUsers, setAdminUsers] = useState<AdminUser[]>(getAdminUsers() || []);
   const [adminDialogOpen, setAdminDialogOpen] = useState(false);
   const [newUsername, setNewUsername] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -183,7 +182,7 @@ const AdminUsers: React.FC<AdminUsersProps> = ({ currentAdminUsername }) => {
         const success = deleteAdminUser(id, currentAdminUsername);
         
         if (success) {
-          setAdminUsers(getAdminUsers());
+          setAdminUsers(getAdminUsers() || []);
           saveToLocalStorage();
           
           toast({
@@ -203,9 +202,9 @@ const AdminUsers: React.FC<AdminUsersProps> = ({ currentAdminUsername }) => {
     }
   };
 
-  const isSuperAdminUser = adminUsers.find(user => 
-    user.username === currentAdminUsername
-  )?.isSuperAdmin;
+  const isSuperAdminUser = adminUsers.length > 0 ? 
+    adminUsers.find(user => user.username === currentAdminUsername)?.isSuperAdmin : 
+    false;
 
   return (
     <div className="p-4 border rounded-md">
