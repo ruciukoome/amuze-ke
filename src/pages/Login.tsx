@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,11 +14,14 @@ const Login = () => {
   const { toast } = useToast();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [loginError, setLoginError] = useState<string | null>(null);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setLoginError(null);
     
     try {
+      console.log('Attempting login with:', username, password);
       const success = await login(username, password);
       
       if (success) {
@@ -29,6 +32,7 @@ const Login = () => {
         });
         navigate('/admin');
       } else {
+        setLoginError('Invalid username or password');
         toast({
           title: "Login failed",
           description: "Invalid username or password. Please try again.",
@@ -37,6 +41,7 @@ const Login = () => {
       }
     } catch (error) {
       console.error('Login error:', error);
+      setLoginError('An error occurred during login');
       toast({
         title: "Login error",
         description: "An error occurred during login. Please try again.",
@@ -50,7 +55,7 @@ const Login = () => {
   };
 
   // For demo purposes, initialize the local storage with an admin user if it doesn't exist
-  React.useEffect(() => {
+  useEffect(() => {
     const adminUsers = localStorage.getItem('adminUsersData');
     if (!adminUsers) {
       const initialAdmins = [
@@ -64,7 +69,15 @@ const Login = () => {
         }
       ];
       localStorage.setItem('adminUsersData', JSON.stringify(initialAdmins));
-      console.log('Demo admin account created');
+      console.log('Demo admin account created:', initialAdmins);
+    } else {
+      console.log('Existing admin accounts found in localStorage');
+      try {
+        const parsedAdmins = JSON.parse(adminUsers);
+        console.log('Current admin accounts:', parsedAdmins);
+      } catch (e) {
+        console.error('Error parsing admin accounts:', e);
+      }
     }
   }, []);
 
@@ -83,6 +96,17 @@ const Login = () => {
       <div className="w-full max-w-md bg-white p-8 rounded-xl shadow-md">
         <h2 className="text-2xl font-bold text-center mb-6">Admin Login</h2>
         <form onSubmit={handleLogin} className="space-y-4">
+          {loginError && (
+            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded relative" role="alert">
+              <span className="flex items-center">
+                <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd"></path>
+                </svg>
+                <span className="font-medium">Error</span>
+              </span>
+              <span className="block sm:inline ml-7">{loginError}</span>
+            </div>
+          )}
           <div>
             <Label htmlFor="username">Username</Label>
             <Input 
@@ -111,6 +135,14 @@ const Login = () => {
           <p className="text-center text-sm text-gray-600 mt-2">
             For demo: username = 'admin', password = 'password'
           </p>
+          <div className="grid grid-cols-2 gap-2 mt-4">
+            <div className="text-xs px-3 py-2 bg-gray-100 rounded text-center">
+              Super Admin: admin/password
+            </div>
+            <div className="text-xs px-3 py-2 bg-gray-100 rounded text-center">
+              Regular Admin: user/password
+            </div>
+          </div>
         </form>
       </div>
     </div>

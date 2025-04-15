@@ -20,28 +20,60 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     // Check if user is already logged in from localStorage
-    const storedUser = localStorage.getItem('currentAdmin');
-    if (storedUser) {
-      try {
+    try {
+      const storedUser = localStorage.getItem('currentAdmin');
+      if (storedUser) {
         const parsedUser = JSON.parse(storedUser);
         setUser(parsedUser);
         setIsSuperAdmin(!!parsedUser.isSuperAdmin);
-      } catch (error) {
-        console.error('Failed to parse stored user data:', error);
-        localStorage.removeItem('currentAdmin');
+        console.log('Auth restored for:', parsedUser.username);
       }
+    } catch (error) {
+      console.error('Failed to parse stored user data:', error);
+      localStorage.removeItem('currentAdmin');
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   }, []);
 
   const login = async (username: string, password: string): Promise<boolean> => {
     setIsLoading(true);
     try {
-      if (authenticateAdmin(username, password)) {
+      console.log('Login attempt for:', username);
+      // Ensure we have admin users in localStorage for demo purposes
+      const adminUsers = localStorage.getItem('adminUsersData');
+      if (!adminUsers) {
+        const initialAdmins = [
+          {
+            id: '1',
+            username: 'admin',
+            password: 'password', 
+            email: 'admin@example.com',
+            isSuperAdmin: true,
+            createdAt: new Date().toISOString()
+          }
+        ];
+        localStorage.setItem('adminUsersData', JSON.stringify(initialAdmins));
+        console.log('Created demo admin account during login attempt');
+      }
+
+      const isAuthenticated = authenticateAdmin(username, password);
+      console.log('Authentication result:', isAuthenticated);
+      
+      if (isAuthenticated) {
         const adminUser = getAdminByUsername(username);
+        console.log('Admin user found:', adminUser);
+        
         if (adminUser) {
-          localStorage.setItem('currentAdmin', JSON.stringify(adminUser));
-          setUser(adminUser);
+          const userToStore = {
+            id: adminUser.id,
+            username: adminUser.username,
+            email: adminUser.email,
+            isSuperAdmin: adminUser.isSuperAdmin
+          };
+          
+          localStorage.setItem('currentAdmin', JSON.stringify(userToStore));
+          setUser(userToStore);
           setIsSuperAdmin(!!adminUser.isSuperAdmin);
           return true;
         }
