@@ -112,14 +112,14 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({
   return (
     <SidebarProvider defaultOpen={!isMobile}>
       <div className="flex min-h-screen w-full bg-slate-50">
-        <Sidebar variant="sidebar" className="border-r border-border">
-          <SidebarHeader className="h-14 flex items-center px-4 border-b">
-            <div className="flex items-center justify-center w-full font-bold text-lg">
+        <Sidebar variant="sidebar" className="border-r border-gray-200 bg-white shadow-sm">
+          <SidebarHeader className="h-14 flex items-center px-4 border-b bg-white">
+            <div className="flex items-center justify-center w-full font-bold text-lg text-gray-800">
               Admin Panel
             </div>
           </SidebarHeader>
           
-          <SidebarContent>
+          <SidebarContent className="bg-white">
             <SidebarMenu>
               {menuItems.map(({ id, title, icon: Icon }) => (
                 <SidebarMenuItem key={id}>
@@ -127,8 +127,15 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({
                     isActive={activeTab === id}
                     tooltip={title}
                     onClick={() => onTabChange(id)}
+                    className={cn(
+                      "hover:bg-gray-100 transition-colors duration-200",
+                      activeTab === id ? "bg-gray-100 text-primary font-medium" : "text-gray-700"
+                    )}
                   >
-                    <Icon className="h-5 w-5" />
+                    <Icon className={cn(
+                      "h-5 w-5",
+                      activeTab === id ? "text-primary" : "text-gray-500"
+                    )} />
                     <span>{title}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -136,14 +143,14 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({
             </SidebarMenu>
           </SidebarContent>
           
-          <SidebarFooter className="border-t mt-auto">
-            <div className="px-3 py-2">
-              <div className="text-xs text-muted-foreground">
+          <SidebarFooter className="border-t mt-auto bg-white">
+            <div className="px-4 py-3 bg-gray-50">
+              <div className="text-xs text-gray-500">
                 Logged in as
               </div>
-              <div className="font-medium truncate">{username}</div>
+              <div className="font-medium text-gray-900 truncate">{username}</div>
               {isSuperAdmin && (
-                <span className="text-xs text-amber-600">Super Admin</span>
+                <span className="text-xs text-amber-600 font-medium">Super Admin</span>
               )}
             </div>
             <SidebarMenu>
@@ -151,6 +158,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({
                 <SidebarMenuButton
                   onClick={onLogout}
                   tooltip="Logout"
+                  className="text-gray-700 hover:bg-red-50 hover:text-red-600 transition-colors duration-200"
                 >
                   <LogOut className="h-5 w-5" />
                   <span>Logout</span>
@@ -161,10 +169,10 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({
         </Sidebar>
 
         <main className="flex-1 min-w-0">
-          <div className="h-14 border-b flex items-center px-4 lg:px-6 gap-4">
+          <div className="h-14 border-b flex items-center px-4 lg:px-6 gap-4 bg-white shadow-sm">
             <SidebarTrigger />
             <div className="flex items-center">
-              <h1 className="text-lg font-semibold">Admin Dashboard</h1>
+              <h1 className="text-lg font-semibold text-gray-900">Admin Dashboard</h1>
             </div>
           </div>
           
