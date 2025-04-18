@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { useNavigate } from 'react-router-dom';
 import { Home } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { useToast } from "@/components/ui/use-toast";
+import { useToast } from "@/hooks/use-toast";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -54,7 +54,7 @@ const Login = () => {
     navigate('/');
   };
 
-  // For demo purposes, initialize the local storage with an admin user if it doesn't exist
+  // For demo purposes, initialize the local storage with admin users if they don't exist
   useEffect(() => {
     const adminUsers = localStorage.getItem('adminUsersData');
     if (!adminUsers) {
@@ -66,10 +66,18 @@ const Login = () => {
           email: 'admin@example.com',
           isSuperAdmin: true,
           createdAt: new Date().toISOString()
+        },
+        {
+          id: '2',
+          username: 'user',
+          password: 'password', 
+          email: 'user@example.com',
+          isSuperAdmin: false,
+          createdAt: new Date().toISOString()
         }
       ];
       localStorage.setItem('adminUsersData', JSON.stringify(initialAdmins));
-      console.log('Demo admin account created:', initialAdmins);
+      console.log('Demo admin accounts created:', initialAdmins);
     } else {
       console.log('Existing admin accounts found in localStorage');
       try {
@@ -133,7 +141,7 @@ const Login = () => {
             {isLoading ? 'Logging in...' : 'Log In'}
           </Button>
           <p className="text-center text-sm text-gray-600 mt-2">
-            For demo: username = 'admin', password = 'password'
+            For demo: username = 'admin' or 'user', password = 'password'
           </p>
           <div className="grid grid-cols-2 gap-2 mt-4">
             <div className="text-xs px-3 py-2 bg-gray-100 rounded text-center">

@@ -26,7 +26,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const parsedUser = JSON.parse(storedUser);
         setUser(parsedUser);
         setIsSuperAdmin(!!parsedUser.isSuperAdmin);
-        console.log('Auth restored for:', parsedUser.username);
+        console.log('Auth restored for:', parsedUser.username, 'Is super admin:', !!parsedUser.isSuperAdmin);
       }
     } catch (error) {
       console.error('Failed to parse stored user data:', error);
@@ -51,10 +51,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             email: 'admin@example.com',
             isSuperAdmin: true,
             createdAt: new Date().toISOString()
+          },
+          {
+            id: '2',
+            username: 'user',
+            password: 'password', 
+            email: 'user@example.com',
+            isSuperAdmin: false,
+            createdAt: new Date().toISOString()
           }
         ];
         localStorage.setItem('adminUsersData', JSON.stringify(initialAdmins));
-        console.log('Created demo admin account during login attempt');
+        console.log('Created demo admin accounts during login attempt');
       }
 
       const isAuthenticated = authenticateAdmin(username, password);

@@ -32,6 +32,7 @@ export const authenticateAdmin = (username: string, password: string): boolean =
     const adminUsers = JSON.parse(adminUsersData);
     console.log('Available admins:', adminUsers);
     
+    // Find matching username and password (case sensitive)
     const admin = adminUsers.find((user: AdminUser) => 
       user.username === username && user.password === password
     );
