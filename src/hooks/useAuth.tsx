@@ -1,6 +1,6 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { authenticateAdmin, getAdminByUsername } from '@/utils/adminAuth';
+import { authenticateAdmin, getAdminByUsername, initializeAdminUsers } from '@/utils/adminAuth';
 import { ROLE_PERMISSIONS } from '@/services/roleService';
 
 interface AuthContextType {
@@ -41,85 +41,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(true);
     try {
       console.log('Login attempt for:', username);
-      // Ensure we have admin users in localStorage for demo purposes
-      const adminUsers = localStorage.getItem('adminUsersData');
-      if (!adminUsers) {
-        const initialAdmins = [
-          {
-            id: '1',
-            username: 'admin',
-            password: 'password', 
-            email: 'admin@example.com',
-            role: 'ADMIN',
-            companyId: 'company-1',
-            department: 'Administration',
-            permissions: ROLE_PERMISSIONS.ADMIN,
-            isSuperAdmin: true,
-            createdAt: new Date().toISOString()
-          },
-          {
-            id: '2',
-            username: 'user',
-            password: 'password', 
-            email: 'user@example.com',
-            role: 'COACH',
-            companyId: 'company-1',
-            department: 'Programs',
-            permissions: ROLE_PERMISSIONS.COACH,
-            isSuperAdmin: false,
-            createdAt: new Date().toISOString()
-          },
-          {
-            id: '3',
-            username: 'ceo',
-            password: 'password', 
-            email: 'ceo@example.com',
-            role: 'CEO',
-            companyId: 'company-1',
-            department: 'Executive',
-            permissions: ROLE_PERMISSIONS.CEO,
-            isSuperAdmin: true,
-            createdAt: new Date().toISOString()
-          },
-          {
-            id: '4',
-            username: 'marketing',
-            password: 'password', 
-            email: 'marketing@example.com',
-            role: 'MARKETING',
-            companyId: 'company-1',
-            department: 'Marketing',
-            permissions: ROLE_PERMISSIONS.MARKETING,
-            isSuperAdmin: false,
-            createdAt: new Date().toISOString()
-          },
-          {
-            id: '5',
-            username: 'hr',
-            password: 'password', 
-            email: 'hr@example.com',
-            role: 'HR',
-            companyId: 'company-1',
-            department: 'Human Resources',
-            permissions: ROLE_PERMISSIONS.HR,
-            isSuperAdmin: false,
-            createdAt: new Date().toISOString()
-          },
-          {
-            id: '6',
-            username: 'accounts',
-            password: 'password', 
-            email: 'accounts@example.com',
-            role: 'ACCOUNTS',
-            companyId: 'company-1',
-            department: 'Finance',
-            permissions: ROLE_PERMISSIONS.ACCOUNTS,
-            isSuperAdmin: false,
-            createdAt: new Date().toISOString()
+      
+      // Ensure we have the correct admin users structure
+      const adminUsersData = localStorage.getItem('adminUsersData');
+      if (!adminUsersData) {
+        console.log('No admin users found, initializing...');
+        initializeAdminUsers();
+      } else {
+        try {
+          const adminUsers = JSON.parse(adminUsersData);
+          const firstUser = adminUsers[0];
+          if (!firstUser.role || !firstUser.permissions) {
+            console.log('Old admin structure detected, reinitializing...');
+            initializeAdminUsers();
           }
-        ];
-        localStorage.setItem('adminUsersData', JSON.stringify(initialAdmins));
-        console.log('Created demo admin accounts during login attempt');
+        } catch (parseError) {
+          console.log('Error parsing admin data, reinitializing...');
+          initializeAdminUsers();
+        }
       }
 
       const isAuthenticated = authenticateAdmin(username, password);
