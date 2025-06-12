@@ -6,19 +6,52 @@ export interface AdminUser {
   username: string;
   password: string;
   email?: string;
-  isSuperAdmin?: boolean;
+  role: 'CEO' | 'ADMIN' | 'HR' | 'MARKETING' | 'ACCOUNTS' | 'COACH';
+  companyId: string;
+  department: string;
+  permissions: string[];
+  reportingTo?: string;
+  isSuperAdmin?: boolean; // Keep for backward compatibility
   createdAt: string;
 }
 
-export const createAdminUser = (username: string, password: string, email?: string, isSuperAdmin: boolean = false): AdminUser => {
+export const createAdminUser = (username: string, password: string, email?: string, role: string = 'ADMIN'): AdminUser => {
   return {
     id: uuidv4(),
     username,
     password, // TODO: In production, always hash passwords
     email,
-    isSuperAdmin,
+    role: role as AdminUser['role'],
+    companyId: 'company-1', // Default company for demo
+    department: getDepartmentByRole(role),
+    permissions: getPermissionsByRole(role),
+    isSuperAdmin: role === 'CEO' || role === 'ADMIN',
     createdAt: new Date().toISOString()
   };
+};
+
+const getDepartmentByRole = (role: string): string => {
+  const departmentMap = {
+    CEO: 'Executive',
+    ADMIN: 'Administration',
+    HR: 'Human Resources',
+    MARKETING: 'Marketing',
+    ACCOUNTS: 'Finance',
+    COACH: 'Programs'
+  };
+  return departmentMap[role as keyof typeof departmentMap] || 'General';
+};
+
+const getPermissionsByRole = (role: string): string[] => {
+  const permissionMap = {
+    CEO: ['view_all_data', 'approve_expenses', 'view_financial_data'],
+    ADMIN: ['manage_users', 'system_config', 'manage_roles'],
+    HR: ['manage_employees', 'view_hr_reports', 'manage_recruitment'],
+    MARKETING: ['manage_customers', 'view_customer_data', 'manage_campaigns'],
+    ACCOUNTS: ['view_financial_data', 'manage_invoices'],
+    COACH: ['manage_programs', 'view_student_data', 'manage_schedules']
+  };
+  return permissionMap[role as keyof typeof permissionMap] || [];
 };
 
 export const authenticateAdmin = (username: string, password: string): boolean => {

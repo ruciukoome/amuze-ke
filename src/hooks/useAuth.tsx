@@ -1,6 +1,7 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { authenticateAdmin, getAdminByUsername } from '@/utils/adminAuth';
+import { ROLE_PERMISSIONS } from '@/services/roleService';
 
 interface AuthContextType {
   user: any | null;
@@ -25,8 +26,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (storedUser) {
         const parsedUser = JSON.parse(storedUser);
         setUser(parsedUser);
-        setIsSuperAdmin(!!parsedUser.isSuperAdmin);
-        console.log('Auth restored for:', parsedUser.username, 'Is super admin:', !!parsedUser.isSuperAdmin);
+        setIsSuperAdmin(!!parsedUser.isSuperAdmin || parsedUser.role === 'CEO');
+        console.log('Auth restored for:', parsedUser.username, 'Role:', parsedUser.role);
       }
     } catch (error) {
       console.error('Failed to parse stored user data:', error);
@@ -49,6 +50,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             username: 'admin',
             password: 'password', 
             email: 'admin@example.com',
+            role: 'ADMIN',
+            companyId: 'company-1',
+            department: 'Administration',
+            permissions: ROLE_PERMISSIONS.ADMIN,
             isSuperAdmin: true,
             createdAt: new Date().toISOString()
           },
@@ -57,6 +62,58 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             username: 'user',
             password: 'password', 
             email: 'user@example.com',
+            role: 'COACH',
+            companyId: 'company-1',
+            department: 'Programs',
+            permissions: ROLE_PERMISSIONS.COACH,
+            isSuperAdmin: false,
+            createdAt: new Date().toISOString()
+          },
+          {
+            id: '3',
+            username: 'ceo',
+            password: 'password', 
+            email: 'ceo@example.com',
+            role: 'CEO',
+            companyId: 'company-1',
+            department: 'Executive',
+            permissions: ROLE_PERMISSIONS.CEO,
+            isSuperAdmin: true,
+            createdAt: new Date().toISOString()
+          },
+          {
+            id: '4',
+            username: 'marketing',
+            password: 'password', 
+            email: 'marketing@example.com',
+            role: 'MARKETING',
+            companyId: 'company-1',
+            department: 'Marketing',
+            permissions: ROLE_PERMISSIONS.MARKETING,
+            isSuperAdmin: false,
+            createdAt: new Date().toISOString()
+          },
+          {
+            id: '5',
+            username: 'hr',
+            password: 'password', 
+            email: 'hr@example.com',
+            role: 'HR',
+            companyId: 'company-1',
+            department: 'Human Resources',
+            permissions: ROLE_PERMISSIONS.HR,
+            isSuperAdmin: false,
+            createdAt: new Date().toISOString()
+          },
+          {
+            id: '6',
+            username: 'accounts',
+            password: 'password', 
+            email: 'accounts@example.com',
+            role: 'ACCOUNTS',
+            companyId: 'company-1',
+            department: 'Finance',
+            permissions: ROLE_PERMISSIONS.ACCOUNTS,
             isSuperAdmin: false,
             createdAt: new Date().toISOString()
           }
@@ -77,12 +134,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             id: adminUser.id,
             username: adminUser.username,
             email: adminUser.email,
-            isSuperAdmin: adminUser.isSuperAdmin
+            role: adminUser.role,
+            department: adminUser.department,
+            permissions: adminUser.permissions,
+            companyId: adminUser.companyId,
+            isSuperAdmin: adminUser.isSuperAdmin || adminUser.role === 'CEO'
           };
           
           localStorage.setItem('currentAdmin', JSON.stringify(userToStore));
           setUser(userToStore);
-          setIsSuperAdmin(!!adminUser.isSuperAdmin);
+          setIsSuperAdmin(!!userToStore.isSuperAdmin);
           return true;
         }
       }

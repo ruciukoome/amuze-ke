@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -64,6 +63,10 @@ const Login = () => {
           username: 'admin',
           password: 'password', 
           email: 'admin@example.com',
+          role: 'ADMIN',
+          companyId: 'company-1',
+          department: 'Administration',
+          permissions: ['manage_users', 'system_config', 'manage_roles'],
           isSuperAdmin: true,
           createdAt: new Date().toISOString()
         },
@@ -72,6 +75,58 @@ const Login = () => {
           username: 'user',
           password: 'password', 
           email: 'user@example.com',
+          role: 'COACH',
+          companyId: 'company-1',
+          department: 'Programs',
+          permissions: ['manage_programs', 'view_student_data', 'manage_schedules'],
+          isSuperAdmin: false,
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: '3',
+          username: 'ceo',
+          password: 'password', 
+          email: 'ceo@example.com',
+          role: 'CEO',
+          companyId: 'company-1',
+          department: 'Executive',
+          permissions: ['view_all_data', 'approve_expenses', 'view_financial_data'],
+          isSuperAdmin: true,
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: '4',
+          username: 'marketing',
+          password: 'password', 
+          email: 'marketing@example.com',
+          role: 'MARKETING',
+          companyId: 'company-1',
+          department: 'Marketing',
+          permissions: ['manage_customers', 'view_customer_data', 'manage_campaigns'],
+          isSuperAdmin: false,
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: '5',
+          username: 'hr',
+          password: 'password', 
+          email: 'hr@example.com',
+          role: 'HR',
+          companyId: 'company-1',
+          department: 'Human Resources',
+          permissions: ['manage_employees', 'view_hr_reports', 'manage_recruitment'],
+          isSuperAdmin: false,
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: '6',
+          username: 'accounts',
+          password: 'password', 
+          email: 'accounts@example.com',
+          role: 'ACCOUNTS',
+          companyId: 'company-1',
+          department: 'Finance',
+          permissions: ['view_financial_data', 'manage_invoices'],
           isSuperAdmin: false,
           createdAt: new Date().toISOString()
         }
@@ -141,14 +196,26 @@ const Login = () => {
             {isLoading ? 'Logging in...' : 'Log In'}
           </Button>
           <p className="text-center text-sm text-gray-600 mt-2">
-            For demo: username = 'admin' or 'user', password = 'password'
+            Demo accounts available with different roles
           </p>
           <div className="grid grid-cols-2 gap-2 mt-4">
             <div className="text-xs px-3 py-2 bg-gray-100 rounded text-center">
-              Super Admin: admin/password
+              CEO Portal: ceo/password
             </div>
             <div className="text-xs px-3 py-2 bg-gray-100 rounded text-center">
-              Regular Admin: user/password
+              Admin Portal: admin/password
+            </div>
+            <div className="text-xs px-3 py-2 bg-gray-100 rounded text-center">
+              HR Portal: hr/password
+            </div>
+            <div className="text-xs px-3 py-2 bg-gray-100 rounded text-center">
+              Marketing: marketing/password
+            </div>
+            <div className="text-xs px-3 py-2 bg-gray-100 rounded text-center">
+              Accounts: accounts/password
+            </div>
+            <div className="text-xs px-3 py-2 bg-gray-100 rounded text-center">
+              Coach Portal: user/password
             </div>
           </div>
         </form>
