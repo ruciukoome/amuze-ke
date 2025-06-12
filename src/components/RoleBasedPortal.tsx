@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { ROLES } from '@/services/roleService';
 import CEODashboard from './portals/CEODashboard';
@@ -8,30 +8,47 @@ import HRPortal from './portals/HRPortal';
 import AccountsPortal from './portals/AccountsPortal';
 import CoachPortal from './portals/CoachPortal';
 import AdminDashboard from './AdminDashboard';
+import PortalSidebar from './PortalSidebar';
 
 const RoleBasedPortal = () => {
   const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState('dashboard');
 
   if (!user) {
     return <div>Loading...</div>;
   }
 
   // Map roles to their respective portal components
-  const rolePortalMap = {
-    [ROLES.CEO]: <CEODashboard />,
-    [ROLES.MARKETING]: <MarketingPortal />,
-    [ROLES.HR]: <HRPortal />,
-    [ROLES.ACCOUNTS]: <AccountsPortal />,
-    [ROLES.COACH]: <CoachPortal />,
-    [ROLES.ADMIN]: <AdminDashboard />
+  const renderPortalContent = () => {
+    switch (user.role) {
+      case ROLES.CEO:
+        return <CEODashboard activeTab={activeTab} />;
+      case ROLES.MARKETING:
+        return <MarketingPortal activeTab={activeTab} />;
+      case ROLES.HR:
+        return <HRPortal activeTab={activeTab} />;
+      case ROLES.ACCOUNTS:
+        return <AccountsPortal activeTab={activeTab} />;
+      case ROLES.COACH:
+        return <CoachPortal activeTab={activeTab} />;
+      case ROLES.ADMIN:
+        return <AdminDashboard activeTab={activeTab} />;
+      default:
+        return <AdminDashboard activeTab={activeTab} />;
+    }
   };
-
-  // Get the appropriate portal component based on user role
-  const PortalComponent = rolePortalMap[user.role as keyof typeof rolePortalMap] || <AdminDashboard />;
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {PortalComponent}
+      <PortalSidebar 
+        userRole={user.role}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        username={user.username}
+        department={user.department}
+      >
+        {renderPortalContent()}
+      </PortalSidebar>
     </div>
   );
 };
