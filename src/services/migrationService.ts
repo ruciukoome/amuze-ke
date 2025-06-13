@@ -133,14 +133,14 @@ export class MigrationService {
         const customer = {
           id: registration.id,
           parent_name: registration.parentName,
-          parent_email: registration.parentEmail,
-          parent_phone: registration.parentPhone,
+          parent_email: registration.email,
+          parent_phone: registration.phone,
           children: registration.children,
-          emergency_contact: registration.emergencyContact,
-          medical_conditions: registration.medicalConditions,
+          emergency_contact: null, // Default value since not in Registration type
+          medical_conditions: null, // Default value since not in Registration type
           program_id: registration.programId,
           payment_status: registration.paymentStatus || 'pending',
-          created_at: registration.createdAt || new Date().toISOString()
+          created_at: registration.createdAt?.toISOString() || new Date().toISOString()
         };
 
         await customerService.create(customer);
