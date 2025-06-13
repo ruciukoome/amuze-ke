@@ -1,129 +1,292 @@
 
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Eye, Users, FileText, Clock } from "lucide-react";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { LayoutDashboard, Users, Settings, FileText, Shield, Building } from "lucide-react";
 
-// Mock data for the views chart - in a real app this would come from your analytics backend
-const viewsData = [
-  { date: "Mon", views: 45 },
-  { date: "Tue", views: 52 },
-  { date: "Wed", views: 49 },
-  { date: "Thu", views: 63 },
-  { date: "Fri", views: 57 },
-  { date: "Sat", views: 30 },
-  { date: "Sun", views: 35 },
-];
+interface AdminDashboardProps {
+  activeTab: string;
+}
 
-// Mock data for page views - in a real app this would come from your analytics backend
-const pageViewsData = [
-  { page: "Home", views: 230 },
-  { page: "Programs", views: 180 },
-  { page: "Register", views: 120 },
-  { page: "Gallery", views: 90 },
-  { page: "Contact", views: 75 },
-];
+const AdminDashboard: React.FC<AdminDashboardProps> = ({ activeTab }) => {
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case 'users':
+        return renderUserManagement();
+      case 'settings':
+        return renderSystemSettings();
+      case 'audit':
+        return renderAuditLogs();
+      case 'company':
+        return renderCompanyConfig();
+      case 'security':
+        return renderSecurity();
+      default:
+        return renderDashboard();
+    }
+  };
 
-// Mock data for recent registrations - in a real app this would come from your database
-const recentRegistrations = [
-  { id: "1", childName: "Emma Johnson", program: "Little Explorers", time: "Today, 10:32 AM" },
-  { id: "2", childName: "Noah Smith", program: "Junior Rangers", time: "Today, 9:15 AM" },
-  { id: "3", childName: "Olivia Davis", program: "Forest Guardians", time: "Yesterday, 3:45 PM" },
-  { id: "4", childName: "Liam Wilson", program: "Little Explorers", time: "Yesterday, 2:20 PM" },
-  { id: "5", childName: "Ava Brown", program: "Junior Rangers", time: "Yesterday, 11:10 AM" },
-];
-
-// Stats summary
-const stats = [
-  { title: "Total Views", value: "1,234", icon: Eye, color: "bg-blue-100 text-blue-700" },
-  { title: "Registrations", value: "56", icon: Users, color: "bg-green-100 text-green-700" },
-  { title: "Programs", value: "3", icon: FileText, color: "bg-amber-100 text-amber-700" },
-  { title: "Last Update", value: "Just now", icon: Clock, color: "bg-purple-100 text-purple-700" }
-];
-
-const AdminDashboard: React.FC = () => {
-  const isMobile = useIsMobile();
-  
-  return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((stat, index) => (
-          <Card key={index}>
-            <CardContent className="p-4 flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">{stat.title}</p>
-                <p className="text-2xl font-bold">{stat.value}</p>
-              </div>
-              <div className={`${stat.color} p-2 rounded-full`}>
-                <stat.icon className="h-5 w-5" />
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Weekly Page Views</CardTitle>
-            <CardDescription>Traffic over the last 7 days</CardDescription>
+  const renderDashboard = () => (
+    <div className="space-y-6">
+      {/* Admin Metrics */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Users</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={viewsData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" />
-                  <YAxis />
-                  <Tooltip />
-                  <Bar dataKey="views" fill="#6366f1" />
-                </BarChart>
-              </ResponsiveContainer>
+            <div className="text-2xl font-bold">28</div>
+            <p className="text-xs text-muted-foreground">
+              Active system users
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">System Health</CardTitle>
+            <Shield className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">99.8%</div>
+            <p className="text-xs text-muted-foreground">
+              Uptime this month
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Active Sessions</CardTitle>
+            <LayoutDashboard className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">14</div>
+            <p className="text-xs text-muted-foreground">
+              Currently logged in
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Security Alerts</CardTitle>
+            <Settings className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">0</div>
+            <p className="text-xs text-muted-foreground">
+              No active alerts
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Quick Actions */}
+      <Card>
+        <CardHeader>
+          <CardTitle>System Overview</CardTitle>
+          <CardDescription>Key system metrics and status</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="flex justify-between items-center p-3 border rounded">
+              <div>
+                <h4 className="font-medium">Database Status</h4>
+                <p className="text-sm text-muted-foreground">All systems operational</p>
+              </div>
+              <Badge variant="default">Healthy</Badge>
             </div>
+            <div className="flex justify-between items-center p-3 border rounded">
+              <div>
+                <h4 className="font-medium">Backup Status</h4>
+                <p className="text-sm text-muted-foreground">Last backup: 2 hours ago</p>
+              </div>
+              <Badge variant="default">Complete</Badge>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  const renderUserManagement = () => (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold">User Management</h2>
+        <p className="text-gray-600">Manage system users and permissions</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Total Users</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold">28</div>
+            <p className="text-sm text-muted-foreground">Active accounts</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Popular Pages</CardTitle>
-            <CardDescription>Most visited pages</CardDescription>
+            <CardTitle>Admin Users</CardTitle>
           </CardHeader>
           <CardContent>
-            <ul className="space-y-4">
-              {pageViewsData.map((item, index) => (
-                <li key={index} className="flex items-center justify-between">
-                  <span className="text-sm font-medium">{item.page}</span>
-                  <span className="text-sm text-muted-foreground">{item.views} views</span>
-                </li>
-              ))}
-            </ul>
+            <div className="text-3xl font-bold">3</div>
+            <p className="text-sm text-muted-foreground">Administrator accounts</p>
           </CardContent>
         </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Pending Approvals</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold">2</div>
+            <p className="text-sm text-muted-foreground">New user requests</p>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+
+  const renderSystemSettings = () => (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold">System Settings</h2>
+        <p className="text-gray-600">Configure system-wide settings</p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Recent Registrations</CardTitle>
-          <CardDescription>Latest program signups</CardDescription>
+          <CardTitle>Configuration Options</CardTitle>
         </CardHeader>
         <CardContent>
-          <ScrollArea className={isMobile ? "h-[200px]" : "h-[250px]"}>
-            <div className="space-y-4">
-              {recentRegistrations.map((registration) => (
-                <div key={registration.id} className="flex justify-between items-center border-b pb-2">
-                  <div>
-                    <p className="font-medium">{registration.childName}</p>
-                    <p className="text-sm text-muted-foreground">{registration.program}</p>
-                  </div>
-                  <div className="text-sm text-muted-foreground">{registration.time}</div>
-                </div>
-              ))}
+          <div className="space-y-4">
+            <div className="flex justify-between items-center p-4 border rounded">
+              <div>
+                <h4 className="font-medium">Email Notifications</h4>
+                <p className="text-sm text-muted-foreground">System-wide email settings</p>
+              </div>
+              <Button variant="outline">Configure</Button>
             </div>
-          </ScrollArea>
+            <div className="flex justify-between items-center p-4 border rounded">
+              <div>
+                <h4 className="font-medium">Session Timeout</h4>
+                <p className="text-sm text-muted-foreground">User session management</p>
+              </div>
+              <Button variant="outline">Configure</Button>
+            </div>
+          </div>
         </CardContent>
       </Card>
+    </div>
+  );
+
+  const renderAuditLogs = () => (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold">Audit Logs</h2>
+        <p className="text-gray-600">View system activity and audit trail</p>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Activity</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="border-l-4 border-blue-500 pl-4">
+              <h4 className="font-medium">User Login</h4>
+              <p className="text-sm text-muted-foreground">admin@company.com logged in • 2 hours ago</p>
+            </div>
+            <div className="border-l-4 border-green-500 pl-4">
+              <h4 className="font-medium">Program Created</h4>
+              <p className="text-sm text-muted-foreground">New program "Summer Camp" created • 4 hours ago</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  const renderCompanyConfig = () => (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold">Company Configuration</h2>
+        <p className="text-gray-600">Manage company-wide settings and branding</p>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Company Information</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="flex justify-between items-center p-4 border rounded">
+              <div>
+                <h4 className="font-medium">Company Details</h4>
+                <p className="text-sm text-muted-foreground">Name, address, contact information</p>
+              </div>
+              <Button variant="outline">Edit</Button>
+            </div>
+            <div className="flex justify-between items-center p-4 border rounded">
+              <div>
+                <h4 className="font-medium">Branding</h4>
+                <p className="text-sm text-muted-foreground">Logo, colors, theme settings</p>
+              </div>
+              <Button variant="outline">Customize</Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  const renderSecurity = () => (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold">Security Management</h2>
+        <p className="text-gray-600">Monitor and configure security settings</p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Security Status</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-green-600">Secure</div>
+            <p className="text-sm text-muted-foreground">No threats detected</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Failed Login Attempts</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold">0</div>
+            <p className="text-sm text-muted-foreground">Last 24 hours</p>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
+        <Badge variant="outline" className="text-lg px-3 py-1">
+          System Administration
+        </Badge>
+      </div>
+
+      {renderTabContent()}
     </div>
   );
 };
