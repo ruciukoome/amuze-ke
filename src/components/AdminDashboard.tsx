@@ -3,7 +3,8 @@ import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { LayoutDashboard, Users, Settings, FileText, Shield, Building } from "lucide-react";
+import { LayoutDashboard, Users, Settings, FileText, Shield, Building, Database } from "lucide-react";
+import SystemAdministration from './SystemAdministration';
 
 interface AdminDashboardProps {
   activeTab: string;
@@ -22,6 +23,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ activeTab }) => {
         return renderCompanyConfig();
       case 'security':
         return renderSecurity();
+      case 'system':
+        return <SystemAdministration />;
       default:
         return renderDashboard();
     }

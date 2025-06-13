@@ -1,0 +1,292 @@
+
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Progress } from "@/components/ui/progress";
+import { 
+  Database, 
+  Users, 
+  Settings, 
+  Shield, 
+  BarChart3, 
+  FileText,
+  CheckCircle,
+  AlertTriangle,
+  RefreshCw
+} from "lucide-react";
+import { migrationService } from '@/services/migrationService';
+import { supabase } from '@/services/supabaseService';
+import { toast } from "@/hooks/use-toast";
+
+const SystemAdministration: React.FC = () => {
+  const [migrationStatus, setMigrationStatus] = useState<'checking' | 'needed' | 'completed' | 'running'>('checking');
+  const [migrationProgress, setMigrationProgress] = useState(0);
+  const [systemHealth, setSystemHealth] = useState<'healthy' | 'warning' | 'error'>('healthy');
+  const [connectionStatus, setConnectionStatus] = useState<'connected' | 'disconnected'>('disconnected');
+
+  useEffect(() => {
+    checkSystemStatus();
+  }, []);
+
+  const checkSystemStatus = async () => {
+    try {
+      // Check Supabase connection
+      const { data, error } = await supabase.from('system_settings').select('*').limit(1);
+      if (error) {
+        setConnectionStatus('disconnected');
+        setSystemHealth('error');
+      } else {
+        setConnectionStatus('connected');
+        setSystemHealth('healthy');
+      }
+
+      // Check migration status
+      const isMigrated = await migrationService.checkMigrationStatus();
+      setMigrationStatus(isMigrated ? 'completed' : 'needed');
+    } catch (error) {
+      console.error('System status check failed:', error);
+      setConnectionStatus('disconnected');
+      setSystemHealth('error');
+    }
+  };
+
+  const runMigration = async () => {
+    setMigrationStatus('running');
+    setMigrationProgress(0);
+    
+    try {
+      // Simulate progress updates
+      const progressInterval = setInterval(() => {
+        setMigrationProgress(prev => Math.min(prev + 20, 90));
+      }, 500);
+
+      await migrationService.runFullMigration();
+      
+      clearInterval(progressInterval);
+      setMigrationProgress(100);
+      setMigrationStatus('completed');
+      
+      toast({
+        title: "Migration Completed",
+        description: "All data has been successfully migrated to Supabase.",
+        duration: 5000,
+      });
+    } catch (error) {
+      console.error('Migration failed:', error);
+      setMigrationStatus('needed');
+      
+      toast({
+        title: "Migration Failed",
+        description: "Failed to migrate data. Please check logs and try again.",
+        variant: "destructive",
+        duration: 5000,
+      });
+    }
+  };
+
+  const getSystemHealthColor = () => {
+    switch (systemHealth) {
+      case 'healthy': return 'text-green-600';
+      case 'warning': return 'text-yellow-600';
+      case 'error': return 'text-red-600';
+      default: return 'text-gray-600';
+    }
+  };
+
+  const getConnectionStatusBadge = () => {
+    return connectionStatus === 'connected' ? (
+      <Badge variant="default" className="bg-green-100 text-green-800">
+        <CheckCircle className="h-3 w-3 mr-1" />
+        Connected
+      </Badge>
+    ) : (
+      <Badge variant="destructive">
+        <AlertTriangle className="h-3 w-3 mr-1" />
+        Disconnected
+      </Badge>
+    );
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold">System Administration</h2>
+        <p className="text-gray-600">Manage foundational systems and data migration</p>
+      </div>
+
+      {/* System Health Overview */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Database Connection</CardTitle>
+            <Database className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between">
+              <div className={`text-2xl font-bold ${getSystemHealthColor()}`}>
+                {connectionStatus === 'connected' ? 'Active' : 'Offline'}
+              </div>
+              {getConnectionStatusBadge()}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Migration Status</CardTitle>
+            <FileText className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between">
+              <div className="text-2xl font-bold">
+                {migrationStatus === 'completed' ? 'Complete' : 
+                 migrationStatus === 'running' ? 'Running' : 'Pending'}
+              </div>
+              <Badge variant={migrationStatus === 'completed' ? 'default' : 'secondary'}>
+                {migrationStatus === 'completed' ? 'Done' : 'Needed'}
+              </Badge>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">System Health</CardTitle>
+            <Shield className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between">
+              <div className={`text-2xl font-bold ${getSystemHealthColor()}`}>
+                {systemHealth === 'healthy' ? 'Healthy' : 
+                 systemHealth === 'warning' ? 'Warning' : 'Error'}
+              </div>
+              <Badge variant={systemHealth === 'healthy' ? 'default' : 'destructive'}>
+                {systemHealth.toUpperCase()}
+              </Badge>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Migration Management */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Data Migration</CardTitle>
+          <CardDescription>
+            Migrate data from localStorage to Supabase database
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {migrationStatus === 'needed' && (
+            <Alert>
+              <AlertTriangle className="h-4 w-4" />
+              <AlertDescription>
+                Data migration is required to enable full system functionality. 
+                This will move all localStorage data to Supabase.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {migrationStatus === 'running' && (
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span>Migration Progress</span>
+                <span>{migrationProgress}%</span>
+              </div>
+              <Progress value={migrationProgress} className="w-full" />
+            </div>
+          )}
+
+          {migrationStatus === 'completed' && (
+            <Alert>
+              <CheckCircle className="h-4 w-4" />
+              <AlertDescription>
+                Data migration completed successfully. All systems are ready to use.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <div className="flex gap-3">
+            <Button 
+              onClick={runMigration}
+              disabled={migrationStatus === 'running' || migrationStatus === 'completed'}
+            >
+              {migrationStatus === 'running' ? (
+                <>
+                  <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                  Migrating...
+                </>
+              ) : (
+                'Start Migration'
+              )}
+            </Button>
+            
+            <Button variant="outline" onClick={checkSystemStatus}>
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Refresh Status
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* System Components Status */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Foundational Systems</CardTitle>
+          <CardDescription>Status of core system components</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="flex justify-between items-center p-3 border rounded">
+              <div className="flex items-center gap-3">
+                <Users className="h-5 w-5 text-blue-600" />
+                <div>
+                  <h4 className="font-medium">Authentication System</h4>
+                  <p className="text-sm text-muted-foreground">Supabase Auth integration</p>
+                </div>
+              </div>
+              <Badge variant="default">Active</Badge>
+            </div>
+
+            <div className="flex justify-between items-center p-3 border rounded">
+              <div className="flex items-center gap-3">
+                <Database className="h-5 w-5 text-green-600" />
+                <div>
+                  <h4 className="font-medium">Database Services</h4>
+                  <p className="text-sm text-muted-foreground">CRUD operations for all entities</p>
+                </div>
+              </div>
+              <Badge variant="default">Ready</Badge>
+            </div>
+
+            <div className="flex justify-between items-center p-3 border rounded">
+              <div className="flex items-center gap-3">
+                <BarChart3 className="h-5 w-5 text-purple-600" />
+                <div>
+                  <h4 className="font-medium">Audit Logging</h4>
+                  <p className="text-sm text-muted-foreground">Action tracking and compliance</p>
+                </div>
+              </div>
+              <Badge variant="default">Enabled</Badge>
+            </div>
+
+            <div className="flex justify-between items-center p-3 border rounded">
+              <div className="flex items-center gap-3">
+                <Settings className="h-5 w-5 text-orange-600" />
+                <div>
+                  <h4 className="font-medium">System Configuration</h4>
+                  <p className="text-sm text-muted-foreground">Global settings management</p>
+                </div>
+              </div>
+              <Badge variant="secondary">Pending</Badge>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+export default SystemAdministration;
