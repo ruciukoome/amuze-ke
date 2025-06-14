@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -129,6 +130,18 @@ const Login = () => {
           permissions: ['view_financial_data', 'manage_invoices'],
           isSuperAdmin: false,
           createdAt: new Date().toISOString()
+        },
+        {
+          id: '7',
+          username: 'governance',
+          password: 'password', 
+          email: 'governance@example.com',
+          role: 'GOVERNANCE',
+          companyId: 'company-1',
+          department: 'Risk & Compliance',
+          permissions: ['manage_policies', 'manage_compliance', 'manage_risk', 'view_audit_trails', 'manage_data_governance'],
+          isSuperAdmin: false,
+          createdAt: new Date().toISOString()
         }
       ];
       localStorage.setItem('adminUsersData', JSON.stringify(initialAdmins));
@@ -216,6 +229,9 @@ const Login = () => {
             </div>
             <div className="text-xs px-3 py-2 bg-gray-100 rounded text-center">
               Coach Portal: user/password
+            </div>
+            <div className="text-xs px-3 py-2 bg-gray-100 rounded text-center">
+              Governance: governance/password
             </div>
           </div>
         </form>

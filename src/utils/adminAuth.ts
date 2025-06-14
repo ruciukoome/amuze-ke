@@ -1,4 +1,3 @@
-
 import { v4 as uuidv4 } from 'uuid';
 import { ROLE_PERMISSIONS } from '@/services/roleService';
 
@@ -7,7 +6,7 @@ export interface AdminUser {
   username: string;
   password: string;
   email?: string;
-  role: 'CEO' | 'ADMIN' | 'HR' | 'MARKETING' | 'ACCOUNTS' | 'COACH';
+  role: 'CEO' | 'ADMIN' | 'HR' | 'MARKETING' | 'ACCOUNTS' | 'COACH' | 'GOVERNANCE';
   companyId: string;
   department: string;
   permissions: string[];
@@ -89,6 +88,18 @@ export const initializeAdminUsers = () => {
       permissions: ROLE_PERMISSIONS.ACCOUNTS,
       isSuperAdmin: false,
       createdAt: new Date().toISOString()
+    },
+    {
+      id: '7',
+      username: 'governance',
+      password: 'password', 
+      email: 'governance@example.com',
+      role: 'GOVERNANCE' as const,
+      companyId: 'company-1',
+      department: 'Risk & Compliance',
+      permissions: ROLE_PERMISSIONS.GOVERNANCE,
+      isSuperAdmin: false,
+      createdAt: new Date().toISOString()
     }
   ];
 
@@ -119,7 +130,8 @@ const getDepartmentByRole = (role: string): string => {
     HR: 'Human Resources',
     MARKETING: 'Marketing',
     ACCOUNTS: 'Finance',
-    COACH: 'Programs'
+    COACH: 'Programs',
+    GOVERNANCE: 'Risk & Compliance'
   };
   return departmentMap[role as keyof typeof departmentMap] || 'General';
 };
@@ -131,7 +143,8 @@ const getPermissionsByRole = (role: string): string[] => {
     HR: ['manage_employees', 'view_hr_reports', 'manage_recruitment'],
     MARKETING: ['manage_customers', 'view_customer_data', 'manage_campaigns'],
     ACCOUNTS: ['view_financial_data', 'manage_invoices'],
-    COACH: ['manage_programs', 'view_student_data', 'manage_schedules']
+    COACH: ['manage_programs', 'view_student_data', 'manage_schedules'],
+    GOVERNANCE: ['manage_policies', 'manage_compliance', 'manage_risk', 'view_audit_trails', 'manage_data_governance']
   };
   return permissionMap[role as keyof typeof permissionMap] || [];
 };

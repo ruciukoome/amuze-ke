@@ -4,7 +4,7 @@ export interface AdminUser {
   username: string;
   password: string;
   email?: string;
-  role: 'CEO' | 'ADMIN' | 'HR' | 'MARKETING' | 'ACCOUNTS' | 'COACH';
+  role: 'CEO' | 'ADMIN' | 'HR' | 'MARKETING' | 'ACCOUNTS' | 'COACH' | 'GOVERNANCE';
   companyId: string;
   department: string;
   permissions: string[];
