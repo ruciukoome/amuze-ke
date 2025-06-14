@@ -1,4 +1,3 @@
-
 import { supabase, isSupabaseAvailable } from './supabaseService';
 
 export class DatabaseSchemaService {
@@ -95,6 +94,19 @@ export class DatabaseSchemaService {
     console.log('system_settings table created successfully');
   }
 
+  async createGovernanceTables(): Promise<void> {
+    this.checkSupabaseAvailable();
+    console.log('Creating governance tables...');
+    
+    const { error } = await supabase!.rpc('create_governance_tables');
+    if (error && !error.message.includes('already exists')) {
+      console.error('Error creating governance tables:', error);
+      throw error;
+    }
+    
+    console.log('governance tables created successfully');
+  }
+
   async setupRowLevelSecurity(): Promise<void> {
     this.checkSupabaseAvailable();
     console.log('Setting up Row Level Security policies...');
@@ -120,6 +132,7 @@ export class DatabaseSchemaService {
       await this.createProgramsTable();
       await this.createAnnouncementsTable();
       await this.createAuditLogsTable();
+      await this.createGovernanceTables();
       await this.setupRowLevelSecurity();
       
       console.log('Database schema creation completed successfully');
@@ -154,7 +167,12 @@ export class DatabaseSchemaService {
         customers: false,
         programs: false,
         announcements: false,
-        audit_logs: false
+        audit_logs: false,
+        policies: false,
+        risk_assessments: false,
+        compliance_records: false,
+        governance_documents: false,
+        workflow_tasks: false
       };
     }
 
@@ -164,7 +182,12 @@ export class DatabaseSchemaService {
       'customers',
       'programs',
       'announcements',
-      'audit_logs'
+      'audit_logs',
+      'policies',
+      'risk_assessments',
+      'compliance_records',
+      'governance_documents',
+      'workflow_tasks'
     ];
     
     const status: Record<string, boolean> = {};
