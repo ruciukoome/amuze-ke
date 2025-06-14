@@ -1,4 +1,3 @@
-
 import { supabase, isSupabaseAvailable } from './supabaseService';
 
 export interface ContentItem {
@@ -82,7 +81,7 @@ class ContentService {
     return content.find(item => item.key === key) || null;
   }
 
-  async saveContent(content: Omit<ContentItem, 'id' | 'lastModified' | 'version'>): Promise<ContentItem> {
+  async saveContent(content: Omit<ContentItem, 'lastModified' | 'version'> & { id?: string }): Promise<ContentItem> {
     const now = new Date().toISOString();
     const newContent: ContentItem = {
       ...content,
