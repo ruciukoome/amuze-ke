@@ -1,8 +1,9 @@
-
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DollarSign, FileText, CreditCard, TrendingUp, Receipt, BarChart3 } from "lucide-react";
 import InvoiceManagement from './accounts/InvoiceManagement';
+import MessageCenter from '../communication/MessageCenter';
+import AnalyticsDashboard from '../analytics/AnalyticsDashboard';
 
 interface AccountsPortalProps {
   activeTab: string;
@@ -137,6 +138,12 @@ const AccountsPortal: React.FC<AccountsPortalProps> = ({ activeTab }) => {
       case 'invoices':
         return <InvoiceManagement />;
 
+      case 'communication':
+        return <MessageCenter />;
+
+      case 'reports':
+        return <AnalyticsDashboard />;
+
       case 'payments':
         return (
           <Card>
@@ -177,21 +184,6 @@ const AccountsPortal: React.FC<AccountsPortalProps> = ({ activeTab }) => {
             <CardContent>
               <div className="text-center py-8 text-muted-foreground">
                 Expense management system will be implemented next
-              </div>
-            </CardContent>
-          </Card>
-        );
-
-      case 'reports':
-        return (
-          <Card>
-            <CardHeader>
-              <CardTitle>Financial Reports</CardTitle>
-              <CardDescription>Generate financial reports and analytics</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-8 text-muted-foreground">
-                Financial reporting system will be implemented next
               </div>
             </CardContent>
           </Card>

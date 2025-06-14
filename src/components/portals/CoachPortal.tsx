@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { BookOpen, Calendar, Users, FileText, BarChart3, Plus, Clock } from "lucide-react";
+import MessageCenter from '../communication/MessageCenter';
 
 interface CoachPortalProps {
   activeTab: string;
@@ -22,6 +23,8 @@ const CoachPortal: React.FC<CoachPortalProps> = ({ activeTab }) => {
         return renderResources();
       case 'reports':
         return renderReports();
+      case 'communication':
+        return <MessageCenter />;
       default:
         return renderDashboard();
     }

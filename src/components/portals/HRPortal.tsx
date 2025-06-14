@@ -3,6 +3,7 @@ import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, UserPlus, TrendingUp, BookOpen, FileText, Clock } from "lucide-react";
 import EmployeeManagement from './hr/EmployeeManagement';
+import MessageCenter from '../communication/MessageCenter';
 
 interface HRPortalProps {
   activeTab: string;
@@ -158,6 +159,9 @@ const HRPortal: React.FC<HRPortalProps> = ({ activeTab }) => {
 
       case 'employees':
         return <EmployeeManagement />;
+
+      case 'communication':
+        return <MessageCenter />;
 
       case 'recruitment':
         return (

@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Users, Mail, Phone, Calendar, TrendingUp, Target, Plus, Search } from "lucide-react";
 import { getCustomers } from '@/services/customerService';
+import MessageCenter from '../communication/MessageCenter';
+import AnalyticsDashboard from '../analytics/AnalyticsDashboard';
 
 interface MarketingPortalProps {
   activeTab: string;
@@ -30,7 +32,9 @@ const MarketingPortal: React.FC<MarketingPortalProps> = ({ activeTab }) => {
       case 'leads':
         return renderLeadGeneration();
       case 'analytics':
-        return renderAnalytics();
+        return <AnalyticsDashboard />;
+      case 'communication':
+        return <MessageCenter />;
       case 'reports':
         return renderReports();
       default:
