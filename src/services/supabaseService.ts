@@ -4,17 +4,34 @@ import { createClient } from '@supabase/supabase-js';
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
-export const supabase = createClient(supabaseUrl, supabaseKey);
+// Check if Supabase credentials are configured
+const isSupabaseConfigured = supabaseUrl && supabaseKey;
+
+if (!isSupabaseConfigured) {
+  console.warn('Supabase credentials not configured. Please set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY environment variables.');
+}
+
+// Create Supabase client only if credentials are available
+export const supabase = isSupabaseConfigured 
+  ? createClient(supabaseUrl, supabaseKey)
+  : null;
+
+// Helper function to check if Supabase is available
+export const isSupabaseAvailable = () => isSupabaseConfigured && supabase !== null;
 
 // Database Tables Schema
 export const initializeDatabase = async () => {
-  // This will be handled by Supabase migrations
+  if (!isSupabaseAvailable()) {
+    throw new Error('Supabase is not configured. Please set up your Supabase connection first.');
+  }
   console.log('Database initialization should be done via Supabase migrations');
 };
 
 // Admin Users Management
 export const adminUsersService = {
   async getAll() {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { data, error } = await supabase
       .from('admin_users')
       .select('*')
@@ -25,6 +42,8 @@ export const adminUsersService = {
   },
 
   async create(adminUser: any) {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { data, error } = await supabase
       .from('admin_users')
       .insert([adminUser])
@@ -36,6 +55,8 @@ export const adminUsersService = {
   },
 
   async update(id: string, updates: any) {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { data, error } = await supabase
       .from('admin_users')
       .update(updates)
@@ -48,6 +69,8 @@ export const adminUsersService = {
   },
 
   async delete(id: string) {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { error } = await supabase
       .from('admin_users')
       .delete()
@@ -61,6 +84,8 @@ export const adminUsersService = {
 // Authentication Service
 export const authService = {
   async signIn(email: string, password: string) {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password
@@ -71,17 +96,23 @@ export const authService = {
   },
 
   async signOut() {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
   },
 
   async getCurrentUser() {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { data: { user }, error } = await supabase.auth.getUser();
     if (error) throw error;
     return user;
   },
 
   async getSession() {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { data: { session }, error } = await supabase.auth.getSession();
     if (error) throw error;
     return session;
@@ -91,6 +122,8 @@ export const authService = {
 // Customer Management Service
 export const customerService = {
   async getAll() {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { data, error } = await supabase
       .from('customers')
       .select('*')
@@ -101,6 +134,8 @@ export const customerService = {
   },
 
   async create(customer: any) {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { data, error } = await supabase
       .from('customers')
       .insert([customer])
@@ -112,6 +147,8 @@ export const customerService = {
   },
 
   async update(id: string, updates: any) {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { data, error } = await supabase
       .from('customers')
       .update(updates)
@@ -127,6 +164,8 @@ export const customerService = {
 // Programs Service
 export const programsService = {
   async getAll() {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { data, error } = await supabase
       .from('programs')
       .select('*')
@@ -137,6 +176,8 @@ export const programsService = {
   },
 
   async create(program: any) {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { data, error } = await supabase
       .from('programs')
       .insert([program])
@@ -148,6 +189,8 @@ export const programsService = {
   },
 
   async update(id: string, updates: any) {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { data, error } = await supabase
       .from('programs')
       .update(updates)
@@ -160,6 +203,8 @@ export const programsService = {
   },
 
   async delete(id: string) {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { error } = await supabase
       .from('programs')
       .delete()
@@ -173,6 +218,8 @@ export const programsService = {
 // Announcements Service
 export const announcementsService = {
   async getAll() {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { data, error } = await supabase
       .from('announcements')
       .select('*')
@@ -183,6 +230,8 @@ export const announcementsService = {
   },
 
   async create(announcement: any) {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { data, error } = await supabase
       .from('announcements')
       .insert([announcement])
@@ -194,6 +243,8 @@ export const announcementsService = {
   },
 
   async update(id: string, updates: any) {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { data, error } = await supabase
       .from('announcements')
       .update(updates)
@@ -206,6 +257,8 @@ export const announcementsService = {
   },
 
   async delete(id: string) {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { error } = await supabase
       .from('announcements')
       .delete()
@@ -219,6 +272,8 @@ export const announcementsService = {
 // Audit Logging Service
 export const auditService = {
   async log(action: string, entityType: string, entityId: string, details: string, userId: string) {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { data, error } = await supabase
       .from('audit_logs')
       .insert([{
@@ -237,6 +292,8 @@ export const auditService = {
   },
 
   async getAll(limit = 100) {
+    if (!supabase) throw new Error('Supabase not configured');
+    
     const { data, error } = await supabase
       .from('audit_logs')
       .select('*')

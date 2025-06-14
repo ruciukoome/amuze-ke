@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { migrationService } from '@/services/migrationService';
 import { databaseSchemaService } from '@/services/databaseSchemaService';
-import { supabase } from '@/services/supabaseService';
+import { supabase, isSupabaseAvailable } from '@/services/supabaseService';
 import { toast } from "@/hooks/use-toast";
 
 const SystemAdministration: React.FC = () => {
@@ -36,8 +36,16 @@ const SystemAdministration: React.FC = () => {
 
   const checkSystemStatus = async () => {
     try {
+      // Check if Supabase is configured
+      if (!isSupabaseAvailable()) {
+        setConnectionStatus('disconnected');
+        setSystemHealth('error');
+        setMigrationStatus('needed');
+        return;
+      }
+
       // Check Supabase connection
-      const { data, error } = await supabase.from('system_settings').select('*').limit(1);
+      const { data, error } = await supabase!.from('system_settings').select('*').limit(1);
       if (error) {
         setConnectionStatus('disconnected');
         setSystemHealth('error');
@@ -58,6 +66,11 @@ const SystemAdministration: React.FC = () => {
 
   const checkSchemaStatus = async () => {
     try {
+      if (!isSupabaseAvailable()) {
+        setSchemaSetupStatus('needed');
+        return;
+      }
+
       const status = await databaseSchemaService.getSchemaStatus();
       setSchemaStatus(status);
       
@@ -70,6 +83,16 @@ const SystemAdministration: React.FC = () => {
   };
 
   const setupDatabaseSchema = async () => {
+    if (!isSupabaseAvailable()) {
+      toast({
+        title: "Supabase Not Configured",
+        description: "Please configure your Supabase connection before setting up the database schema.",
+        variant: "destructive",
+        duration: 5000,
+      });
+      return;
+    }
+
     setSchemaSetupStatus('running');
     
     try {
@@ -95,6 +118,16 @@ const SystemAdministration: React.FC = () => {
   };
 
   const runMigration = async () => {
+    if (!isSupabaseAvailable()) {
+      toast({
+        title: "Supabase Not Configured",
+        description: "Please configure your Supabase connection before running migration.",
+        variant: "destructive",
+        duration: 5000,
+      });
+      return;
+    }
+
     setMigrationStatus('running');
     setMigrationProgress(0);
     
@@ -157,6 +190,16 @@ const SystemAdministration: React.FC = () => {
         <h2 className="text-2xl font-bold">System Administration</h2>
         <p className="text-gray-600">Manage foundational systems and data migration</p>
       </div>
+
+      {/* Supabase Configuration Alert */}
+      {!isSupabaseAvailable() && (
+        <Alert>
+          <AlertTriangle className="h-4 w-4" />
+          <AlertDescription>
+            Supabase is not configured. Please set up your Supabase connection by clicking the green Supabase button in the top right corner and configure your environment variables (VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY).
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* System Health Overview */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -271,7 +314,7 @@ const SystemAdministration: React.FC = () => {
           <div className="flex gap-3">
             <Button 
               onClick={setupDatabaseSchema}
-              disabled={schemaSetupStatus === 'running' || schemaSetupStatus === 'completed'}
+              disabled={schemaSetupStatus === 'running' || schemaSetupStatus === 'completed' || !isSupabaseAvailable()}
             >
               {schemaSetupStatus === 'running' ? (
                 <>
@@ -283,7 +326,7 @@ const SystemAdministration: React.FC = () => {
               )}
             </Button>
             
-            <Button variant="outline" onClick={checkSchemaStatus}>
+            <Button variant="outline" onClick={checkSchemaStatus} disabled={!isSupabaseAvailable()}>
               <RefreshCw className="h-4 w-4 mr-2" />
               Check Schema
             </Button>
@@ -332,7 +375,7 @@ const SystemAdministration: React.FC = () => {
           <div className="flex gap-3">
             <Button 
               onClick={runMigration}
-              disabled={migrationStatus === 'running' || migrationStatus === 'completed' || schemaSetupStatus !== 'completed'}
+              disabled={migrationStatus === 'running' || migrationStatus === 'completed' || schemaSetupStatus !== 'completed' || !isSupabaseAvailable()}
             >
               {migrationStatus === 'running' ? (
                 <>
@@ -344,7 +387,7 @@ const SystemAdministration: React.FC = () => {
               )}
             </Button>
             
-            <Button variant="outline" onClick={checkSystemStatus}>
+            <Button variant="outline" onClick={checkSystemStatus} disabled={!isSupabaseAvailable()}>
               <RefreshCw className="h-4 w-4 mr-2" />
               Refresh Status
             </Button>
@@ -368,7 +411,9 @@ const SystemAdministration: React.FC = () => {
                   <p className="text-sm text-muted-foreground">Supabase Auth integration</p>
                 </div>
               </div>
-              <Badge variant="default">Active</Badge>
+              <Badge variant={isSupabaseAvailable() ? 'default' : 'secondary'}>
+                {isSupabaseAvailable() ? 'Active' : 'Pending'}
+              </Badge>
             </div>
 
             <div className="flex justify-between items-center p-3 border rounded">
@@ -379,7 +424,9 @@ const SystemAdministration: React.FC = () => {
                   <p className="text-sm text-muted-foreground">CRUD operations for all entities</p>
                 </div>
               </div>
-              <Badge variant="default">Ready</Badge>
+              <Badge variant={isSupabaseAvailable() ? 'default' : 'secondary'}>
+                {isSupabaseAvailable() ? 'Ready' : 'Pending'}
+              </Badge>
             </div>
 
             <div className="flex justify-between items-center p-3 border rounded">
@@ -390,7 +437,9 @@ const SystemAdministration: React.FC = () => {
                   <p className="text-sm text-muted-foreground">Action tracking and compliance</p>
                 </div>
               </div>
-              <Badge variant="default">Enabled</Badge>
+              <Badge variant={isSupabaseAvailable() ? 'default' : 'secondary'}>
+                {isSupabaseAvailable() ? 'Enabled' : 'Pending'}
+              </Badge>
             </div>
 
             <div className="flex justify-between items-center p-3 border rounded">

@@ -1,5 +1,5 @@
 
-import { supabase } from './supabaseService';
+import { supabase, isSupabaseAvailable } from './supabaseService';
 
 export class DatabaseSchemaService {
   private static instance: DatabaseSchemaService;
@@ -11,10 +11,17 @@ export class DatabaseSchemaService {
     return DatabaseSchemaService.instance;
   }
 
+  private checkSupabaseAvailable() {
+    if (!isSupabaseAvailable() || !supabase) {
+      throw new Error('Supabase is not configured. Please set up your Supabase connection first.');
+    }
+  }
+
   async createAdminUsersTable(): Promise<void> {
+    this.checkSupabaseAvailable();
     console.log('Creating admin_users table...');
     
-    const { error } = await supabase.rpc('create_admin_users_table');
+    const { error } = await supabase!.rpc('create_admin_users_table');
     if (error && !error.message.includes('already exists')) {
       console.error('Error creating admin_users table:', error);
       throw error;
@@ -24,9 +31,10 @@ export class DatabaseSchemaService {
   }
 
   async createCustomersTable(): Promise<void> {
+    this.checkSupabaseAvailable();
     console.log('Creating customers table...');
     
-    const { error } = await supabase.rpc('create_customers_table');
+    const { error } = await supabase!.rpc('create_customers_table');
     if (error && !error.message.includes('already exists')) {
       console.error('Error creating customers table:', error);
       throw error;
@@ -36,9 +44,10 @@ export class DatabaseSchemaService {
   }
 
   async createProgramsTable(): Promise<void> {
+    this.checkSupabaseAvailable();
     console.log('Creating programs table...');
     
-    const { error } = await supabase.rpc('create_programs_table');
+    const { error } = await supabase!.rpc('create_programs_table');
     if (error && !error.message.includes('already exists')) {
       console.error('Error creating programs table:', error);
       throw error;
@@ -48,9 +57,10 @@ export class DatabaseSchemaService {
   }
 
   async createAnnouncementsTable(): Promise<void> {
+    this.checkSupabaseAvailable();
     console.log('Creating announcements table...');
     
-    const { error } = await supabase.rpc('create_announcements_table');
+    const { error } = await supabase!.rpc('create_announcements_table');
     if (error && !error.message.includes('already exists')) {
       console.error('Error creating announcements table:', error);
       throw error;
@@ -60,9 +70,10 @@ export class DatabaseSchemaService {
   }
 
   async createAuditLogsTable(): Promise<void> {
+    this.checkSupabaseAvailable();
     console.log('Creating audit_logs table...');
     
-    const { error } = await supabase.rpc('create_audit_logs_table');
+    const { error } = await supabase!.rpc('create_audit_logs_table');
     if (error && !error.message.includes('already exists')) {
       console.error('Error creating audit_logs table:', error);
       throw error;
@@ -72,9 +83,10 @@ export class DatabaseSchemaService {
   }
 
   async createSystemSettingsTable(): Promise<void> {
+    this.checkSupabaseAvailable();
     console.log('Creating system_settings table...');
     
-    const { error } = await supabase.rpc('create_system_settings_table');
+    const { error } = await supabase!.rpc('create_system_settings_table');
     if (error && !error.message.includes('already exists')) {
       console.error('Error creating system_settings table:', error);
       throw error;
@@ -84,9 +96,10 @@ export class DatabaseSchemaService {
   }
 
   async setupRowLevelSecurity(): Promise<void> {
+    this.checkSupabaseAvailable();
     console.log('Setting up Row Level Security policies...');
     
-    const { error } = await supabase.rpc('setup_rls_policies');
+    const { error } = await supabase!.rpc('setup_rls_policies');
     if (error) {
       console.error('Error setting up RLS policies:', error);
       throw error;
@@ -96,6 +109,8 @@ export class DatabaseSchemaService {
   }
 
   async createAllTables(): Promise<void> {
+    this.checkSupabaseAvailable();
+    
     try {
       console.log('Starting database schema creation...');
       
@@ -115,6 +130,10 @@ export class DatabaseSchemaService {
   }
 
   async checkTableExists(tableName: string): Promise<boolean> {
+    if (!isSupabaseAvailable() || !supabase) {
+      return false;
+    }
+
     try {
       const { data, error } = await supabase
         .from(tableName)
@@ -128,6 +147,17 @@ export class DatabaseSchemaService {
   }
 
   async getSchemaStatus(): Promise<Record<string, boolean>> {
+    if (!isSupabaseAvailable()) {
+      return {
+        system_settings: false,
+        admin_users: false,
+        customers: false,
+        programs: false,
+        announcements: false,
+        audit_logs: false
+      };
+    }
+
     const tables = [
       'system_settings',
       'admin_users', 
