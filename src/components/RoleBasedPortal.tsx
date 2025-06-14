@@ -7,6 +7,7 @@ import MarketingPortal from './portals/MarketingPortal';
 import HRPortal from './portals/HRPortal';
 import AccountsPortal from './portals/AccountsPortal';
 import CoachPortal from './portals/CoachPortal';
+import GovernancePortal from './portals/GovernancePortal';
 import AdminDashboard from './AdminDashboard';
 import PortalSidebar from './PortalSidebar';
 
@@ -31,6 +32,8 @@ const RoleBasedPortal = () => {
         return <AccountsPortal activeTab={activeTab} />;
       case ROLES.COACH:
         return <CoachPortal activeTab={activeTab} />;
+      case ROLES.GOVERNANCE:
+        return <GovernancePortal activeTab={activeTab} />;
       case ROLES.ADMIN:
         return <AdminDashboard activeTab={activeTab} />;
       default:

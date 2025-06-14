@@ -1,4 +1,3 @@
-
 import { AdminUser } from '@/types/admin';
 
 export const ROLES = {
@@ -7,7 +6,8 @@ export const ROLES = {
   HR: 'HR',
   MARKETING: 'MARKETING',
   ACCOUNTS: 'ACCOUNTS',
-  COACH: 'COACH'
+  COACH: 'COACH',
+  GOVERNANCE: 'GOVERNANCE'
 } as const;
 
 export const PERMISSIONS = {
@@ -39,7 +39,14 @@ export const PERMISSIONS = {
   // Admin permissions
   SYSTEM_CONFIG: 'system_config',
   MANAGE_ROLES: 'manage_roles',
-  VIEW_AUDIT_LOGS: 'view_audit_logs'
+  VIEW_AUDIT_LOGS: 'view_audit_logs',
+
+  // Governance permissions
+  MANAGE_POLICIES: 'manage_policies',
+  MANAGE_COMPLIANCE: 'manage_compliance',
+  MANAGE_RISK: 'manage_risk',
+  VIEW_AUDIT_TRAILS: 'view_audit_trails',
+  MANAGE_DATA_GOVERNANCE: 'manage_data_governance'
 } as const;
 
 export const ROLE_PERMISSIONS = {
@@ -50,7 +57,8 @@ export const ROLE_PERMISSIONS = {
     PERMISSIONS.VIEW_HR_REPORTS,
     PERMISSIONS.APPROVE_EXPENSES,
     PERMISSIONS.VIEW_CUSTOMER_DATA,
-    PERMISSIONS.VIEW_AUDIT_LOGS
+    PERMISSIONS.VIEW_AUDIT_LOGS,
+    PERMISSIONS.VIEW_AUDIT_TRAILS
   ],
   [ROLES.ADMIN]: [
     PERMISSIONS.VIEW_DASHBOARD,
@@ -81,6 +89,14 @@ export const ROLE_PERMISSIONS = {
     PERMISSIONS.MANAGE_PROGRAMS,
     PERMISSIONS.VIEW_STUDENT_DATA,
     PERMISSIONS.MANAGE_SCHEDULES
+  ],
+  [ROLES.GOVERNANCE]: [
+    PERMISSIONS.VIEW_DASHBOARD,
+    PERMISSIONS.MANAGE_POLICIES,
+    PERMISSIONS.MANAGE_COMPLIANCE,
+    PERMISSIONS.MANAGE_RISK,
+    PERMISSIONS.VIEW_AUDIT_TRAILS,
+    PERMISSIONS.MANAGE_DATA_GOVERNANCE
   ]
 };
 
@@ -119,7 +135,8 @@ export const getRoleDisplayName = (role: string): string => {
     HR: 'Human Resources',
     MARKETING: 'Marketing & CRM',
     ACCOUNTS: 'Accounts & Finance',
-    COACH: 'Coach'
+    COACH: 'Coach',
+    GOVERNANCE: 'Governance & Compliance'
   };
   return roleNames[role as keyof typeof roleNames] || role;
 };

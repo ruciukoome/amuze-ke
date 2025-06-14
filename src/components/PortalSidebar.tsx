@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import {
   LayoutDashboard,
@@ -108,6 +107,18 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
           { id: 'schedule', label: 'Schedule', icon: Clock },
           { id: 'resources', label: 'Resources', icon: BookOpen },
           { id: 'reports', label: 'Reports', icon: FileText },
+          { id: 'communication', label: 'Messages', icon: MessageSquare }
+        ];
+      
+      case ROLES.GOVERNANCE:
+        return [
+          ...baseTabs,
+          { id: 'documents', label: 'Document Management', icon: FileText },
+          { id: 'compliance', label: 'GDPR Compliance', icon: Shield },
+          { id: 'risk', label: 'Risk Management', icon: TrendingUp },
+          { id: 'policies', label: 'Policy Management', icon: BookOpen },
+          { id: 'audit', label: 'Audit Logs', icon: Database },
+          { id: 'data-governance', label: 'Data Governance', icon: Settings },
           { id: 'communication', label: 'Messages', icon: MessageSquare }
         ];
       
