@@ -1,6 +1,5 @@
-
 import React, { useState, useEffect } from 'react';
-import { getCustomers, getFrequentCustomers, sendEmailToCustomer } from '@/services/customerService';
+import { getCustomers, getFrequentCustomers, sendEmailToCustomer, addCustomerVisit } from '@/services/customerService';
 import { Customer } from '@/types/customer';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -110,8 +109,7 @@ const CustomerDashboard = () => {
           const visitDate = new Date();
           visitDate.setDate(visitDate.getDate() - i * 7); // One week apart
           
-          const customerService = require('@/services/customerService');
-          customerService.addCustomerVisit(
+          addCustomerVisit(
             customer.name,
             customer.email,
             customer.phone,

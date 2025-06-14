@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import {
   LayoutDashboard,
@@ -114,6 +115,7 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
         return [
           ...baseTabs,
           { id: 'users', label: 'User Management', icon: Users },
+          { id: 'customers', label: 'Customer Management', icon: Users },
           { id: 'system', label: 'System Admin', icon: Database },
           { id: 'settings', label: 'System Settings', icon: Settings },
           { id: 'audit', label: 'Audit Logs', icon: FileText },
