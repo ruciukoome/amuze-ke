@@ -1,25 +1,18 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { toast } from '@/components/ui/use-toast';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
-import { Textarea } from '@/components/ui/textarea';
-import { Edit, Save, FileText } from 'lucide-react';
+import { toast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-
-interface ContentItem {
-  id: string;
-  section: string;
-  key: string;
-  title: string;
-  content: string;
-  lastModified: string;
-  modifiedBy: string;
-}
+import { Badge } from '@/components/ui/badge';
+import { Edit, Save, FileText, Eye, Clock, Globe } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import RichTextEditor from '@/components/content/RichTextEditor';
+import { contentService, ContentItem } from '@/services/contentService';
+import { useContent } from '@/hooks/useContent';
 
 interface AdminContentManagerProps {
   currentAdminUsername: string;
@@ -35,113 +28,58 @@ const initialSections = [
   { id: 'footer', name: 'Footer' },
 ];
 
-// Default content for the site
-const defaultContent: ContentItem[] = [
-  {
-    id: 'hero-heading',
-    section: 'hero',
-    key: 'heading',
-    title: 'Hero Heading',
-    content: "Discover Nature's Wonder at Amuse.Ke",
-    lastModified: new Date().toISOString(),
-    modifiedBy: 'system',
-  },
-  {
-    id: 'hero-subheading',
-    section: 'hero',
-    key: 'subheading',
-    title: 'Hero Subheading',
-    content: "An unforgettable journey of exploration, friendship, and growth in the heart of Karura Forest.",
-    lastModified: new Date().toISOString(),
-    modifiedBy: 'system',
-  },
-  {
-    id: 'about-heading',
-    section: 'about',
-    key: 'heading',
-    title: 'About Us Heading',
-    content: "Connecting Children With Nature",
-    lastModified: new Date().toISOString(),
-    modifiedBy: 'system',
-  },
-  {
-    id: 'team-heading',
-    section: 'team',
-    key: 'heading',
-    title: 'Team Section Heading',
-    content: "Meet The Nature Enthusiasts",
-    lastModified: new Date().toISOString(),
-    modifiedBy: 'system',
-  },
-  {
-    id: 'team-subheading',
-    section: 'team',
-    key: 'subheading',
-    title: 'Team Section Subheading',
-    content: "Our dedicated team brings diverse expertise and a shared passion for connecting children with the natural world at Amuse.Ke.",
-    lastModified: new Date().toISOString(),
-    modifiedBy: 'system',
-  },
-  {
-    id: 'programs-heading',
-    section: 'programs',
-    key: 'heading',
-    title: 'Programs Heading',
-    content: "Our Summer Programs",
-    lastModified: new Date().toISOString(),
-    modifiedBy: 'system',
-  },
-  {
-    id: 'gallery-heading',
-    section: 'gallery',
-    key: 'heading',
-    title: 'Gallery Heading',
-    content: "Capturing the Magic",
-    lastModified: new Date().toISOString(),
-    modifiedBy: 'system',
-  },
-];
-
 const AdminContentManager: React.FC<AdminContentManagerProps> = ({ currentAdminUsername }) => {
-  const [contents, setContents] = useLocalStorage<ContentItem[]>('site-content', defaultContent);
   const [selectedSection, setSelectedSection] = useState<string>('hero');
   const [editingItem, setEditingItem] = useState<ContentItem | null>(null);
-  const [newTitle, setNewTitle] = useState<string>('');
-  const [newContent, setNewContent] = useState<string>('');
+  const [formData, setFormData] = useState({
+    title: '',
+    content: '',
+    content_type: 'html' as 'text' | 'html' | 'markdown',
+    status: 'published' as 'draft' | 'published' | 'scheduled',
+    meta_title: '',
+    meta_description: ''
+  });
 
-  const filteredContents = contents.filter(item => item.section === selectedSection);
+  const { content, isLoading, refreshContent } = useContent(selectedSection);
 
   const handleEditClick = (item: ContentItem) => {
     setEditingItem(item);
-    setNewTitle(item.title);
-    setNewContent(item.content);
+    setFormData({
+      title: item.title,
+      content: item.content,
+      content_type: item.content_type,
+      status: item.status,
+      meta_title: item.meta_title || '',
+      meta_description: item.meta_description || ''
+    });
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!editingItem) return;
     
-    const updatedContents = contents.map(item => {
-      if (item.id === editingItem.id) {
-        return {
-          ...item,
-          title: newTitle,
-          content: newContent,
-          lastModified: new Date().toISOString(),
-          modifiedBy: currentAdminUsername,
-        };
-      }
-      return item;
-    });
-    
-    setContents(updatedContents);
-    setEditingItem(null);
-    
-    toast({
-      title: "Content updated",
-      description: `${newTitle} has been updated successfully`,
-    });
-    
-    console.log(`Admin ${currentAdminUsername} updated content: ${editingItem.id}`);
+    try {
+      const updatedContent = await contentService.saveContent({
+        ...editingItem,
+        ...formData,
+        modifiedBy: currentAdminUsername,
+      });
+      
+      setEditingItem(null);
+      refreshContent();
+      
+      toast({
+        title: "Content updated",
+        description: `${formData.title} has been updated successfully`,
+      });
+      
+      console.log(`Admin ${currentAdminUsername} updated content: ${editingItem.id}`);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to save content. Please try again.",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleCancel = () => {
@@ -150,26 +88,55 @@ const AdminContentManager: React.FC<AdminContentManagerProps> = ({ currentAdminU
 
   const handleAddNew = () => {
     const newItem: ContentItem = {
-      id: `content_${Date.now()}`,
+      id: crypto.randomUUID(),
       section: selectedSection,
       key: `custom_${Date.now()}`,
       title: 'New Content Item',
-      content: 'Add your content here',
+      content: '<p>Add your content here</p>',
+      content_type: 'html',
+      status: 'draft',
+      version: 1,
       lastModified: new Date().toISOString(),
       modifiedBy: currentAdminUsername,
     };
     
-    setContents([...contents, newItem]);
     handleEditClick(newItem);
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'published':
+        return <Globe className="h-4 w-4 text-green-600" />;
+      case 'draft':
+        return <Edit className="h-4 w-4 text-yellow-600" />;
+      case 'scheduled':
+        return <Clock className="h-4 w-4 text-blue-600" />;
+      default:
+        return <FileText className="h-4 w-4 text-gray-600" />;
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    const variants = {
+      published: 'default',
+      draft: 'secondary',
+      scheduled: 'outline'
+    } as const;
+    
+    return (
+      <Badge variant={variants[status as keyof typeof variants] || 'secondary'}>
+        {status}
+      </Badge>
+    );
   };
 
   return (
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Content Management</CardTitle>
+          <CardTitle>Advanced Content Management</CardTitle>
           <CardDescription>
-            Edit text content across the website
+            Create, edit, and manage rich content across the website with SEO optimization
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -196,26 +163,66 @@ const AdminContentManager: React.FC<AdminContentManagerProps> = ({ currentAdminU
                     <CardTitle>Editing: {editingItem.title}</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="content-title">Title</Label>
-                        <Input
-                          id="content-title"
-                          value={newTitle}
-                          onChange={(e) => setNewTitle(e.target.value)}
-                          placeholder="Content title"
-                        />
+                    <div className="space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="content-title">Title</Label>
+                          <Input
+                            id="content-title"
+                            value={formData.title}
+                            onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                            placeholder="Content title"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="content-status">Status</Label>
+                          <Select value={formData.status} onValueChange={(value) => setFormData(prev => ({ ...prev, status: value as any }))}>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="draft">Draft</SelectItem>
+                              <SelectItem value="published">Published</SelectItem>
+                              <SelectItem value="scheduled">Scheduled</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
                       </div>
+
                       <div className="space-y-2">
                         <Label htmlFor="content-text">Content</Label>
-                        <Textarea
-                          id="content-text"
-                          value={newContent}
-                          onChange={(e) => setNewContent(e.target.value)}
-                          placeholder="Content text"
-                          className="min-h-[150px]"
+                        <RichTextEditor
+                          value={formData.content}
+                          onChange={(value) => setFormData(prev => ({ ...prev, content: value }))}
+                          placeholder="Enter your content here..."
+                          height={300}
                         />
                       </div>
+
+                      <div className="space-y-4 border-t pt-4">
+                        <h4 className="font-medium">SEO Settings</h4>
+                        <div className="grid grid-cols-1 gap-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="meta-title">Meta Title</Label>
+                            <Input
+                              id="meta-title"
+                              value={formData.meta_title}
+                              onChange={(e) => setFormData(prev => ({ ...prev, meta_title: e.target.value }))}
+                              placeholder="SEO title for search engines"
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="meta-description">Meta Description</Label>
+                            <Input
+                              id="meta-description"
+                              value={formData.meta_description}
+                              onChange={(e) => setFormData(prev => ({ ...prev, meta_description: e.target.value }))}
+                              placeholder="SEO description for search engines"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
                       <div className="flex space-x-2">
                         <Button onClick={handleSave}>
                           <Save className="mr-2 h-4 w-4" />
@@ -230,7 +237,11 @@ const AdminContentManager: React.FC<AdminContentManagerProps> = ({ currentAdminU
                 </Card>
               ) : (
                 <ScrollArea className="h-[400px]">
-                  {filteredContents.length === 0 ? (
+                  {isLoading ? (
+                    <div className="flex items-center justify-center h-40">
+                      <p className="text-muted-foreground">Loading content...</p>
+                    </div>
+                  ) : content.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-40 text-center text-muted-foreground">
                       <FileText className="h-10 w-10 mb-2" />
                       <p>No content items found in this section</p>
@@ -240,24 +251,42 @@ const AdminContentManager: React.FC<AdminContentManagerProps> = ({ currentAdminU
                     </div>
                   ) : (
                     <div className="space-y-4">
-                      {filteredContents.map((item) => (
+                      {content.map((item) => (
                         <Card key={item.id}>
                           <CardContent className="p-4">
                             <div className="flex justify-between items-start">
-                              <div className="space-y-1">
-                                <h4 className="font-medium">{item.title}</h4>
+                              <div className="space-y-2 flex-1">
+                                <div className="flex items-center gap-2">
+                                  <h4 className="font-medium">{item.title}</h4>
+                                  {getStatusBadge(item.status)}
+                                  {getStatusIcon(item.status)}
+                                </div>
                                 <p className="text-sm text-muted-foreground">
                                   Last modified: {new Date(item.lastModified).toLocaleDateString()} by {item.modifiedBy}
                                 </p>
-                                <p className="mt-2 text-sm">{item.content}</p>
+                                <div 
+                                  className="mt-2 text-sm prose prose-sm max-w-none"
+                                  dangerouslySetInnerHTML={{ 
+                                    __html: item.content.length > 150 
+                                      ? item.content.substring(0, 150) + '...' 
+                                      : item.content 
+                                  }}
+                                />
+                                {item.meta_title && (
+                                  <p className="text-xs text-muted-foreground">
+                                    SEO Title: {item.meta_title}
+                                  </p>
+                                )}
                               </div>
-                              <Button 
-                                variant="ghost" 
-                                size="icon"
-                                onClick={() => handleEditClick(item)}
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
+                              <div className="flex gap-2">
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon"
+                                  onClick={() => handleEditClick(item)}
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                              </div>
                             </div>
                           </CardContent>
                         </Card>
