@@ -18,7 +18,8 @@ import {
   Clock,
   Building,
   Shield,
-  Database
+  Database,
+  MessageSquare
 } from "lucide-react";
 import { ROLES } from '@/services/roleService';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -60,6 +61,8 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
           { id: 'reports', label: 'Reports', icon: FileText },
           { id: 'approvals', label: 'Approvals', icon: CheckSquare },
           { id: 'planning', label: 'Planning', icon: Calendar },
+          { id: 'communication', label: 'Communication', icon: MessageSquare },
+          { id: 'cross-analytics', label: 'Cross Analytics', icon: TrendingUp },
           { id: 'settings', label: 'Settings', icon: Settings }
         ];
       
@@ -70,7 +73,8 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
           { id: 'campaigns', label: 'Campaigns', icon: Megaphone },
           { id: 'content', label: 'Content', icon: FileText },
           { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-          { id: 'leads', label: 'Leads', icon: Target }
+          { id: 'leads', label: 'Leads', icon: Target },
+          { id: 'communication', label: 'Messages', icon: MessageSquare }
         ];
       
       case ROLES.HR:
@@ -80,7 +84,8 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
           { id: 'recruitment', label: 'Recruitment', icon: UserPlus },
           { id: 'performance', label: 'Performance', icon: TrendingUp },
           { id: 'training', label: 'Training', icon: BookOpen },
-          { id: 'reports', label: 'Reports', icon: FileText }
+          { id: 'reports', label: 'Reports', icon: FileText },
+          { id: 'communication', label: 'Messages', icon: MessageSquare }
         ];
       
       case ROLES.ACCOUNTS:
@@ -90,7 +95,8 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
           { id: 'payments', label: 'Payments', icon: CreditCard },
           { id: 'budget', label: 'Budget', icon: DollarSign },
           { id: 'expenses', label: 'Expenses', icon: Receipt },
-          { id: 'reports', label: 'Reports', icon: BarChart3 }
+          { id: 'reports', label: 'Reports', icon: BarChart3 },
+          { id: 'communication', label: 'Messages', icon: MessageSquare }
         ];
       
       case ROLES.COACH:
@@ -100,7 +106,8 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
           { id: 'students', label: 'Students', icon: Users },
           { id: 'schedule', label: 'Schedule', icon: Clock },
           { id: 'resources', label: 'Resources', icon: BookOpen },
-          { id: 'reports', label: 'Reports', icon: FileText }
+          { id: 'reports', label: 'Reports', icon: FileText },
+          { id: 'communication', label: 'Messages', icon: MessageSquare }
         ];
       
       case ROLES.ADMIN:
@@ -111,7 +118,9 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
           { id: 'settings', label: 'System Settings', icon: Settings },
           { id: 'audit', label: 'Audit Logs', icon: FileText },
           { id: 'company', label: 'Company Config', icon: Building },
-          { id: 'security', label: 'Security', icon: Shield }
+          { id: 'security', label: 'Security', icon: Shield },
+          { id: 'communication', label: 'Messages', icon: MessageSquare },
+          { id: 'analytics', label: 'Analytics', icon: BarChart3 }
         ];
       
       default:

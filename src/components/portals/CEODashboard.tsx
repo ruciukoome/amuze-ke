@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +8,8 @@ import CEOReports from './ceo/CEOReports';
 import CEOPlanning from './ceo/CEOPlanning';
 import CEOApprovals from './ceo/CEOApprovals';
 import CEOSettings from './ceo/CEOSettings';
+import MessageCenter from '../communication/MessageCenter';
+import AnalyticsDashboard from '../analytics/AnalyticsDashboard';
 
 interface CEODashboardProps {
   activeTab: string;
@@ -27,6 +28,10 @@ const CEODashboard = ({ activeTab }: CEODashboardProps) => {
         return <CEOApprovals />;
       case 'settings':
         return <CEOSettings />;
+      case 'communication':
+        return <MessageCenter />;
+      case 'cross-analytics':
+        return <AnalyticsDashboard />;
       default:
         return <CEODashboardMain />;
     }
