@@ -103,8 +103,10 @@ export const initializeAdminUsers = () => {
     }
   ];
 
+  // Force clear any existing data and set new data
+  localStorage.removeItem('adminUsersData');
   localStorage.setItem('adminUsersData', JSON.stringify(adminUsers));
-  console.log('Initialized new admin users with roles:', adminUsers);
+  console.log('Initialized admin users with governance account:', adminUsers);
   return adminUsers;
 };
 
@@ -151,28 +153,11 @@ const getPermissionsByRole = (role: string): string[] => {
 
 export const authenticateAdmin = (username: string, password: string): boolean => {
   try {
-    let adminUsersData = localStorage.getItem('adminUsersData');
-    let adminUsers;
+    // Force reinitialize admin users to ensure governance account exists
+    const adminUsers = initializeAdminUsers();
     
-    if (!adminUsersData) {
-      console.log('No admin users found, initializing new ones...');
-      adminUsers = initializeAdminUsers();
-    } else {
-      try {
-        adminUsers = JSON.parse(adminUsersData);
-        // Check if we have the new role structure
-        const firstUser = adminUsers[0];
-        if (!firstUser.role || !firstUser.permissions) {
-          console.log('Old admin structure detected, reinitializing...');
-          adminUsers = initializeAdminUsers();
-        }
-      } catch (parseError) {
-        console.log('Error parsing admin data, reinitializing...');
-        adminUsers = initializeAdminUsers();
-      }
-    }
-    
-    console.log('Available admins for authentication:', adminUsers.map(u => ({ username: u.username, role: u.role })));
+    console.log('Authenticating user:', username);
+    console.log('Available users:', adminUsers.map(u => ({ username: u.username, role: u.role })));
     
     // Find matching username and password (case sensitive)
     const admin = adminUsers.find((user: AdminUser) => 
@@ -180,6 +165,10 @@ export const authenticateAdmin = (username: string, password: string): boolean =
     );
     
     console.log('Authentication result:', !!admin, 'for username:', username);
+    if (admin) {
+      console.log('Found admin user:', { username: admin.username, role: admin.role, department: admin.department });
+    }
+    
     return !!admin;
   } catch (error) {
     console.error('Authentication error:', error);
@@ -189,25 +178,12 @@ export const authenticateAdmin = (username: string, password: string): boolean =
 
 export const getAdminByUsername = (username: string): AdminUser | null => {
   try {
-    let adminUsersData = localStorage.getItem('adminUsersData');
-    let adminUsers;
+    // Force reinitialize to ensure governance account exists
+    const adminUsers = initializeAdminUsers();
     
-    if (!adminUsersData) {
-      adminUsers = initializeAdminUsers();
-    } else {
-      try {
-        adminUsers = JSON.parse(adminUsersData);
-        // Check if we have the new role structure
-        const firstUser = adminUsers[0];
-        if (!firstUser.role || !firstUser.permissions) {
-          adminUsers = initializeAdminUsers();
-        }
-      } catch (parseError) {
-        adminUsers = initializeAdminUsers();
-      }
-    }
-    
-    return adminUsers.find((user: AdminUser) => user.username === username) || null;
+    const user = adminUsers.find((user: AdminUser) => user.username === username) || null;
+    console.log('Getting admin by username:', username, 'Found:', !!user);
+    return user;
   } catch (error) {
     console.error('Error getting admin by username:', error);
     return null;
