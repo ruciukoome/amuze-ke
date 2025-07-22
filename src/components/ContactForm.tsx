@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { cn } from "@/lib/utils";
-import { Mail, Phone, MapPin, Send, MessageSquare } from 'lucide-react';
+import { Mail, Phone, MapPin, Send, MessageSquare, RefreshCw } from 'lucide-react';
 import { useToast } from "@/components/ui/use-toast";
 import { useNavigate } from 'react-router-dom';
 import { getAvailablePrograms } from '@/services/calendarService';
+import { initializeDefaultPrograms, resetDefaultPrograms } from '@/utils/defaultPrograms';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -28,14 +29,31 @@ const ContactForm = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCommentSubmitting, setIsCommentSubmitting] = useState(false);
   const [availablePrograms, setAvailablePrograms] = useState<any[]>([]);
+  const [isInitializing, setIsInitializing] = useState(true);
   
   useEffect(() => {
-    // Load available programs from calendar events
-    const programs = getAvailablePrograms();
-    setAvailablePrograms(programs);
-    if (programs.length > 0) {
-      setFormData(prev => ({ ...prev, program: programs[0].id }));
-    }
+    const loadPrograms = () => {
+      setIsInitializing(true);
+      
+      // Initialize default programs if none exist
+      initializeDefaultPrograms();
+      
+      // Load available programs from calendar events
+      const programs = getAvailablePrograms();
+      setAvailablePrograms(programs);
+      
+      if (programs.length > 0) {
+        setFormData(prev => ({ ...prev, program: programs[0].id }));
+      }
+      
+      setIsInitializing(false);
+      
+      if (programs.length > 0) {
+        console.log('Programs loaded successfully:', programs.length);
+      }
+    };
+
+    loadPrograms();
   }, []);
   
   const handleChange = (e) => {
@@ -99,8 +117,22 @@ const ContactForm = () => {
       setIsCommentSubmitting(false);
     }, 1000);
   };
+
+  // Handle resetting programs for testing
+  const handleResetPrograms = () => {
+    resetDefaultPrograms();
+    const programs = getAvailablePrograms();
+    setAvailablePrograms(programs);
+    if (programs.length > 0) {
+      setFormData(prev => ({ ...prev, program: programs[0].id }));
+    }
+    toast({
+      title: "Programs Reset",
+      description: "Default programs have been reloaded for testing.",
+    });
+  };
   
-  const noProgramsAvailable = availablePrograms.length === 0;
+  const noProgramsAvailable = availablePrograms.length === 0 && !isInitializing;
   
   return (
     <section id="contact" className="py-24 px-4 bg-earth-50 relative overflow-hidden">
@@ -161,6 +193,20 @@ const ContactForm = () => {
               <div className="mt-auto">
                 <h4 className="font-medium mb-2">Camp Hours</h4>
                 <p className="text-forest-100">Monday - Friday: 8:00 AM - 4:00 PM</p>
+                
+                {/* Development Tools */}
+                <div className="mt-4 pt-4 border-t border-white/20">
+                  <p className="text-xs text-forest-200 mb-2">Development Tools:</p>
+                  <Button
+                    onClick={handleResetPrograms}
+                    variant="ghost"
+                    size="sm"
+                    className="text-white hover:bg-white/10 p-2 h-auto text-xs"
+                  >
+                    <RefreshCw size={12} className="mr-1" />
+                    Reset Programs
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
@@ -177,19 +223,31 @@ const ContactForm = () => {
                 </TabsTrigger>
               </TabsList>
               
-              {/* Registration Form Tab - Simplified */}
+              {/* Registration Form Tab */}
               <TabsContent value="register">
                 <div className="glass-card rounded-xl shadow-lg p-8">
-                  {noProgramsAvailable ? (
+                  {isInitializing ? (
+                    <div className="text-center py-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-forest-500 mx-auto mb-4"></div>
+                      <p className="text-gray-600">Loading programs...</p>
+                    </div>
+                  ) : noProgramsAvailable ? (
                     <div className="text-center py-8">
                       <h3 className="text-xl font-semibold mb-4">No Programs Available</h3>
                       <p className="mb-6 text-gray-600">
                         There are currently no upcoming programs available for registration. 
                         Please check back later or contact us for more information.
                       </p>
-                      <Button onClick={() => document.getElementById('comment')?.click()}>
-                        Leave a Comment Instead
-                      </Button>
+                      <div className="space-y-2">
+                        <Button onClick={() => document.getElementById('comment')?.click()}>
+                          Leave a Comment Instead
+                        </Button>
+                        <br />
+                        <Button onClick={handleResetPrograms} variant="outline" size="sm">
+                          <RefreshCw size={16} className="mr-2" />
+                          Load Sample Programs
+                        </Button>
+                      </div>
                     </div>
                   ) : (
                     <form onSubmit={handleSubmit}>
