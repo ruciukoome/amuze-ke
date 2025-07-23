@@ -135,8 +135,8 @@ export const initializeDefaultPrograms = (): void => {
     const defaultPrograms = createDefaultPrograms();
     const eventsToSave = defaultPrograms.map(event => ({
       ...event,
-      start: event.start.toISOString(),
-      end: event.end.toISOString(),
+      start: event.start instanceof Date ? event.start.toISOString() : event.start,
+      end: event.end instanceof Date ? event.end.toISOString() : event.end,
     }));
     
     localStorage.setItem('calendar_events', JSON.stringify(eventsToSave));
