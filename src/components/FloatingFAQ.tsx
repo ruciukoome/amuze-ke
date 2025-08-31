@@ -193,7 +193,7 @@ const FloatingFAQ: React.FC = () => {
               </SheetTrigger>
             </TooltipTrigger>
             <TooltipContent side="right" className="mr-2">
-              <p>Frequently Asked Questions</p>
+              <p>Chat Assistant</p>
             </TooltipContent>
           </Tooltip>
 
