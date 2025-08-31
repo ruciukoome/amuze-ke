@@ -208,9 +208,47 @@ const FloatingFAQ: React.FC = () => {
               </SheetDescription>
             </SheetHeader>
 
+            {/* Default Questions */}
+            {messages.length === 1 && (
+              <div className="mt-4 space-y-2">
+                <p className="text-sm text-muted-foreground mb-3">Popular questions:</p>
+                <div className="space-y-2">
+                  {faqData.slice(0, 4).map((faq, index) => (
+                    <Button
+                      key={index}
+                      variant="outline"
+                      size="sm"
+                      className="w-full text-left text-xs h-auto p-3 whitespace-normal justify-start"
+                      onClick={() => {
+                        const userMessage: Message = {
+                          id: Date.now().toString(),
+                          text: faq.question,
+                          isBot: false,
+                          timestamp: new Date()
+                        };
+                        setMessages(prev => [...prev, userMessage]);
+                        
+                        setTimeout(() => {
+                          const botResponse: Message = {
+                            id: (Date.now() + 1).toString(),
+                            text: faq.answer,
+                            isBot: true,
+                            timestamp: new Date()
+                          };
+                          setMessages(prev => [...prev, botResponse]);
+                        }, 500);
+                      }}
+                    >
+                      {faq.question}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Chat Messages */}
             <div className="flex-1 mt-4 mb-4 overflow-y-auto space-y-3 max-h-[60vh]">
-              {messages.map((message) => (
+              {messages.slice(1).map((message) => (
                 <div
                   key={message.id}
                   className={`flex gap-2 ${message.isBot ? 'justify-start' : 'justify-end'}`}
