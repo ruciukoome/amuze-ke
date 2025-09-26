@@ -1,52 +1,57 @@
 import React, { useState, useEffect } from 'react';
 import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, ArrowDown } from 'lucide-react';
+import campingImage from '@/assets/camping.jpg';
+import schoolsImage from '@/assets/schools.jpg';
+import adventureImage from '@/assets/adventure.jpg';
+import birthdayImage from '@/assets/birthday.jpg';
+import dailyActivitiesImage from '@/assets/daily-activities.jpg';
 
 const slides = [
   {
     id: 1,
-    title: "For Schools",
-    subtitle: "Unleash the classroom outdoors! Partner with us for collaborative nature programs. We offer engaging activities, skill-building adventures, and a chance to connect with the environment. Let's spark a love for learning in nature together!",
-    description: "Collaborative",
-    image: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80",
-    buttonText: "Learn More",
-    badge: "Educational Programs"
+    title: "Camps",
+    subtitle: "Experience unforgettable overnight camps in nature's embrace. Build friendships, learn survival skills, and create memories that last a lifetime.",
+    description: "Unforgettable", 
+    image: campingImage,
+    buttonText: "Book Camp",
+    badge: "Overnight Adventures"
   },
   {
     id: 2,
-    title: "Daily Activities",
-    subtitle: "Join Amuse Kenya at Karura Forest, Sigiria Ridge (Gate F) Monday to Sunday from 8:00 AM to 5:00 PM for a full range of forest activities for your children to enjoy.",
-    description: "Exhilarating",
-    image: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80",
-    buttonText: "Join Today",
-    badge: "Adventure Awaits"
+    title: "For Schools",
+    subtitle: "Unleash the classroom outdoors! Partner with us for collaborative nature programs. We offer engaging activities, skill-building adventures, and a chance to connect with the environment. Let's spark a love for learning in nature together!",
+    description: "Collaborative",
+    image: schoolsImage,
+    buttonText: "Learn More",
+    badge: "Educational Programs"
   },
   {
     id: 3,
     title: "Adventures",
     subtitle: "Embark on thrilling outdoor adventures designed to challenge and inspire. From rock climbing to nature trails, every adventure builds confidence and creates lasting memories.",
     description: "Untamed",
-    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80",
+    image: adventureImage,
     buttonText: "Explore Adventures",
     badge: "Thrill Seekers"
   },
   {
     id: 4,
-    title: "Camps",
-    subtitle: "Experience unforgettable overnight camps in nature's embrace. Build friendships, learn survival skills, and create memories that last a lifetime.",
-    description: "Unforgettable", 
-    image: "https://images.unsplash.com/photo-1504851149312-7a075b496cc7?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80",
-    buttonText: "Book Camp",
-    badge: "Overnight Adventures"
-  },
-  {
-    id: 5,
     title: "Birthdays",
     subtitle: "Make your child's special day extraordinary with our birthday party packages. Outdoor adventures, games, and celebration in beautiful natural settings.",
     description: "Celebratory",
-    image: "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80",
+    image: birthdayImage,
     buttonText: "Plan Party",
     badge: "Special Celebrations"
+  },
+  {
+    id: 5,
+    title: "Daily Activities",
+    subtitle: "Join Amuse Kenya at Karura Forest, Sigiria Ridge (Gate F) Monday to Sunday from 8:00 AM to 5:00 PM for a full range of forest activities for your children to enjoy.",
+    description: "Exhilarating",
+    image: dailyActivitiesImage,
+    buttonText: "Join Today",
+    badge: "Adventure Awaits"
   }
 ];
 
