@@ -54,30 +54,56 @@ const InteractiveHero = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
     setIsLoaded(true);
   }, []);
 
+  // Auto-advance slides every 5 seconds
+  useEffect(() => {
+    if (isPaused) return;
+    
+    const interval = setInterval(() => {
+      if (!isTransitioning) {
+        setCurrentSlide((prev) => (prev + 1) % slides.length);
+      }
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [isTransitioning, isPaused]);
+
   const nextSlide = () => {
     if (isTransitioning) return;
+    setIsPaused(true);
     setIsTransitioning(true);
     setCurrentSlide((prev) => (prev + 1) % slides.length);
-    setTimeout(() => setIsTransitioning(false), 600);
+    setTimeout(() => {
+      setIsTransitioning(false);
+      setTimeout(() => setIsPaused(false), 3000); // Resume auto-advance after 3 seconds
+    }, 600);
   };
 
   const prevSlide = () => {
     if (isTransitioning) return;
+    setIsPaused(true);
     setIsTransitioning(true);
     setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length);
-    setTimeout(() => setIsTransitioning(false), 600);
+    setTimeout(() => {
+      setIsTransitioning(false);
+      setTimeout(() => setIsPaused(false), 3000); // Resume auto-advance after 3 seconds
+    }, 600);
   };
 
   const goToSlide = (index: number) => {
     if (isTransitioning || index === currentSlide) return;
+    setIsPaused(true);
     setIsTransitioning(true);
     setCurrentSlide(index);
-    setTimeout(() => setIsTransitioning(false), 600);
+    setTimeout(() => {
+      setIsTransitioning(false);
+      setTimeout(() => setIsPaused(false), 3000); // Resume auto-advance after 3 seconds
+    }, 600);
   };
 
   const handleRegisterClick = () => {
@@ -151,10 +177,10 @@ const InteractiveHero = () => {
               key={slide.id}
               onClick={() => goToSlide(index)}
               className={cn(
-                "relative w-64 h-32 rounded-lg overflow-hidden cursor-pointer transition-all duration-300 transform hover:scale-105",
+                "relative w-64 h-32 rounded-lg overflow-hidden cursor-pointer transition-all duration-500 transform hover:scale-105",
                 index === currentSlide 
-                  ? "ring-4 ring-white/50 shadow-2xl" 
-                  : "shadow-lg hover:shadow-xl opacity-80 hover:opacity-100"
+                  ? "ring-4 ring-white/50 shadow-2xl opacity-100" 
+                  : "shadow-lg hover:shadow-xl opacity-20 hover:opacity-60"
               )}
             >
               <img 
