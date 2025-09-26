@@ -177,7 +177,7 @@ const InteractiveHero = () => {
               key={slide.id}
               onClick={() => goToSlide(index)}
               className={cn(
-                "relative w-72 h-48 rounded-lg overflow-hidden cursor-pointer transition-all duration-500 transform hover:scale-105",
+                "relative w-64 h-32 rounded-lg overflow-hidden cursor-pointer transition-all duration-500 transform hover:scale-105",
                 index === currentSlide 
                   ? "ring-4 ring-white/50 shadow-2xl opacity-100" 
                   : "shadow-lg hover:shadow-xl opacity-20 hover:opacity-60"
