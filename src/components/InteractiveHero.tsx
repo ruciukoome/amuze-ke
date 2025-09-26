@@ -5,15 +5,33 @@ import { ChevronLeft, ChevronRight, ArrowDown } from 'lucide-react';
 const slides = [
   {
     id: 1,
-    title: "Daily Activities",
-    subtitle: "Join Amuse Kenya at Karura Forest, Sigiria Ridge (Gate F) Monday to Sunday from 8:00 AM to 5:00 PM for a full range of forest activities for your children to enjoy.",
-    description: "Exhilarating",
+    title: "For Schools",
+    subtitle: "Unleash the classroom outdoors! Partner with us for collaborative nature programs. We offer engaging activities, skill-building adventures, and a chance to connect with the environment. Let's spark a love for learning in nature together!",
+    description: "Collaborative",
     image: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80",
     buttonText: "Learn More",
-    badge: "Adventure Awaits"
+    badge: "Educational Programs"
   },
   {
     id: 2,
+    title: "Daily Activities",
+    subtitle: "Join Amuse Kenya at Karura Forest, Sigiria Ridge (Gate F) Monday to Sunday from 8:00 AM to 5:00 PM for a full range of forest activities for your children to enjoy.",
+    description: "Exhilarating",
+    image: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80",
+    buttonText: "Join Today",
+    badge: "Adventure Awaits"
+  },
+  {
+    id: 3,
+    title: "Adventures",
+    subtitle: "Embark on thrilling outdoor adventures designed to challenge and inspire. From rock climbing to nature trails, every adventure builds confidence and creates lasting memories.",
+    description: "Untamed",
+    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80",
+    buttonText: "Explore Adventures",
+    badge: "Thrill Seekers"
+  },
+  {
+    id: 4,
     title: "Camps",
     subtitle: "Experience unforgettable overnight camps in nature's embrace. Build friendships, learn survival skills, and create memories that last a lifetime.",
     description: "Unforgettable", 
@@ -22,7 +40,7 @@ const slides = [
     badge: "Overnight Adventures"
   },
   {
-    id: 3,
+    id: 5,
     title: "Birthdays",
     subtitle: "Make your child's special day extraordinary with our birthday party packages. Outdoor adventures, games, and celebration in beautiful natural settings.",
     description: "Celebratory",
