@@ -170,31 +170,54 @@ const InteractiveHero = () => {
           </div>
         </div>
 
-        {/* Right Preview Cards */}
-        <div className="hidden lg:flex flex-col gap-4 ml-8">
-          {slides.map((slide, index) => (
-            <div 
-              key={slide.id}
-              onClick={() => goToSlide(index)}
-              className={cn(
-                "relative w-64 h-32 rounded-lg overflow-hidden cursor-pointer transition-all duration-500 transform hover:scale-105",
-                index === currentSlide 
-                  ? "ring-4 ring-white/50 shadow-2xl opacity-100" 
-                  : "shadow-lg hover:shadow-xl opacity-20 hover:opacity-60"
-              )}
-            >
-              <img 
-                src={slide.image}
-                alt={slide.title}
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
-              <div className="absolute bottom-0 left-0 right-0 p-4">
-                <h3 className="text-white font-semibold text-lg mb-1">{slide.title}</h3>
-                <p className="text-white/80 text-sm">{slide.description}</p>
+        {/* Right Preview Cards - Centered Rotating Carousel */}
+        <div className="hidden lg:block ml-8 relative h-96 w-72">
+          {slides.map((slide, index) => {
+            // Calculate position relative to current slide
+            let position = index - currentSlide;
+            if (position < -2) position += slides.length;
+            if (position > 2) position -= slides.length;
+            
+            // Don't render slides that are too far from center
+            if (Math.abs(position) > 2) return null;
+            
+            const isCenter = position === 0;
+            const translateY = position * 80; // 80px spacing between slides
+            const scale = isCenter ? 1 : 0.8;
+            const opacity = isCenter ? 1 : Math.max(0.3, 1 - Math.abs(position) * 0.3);
+            const zIndex = isCenter ? 20 : 10 - Math.abs(position);
+            
+            return (
+              <div 
+                key={slide.id}
+                onClick={() => goToSlide(index)}
+                className="absolute left-1/2 top-1/2 cursor-pointer transition-all duration-700 ease-out"
+                style={{
+                  transform: `translate(-50%, calc(-50% + ${translateY}px)) scale(${scale})`,
+                  opacity,
+                  zIndex
+                }}
+              >
+                <div className={cn(
+                  "relative w-72 h-40 rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300",
+                  isCenter 
+                    ? "ring-4 ring-white/50 shadow-2xl hover:scale-105" 
+                    : "hover:scale-95"
+                )}>
+                  <img 
+                    src={slide.image}
+                    alt={slide.title}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
+                  <div className="absolute bottom-0 left-0 right-0 p-4">
+                    <h3 className="text-white font-semibold text-lg mb-1">{slide.title}</h3>
+                    <p className="text-white/80 text-sm">{slide.description}</p>
+                  </div>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
