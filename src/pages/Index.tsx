@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "@/hooks/use-toast";
 import Navbar from '@/components/Navbar';
-import Hero from '@/components/Hero';
+import InteractiveHero from '@/components/InteractiveHero';
 import Announcements from '@/components/Announcements';
 import AboutSection from '@/components/AboutSection';
 import ProgramHighlights from '@/components/ProgramHighlights';
@@ -128,7 +128,7 @@ const Index = () => {
       
       <main role="main">
         <section aria-label="Hero section">
-          <Hero />
+          <InteractiveHero />
         </section>
         
         <section aria-label="Latest announcements">
