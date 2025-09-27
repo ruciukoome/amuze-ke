@@ -1,11 +1,13 @@
 
 import React, { useState, useEffect } from 'react';
 import { cn } from "@/lib/utils";
-import { Menu, X } from "lucide-react";
+import { Menu, X, ChevronDown } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -22,6 +24,29 @@ const Navbar = () => {
 
   const toggleMobileMenu = () => {
     setMobileMenuOpen(!mobileMenuOpen);
+  };
+
+  const handleDropdownToggle = (dropdown: string) => {
+    setActiveDropdown(activeDropdown === dropdown ? null : dropdown);
+  };
+
+  const programDropdowns = {
+    camps: [
+      { name: 'Summer Camps', path: '/camps/summer' },
+      { name: '5-Day Kenyan Experiences', path: '/camps/kenyan-experiences' },
+      { name: 'Nairobi Day Camps', path: '/camps/day-camps' }
+    ],
+    schools: [
+      { name: 'Day Trips', path: '/schools/day-trips' },
+      { name: 'After School Clubs', path: '/schools/after-school' },
+      { name: 'Experiences', path: '/schools/experiences' },
+      { name: 'Forest Days', path: '/schools/forest-days' },
+      { name: 'Physical Education', path: '/schools/physical-education' }
+    ],
+    groups: [
+      { name: 'Parties', path: '/groups/parties' },
+      { name: 'Team Building', path: '/groups/team-building' }
+    ]
   };
 
   return (
@@ -45,21 +70,187 @@ const Navbar = () => {
           </a>
 
           <ul className="hidden md:flex items-center space-x-8">
-            {['Home', 'Announcements', 'About', 'Programs', 'Gallery', 'Testimonials', 'Contact'].map((item) => (
-              <li key={item}>
-                <a 
-                  href={`#${item.toLowerCase()}`} 
-                  className={cn(
-                    "font-medium hover-lift",
-                    isScrolled 
-                      ? "text-gray-700 hover:text-forest-600" 
-                      : "text-white hover:text-forest-100"
-                  )}
-                >
-                  {item}
-                </a>
-              </li>
-            ))}
+            <li>
+              <a 
+                href="#" 
+                className={cn(
+                  "font-medium hover-lift",
+                  isScrolled 
+                    ? "text-gray-700 hover:text-forest-600" 
+                    : "text-white hover:text-forest-100"
+                )}
+              >
+                Home
+              </a>
+            </li>
+            <li>
+              <a 
+                href="#announcements" 
+                className={cn(
+                  "font-medium hover-lift",
+                  isScrolled 
+                    ? "text-gray-700 hover:text-forest-600" 
+                    : "text-white hover:text-forest-100"
+                )}
+              >
+                Announcements
+              </a>
+            </li>
+            <li>
+              <a 
+                href="#about" 
+                className={cn(
+                  "font-medium hover-lift",
+                  isScrolled 
+                    ? "text-gray-700 hover:text-forest-600" 
+                    : "text-white hover:text-forest-100"
+                )}
+              >
+                About
+              </a>
+            </li>
+            
+            {/* Camps Dropdown */}
+            <li className="relative group">
+              <button 
+                className={cn(
+                  "font-medium hover-lift flex items-center gap-1",
+                  isScrolled 
+                    ? "text-gray-700 hover:text-forest-600" 
+                    : "text-white hover:text-forest-100"
+                )}
+                onMouseEnter={() => setActiveDropdown('camps')}
+              >
+                Camps
+                <ChevronDown size={16} />
+              </button>
+              <div 
+                className={cn(
+                  "absolute top-full left-0 mt-2 w-56 bg-white rounded-lg shadow-lg border opacity-0 invisible transition-all duration-200 z-50",
+                  activeDropdown === 'camps' && "opacity-100 visible"
+                )}
+                onMouseEnter={() => setActiveDropdown('camps')}
+                onMouseLeave={() => setActiveDropdown(null)}
+              >
+                {programDropdowns.camps.map((item) => (
+                  <Link 
+                    key={item.path}
+                    to={item.path}
+                    className="block px-4 py-3 text-gray-700 hover:bg-forest-50 hover:text-forest-600 first:rounded-t-lg last:rounded-b-lg"
+                  >
+                    {item.name}
+                  </Link>
+                ))}
+              </div>
+            </li>
+
+            {/* Schools Dropdown */}
+            <li className="relative group">
+              <button 
+                className={cn(
+                  "font-medium hover-lift flex items-center gap-1",
+                  isScrolled 
+                    ? "text-gray-700 hover:text-forest-600" 
+                    : "text-white hover:text-forest-100"
+                )}
+                onMouseEnter={() => setActiveDropdown('schools')}
+              >
+                Schools
+                <ChevronDown size={16} />
+              </button>
+              <div 
+                className={cn(
+                  "absolute top-full left-0 mt-2 w-56 bg-white rounded-lg shadow-lg border opacity-0 invisible transition-all duration-200 z-50",
+                  activeDropdown === 'schools' && "opacity-100 visible"
+                )}
+                onMouseEnter={() => setActiveDropdown('schools')}
+                onMouseLeave={() => setActiveDropdown(null)}
+              >
+                {programDropdowns.schools.map((item) => (
+                  <Link 
+                    key={item.path}
+                    to={item.path}
+                    className="block px-4 py-3 text-gray-700 hover:bg-forest-50 hover:text-forest-600 first:rounded-t-lg last:rounded-b-lg"
+                  >
+                    {item.name}
+                  </Link>
+                ))}
+              </div>
+            </li>
+
+            {/* Group Activities Dropdown */}
+            <li className="relative group">
+              <button 
+                className={cn(
+                  "font-medium hover-lift flex items-center gap-1",
+                  isScrolled 
+                    ? "text-gray-700 hover:text-forest-600" 
+                    : "text-white hover:text-forest-100"
+                )}
+                onMouseEnter={() => setActiveDropdown('groups')}
+              >
+                Group Activities
+                <ChevronDown size={16} />
+              </button>
+              <div 
+                className={cn(
+                  "absolute top-full left-0 mt-2 w-56 bg-white rounded-lg shadow-lg border opacity-0 invisible transition-all duration-200 z-50",
+                  activeDropdown === 'groups' && "opacity-100 visible"
+                )}
+                onMouseEnter={() => setActiveDropdown('groups')}
+                onMouseLeave={() => setActiveDropdown(null)}
+              >
+                {programDropdowns.groups.map((item) => (
+                  <Link 
+                    key={item.path}
+                    to={item.path}
+                    className="block px-4 py-3 text-gray-700 hover:bg-forest-50 hover:text-forest-600 first:rounded-t-lg last:rounded-b-lg"
+                  >
+                    {item.name}
+                  </Link>
+                ))}
+              </div>
+            </li>
+
+            <li>
+              <a 
+                href="#gallery" 
+                className={cn(
+                  "font-medium hover-lift",
+                  isScrolled 
+                    ? "text-gray-700 hover:text-forest-600" 
+                    : "text-white hover:text-forest-100"
+                )}
+              >
+                Gallery
+              </a>
+            </li>
+            <li>
+              <a 
+                href="#testimonials" 
+                className={cn(
+                  "font-medium hover-lift",
+                  isScrolled 
+                    ? "text-gray-700 hover:text-forest-600" 
+                    : "text-white hover:text-forest-100"
+                )}
+              >
+                Testimonials
+              </a>
+            </li>
+            <li>
+              <Link 
+                to="/contact" 
+                className={cn(
+                  "font-medium hover-lift",
+                  isScrolled 
+                    ? "text-gray-700 hover:text-forest-600" 
+                    : "text-white hover:text-forest-100"
+                )}
+              >
+                Contact
+              </Link>
+            </li>
           </ul>
 
           <div className="flex items-center">
