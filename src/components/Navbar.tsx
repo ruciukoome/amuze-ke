@@ -273,18 +273,113 @@ const Navbar = () => {
             : "opacity-0 scale-y-0 pointer-events-none",
           "glass-card mt-2 rounded-lg"
         )}>
-          <ul className="py-2 space-y-3">
-            {['Home', 'Announcements', 'About', 'Programs', 'Gallery', 'Testimonials', 'Contact'].map((item) => (
-              <li key={item}>
-                <a 
-                  href={`#${item.toLowerCase()}`} 
-                  className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  {item}
-                </a>
-              </li>
-            ))}
+          <ul className="py-2 space-y-1">
+            <li>
+              <a 
+                href="#" 
+                className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Home
+              </a>
+            </li>
+            <li>
+              <a 
+                href="#announcements" 
+                className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Announcements
+              </a>
+            </li>
+            <li>
+              <a 
+                href="#about" 
+                className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                About
+              </a>
+            </li>
+            
+            {/* Camps Submenu */}
+            <li>
+              <div className="py-1">
+                <div className="px-4 py-1 text-sm font-semibold text-gray-500 uppercase tracking-wider">Camps</div>
+                {programDropdowns.camps.map((item) => (
+                  <Link 
+                    key={item.path}
+                    to={item.path}
+                    className="block py-2 px-6 text-sm text-gray-700 hover:text-forest-600 hover:bg-gray-50 rounded-md"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    {item.name}
+                  </Link>
+                ))}
+              </div>
+            </li>
+
+            {/* Schools Submenu */}
+            <li>
+              <div className="py-1">
+                <div className="px-4 py-1 text-sm font-semibold text-gray-500 uppercase tracking-wider">Schools</div>
+                {programDropdowns.schools.map((item) => (
+                  <Link 
+                    key={item.path}
+                    to={item.path}
+                    className="block py-2 px-6 text-sm text-gray-700 hover:text-forest-600 hover:bg-gray-50 rounded-md"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    {item.name}
+                  </Link>
+                ))}
+              </div>
+            </li>
+
+            {/* Group Activities Submenu */}
+            <li>
+              <div className="py-1">
+                <div className="px-4 py-1 text-sm font-semibold text-gray-500 uppercase tracking-wider">Group Activities</div>
+                {programDropdowns.groups.map((item) => (
+                  <Link 
+                    key={item.path}
+                    to={item.path}
+                    className="block py-2 px-6 text-sm text-gray-700 hover:text-forest-600 hover:bg-gray-50 rounded-md"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    {item.name}
+                  </Link>
+                ))}
+              </div>
+            </li>
+
+            <li>
+              <a 
+                href="#gallery" 
+                className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Gallery
+              </a>
+            </li>
+            <li>
+              <a 
+                href="#testimonials" 
+                className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Testimonials
+              </a>
+            </li>
+            <li>
+              <Link 
+                to="/contact" 
+                className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                Contact
+              </Link>
+            </li>
           </ul>
         </div>
       </div>
