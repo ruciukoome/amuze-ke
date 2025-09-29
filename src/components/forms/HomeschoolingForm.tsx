@@ -266,110 +266,123 @@ const HomeschoolingForm = () => {
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Sidebar */}
-          <div className="lg:col-span-1">
-            <Card className="sticky top-8">
-              <CardHeader>
-                <CardTitle className="text-xl font-bold text-primary">Program Packages</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                {packages.map((pkg, index) => (
-                  <div key={pkg.id} className="border-l-4 border-primary/20 pl-4">
-                    <h3 className="font-semibold text-foreground mb-2">
+        <div className="text-center mb-12">
+          <h1 className="text-5xl font-bold text-primary mb-6">Homeschooling Outdoor Experiences</h1>
+          <p className="text-xl text-muted-foreground max-w-4xl mx-auto leading-relaxed">
+            Structured integration of physical education and nature immersion. Sports modules include mini athletics, relay races, and cooperative games to build physical literacy.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-16">
+          {packages.map((pkg) => (
+            <Card 
+              key={pkg.id}
+              className="group cursor-pointer hover:shadow-xl transition-all duration-500 overflow-hidden border-0 shadow-lg"
+              onClick={() => handlePackageSelect(pkg.id)}
+            >
+              <div className="relative h-64 overflow-hidden">
+                <img 
+                  src={pkg.image} 
+                  alt={pkg.title}
+                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                />
+                <div className={`absolute inset-0 ${pkg.color} bg-opacity-85 flex flex-col justify-center items-center text-white p-6`}>
+                  <div className="text-center space-y-4">
+                    <h3 className="text-2xl font-bold">
                       {pkg.title}
-                      {pkg.subtitle && <span className="text-muted-foreground"> {pkg.subtitle}</span>}
+                      {pkg.subtitle && <div className="text-lg font-medium opacity-90 mt-1">{pkg.subtitle}</div>}
                     </h3>
-                    <p className="text-sm text-muted-foreground mb-2 leading-relaxed">
-                      {pkg.description}
-                    </p>
-                    <div className="flex items-center gap-2 text-xs text-primary">
-                      <Target className="w-3 h-3" />
-                      <span>Skills: {pkg.skills.join(', ')}</span>
+                    
+                    <div className="flex items-center justify-center gap-2 bg-white/20 rounded-full px-4 py-2">
+                      <Clock className="w-4 h-4" />
+                      <span className="text-sm font-medium">{pkg.time}</span>
                     </div>
-                  </div>
-                ))}
-                
-                <div className="border-l-4 border-secondary/20 pl-4">
-                  <h3 className="font-semibold text-foreground mb-2">Rainy Day Activities</h3>
-                  <p className="text-sm text-muted-foreground mb-2">
-                    Nature crafts, mapping indoors, nature storytime
-                  </p>
-                  <div className="flex items-center gap-2 text-xs text-secondary">
-                    <Target className="w-3 h-3" />
-                    <span>Skills: Adaptability, Sensory Play</span>
+
+                    <div className="space-y-3">
+                      <p className="text-sm leading-relaxed opacity-95 line-clamp-3">
+                        {pkg.description}
+                      </p>
+                      
+                      <div className="flex items-center justify-center gap-2 text-xs bg-white/10 rounded-full px-3 py-1">
+                        <CheckCircle className="w-3 h-3" />
+                        <span>Skills: {pkg.skills.slice(0, 2).join(', ')}</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
+              </div>
+              
+              <CardContent className="p-6">
+                <Button 
+                  className="w-full text-lg py-3 font-semibold" 
+                  variant="default"
+                >
+                  Select This Package
+                </Button>
               </CardContent>
             </Card>
-          </div>
+          ))}
+        </div>
 
-          {/* Main Content */}
-          <div className="lg:col-span-2">
-            <div className="text-center mb-8">
-              <h1 className="text-4xl font-bold text-primary mb-4">Homeschooling Outdoor Experiences</h1>
-              <p className="text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-                Structured integration of physical education and nature immersion. Sports modules include mini athletics, relay races, and cooperative games to build physical literacy.
-              </p>
+        {/* Program Details Section */}
+        <div className="bg-muted/30 rounded-2xl p-8 mb-12">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            <div className="lg:col-span-1">
+              <h2 className="text-2xl font-bold text-primary mb-6">Program Details</h2>
+              <div className="space-y-4">
+                <div className="flex items-center gap-3 text-muted-foreground">
+                  <Users className="w-5 h-5 text-primary" />
+                  <span>Small group activities</span>
+                </div>
+                <div className="flex items-center gap-3 text-muted-foreground">
+                  <Target className="w-5 h-5 text-primary" />
+                  <span>Skill-based learning</span>
+                </div>
+                <div className="flex items-center gap-3 text-muted-foreground">
+                  <Clock className="w-5 h-5 text-primary" />
+                  <span>Flexible scheduling</span>
+                </div>
+              </div>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-              {packages.map((pkg) => (
-                <Card 
-                  key={pkg.id}
-                  className="group cursor-pointer hover:shadow-lg transition-all duration-300 overflow-hidden"
-                  onClick={() => handlePackageSelect(pkg.id)}
-                >
-                  <div className="relative h-48 overflow-hidden">
-                    <img 
-                      src={pkg.image} 
-                      alt={pkg.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                    <div className={`absolute inset-0 ${pkg.color} bg-opacity-80 flex flex-col justify-center items-center text-white p-4`}>
-                      <h3 className="text-xl font-bold mb-2 text-center">
-                        {pkg.title}
-                        {pkg.subtitle && <div className="text-sm font-medium opacity-90">{pkg.subtitle}</div>}
-                      </h3>
-                      
-                      <div className="flex items-center gap-1 mb-3">
-                        <Clock className="w-4 h-4" />
-                        <span className="text-sm">{pkg.time}</span>
-                      </div>
-
-                      <div className="text-center space-y-2">
-                        <p className="text-xs leading-relaxed opacity-90">
-                          {pkg.description.length > 80 ? 
-                            `${pkg.description.substring(0, 80)}...` : 
-                            pkg.description
-                          }
-                        </p>
-                        
-                        <div className="flex items-center justify-center gap-1 text-xs">
-                          <CheckCircle className="w-3 h-3" />
-                          <span>Skills: {pkg.skills.slice(0, 2).join(', ')}</span>
-                        </div>
-                      </div>
-                    </div>
+            
+            <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-6">
+              {packages.map((pkg, index) => (
+                <div key={pkg.id} className="bg-background rounded-xl p-6 shadow-sm border">
+                  <div className={`w-12 h-12 ${pkg.color} rounded-lg flex items-center justify-center text-white mb-4`}>
+                    <span className="text-xl font-bold">{index + 1}</span>
                   </div>
-                  
-                  <CardContent className="p-4">
-                    <Button 
-                      className="w-full" 
-                      variant="outline"
-                    >
-                      Select This Package
-                    </Button>
-                  </CardContent>
-                </Card>
+                  <h3 className="font-semibold text-lg mb-2">
+                    {pkg.title}
+                    {pkg.subtitle && <span className="text-sm text-muted-foreground block">{pkg.subtitle}</span>}
+                  </h3>
+                  <p className="text-sm text-muted-foreground mb-3 leading-relaxed">
+                    {pkg.description}
+                  </p>
+                  <div className="flex flex-wrap gap-1">
+                    {pkg.skills.map((skill, skillIndex) => (
+                      <span key={skillIndex} className="text-xs bg-primary/10 text-primary rounded-full px-2 py-1">
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
+          </div>
+        </div>
 
-            <div className="mt-8 text-center">
-              <p className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-4">
-                <strong>Note:</strong> Rainy day activities include nature crafts, mapping indoors, and nature storytime
-              </p>
-            </div>
+        {/* Rainy Day Activities */}
+        <div className="text-center bg-secondary/10 rounded-2xl p-8">
+          <h3 className="text-xl font-semibold text-secondary mb-4">Rainy Day Activities</h3>
+          <p className="text-muted-foreground mb-4">
+            Nature crafts, mapping indoors, and nature storytime
+          </p>
+          <div className="flex justify-center flex-wrap gap-2">
+            {['Adaptability', 'Sensory Play', 'Creative Thinking'].map((skill, index) => (
+              <span key={index} className="text-xs bg-secondary/20 text-secondary rounded-full px-3 py-1">
+                {skill}
+              </span>
+            ))}
           </div>
         </div>
       </div>
