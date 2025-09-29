@@ -34,18 +34,16 @@ const Navbar = () => {
     camps: [
       { name: 'Summer Camps', path: '/camps/summer' },
       { name: '5-Day Kenyan Experiences', path: '/camps/kenyan-experiences' },
-      { name: 'Nairobi Day Camps', path: '/camps/day-camps' }
+      { name: 'Nairobi Day Camps', path: '/programs/day-camps' }
     ],
     schools: [
-      { name: 'Day Trips', path: '/schools/day-trips' },
-      { name: 'After School Clubs', path: '/schools/after-school' },
-      { name: 'Experiences', path: '/schools/experiences' },
-      { name: 'Forest Days', path: '/schools/forest-days' },
-      { name: 'Physical Education', path: '/schools/physical-education' }
+      { name: 'Homeschooling Program', path: '/programs/homeschooling' },
+      { name: 'Little Forest Explorers', path: '/programs/little-forest' },
+      { name: 'School Experience', path: '/programs/school-experience' }
     ],
     groups: [
-      { name: 'Parties', path: '/groups/parties' },
-      { name: 'Team Building', path: '/groups/team-building' }
+      { name: 'Team Building', path: '/programs/team-building' },
+      { name: 'Kenyan Experiences', path: '/programs/kenyan-experiences' }
     ]
   };
 
