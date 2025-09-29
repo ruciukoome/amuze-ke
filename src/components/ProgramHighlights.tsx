@@ -1,181 +1,165 @@
-import React, { useEffect, useRef } from 'react';
-import { Card, CardContent } from "@/components/ui/card";
-import { TreePine, TentTree, Bird } from 'lucide-react';
-import { useInView } from '@/hooks/useInView';
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { ArrowRight, Users, Calendar, MapPin, Baby, GraduationCap, PartyPopper, Mountain } from 'lucide-react';
+import homeschoolingImage from '@/assets/schools.jpg';
+import dailyActivitiesImage from '@/assets/daily-activities.jpg';
+import adventureImage from '@/assets/adventure.jpg';
+import birthdayImage from '@/assets/birthday.jpg';
 
-interface Program {
-  id: string;
-  title: string;
-  description: string;
-  ageRange: string;
-  iconType: 'TreePine' | 'TentTree' | 'Bird';
-  colorAccent: string;
-  startDate: string;
-  duration: string;
-}
-
-const programs: Program[] = [
-  {
-    id: '1',
-    title: "Daily Activities",
-    ageRange: "Ages 3-17",
-    description: "Join us at Karura Forest for a full range of forest activities. Monday to Sunday from 8:00 AM to 5:00 PM for exciting nature exploration and outdoor fun.",
-    iconType: "TreePine",
-    colorAccent: "accent-forest",
-    startDate: "Every Day",
-    duration: "8 AM - 5 PM"
-  },
-  {
-    id: '2',
-    title: "Adventure Camps",
-    ageRange: "Ages 5-17",
-    description: "Spark your child's love for adventure! Our exciting camps offer games, orientation, survival skills and exploration in nature. Unforgettable memories await!",
-    iconType: "TentTree",
-    colorAccent: "accent-earth",
-    startDate: "Holiday Periods",
-    duration: "Multi-day"
-  },
-  {
-    id: '3',
-    title: "Birthday Parties",
-    ageRange: "All Ages",
-    description: "Make birthdays magical! Our exciting service brings the fun to you. We provide engaging activities, unforgettable themes, and memories that last.",
-    iconType: "Bird",
-    colorAccent: "accent-sky",
-    startDate: "By Appointment",
-    duration: "2-4 Hours"
-  }
-];
-
-const ProgramCard: React.FC<{ program: Program; index: number }> = ({ program, index }) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref, { once: true, threshold: 0.2 });
-  
-  const renderIcon = () => {
-    const iconProps = { className: "w-10 h-10 mb-2" };
-    
-    switch(program.iconType) {
-      case 'TreePine':
-        return <TreePine {...iconProps} />;
-      case 'TentTree':
-        return <TentTree {...iconProps} />;
-      case 'Bird':
-        return <Bird {...iconProps} />;
-      default:
-        return <TreePine {...iconProps} />;
+const ProgramHighlights = () => {
+  const programs = [
+    {
+      id: 'homeschooling',
+      title: 'Homeschooling Outdoor Experiences',
+      description: 'Structured integration of physical education and nature immersion with sports modules.',
+      image: homeschoolingImage,
+      icon: GraduationCap,
+      ageRange: '4-17 years',
+      duration: '1 day - 4 weeks',
+      highlights: ['STEM Integration', 'Physical Education', 'Nature Immersion', 'Sports Modules']
+    },
+    {
+      id: 'little-forest',
+      title: 'Little Forest Explorers',
+      description: 'Nurture sensory exploration, early language acquisition (Swahili focus), and motor development.',
+      image: dailyActivitiesImage,
+      icon: Baby,
+      ageRange: '3 & below',
+      duration: 'Mon/Fri options',
+      highlights: ['Sensory Play', 'Language Development', 'Motor Skills', 'Swahili Focus']
+    },
+    {
+      id: 'school-experience',
+      title: 'School Experience Packages',
+      description: 'Complement curriculum with immersive experiential learning for schools.',
+      image: homeschoolingImage,
+      icon: GraduationCap,
+      ageRange: '6-17 years',
+      duration: '1-5 days',
+      highlights: ['Curriculum Tie-in', 'Group Learning', 'Adventure Sleep-Aways', 'Life Skills']
+    },
+    {
+      id: 'team-building',
+      title: 'Team Building & Parties',
+      description: 'Create safe, fun, memory-filled experiences with measurable outcomes.',
+      image: birthdayImage,
+      icon: PartyPopper,
+      ageRange: 'All ages',
+      duration: 'Half/Full day',
+      highlights: ['Team Communication', 'Problem-Solving', '90% Fun + 10% Reflection', 'Custom Events']
+    },
+    {
+      id: 'kenyan-experiences',
+      title: 'Kenyan Experiences (5-Day)',
+      description: 'Progressive camps building resilience, teamwork, cultural awareness, and outdoor confidence.',
+      image: adventureImage,
+      icon: Mountain,
+      ageRange: '9-17 years',
+      duration: '5 days',
+      highlights: ['Mt Kenya', 'Coast', 'Mara', 'Cultural Immersion']
+    },
+    {
+      id: 'day-camps',
+      title: 'Day Camps (Nairobi Circuit)',
+      description: 'Structured daily experiences to build confidence, friendships, and life skills.',
+      image: dailyActivitiesImage,
+      icon: Users,
+      ageRange: '3-17 years',
+      duration: 'Daily programs',
+      highlights: ['Karura Gate F', 'Age-Appropriate', 'Life Skills', 'Nature Connection']
     }
-  };
-  
-  const getAccentColorClass = () => {
-    switch(program.colorAccent) {
-      case 'accent-forest':
-        return 'bg-green-100 border-green-200 hover:bg-green-50';
-      case 'accent-earth':
-        return 'bg-amber-100 border-amber-200 hover:bg-amber-50';
-      case 'accent-sky':
-        return 'bg-blue-100 border-blue-200 hover:bg-blue-50';
-      default:
-        return 'bg-green-100 border-green-200 hover:bg-green-50';
-    }
-  };
-  
-  const delay = index * 0.2;
-  
-  const handleCardClick = () => {
-    const contactSection = document.getElementById('contact');
-    contactSection?.scrollIntoView({ behavior: 'smooth' });
-  };
-  
-  return (
-    <div
-      ref={ref}
-      className="flex-1 min-w-[280px] max-w-md transition-opacity duration-1000 opacity-0"
-      style={{ 
-        transitionDelay: `${delay}s`,
-        opacity: isInView ? 1 : 0
-      }}
-    >
-      <div onClick={handleCardClick} className="block h-full cursor-pointer">
-        <Card className={`h-full border-2 transition ${getAccentColorClass()}`}>
-          <CardContent className="p-6 flex flex-col h-full">
-            <div className="mb-4">
-              {renderIcon()}
-              <h3 className="text-xl font-semibold mb-1">{program.title}</h3>
-              <p className="text-sm text-gray-600 mb-2">{program.ageRange}</p>
-            </div>
-            <p className="text-gray-700 mb-4 flex-grow">{program.description}</p>
-            <div className="text-sm text-gray-600 mt-auto">
-              <div><span className="font-medium">Starts:</span> {program.startDate}</div>
-              <div><span className="font-medium">Duration:</span> {program.duration}</div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  );
-};
+  ];
 
-const ProgramHighlights: React.FC = () => {
-  const sectionRef = useRef<HTMLDivElement>(null);
-  
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            if (entry.target instanceof HTMLElement) {
-              entry.target.style.transform = 'translateY(0)';
-              entry.target.style.opacity = '1';
-            }
-          }
-        });
-      },
-      { threshold: 0.2 }
-    );
-    
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
-    
-    return () => {
-      if (sectionRef.current) {
-        observer.unobserve(sectionRef.current);
-      }
-    };
-  }, []);
-  
-  const handleRegisterClick = () => {
-    const contactSection = document.getElementById('contact');
-    contactSection?.scrollIntoView({ behavior: 'smooth' });
-  };
-  
   return (
     <section className="py-24 px-4" id="programs">
-      <div 
-        ref={sectionRef}
-        className="max-w-6xl mx-auto transition-all duration-1000 transform translate-y-10 opacity-0"
-        style={{ transitionDelay: '0.1s' }}
-      >
-        <div className="text-center mb-12">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">Our Programs</h2>
-          <p className="text-gray-600 max-w-2xl mx-auto">
-            Discover exciting forest adventures for your child at Karura Forest. Our programs build character, confidence, and connection with nature through engaging outdoor experiences.
+      <div className="container mx-auto">
+        <div className="text-center mb-16">
+          <h2 className="text-4xl md:text-6xl font-bold text-primary mb-6">
+            Choose Your Adventure
+          </h2>
+          <p className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
+            Discover our range of outdoor education programs designed to inspire, educate, and create lasting memories through nature-based learning experiences.
           </p>
         </div>
-        
-        <div className="flex flex-wrap gap-6 justify-center">
-          {programs.map((program, index) => (
-            <ProgramCard key={program.id} program={program} index={index} />
-          ))}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {programs.map((program) => {
+            const IconComponent = program.icon;
+            return (
+              <Card key={program.id} className="group overflow-hidden hover:shadow-xl transition-all duration-300 border-0 bg-card">
+                <div className="relative h-64 overflow-hidden">
+                  <img 
+                    src={program.image} 
+                    alt={program.title}
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                  <div className="absolute top-4 left-4">
+                    <div className="bg-primary/90 rounded-full p-3">
+                      <IconComponent className="w-6 h-6 text-primary-foreground" />
+                    </div>
+                  </div>
+                  <div className="absolute bottom-4 left-4 right-4">
+                    <h3 className="text-xl font-bold text-white mb-2">{program.title}</h3>
+                    <div className="flex items-center gap-4 text-white/80 text-sm">
+                      <div className="flex items-center gap-1">
+                        <Users className="w-4 h-4" />
+                        <span>{program.ageRange}</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Calendar className="w-4 h-4" />
+                        <span>{program.duration}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="p-6">
+                  <p className="text-muted-foreground mb-4 leading-relaxed">
+                    {program.description}
+                  </p>
+                  
+                  <div className="mb-6">
+                    <h4 className="font-semibold text-sm text-primary mb-3">Program Highlights</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {program.highlights.map((highlight, index) => (
+                        <span 
+                          key={index}
+                          className="bg-primary/10 text-primary text-xs px-3 py-1 rounded-full"
+                        >
+                          {highlight}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  
+                  <Link to={`/programs/${program.id}`}>
+                    <Button className="w-full group">
+                      Learn More & Register
+                      <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+                    </Button>
+                  </Link>
+                </div>
+              </Card>
+            );
+          })}
         </div>
-        
-        <div className="text-center mt-10">
-          <button 
-            onClick={handleRegisterClick}
-            className="inline-block py-3 px-6 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
-          >
-            Register Now
-          </button>
+
+        <div className="text-center mt-16">
+          <Card className="bg-primary/5 border-primary/20 p-8">
+            <h3 className="text-2xl font-bold text-primary mb-4">Not sure which program is right for you?</h3>
+            <p className="text-muted-foreground mb-6">
+              Contact our team for personalized recommendations based on your child's age, interests, and learning goals.
+            </p>
+            <Link to="/contact">
+              <Button variant="outline" size="lg">
+                Get Personal Recommendations
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </Button>
+            </Link>
+          </Card>
         </div>
       </div>
     </section>
