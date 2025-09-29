@@ -7,9 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
+import { ArrowLeft, Clock, Users, Target, CheckCircle } from 'lucide-react';
 import campingImage from '@/assets/camping.jpg';
 import adventureImage from '@/assets/adventure.jpg';
 import dailyActivitiesImage from '@/assets/daily-activities.jpg';
@@ -74,22 +74,30 @@ const HomeschoolingForm = () => {
       id: '1-day-discovery',
       title: '1-Day Discovery',
       image: dailyActivitiesImage,
+      time: '6 hours',
       description: '10:00 Nature Circle | 10:15 Guided Lesson | 11:15 Journaling | 12:30 Project Build | 1:30 Math-in-Nature | 2:30 Reflection',
-      skills: 'Observation, Sports, Teamwork, Journaling'
+      skills: ['Observation', 'Sports', 'Teamwork', 'Journaling'],
+      color: 'bg-blue-600'
     },
     {
       id: 'weekly-pod-plan',
-      title: 'Weekly Pod Plan (4-Weeks)',
+      title: 'Weekly Pod Plan',
+      subtitle: '(4-Weeks)',
       image: campingImage,
+      time: '4 weeks',
       description: 'Each week builds on a theme: Week 1 – Ecology, Week 2 – Navigation, Week 3 – Survival, Week 4 – Showcase',
-      skills: 'Progressive Learning, Leadership, Presentation Skills'
+      skills: ['Progressive Learning', 'Leadership', 'Presentation Skills'],
+      color: 'bg-green-600'
     },
     {
       id: 'project-based-module',
-      title: 'Project-Based Module (5 Days)',
+      title: 'Project-Based Module',
+      subtitle: '(5 Days)',
       image: adventureImage,
+      time: '5 days',
       description: 'Day 1 – Research, Day 2 – Build, Day 3 – Field Study, Day 4 – Prepare Presentation, Day 5 – Present',
-      skills: 'Research, Collaboration, Critical Thinking'
+      skills: ['Research', 'Collaboration', 'Critical Thinking'],
+      color: 'bg-orange-600'
     }
   ];
 
@@ -99,108 +107,61 @@ const HomeschoolingForm = () => {
     setShowForm(true);
   };
 
-  return (
-    <div className="max-w-7xl mx-auto p-4">
-      <div className="text-center mb-8">
-        <h1 className="text-4xl font-bold text-primary mb-4">Homeschooling Outdoor Experiences</h1>
-        <p className="text-lg text-muted-foreground">
-          Structured integration of physical education and nature immersion. Sports modules include mini athletics, relay races, and cooperative games to build physical literacy.
-        </p>
-      </div>
-
-      {!showForm ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {packages.map((pkg) => (
-            <div
-              key={pkg.id}
-              className="group relative h-80 cursor-pointer"
-              onClick={() => handlePackageSelect(pkg.id)}
-            >
-              <div className="relative w-full h-full [transform-style:preserve-3d] transition-transform duration-700 group-hover:[transform:rotateY(180deg)]">
-                {/* Front of card */}
-                <div className="absolute inset-0 w-full h-full [backface-visibility:hidden] rounded-xl overflow-hidden">
-                  <div className="relative w-full h-full">
-                    <img 
-                      src={pkg.image} 
-                      alt={pkg.title}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-                    <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
-                      <h3 className="text-2xl font-bold mb-2">{pkg.title}</h3>
-                      <p className="text-sm opacity-90 mb-2">{pkg.description}</p>
-                      <p className="text-xs font-medium text-accent">Skills: {pkg.skills}</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Back of card */}
-                <div className="absolute inset-0 w-full h-full [backface-visibility:hidden] [transform:rotateY(180deg)] bg-primary text-white rounded-xl p-6 flex flex-col justify-center items-center">
-                  <h3 className="text-2xl font-bold mb-4">{pkg.title}</h3>
-                  <p className="text-center mb-6">{pkg.description}</p>
-                  <div className="text-center">
-                    <p className="text-sm font-medium mb-4">Skills: {pkg.skills}</p>
-                    <Button 
-                      variant="secondary" 
-                      className="bg-white text-primary hover:bg-white/90"
-                    >
-                      Select This Package
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="max-w-2xl mx-auto">
+  if (showForm) {
+    return (
+      <div className="min-h-screen bg-background">
+        <div className="max-w-4xl mx-auto px-4 py-8">
           <Button 
-            variant="outline" 
+            variant="ghost" 
             onClick={() => setShowForm(false)}
-            className="mb-6"
+            className="mb-6 flex items-center gap-2"
           >
-            ← Back to Packages
+            <ArrowLeft className="w-4 h-4" />
+            Back to Packages
           </Button>
           
-          <Card className="glass-card">
+          <Card>
             <CardHeader>
-              <CardTitle className="text-primary">Homeschooling Registration</CardTitle>
+              <CardTitle className="text-2xl text-primary">Homeschooling Registration</CardTitle>
               {selectedPackage && (
                 <p className="text-muted-foreground">
                   Selected Package: {packages.find(p => p.id === selectedPackage)?.title}
+                  {packages.find(p => p.id === selectedPackage)?.subtitle}
                 </p>
               )}
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-                <div>
-                  <Label htmlFor="parentName">Parent Name *</Label>
-                  <Input
-                    id="parentName"
-                    {...register('parentName')}
-                    className="mt-1"
-                  />
-                  {errors.parentName && (
-                    <p className="text-destructive text-sm mt-1">{errors.parentName.message}</p>
-                  )}
-                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <Label htmlFor="parentName">Parent Name *</Label>
+                    <Input
+                      id="parentName"
+                      {...register('parentName')}
+                      className="mt-1"
+                    />
+                    {errors.parentName && (
+                      <p className="text-destructive text-sm mt-1">{errors.parentName.message}</p>
+                    )}
+                  </div>
 
-                <div>
-                  <Label htmlFor="childrenNames">Children Name(s) and Year of Birth *</Label>
-                  <Textarea
-                    id="childrenNames"
-                    {...register('childrenNames')}
-                    placeholder="e.g., John (2015), Mary (2018)"
-                    className="mt-1"
-                  />
-                  {errors.childrenNames && (
-                    <p className="text-destructive text-sm mt-1">{errors.childrenNames.message}</p>
-                  )}
+                  <div>
+                    <Label htmlFor="childrenNames">Children Name(s) and Year of Birth *</Label>
+                    <Textarea
+                      id="childrenNames"
+                      {...register('childrenNames')}
+                      placeholder="e.g., John (2015), Mary (2018)"
+                      className="mt-1 min-h-[80px]"
+                    />
+                    {errors.childrenNames && (
+                      <p className="text-destructive text-sm mt-1">{errors.childrenNames.message}</p>
+                    )}
+                  </div>
                 </div>
 
                 <div>
                   <Label>Focus Areas *</Label>
-                  <div className="mt-2 space-y-2">
+                  <div className="mt-2 flex flex-wrap gap-4">
                     {['STEM', 'History', 'Multi-Subject'].map((focus) => (
                       <div key={focus} className="flex items-center space-x-2">
                         <Checkbox
@@ -208,7 +169,7 @@ const HomeschoolingForm = () => {
                           checked={watchedFocus.includes(focus)}
                           onCheckedChange={(checked) => handleFocusChange(focus, checked as boolean)}
                         />
-                        <Label htmlFor={focus} className="text-sm">{focus}</Label>
+                        <Label htmlFor={focus} className="text-sm font-medium">{focus}</Label>
                       </div>
                     ))}
                   </div>
@@ -217,20 +178,20 @@ const HomeschoolingForm = () => {
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="flex items-center space-x-2">
                     <Checkbox
                       id="transport"
                       {...register('transport')}
                     />
-                    <Label htmlFor="transport" className="text-sm">Transport Required</Label>
+                    <Label htmlFor="transport" className="text-sm font-medium">Transport Required</Label>
                   </div>
                   <div className="flex items-center space-x-2">
                     <Checkbox
                       id="meal"
                       {...register('meal')}
                     />
-                    <Label htmlFor="meal" className="text-sm">Meal Required</Label>
+                    <Label htmlFor="meal" className="text-sm font-medium">Meal Required</Label>
                   </div>
                 </div>
 
@@ -247,7 +208,7 @@ const HomeschoolingForm = () => {
                   )}
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <Label htmlFor="email">Email *</Label>
                     <Input
@@ -273,12 +234,13 @@ const HomeschoolingForm = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center space-x-2">
+                <div className="flex items-start space-x-2">
                   <Checkbox
                     id="consent"
                     {...register('consent')}
+                    className="mt-1"
                   />
-                  <Label htmlFor="consent" className="text-sm">
+                  <Label htmlFor="consent" className="text-sm leading-relaxed">
                     I consent to my child participating in the program and understand the activities involved *
                   </Label>
                 </div>
@@ -288,7 +250,7 @@ const HomeschoolingForm = () => {
 
                 <Button 
                   type="submit" 
-                  className="w-full"
+                  className="w-full md:w-auto px-8 py-3"
                   disabled={isSubmitting}
                 >
                   {isSubmitting ? 'Submitting...' : 'Submit Registration'}
@@ -297,10 +259,119 @@ const HomeschoolingForm = () => {
             </CardContent>
           </Card>
         </div>
-      )}
-      
-      <div className="mt-8 text-center text-sm text-muted-foreground">
-        <p>Note: Rainy day activities include nature crafts, mapping indoors, and nature storytime</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Sidebar */}
+          <div className="lg:col-span-1">
+            <Card className="sticky top-8">
+              <CardHeader>
+                <CardTitle className="text-xl font-bold text-primary">Program Packages</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {packages.map((pkg, index) => (
+                  <div key={pkg.id} className="border-l-4 border-primary/20 pl-4">
+                    <h3 className="font-semibold text-foreground mb-2">
+                      {pkg.title}
+                      {pkg.subtitle && <span className="text-muted-foreground"> {pkg.subtitle}</span>}
+                    </h3>
+                    <p className="text-sm text-muted-foreground mb-2 leading-relaxed">
+                      {pkg.description}
+                    </p>
+                    <div className="flex items-center gap-2 text-xs text-primary">
+                      <Target className="w-3 h-3" />
+                      <span>Skills: {pkg.skills.join(', ')}</span>
+                    </div>
+                  </div>
+                ))}
+                
+                <div className="border-l-4 border-secondary/20 pl-4">
+                  <h3 className="font-semibold text-foreground mb-2">Rainy Day Activities</h3>
+                  <p className="text-sm text-muted-foreground mb-2">
+                    Nature crafts, mapping indoors, nature storytime
+                  </p>
+                  <div className="flex items-center gap-2 text-xs text-secondary">
+                    <Target className="w-3 h-3" />
+                    <span>Skills: Adaptability, Sensory Play</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Main Content */}
+          <div className="lg:col-span-2">
+            <div className="text-center mb-8">
+              <h1 className="text-4xl font-bold text-primary mb-4">Homeschooling Outdoor Experiences</h1>
+              <p className="text-lg text-muted-foreground max-w-3xl mx-auto leading-relaxed">
+                Structured integration of physical education and nature immersion. Sports modules include mini athletics, relay races, and cooperative games to build physical literacy.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+              {packages.map((pkg) => (
+                <Card 
+                  key={pkg.id}
+                  className="group cursor-pointer hover:shadow-lg transition-all duration-300 overflow-hidden"
+                  onClick={() => handlePackageSelect(pkg.id)}
+                >
+                  <div className="relative h-48 overflow-hidden">
+                    <img 
+                      src={pkg.image} 
+                      alt={pkg.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className={`absolute inset-0 ${pkg.color} bg-opacity-80 flex flex-col justify-center items-center text-white p-4`}>
+                      <h3 className="text-xl font-bold mb-2 text-center">
+                        {pkg.title}
+                        {pkg.subtitle && <div className="text-sm font-medium opacity-90">{pkg.subtitle}</div>}
+                      </h3>
+                      
+                      <div className="flex items-center gap-1 mb-3">
+                        <Clock className="w-4 h-4" />
+                        <span className="text-sm">{pkg.time}</span>
+                      </div>
+
+                      <div className="text-center space-y-2">
+                        <p className="text-xs leading-relaxed opacity-90">
+                          {pkg.description.length > 80 ? 
+                            `${pkg.description.substring(0, 80)}...` : 
+                            pkg.description
+                          }
+                        </p>
+                        
+                        <div className="flex items-center justify-center gap-1 text-xs">
+                          <CheckCircle className="w-3 h-3" />
+                          <span>Skills: {pkg.skills.slice(0, 2).join(', ')}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <CardContent className="p-4">
+                    <Button 
+                      className="w-full" 
+                      variant="outline"
+                    >
+                      Select This Package
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            <div className="mt-8 text-center">
+              <p className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-4">
+                <strong>Note:</strong> Rainy day activities include nature crafts, mapping indoors, and nature storytime
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
