@@ -9,6 +9,7 @@ import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
 import Contact from "./pages/Contact";
+import Gallery from "./pages/Gallery";
 import Programs from "./pages/Programs";
 import ProgramDetail from "./pages/programs/ProgramDetail";
 import SummerCamps from "./pages/camps/SummerCamps";
@@ -33,6 +34,7 @@ function App() {
               <Route path="/admin" element={<Admin />} />
               <Route path="/login" element={<Login />} />
               <Route path="/contact" element={<Contact />} />
+              <Route path="/gallery" element={<Gallery />} />
               <Route path="/programs" element={<Programs />} />
               <Route path="/programs/:programId" element={<ProgramDetail />} />
               <Route path="/camps/summer" element={<SummerCamps />} />

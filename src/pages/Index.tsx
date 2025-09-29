@@ -8,9 +8,7 @@ import AboutSection from '@/components/AboutSection';
 import ProgramHighlights from '@/components/ProgramHighlights';
 import YearlyCalendar from '@/components/YearlyCalendar';
 import TeamSection from '@/components/TeamSection';
-import Gallery from '@/components/Gallery';
 import Testimonials from '@/components/Testimonials';
-import ContactForm from '@/components/ContactForm';
 import Footer from '@/components/Footer';
 import { loadFromLocalStorage } from '@/services/dataService';
 import { loadEvents } from '@/services/calendarService';
@@ -152,16 +150,8 @@ const Index = () => {
           <TeamSection />
         </section>
         
-        <section aria-label="Photo gallery">
-          <Gallery />
-        </section>
-        
         <section aria-label="Customer testimonials">
           <Testimonials />
-        </section>
-        
-        <section aria-label="Contact information">
-          <ContactForm />
         </section>
       </main>
       

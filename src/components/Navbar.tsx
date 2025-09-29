@@ -211,8 +211,8 @@ const Navbar = () => {
             </li>
 
             <li>
-              <a 
-                href="#gallery" 
+              <Link 
+                to="/gallery" 
                 className={cn(
                   "font-medium hover-lift",
                   isScrolled 
@@ -221,7 +221,7 @@ const Navbar = () => {
                 )}
               >
                 Gallery
-              </a>
+              </Link>
             </li>
             <li>
               <a 
@@ -354,13 +354,13 @@ const Navbar = () => {
             </li>
 
             <li>
-              <a 
-                href="#gallery" 
+              <Link 
+                to="/gallery" 
                 className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Gallery
-              </a>
+              </Link>
             </li>
             <li>
               <a 
