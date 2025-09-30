@@ -1,5 +1,5 @@
 import React from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Card } from '@/components/ui/card';
@@ -14,13 +14,16 @@ import { Link } from 'react-router-dom';
 import birthdayImage from '@/assets/birthday.jpg';
 import adventureImage from '@/assets/adventure.jpg';
 import campingImage from '@/assets/camping.jpg';
+import DatePickerField from './DatePickerField';
 
 const teamBuildingSchema = z.object({
   occasion: z.enum(['birthday', 'family', 'corporate']),
   adultsNumber: z.string().min(1, 'Number of adults is required'),
-  childrenNumber: z.string().min(1, 'Number of children is required'), 
+  childrenNumber: z.string().min(1, 'Number of children is required'),
+  ageRange: z.enum(['3-below', '4-6', '7-10', '11-13', '14-17', '18+']),
   package: z.enum(['adventure', 'bushcraft', 'nature-carnival', 'family-corporate']),
-  location: z.string().min(1, 'Location is required'),
+  eventDate: z.date({ required_error: 'Event date is required' }),
+  location: z.enum(['karura-gate-f', 'karura-gate-a', 'tigoni', 'ngong']),
   decor: z.boolean().default(false),
   catering: z.boolean().default(false),
   email: z.string().email('Invalid email address'),
@@ -35,6 +38,7 @@ const TeamBuildingProgram = () => {
     register,
     handleSubmit,
     setValue,
+    control,
     formState: { errors, isSubmitting }
   } = useForm<TeamBuildingFormData>({
     resolver: zodResolver(teamBuildingSchema),
@@ -234,6 +238,26 @@ const TeamBuildingProgram = () => {
               </div>
 
               <div>
+                <Label className="text-base font-medium">Age Range *</Label>
+                <Select onValueChange={(value) => setValue('ageRange', value as any)}>
+                  <SelectTrigger className="mt-2">
+                    <SelectValue placeholder="Select age range" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="3-below">3 & Below</SelectItem>
+                    <SelectItem value="4-6">4-6 years</SelectItem>
+                    <SelectItem value="7-10">7-10 years</SelectItem>
+                    <SelectItem value="11-13">11-13 years</SelectItem>
+                    <SelectItem value="14-17">14-17 years</SelectItem>
+                    <SelectItem value="18+">18+ years</SelectItem>
+                  </SelectContent>
+                </Select>
+                {errors.ageRange && (
+                  <p className="text-destructive text-sm mt-1">{errors.ageRange.message}</p>
+                )}
+              </div>
+
+              <div>
                 <Label className="text-base font-medium">Package *</Label>
                 <Select onValueChange={(value) => setValue('package', value as any)}>
                   <SelectTrigger className="mt-2">
@@ -248,17 +272,37 @@ const TeamBuildingProgram = () => {
                 </Select>
               </div>
 
+              <Controller
+                name="eventDate"
+                control={control}
+                render={({ field }) => (
+                  <DatePickerField
+                    label="Event Date"
+                    placeholder="Select event date"
+                    value={field.value}
+                    onChange={field.onChange}
+                    error={errors.eventDate?.message}
+                    required
+                  />
+                )}
+              />
+
               <div>
                 <Label className="text-base font-medium">Location *</Label>
-                <Select onValueChange={(value) => setValue('location', value)}>
+                <Select onValueChange={(value) => setValue('location', value as any)}>
                   <SelectTrigger className="mt-2">
                     <SelectValue placeholder="Select location" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="karura">Karura</SelectItem>
-                    <SelectItem value="other">Other Location</SelectItem>
+                    <SelectItem value="karura-gate-f">Karura Gate F</SelectItem>
+                    <SelectItem value="karura-gate-a">Karura Gate A</SelectItem>
+                    <SelectItem value="tigoni">Tigoni</SelectItem>
+                    <SelectItem value="ngong">Ngong</SelectItem>
                   </SelectContent>
                 </Select>
+                {errors.location && (
+                  <p className="text-destructive text-sm mt-1">{errors.location.message}</p>
+                )}
               </div>
 
               <div>

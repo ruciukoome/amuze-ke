@@ -1,5 +1,5 @@
 import React from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Card } from '@/components/ui/card';
@@ -13,14 +13,16 @@ import { toast } from 'sonner';
 import { GraduationCap, MapPin, Users, ArrowLeft, CheckCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import schoolsImage from '@/assets/schools.jpg';
+import DatePickerField from './DatePickerField';
 
 const schoolExperienceSchema = z.object({
   schoolName: z.string().min(1, 'School name is required').max(200),
   numberOfKids: z.string().min(1, 'Number of kids is required'),
   numberOfAdults: z.string().min(1, 'Number of adults is required'),
-  ageRange: z.string().min(1, 'Age range is required'),
+  ageRange: z.enum(['6-8', '9-11', '12-14', '15-17']),
   package: z.enum(['day-trip', 'sleep-away', 'after-school-club', 'physical-education']),
-  location: z.string().min(1, 'Location is required'),
+  visitDate: z.date({ required_error: 'Visit date is required' }),
+  location: z.enum(['karura-gate-f', 'karura-gate-a', 'tigoni', 'ngong']),
   numberOfStudents: z.string().min(1, 'Number of students is required'),
   numberOfTeachers: z.string().min(1, 'Number of teachers is required'),
   transport: z.boolean().default(false),
@@ -38,6 +40,7 @@ const SchoolExperienceProgram = () => {
     register,
     handleSubmit,
     setValue,
+    control,
     formState: { errors, isSubmitting }
   } = useForm<SchoolExperienceFormData>({
     resolver: zodResolver(schoolExperienceSchema),
@@ -230,13 +233,18 @@ const SchoolExperienceProgram = () => {
               </div>
 
               <div>
-                <Label htmlFor="ageRange" className="text-base font-medium">Age Range *</Label>
-                <Input
-                  id="ageRange"
-                  {...register('ageRange')}
-                  className="mt-2"
-                  placeholder="e.g., 8-12 years"
-                />
+                <Label className="text-base font-medium">Age Range *</Label>
+                <Select onValueChange={(value) => setValue('ageRange', value as any)}>
+                  <SelectTrigger className="mt-2">
+                    <SelectValue placeholder="Select age range" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="6-8">6-8 years</SelectItem>
+                    <SelectItem value="9-11">9-11 years</SelectItem>
+                    <SelectItem value="12-14">12-14 years</SelectItem>
+                    <SelectItem value="15-17">15-17 years</SelectItem>
+                  </SelectContent>
+                </Select>
                 {errors.ageRange && (
                   <p className="text-destructive text-sm mt-1">{errors.ageRange.message}</p>
                 )}
@@ -257,17 +265,37 @@ const SchoolExperienceProgram = () => {
                 </Select>
               </div>
 
+              <Controller
+                name="visitDate"
+                control={control}
+                render={({ field }) => (
+                  <DatePickerField
+                    label="Visit Date"
+                    placeholder="Select visit date"
+                    value={field.value}
+                    onChange={field.onChange}
+                    error={errors.visitDate?.message}
+                    required
+                  />
+                )}
+              />
+
               <div>
                 <Label className="text-base font-medium">Location *</Label>
-                <Select onValueChange={(value) => setValue('location', value)}>
+                <Select onValueChange={(value) => setValue('location', value as any)}>
                   <SelectTrigger className="mt-2">
                     <SelectValue placeholder="Select location" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="karura">Karura</SelectItem>
-                    <SelectItem value="other">Other Location</SelectItem>
+                    <SelectItem value="karura-gate-f">Karura Gate F</SelectItem>
+                    <SelectItem value="karura-gate-a">Karura Gate A</SelectItem>
+                    <SelectItem value="tigoni">Tigoni</SelectItem>
+                    <SelectItem value="ngong">Ngong</SelectItem>
                   </SelectContent>
                 </Select>
+                {errors.location && (
+                  <p className="text-destructive text-sm mt-1">{errors.location.message}</p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

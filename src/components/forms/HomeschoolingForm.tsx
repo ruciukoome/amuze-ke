@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -7,17 +7,21 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import { ArrowLeft, Clock, Users, Target, CheckCircle } from 'lucide-react';
 import campingImage from '@/assets/camping.jpg';
 import adventureImage from '@/assets/adventure.jpg';
 import dailyActivitiesImage from '@/assets/daily-activities.jpg';
+import DatePickerField from './DatePickerField';
 
 const homeschoolingSchema = z.object({
   parentName: z.string().min(1, 'Parent name is required').max(100),
   childrenNames: z.string().min(1, 'Children names and birth years are required').max(500),
+  ageRange: z.enum(['4-6', '7-10', '11-13', '14-17']),
   package: z.enum(['1-day-discovery', 'weekly-pod-plan', 'project-based-module']),
+  startDate: z.date({ required_error: 'Start date is required' }),
   focus: z.array(z.string()).min(1, 'Please select at least one focus area'),
   transport: z.boolean().default(false),
   meal: z.boolean().default(false),
@@ -38,6 +42,7 @@ const HomeschoolingForm = () => {
     handleSubmit,
     setValue,
     watch,
+    control,
     formState: { errors, isSubmitting }
   } = useForm<HomeschoolingFormData>({
     resolver: zodResolver(homeschoolingSchema),
@@ -157,6 +162,41 @@ const HomeschoolingForm = () => {
                       <p className="text-destructive text-sm mt-1">{errors.childrenNames.message}</p>
                     )}
                   </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <Label htmlFor="ageRange">Age Range *</Label>
+                    <Select onValueChange={(value) => setValue('ageRange', value as any)}>
+                      <SelectTrigger className="mt-1">
+                        <SelectValue placeholder="Select age range" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="4-6">4-6 years</SelectItem>
+                        <SelectItem value="7-10">7-10 years</SelectItem>
+                        <SelectItem value="11-13">11-13 years</SelectItem>
+                        <SelectItem value="14-17">14-17 years</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.ageRange && (
+                      <p className="text-destructive text-sm mt-1">{errors.ageRange.message}</p>
+                    )}
+                  </div>
+
+                  <Controller
+                    name="startDate"
+                    control={control}
+                    render={({ field }) => (
+                      <DatePickerField
+                        label="Start Date"
+                        placeholder="Select program start date"
+                        value={field.value}
+                        onChange={field.onChange}
+                        error={errors.startDate?.message}
+                        required
+                      />
+                    )}
+                  />
                 </div>
 
                 <div>

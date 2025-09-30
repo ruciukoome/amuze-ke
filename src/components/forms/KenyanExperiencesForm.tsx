@@ -1,5 +1,5 @@
 import React from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -10,12 +10,16 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
+import DatePickerField from './DatePickerField';
 
 const kenyanExperiencesSchema = z.object({
   parentLeader: z.string().min(1, 'Parent/Leader name is required').max(100),
   participantNames: z.string().min(1, 'Participant names and ages are required').max(500),
+  ageRange: z.enum(['4-6', '7-10', '11-13', '14-17', '18+']),
   circuit: z.enum(['mt-kenya', 'coast', 'mara', 'chalbi', 'western']),
-  dates: z.string().min(1, 'Dates are required'),
+  startDate: z.date({ required_error: 'Start date is required' }),
+  endDate: z.date({ required_error: 'End date is required' }),
+  location: z.enum(['karura-gate-f', 'karura-gate-a', 'tigoni', 'ngong']),
   transport: z.boolean().default(false),
   specialNeeds: z.string().max(500).optional(),
   email: z.string().email('Invalid email address'),
@@ -30,6 +34,7 @@ const KenyanExperiencesForm = () => {
     register,
     handleSubmit,
     setValue,
+    control,
     formState: { errors, isSubmitting }
   } = useForm<KenyanExperiencesFormData>({
     resolver: zodResolver(kenyanExperiencesSchema),
@@ -68,15 +73,34 @@ const KenyanExperiencesForm = () => {
           </div>
 
           <div>
-            <Label htmlFor="participantNames">Child/Participant Name(s) & Age Range(s) *</Label>
+            <Label htmlFor="participantNames">Child/Participant Name(s) *</Label>
             <Textarea
               id="participantNames"
               {...register('participantNames')}
-              placeholder="e.g., John (12), Mary (14), Group of 15 children ages 10-13"
+              placeholder="e.g., John, Mary, Group of 15 children"
               className="mt-1"
             />
             {errors.participantNames && (
               <p className="text-red-500 text-sm mt-1">{errors.participantNames.message}</p>
+            )}
+          </div>
+
+          <div>
+            <Label htmlFor="ageRange">Age Range *</Label>
+            <Select onValueChange={(value) => setValue('ageRange', value as any)}>
+              <SelectTrigger className="mt-1">
+                <SelectValue placeholder="Select age range" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="4-6">4-6 years</SelectItem>
+                <SelectItem value="7-10">7-10 years</SelectItem>
+                <SelectItem value="11-13">11-13 years</SelectItem>
+                <SelectItem value="14-17">14-17 years</SelectItem>
+                <SelectItem value="18+">18+ years</SelectItem>
+              </SelectContent>
+            </Select>
+            {errors.ageRange && (
+              <p className="text-red-500 text-sm mt-1">{errors.ageRange.message}</p>
             )}
           </div>
 
@@ -99,16 +123,52 @@ const KenyanExperiencesForm = () => {
             )}
           </div>
 
-          <div>
-            <Label htmlFor="dates">Preferred Dates *</Label>
-            <Input
-              id="dates"
-              {...register('dates')}
-              placeholder="Please specify your preferred dates"
-              className="mt-1"
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Controller
+              name="startDate"
+              control={control}
+              render={({ field }) => (
+                <DatePickerField
+                  label="Start Date"
+                  placeholder="Select start date"
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={errors.startDate?.message}
+                  required
+                />
+              )}
             />
-            {errors.dates && (
-              <p className="text-red-500 text-sm mt-1">{errors.dates.message}</p>
+            <Controller
+              name="endDate"
+              control={control}
+              render={({ field }) => (
+                <DatePickerField
+                  label="End Date"
+                  placeholder="Select end date"
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={errors.endDate?.message}
+                  required
+                />
+              )}
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="location">Meeting Location *</Label>
+            <Select onValueChange={(value) => setValue('location', value as any)}>
+              <SelectTrigger className="mt-1">
+                <SelectValue placeholder="Select meeting location" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="karura-gate-f">Karura Gate F</SelectItem>
+                <SelectItem value="karura-gate-a">Karura Gate A</SelectItem>
+                <SelectItem value="tigoni">Tigoni</SelectItem>
+                <SelectItem value="ngong">Ngong</SelectItem>
+              </SelectContent>
+            </Select>
+            {errors.location && (
+              <p className="text-red-500 text-sm mt-1">{errors.location.message}</p>
             )}
           </div>
 

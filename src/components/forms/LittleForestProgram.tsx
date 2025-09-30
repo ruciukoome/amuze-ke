@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { Baby, Clock, Heart, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -15,7 +16,7 @@ import dailyActivitiesImage from '@/assets/daily-activities.jpg';
 const littleForestSchema = z.object({
   parentName: z.string().min(1, 'Parent name is required').max(100),
   childName: z.string().min(1, 'Child name is required').max(100),
-  childAge: z.string().min(1, 'Child age is required'),
+  childAge: z.enum(['1-2', '2-3', '3-below']),
   daySelection: z.array(z.string()).min(1, 'Please select at least one day'),
   nannyOption: z.boolean().default(false),
   email: z.string().email('Invalid email address'),
@@ -190,12 +191,16 @@ const LittleForestProgram = () => {
                 </div>
                 <div>
                   <Label htmlFor="childAge" className="text-base font-medium">Child Age *</Label>
-                  <Input
-                    id="childAge"
-                    {...register('childAge')}
-                    className="mt-2"
-                    placeholder="e.g., 2 years 6 months"
-                  />
+                  <Select onValueChange={(value) => setValue('childAge', value as any)}>
+                    <SelectTrigger className="mt-2">
+                      <SelectValue placeholder="Select age range" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="1-2">1-2 years</SelectItem>
+                      <SelectItem value="2-3">2-3 years</SelectItem>
+                      <SelectItem value="3-below">3 & below</SelectItem>
+                    </SelectContent>
+                  </Select>
                   {errors.childAge && (
                     <p className="text-destructive text-sm mt-1">{errors.childAge.message}</p>
                   )}
