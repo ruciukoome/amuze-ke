@@ -32,7 +32,7 @@ const Navbar = () => {
 
   const programDropdowns = {
     camps: [
-      { name: 'Summer Camps', path: '/camps/summer' },
+      // { name: 'Summer Camps', path: '/camps/summer' },
       { name: '5-Day Kenyan Experiences', path: '/camps/kenyan-experiences' },
       { name: 'Nairobi Day Camps', path: '/programs/day-camps' }
     ],

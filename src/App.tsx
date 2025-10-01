@@ -41,7 +41,7 @@ function App() {
               <Route path="/gallery" element={<Gallery />} />
               <Route path="/programs" element={<Programs />} />
               <Route path="/programs/:programId" element={<ProgramDetail />} />
-              <Route path="/camps/summer" element={<SummerCamps />} />
+              {/* <Route path="/camps/summer" element={<SummerCamps />} /> */}
               <Route path="/camps/kenyan-experiences" element={<KenyanExperiences />} />
           <Route path="/about/team" element={<Team />} />
           <Route path="/about/who-we-are" element={<WhoWeAre />} />
