@@ -17,6 +17,7 @@ import KenyanExperiences from "./pages/camps/KenyanExperiences";
 import Team from "./pages/about/Team";
 import WhoWeAre from "./pages/about/WhoWeAre";
 import WhatWeDo from "./pages/about/WhatWeDo";
+import AnnouncementsPage from "./pages/Announcements";
 import { AuthProvider } from "./hooks/useAuth";
 import ProgramRegistration from "./components/ProgramRegistration";
 import FloatingFAQ from "./components/FloatingFAQ";
@@ -42,9 +43,10 @@ function App() {
               <Route path="/programs/:programId" element={<ProgramDetail />} />
               <Route path="/camps/summer" element={<SummerCamps />} />
               <Route path="/camps/kenyan-experiences" element={<KenyanExperiences />} />
-              <Route path="/about/team" element={<Team />} />
-              <Route path="/about/who-we-are" element={<WhoWeAre />} />
-              <Route path="/about/what-we-do" element={<WhatWeDo />} />
+          <Route path="/about/team" element={<Team />} />
+          <Route path="/about/who-we-are" element={<WhoWeAre />} />
+          <Route path="/about/what-we-do" element={<WhatWeDo />} />
+          <Route path="/announcements" element={<AnnouncementsPage />} />
               <Route path="/register/:programId" element={<ProgramRegistration />} />
               <Route path="/register" element={<ProgramRegistration />} />
               <Route path="*" element={<NotFound />} />

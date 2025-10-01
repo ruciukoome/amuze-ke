@@ -88,7 +88,7 @@ const Navbar = () => {
             </li>
             <li>
               <Link 
-                to="/#announcements" 
+                to="/announcements" 
                 className={cn(
                   "font-medium hover-lift",
                   isScrolled 
@@ -250,19 +250,6 @@ const Navbar = () => {
             </li>
             <li>
               <Link 
-                to="/#testimonials" 
-                className={cn(
-                  "font-medium hover-lift",
-                  isScrolled 
-                    ? "text-gray-700 hover:text-forest-600" 
-                    : "text-white hover:text-forest-100"
-                )}
-              >
-                Testimonials
-              </Link>
-            </li>
-            <li>
-              <Link 
                 to="/contact" 
                 className={cn(
                   "font-medium hover-lift",
@@ -310,7 +297,7 @@ const Navbar = () => {
             </li>
             <li>
               <Link 
-                to="/#announcements" 
+                to="/announcements" 
                 className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md"
                 onClick={() => setMobileMenuOpen(false)}
               >
@@ -392,15 +379,6 @@ const Navbar = () => {
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Gallery
-              </Link>
-            </li>
-            <li>
-              <Link 
-                to="/#testimonials" 
-                className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Testimonials
               </Link>
             </li>
             <li>
