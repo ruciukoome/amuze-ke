@@ -4,7 +4,6 @@ import { toast } from "@/hooks/use-toast";
 import Navbar from '@/components/Navbar';
 import InteractiveHero from '@/components/InteractiveHero';
 import Announcements from '@/components/Announcements';
-import ProgramHighlights from '@/components/ProgramHighlights';
 import ProgramsOverview from '@/components/forms/ProgramsOverview';
 import YearlyCalendar from '@/components/YearlyCalendar';
 import Testimonials from '@/components/Testimonials';
@@ -133,9 +132,6 @@ const Index = () => {
         </section>
         
         <div className="bg-forest-50">
-          <section aria-label="Program highlights">
-            <ProgramHighlights />
-          </section>
           <section id="programs" aria-label="Our programs">
             <ProgramsOverview />
           </section>
