@@ -44,6 +44,11 @@ const Navbar = () => {
     groups: [
       { name: 'Team Building', path: '/programs/team-building' },
       { name: 'Kenyan Experiences', path: '/programs/kenyan-experiences' }
+    ],
+    about: [
+      { name: 'Meet Our Team', path: '/about/team' },
+      { name: 'Who We Are', path: '/about/who-we-are' },
+      { name: 'What We Do', path: '/about/what-we-do' }
     ]
   };
 
@@ -94,18 +99,38 @@ const Navbar = () => {
                 Announcements
               </a>
             </li>
-            <li>
-              <a 
-                href="#about" 
+            {/* About Dropdown */}
+            <li className="relative group">
+              <button 
                 className={cn(
-                  "font-medium hover-lift",
+                  "font-medium hover-lift flex items-center gap-1",
                   isScrolled 
                     ? "text-gray-700 hover:text-forest-600" 
                     : "text-white hover:text-forest-100"
                 )}
+                onMouseEnter={() => setActiveDropdown('about')}
               >
                 About
-              </a>
+                <ChevronDown size={16} />
+              </button>
+              <div 
+                className={cn(
+                  "absolute top-full left-0 mt-2 w-56 bg-white rounded-lg shadow-lg border opacity-0 invisible transition-all duration-200 z-50",
+                  activeDropdown === 'about' && "opacity-100 visible"
+                )}
+                onMouseEnter={() => setActiveDropdown('about')}
+                onMouseLeave={() => setActiveDropdown(null)}
+              >
+                {programDropdowns.about.map((item) => (
+                  <Link 
+                    key={item.path}
+                    to={item.path}
+                    className="block px-4 py-3 text-gray-700 hover:bg-forest-50 hover:text-forest-600 first:rounded-t-lg last:rounded-b-lg"
+                  >
+                    {item.name}
+                  </Link>
+                ))}
+              </div>
             </li>
             
             {/* Camps Dropdown */}
@@ -292,14 +317,21 @@ const Navbar = () => {
                 Announcements
               </a>
             </li>
+            {/* About Submenu */}
             <li>
-              <a 
-                href="#about" 
-                className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                About
-              </a>
+              <div className="py-1">
+                <div className="px-4 py-1 text-sm font-semibold text-gray-500 uppercase tracking-wider">About</div>
+                {programDropdowns.about.map((item) => (
+                  <Link 
+                    key={item.path}
+                    to={item.path}
+                    className="block py-2 px-6 text-sm text-gray-700 hover:text-forest-600 hover:bg-gray-50 rounded-md"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    {item.name}
+                  </Link>
+                ))}
+              </div>
             </li>
             
             {/* Camps Submenu */}

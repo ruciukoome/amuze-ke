@@ -4,10 +4,8 @@ import { toast } from "@/hooks/use-toast";
 import Navbar from '@/components/Navbar';
 import InteractiveHero from '@/components/InteractiveHero';
 import Announcements from '@/components/Announcements';
-import AboutSection from '@/components/AboutSection';
 import ProgramHighlights from '@/components/ProgramHighlights';
 import YearlyCalendar from '@/components/YearlyCalendar';
-import TeamSection from '@/components/TeamSection';
 import Testimonials from '@/components/Testimonials';
 import Footer from '@/components/Footer';
 import { loadFromLocalStorage } from '@/services/dataService';
@@ -133,10 +131,6 @@ const Index = () => {
           <Announcements />
         </section>
         
-        <section aria-label="About our organization">
-          <AboutSection />
-        </section>
-        
         <div className="bg-forest-50">
           <section aria-label="Program highlights">
             <ProgramHighlights />
@@ -145,10 +139,6 @@ const Index = () => {
             <YearlyCalendar />
           </section>
         </div>
-        
-        <section aria-label="Our team">
-          <TeamSection />
-        </section>
         
         <section aria-label="Customer testimonials">
           <Testimonials />
