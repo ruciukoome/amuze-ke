@@ -5,6 +5,7 @@ import Navbar from '@/components/Navbar';
 import InteractiveHero from '@/components/InteractiveHero';
 import Announcements from '@/components/Announcements';
 import ProgramHighlights from '@/components/ProgramHighlights';
+import ProgramsOverview from '@/components/forms/ProgramsOverview';
 import YearlyCalendar from '@/components/YearlyCalendar';
 import Testimonials from '@/components/Testimonials';
 import Footer from '@/components/Footer';
@@ -134,6 +135,9 @@ const Index = () => {
         <div className="bg-forest-50">
           <section aria-label="Program highlights">
             <ProgramHighlights />
+          </section>
+          <section id="programs" aria-label="Our programs">
+            <ProgramsOverview />
           </section>
           <section aria-label="Annual calendar">
             <YearlyCalendar />
