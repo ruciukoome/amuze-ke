@@ -10,48 +10,49 @@ import dailyActivitiesImage from '@/assets/daily-activities.jpg';
 const slides = [
   {
     id: 1,
-    title: "Camps",
-    subtitle: "Experience unforgettable overnight camps in nature's embrace. Build friendships, learn survival skills, and create memories that last a lifetime.",
-    description: "Unforgettable", 
-    image: campingImage,
-    buttonText: "Book Camp",
-    badge: "Overnight Adventures"
+    title: "Mountain Biking",
+    subtitle: "Experience the thrill of mountain biking through scenic trails. Navigate challenging terrains, build endurance, and discover the joy of cycling in nature.",
+    description: "Exhilarating", 
+    image: adventureImage,
+    buttonText: "Book Now",
+    badge: "Outdoor Adventure"
   },
   {
     id: 2,
-    title: "For Schools",
-    subtitle: "Unleash the classroom outdoors! Partner with us for collaborative nature programs. We offer engaging activities, skill-building adventures, and a chance to connect with the environment. Let's spark a love for learning in nature together!",
-    description: "Collaborative",
+    title: "Orienteering",
+    subtitle: "Master the art of navigation while exploring the great outdoors. Learn map reading, compass skills, and strategic thinking through exciting orienteering challenges.",
+    description: "Challenging",
     image: schoolsImage,
     buttonText: "Learn More",
-    badge: "Educational Programs"
+    badge: "Navigation Skills"
   },
   {
     id: 3,
-    title: "Adventures",
-    subtitle: "Embark on thrilling outdoor adventures designed to challenge and inspire. From rock climbing to nature trails, every adventure builds confidence and creates lasting memories.",
-    description: "Untamed",
-    image: adventureImage,
-    buttonText: "Explore Adventures",
-    badge: "Thrill Seekers"
+    title: "Obstacle Course",
+    subtitle: "Test your strength, agility, and determination on our exciting obstacle courses. Build confidence, teamwork, and resilience through fun physical challenges.",
+    description: "Thrilling",
+    image: campingImage,
+    buttonText: "Take the Challenge",
+    badge: "Physical Adventure"
   },
   {
     id: 4,
-    title: "Birthdays",
-    subtitle: "Make your child's special day extraordinary with our birthday party packages. Outdoor adventures, games, and celebration in beautiful natural settings.",
-    description: "Celebratory",
+    title: "Little Explorer",
+    subtitle: "Nurturing sensory exploration and early development for children aged three and below. Gentle outdoor experiences designed for our youngest adventurers.",
+    description: "Nurturing",
     image: birthdayImage,
-    buttonText: "Plan Party",
-    badge: "Special Celebrations"
+    buttonText: "Explore Program",
+    badge: "Ages 0-3",
+    link: "/programs/little-forest"
   },
   {
     id: 5,
     title: "Daily Activities",
     subtitle: "Join Amuse Kenya at Karura Forest, Sigiria Ridge (Gate F) Monday to Sunday from 8:00 AM to 5:00 PM for a full range of forest activities for your children to enjoy.",
-    description: "Exhilarating",
+    description: "Engaging",
     image: dailyActivitiesImage,
     buttonText: "Join Today",
-    badge: "Adventure Awaits"
+    badge: "Every Day"
   }
 ];
 
@@ -112,8 +113,12 @@ const InteractiveHero = () => {
   };
 
   const handleRegisterClick = () => {
-    const contactSection = document.getElementById('contact');
-    contactSection?.scrollIntoView({ behavior: 'smooth' });
+    if (current.link) {
+      window.location.href = current.link;
+    } else {
+      const contactSection = document.getElementById('contact');
+      contactSection?.scrollIntoView({ behavior: 'smooth' });
+    }
   };
 
   const current = slides[currentSlide];
