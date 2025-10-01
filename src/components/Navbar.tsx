@@ -63,19 +63,19 @@ const Navbar = () => {
     >
       <div className="container mx-auto">
         <div className="flex items-center justify-between">
-          <a href="#" className="flex items-center gap-2">
+          <Link to="/" className="flex items-center gap-2">
             <span className={cn(
               "text-xl md:text-2xl font-bold transition-colors duration-300",
               isScrolled ? "text-forest-800" : "text-white"
             )}>
               Amuse.Ke
             </span>
-          </a>
+          </Link>
 
           <ul className="hidden md:flex items-center space-x-8">
             <li>
-              <a 
-                href="#" 
+              <Link 
+                to="/" 
                 className={cn(
                   "font-medium hover-lift",
                   isScrolled 
@@ -84,11 +84,11 @@ const Navbar = () => {
                 )}
               >
                 Home
-              </a>
+              </Link>
             </li>
             <li>
-              <a 
-                href="#announcements" 
+              <Link 
+                to="/#announcements" 
                 className={cn(
                   "font-medium hover-lift",
                   isScrolled 
@@ -97,7 +97,7 @@ const Navbar = () => {
                 )}
               >
                 Announcements
-              </a>
+              </Link>
             </li>
             {/* About Dropdown */}
             <li className="relative group">
@@ -249,8 +249,8 @@ const Navbar = () => {
               </Link>
             </li>
             <li>
-              <a 
-                href="#testimonials" 
+              <Link 
+                to="/#testimonials" 
                 className={cn(
                   "font-medium hover-lift",
                   isScrolled 
@@ -259,7 +259,7 @@ const Navbar = () => {
                 )}
               >
                 Testimonials
-              </a>
+              </Link>
             </li>
             <li>
               <Link 
@@ -300,22 +300,22 @@ const Navbar = () => {
         )}>
           <ul className="py-2 space-y-1">
             <li>
-              <a 
-                href="#" 
+              <Link 
+                to="/" 
                 className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Home
-              </a>
+              </Link>
             </li>
             <li>
-              <a 
-                href="#announcements" 
+              <Link 
+                to="/#announcements" 
                 className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Announcements
-              </a>
+              </Link>
             </li>
             {/* About Submenu */}
             <li>
@@ -395,13 +395,13 @@ const Navbar = () => {
               </Link>
             </li>
             <li>
-              <a 
-                href="#testimonials" 
+              <Link 
+                to="/#testimonials" 
                 className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Testimonials
-              </a>
+              </Link>
             </li>
             <li>
               <Link 
