@@ -28,16 +28,22 @@ export const ConsentDialog = ({ checked, onCheckedChange, error }: ConsentDialog
           checked={checked}
           onCheckedChange={onCheckedChange}
         />
-        <div className="leading-none">
-          <label
-            htmlFor="consent"
-            className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-          >
-            I consent to the Photography & Video Recording terms{" "}
+        <div className="flex-1">
+          <div className="flex items-center gap-1 flex-wrap">
+            <label
+              htmlFor="consent"
+              className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+            >
+              I consent to the Photography & Video Recording terms
+            </label>
             <Dialog open={open} onOpenChange={setOpen}>
               <DialogTrigger asChild>
-                <Button variant="link" className="h-auto p-0 text-xs text-primary inline">
-                  (Read full consent form)
+                <Button 
+                  variant="link" 
+                  className="h-auto p-0 text-xs text-primary underline"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  (Read consent form)
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-2xl max-h-[80vh]">
@@ -111,7 +117,7 @@ export const ConsentDialog = ({ checked, onCheckedChange, error }: ConsentDialog
               </div>
             </DialogContent>
             </Dialog>
-          </label>
+          </div>
         </div>
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
