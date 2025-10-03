@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { cn } from "@/lib/utils";
 import { Menu, X, ChevronDown } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
-import amuseLogo from "@/assets/amuse-logo.jpg";
+import amuseLogo from "@/assets/amuse-logo.png";
 
 const Navbar = () => {
   const location = useLocation();
