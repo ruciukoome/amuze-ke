@@ -11,7 +11,6 @@ import { Users, Clock, MapPin, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import dailyActivitiesImage from '@/assets/daily-activities.jpg';
 import { ConsentDialog } from './ConsentDialog';
-
 const dayCampsSchema = z.object({
   parentName: z.string().min(1, 'Parent name is required').max(100),
   childName: z.string().min(1, 'Child name is required').max(100),
@@ -23,25 +22,24 @@ const dayCampsSchema = z.object({
   phone: z.string().min(1, 'Phone number is required').max(20),
   consent: z.boolean().refine(val => val === true, 'Consent is required')
 });
-
 type DayCampsFormData = z.infer<typeof dayCampsSchema>;
-
 const DayCampsProgram = () => {
   const {
     register,
     handleSubmit,
     setValue,
     watch,
-    formState: { errors, isSubmitting }
+    formState: {
+      errors,
+      isSubmitting
+    }
   } = useForm<DayCampsFormData>({
     resolver: zodResolver(dayCampsSchema),
     defaultValues: {
       consent: false
     }
   });
-
   const consent = watch('consent');
-
   const onSubmit = async (data: DayCampsFormData) => {
     try {
       console.log('Day Camps form submission:', data);
@@ -50,47 +48,38 @@ const DayCampsProgram = () => {
       toast.error('Failed to submit registration. Please try again.');
     }
   };
-
-  const ageGroups = [
-    {
-      age: '3 & Below',
-      locations: 'Karura Gate F, Tigoni',
-      schedule: '9:30 Songs • 10:00 Walk • 10:45 Snack • 11:15 Craft • 12:00 Story • 12:30 Close',
-      skills: 'Sensory, Language, Motor Skills',
-      color: 'bg-blue-50 border-blue-200'
-    },
-    {
-      age: '4–6',
-      locations: 'Karura Gate F, Tigoni',
-      schedule: '9:30 Warmup • 10:00 Bushcraft Basics • 11:30 Snack • 12:00 Games • 1:00 Creative Craft',
-      skills: 'Confidence, Social Play, Curiosity',
-      color: 'bg-green-50 border-green-200'
-    },
-    {
-      age: '7–10',
-      locations: 'Karura Gate F',
-      schedule: '8:30 Safety Brief • 9:00 Rope Course • 10:30 Orienteering • 12:00 Lunch • 2:00 Group Game',
-      skills: 'Survival Basics, Teamwork',
-      color: 'bg-yellow-50 border-yellow-200'
-    },
-    {
-      age: '11–13',
-      locations: 'Karura Gate A, Ngong',
-      schedule: '8:30 Navigation Skills • 10:30 Survival Task • 1:00 Leadership Challenge • 3:30 Reflection',
-      skills: 'Leadership, Resilience',
-      color: 'bg-orange-50 border-orange-200'
-    },
-    {
-      age: '14–17',
-      locations: 'Karura Gate A, Ngong',
-      schedule: '8:00 Expedition Simulation • 11:00 River Crossing • 2:00 Team Strategy Game',
-      skills: 'Problem-Solving, Decision Making',
-      color: 'bg-red-50 border-red-200'
-    }
-  ];
-
-  return (
-    <div className="min-h-screen bg-background">
+  const ageGroups = [{
+    age: '3 & Below',
+    locations: 'Karura Gate F, Tigoni',
+    schedule: '9:30 Songs • 10:00 Walk • 10:45 Snack • 11:15 Craft • 12:00 Story • 12:30 Close',
+    skills: 'Sensory, Language, Motor Skills',
+    color: 'bg-blue-50 border-blue-200'
+  }, {
+    age: '4–6',
+    locations: 'Karura Gate F, Tigoni',
+    schedule: '9:30 Warmup • 10:00 Bushcraft Basics • 11:30 Snack • 12:00 Games • 1:00 Creative Craft',
+    skills: 'Confidence, Social Play, Curiosity',
+    color: 'bg-green-50 border-green-200'
+  }, {
+    age: '7–10',
+    locations: 'Karura Gate F',
+    schedule: '8:30 Safety Brief • 9:00 Rope Course • 10:30 Orienteering • 12:00 Lunch • 2:00 Group Game',
+    skills: 'Survival Basics, Teamwork',
+    color: 'bg-yellow-50 border-yellow-200'
+  }, {
+    age: '11–13',
+    locations: 'Karura Gate A, Ngong',
+    schedule: '8:30 Navigation Skills • 10:30 Survival Task • 1:00 Leadership Challenge • 3:30 Reflection',
+    skills: 'Leadership, Resilience',
+    color: 'bg-orange-50 border-orange-200'
+  }, {
+    age: '14–17',
+    locations: 'Karura Gate A, Ngong',
+    schedule: '8:00 Expedition Simulation • 11:00 River Crossing • 2:00 Team Strategy Game',
+    skills: 'Problem-Solving, Decision Making',
+    color: 'bg-red-50 border-red-200'
+  }];
+  return <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8">
         <div className="mb-8">
           <Link to="/" className="inline-flex items-center gap-2 text-primary hover:text-primary/80 font-medium">
@@ -120,11 +109,7 @@ const DayCampsProgram = () => {
             </div>
 
             <div className="relative h-80 rounded-2xl overflow-hidden">
-              <img 
-                src={dailyActivitiesImage} 
-                alt="Children enjoying day camp activities"
-                className="w-full h-full object-cover"
-              />
+              <img src={dailyActivitiesImage} alt="Children enjoying day camp activities" className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
               <div className="absolute bottom-4 left-4 right-4">
                 <div className="bg-white/90 rounded-lg p-4">
@@ -134,10 +119,7 @@ const DayCampsProgram = () => {
                       <MapPin className="w-3 h-3" />
                       Karura Gate F
                     </span>
-                    <span className="bg-primary/10 text-primary text-sm px-3 py-1 rounded-full flex items-center gap-1">
-                      <MapPin className="w-3 h-3" />
-                      Ngong Sanctuary
-                    </span>
+                    
                   </div>
                 </div>
               </div>
@@ -147,8 +129,7 @@ const DayCampsProgram = () => {
             <div className="space-y-6">
               <h3 className="text-2xl font-bold text-primary">Age Groups & Schedules</h3>
               <div className="space-y-4">
-                {ageGroups.map((group, index) => (
-                  <Card key={index} className={`p-6 border-2 ${group.color}`}>
+                {ageGroups.map((group, index) => <Card key={index} className={`p-6 border-2 ${group.color}`}>
                     <div className="flex items-start gap-4">
                       <div className="bg-primary/10 rounded-full p-2 flex-shrink-0">
                         <Clock className="w-5 h-5 text-primary" />
@@ -171,18 +152,15 @@ const DayCampsProgram = () => {
                           <div>
                             <h5 className="font-medium text-sm text-primary mb-1">Key Skills:</h5>
                             <div className="flex flex-wrap gap-1">
-                              {group.skills.split(', ').map((skill) => (
-                                <span key={skill} className="bg-white/80 text-primary text-xs px-2 py-1 rounded-full">
+                              {group.skills.split(', ').map(skill => <span key={skill} className="bg-white/80 text-primary text-xs px-2 py-1 rounded-full">
                                   {skill}
-                                </span>
-                              ))}
+                                </span>)}
                             </div>
                           </div>
                         </div>
                       </div>
                     </div>
-                  </Card>
-                ))}
+                  </Card>)}
               </div>
             </div>
 
@@ -205,130 +183,63 @@ const DayCampsProgram = () => {
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               <div>
                 <Label htmlFor="parentName" className="text-base font-medium">Parent Name *</Label>
-                <Input
-                  id="parentName"
-                  {...register('parentName')}
-                  className="mt-2"
-                  placeholder="Enter your full name"
-                />
-                {errors.parentName && (
-                  <p className="text-destructive text-sm mt-1">{errors.parentName.message}</p>
-                )}
+                <Input id="parentName" {...register('parentName')} className="mt-2" placeholder="Enter your full name" />
+                {errors.parentName && <p className="text-destructive text-sm mt-1">{errors.parentName.message}</p>}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="childName" className="text-base font-medium">Child Name *</Label>
-                  <Input
-                    id="childName"
-                    {...register('childName')}
-                    className="mt-2"
-                    placeholder="Child's full name"
-                  />
-                  {errors.childName && (
-                    <p className="text-destructive text-sm mt-1">{errors.childName.message}</p>
-                  )}
+                  <Input id="childName" {...register('childName')} className="mt-2" placeholder="Child's full name" />
+                  {errors.childName && <p className="text-destructive text-sm mt-1">{errors.childName.message}</p>}
                 </div>
                 <div>
                   <Label htmlFor="ageRange" className="text-base font-medium">Age Range *</Label>
-                  <Input
-                    id="ageRange"
-                    {...register('ageRange')}
-                    className="mt-2"
-                    placeholder="e.g., 7 years old"
-                  />
-                  {errors.ageRange && (
-                    <p className="text-destructive text-sm mt-1">{errors.ageRange.message}</p>
-                  )}
+                  <Input id="ageRange" {...register('ageRange')} className="mt-2" placeholder="e.g., 7 years old" />
+                  {errors.ageRange && <p className="text-destructive text-sm mt-1">{errors.ageRange.message}</p>}
                 </div>
               </div>
 
               <div>
                 <Label htmlFor="campLocation" className="text-base font-medium">Camp Location *</Label>
-                <Input
-                  id="campLocation"
-                  {...register('campLocation')}
-                  className="mt-2"
-                  placeholder="e.g., Karura Gate F"
-                />
-                {errors.campLocation && (
-                  <p className="text-destructive text-sm mt-1">{errors.campLocation.message}</p>
-                )}
+                <Input id="campLocation" {...register('campLocation')} className="mt-2" placeholder="e.g., Karura Gate F" />
+                {errors.campLocation && <p className="text-destructive text-sm mt-1">{errors.campLocation.message}</p>}
               </div>
 
               <div>
                 <Label htmlFor="dates" className="text-base font-medium">Preferred Dates *</Label>
-                <Input
-                  id="dates"
-                  {...register('dates')}
-                  className="mt-2"
-                  placeholder="e.g., July 15-19, 2024"
-                />
-                {errors.dates && (
-                  <p className="text-destructive text-sm mt-1">{errors.dates.message}</p>
-                )}
+                <Input id="dates" {...register('dates')} className="mt-2" placeholder="e.g., July 15-19, 2024" />
+                {errors.dates && <p className="text-destructive text-sm mt-1">{errors.dates.message}</p>}
               </div>
 
               <div>
                 <Label htmlFor="emergencyContact" className="text-base font-medium">Emergency Contact *</Label>
-                <Input
-                  id="emergencyContact"
-                  {...register('emergencyContact')}
-                  className="mt-2"
-                  placeholder="Emergency contact name and phone"
-                />
-                {errors.emergencyContact && (
-                  <p className="text-destructive text-sm mt-1">{errors.emergencyContact.message}</p>
-                )}
+                <Input id="emergencyContact" {...register('emergencyContact')} className="mt-2" placeholder="Emergency contact name and phone" />
+                {errors.emergencyContact && <p className="text-destructive text-sm mt-1">{errors.emergencyContact.message}</p>}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="email" className="text-base font-medium">Email *</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    {...register('email')}
-                    className="mt-2"
-                    placeholder="your@email.com"
-                  />
-                  {errors.email && (
-                    <p className="text-destructive text-sm mt-1">{errors.email.message}</p>
-                  )}
+                  <Input id="email" type="email" {...register('email')} className="mt-2" placeholder="your@email.com" />
+                  {errors.email && <p className="text-destructive text-sm mt-1">{errors.email.message}</p>}
                 </div>
                 <div>
                   <Label htmlFor="phone" className="text-base font-medium">Phone Number *</Label>
-                  <Input
-                    id="phone"
-                    {...register('phone')}
-                    className="mt-2"
-                    placeholder="+254 700 000 000"
-                  />
-                  {errors.phone && (
-                    <p className="text-destructive text-sm mt-1">{errors.phone.message}</p>
-                  )}
+                  <Input id="phone" {...register('phone')} className="mt-2" placeholder="+254 700 000 000" />
+                  {errors.phone && <p className="text-destructive text-sm mt-1">{errors.phone.message}</p>}
                 </div>
               </div>
 
-              <ConsentDialog
-                checked={consent}
-                onCheckedChange={(checked) => setValue('consent', checked)}
-                error={errors.consent?.message}
-              />
+              <ConsentDialog checked={consent} onCheckedChange={checked => setValue('consent', checked)} error={errors.consent?.message} />
 
-              <Button 
-                type="submit" 
-                className="w-full h-12 text-base"
-                disabled={isSubmitting}
-              >
+              <Button type="submit" className="w-full h-12 text-base" disabled={isSubmitting}>
                 {isSubmitting ? 'Submitting...' : 'Register for Day Camp'}
               </Button>
             </form>
           </Card>
         </div>
       </div>
-    </div>
-  );
+    </div>;
 };
-
 export default DayCampsProgram;
