@@ -1,22 +1,28 @@
 import React from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { Users, Clock, MapPin, ArrowLeft } from 'lucide-react';
+import { Users, Clock, MapPin, ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import dailyActivitiesImage from '@/assets/daily-activities.jpg';
 import { ConsentDialog } from './ConsentDialog';
+const childSchema = z.object({
+  childName: z.string().min(1, 'Child name is required').max(100),
+  ageRange: z.enum(['3-below', '4-6', '7-10', '11-13', '14-17'], { required_error: 'Age range is required' }),
+  specialNeeds: z.string().max(500).optional()
+});
+
 const dayCampsSchema = z.object({
   parentName: z.string().min(1, 'Parent name is required').max(100),
-  childName: z.string().min(1, 'Child name is required').max(100),
-  ageRange: z.string().min(1, 'Age range is required'),
-  campLocation: z.string().min(1, 'Camp location is required'),
-  dates: z.string().min(1, 'Dates are required'),
+  children: z.array(childSchema).min(1, 'At least one child is required'),
+  duration: z.enum(['day', 'week', 'month'], { required_error: 'Duration is required' }),
+  location: z.enum(['karura-f', 'ngong'], { required_error: 'Location is required' }),
   emergencyContact: z.string().min(1, 'Emergency contact is required').max(100),
   email: z.string().email('Invalid email address'),
   phone: z.string().min(1, 'Phone number is required').max(20),
@@ -29,6 +35,7 @@ const DayCampsProgram = () => {
     handleSubmit,
     setValue,
     watch,
+    control,
     formState: {
       errors,
       isSubmitting
@@ -36,9 +43,16 @@ const DayCampsProgram = () => {
   } = useForm<DayCampsFormData>({
     resolver: zodResolver(dayCampsSchema),
     defaultValues: {
+      children: [{ childName: '', ageRange: '3-below' as const, specialNeeds: '' }],
       consent: false
     }
   });
+
+  const { fields: childrenFields, append: appendChild, remove: removeChild } = useFieldArray({
+    control,
+    name: 'children'
+  });
+
   const consent = watch('consent');
   const onSubmit = async (data: DayCampsFormData) => {
     try {
@@ -187,29 +201,134 @@ const DayCampsProgram = () => {
                 {errors.parentName && <p className="text-destructive text-sm mt-1">{errors.parentName.message}</p>}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="childName" className="text-base font-medium">Child Name *</Label>
-                  <Input id="childName" {...register('childName')} className="mt-2" placeholder="Child's full name" />
-                  {errors.childName && <p className="text-destructive text-sm mt-1">{errors.childName.message}</p>}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <Label className="text-base font-medium">Children Information *</Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => appendChild({ childName: '', ageRange: '3-below' as const, specialNeeds: '' })}
+                  >
+                    <Plus className="w-4 h-4 mr-1" />
+                    Add Child
+                  </Button>
                 </div>
-                <div>
-                  <Label htmlFor="ageRange" className="text-base font-medium">Age Range *</Label>
-                  <Input id="ageRange" {...register('ageRange')} className="mt-2" placeholder="e.g., 7 years old" />
-                  {errors.ageRange && <p className="text-destructive text-sm mt-1">{errors.ageRange.message}</p>}
+                
+                <div className="space-y-6">
+                  {childrenFields.map((field, index) => (
+                    <div key={field.id} className="border rounded-lg p-4 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-medium">Child {index + 1}</h4>
+                        {childrenFields.length > 1 && (
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => removeChild(index)}
+                          >
+                            <Trash2 className="w-4 h-4 mr-1" />
+                            Remove
+                          </Button>
+                        )}
+                      </div>
+                      
+                      <div>
+                        <Label className="text-sm">Child Name</Label>
+                        <Input
+                          {...register(`children.${index}.childName`)}
+                          className="mt-1"
+                          placeholder="Enter child's full name"
+                        />
+                        {errors.children?.[index]?.childName && (
+                          <p className="text-destructive text-sm mt-1">{errors.children[index]?.childName?.message}</p>
+                        )}
+                      </div>
+                      
+                      <div>
+                        <Label className="text-sm">Age Range</Label>
+                        <Controller
+                          name={`children.${index}.ageRange`}
+                          control={control}
+                          render={({ field }) => (
+                            <Select onValueChange={field.onChange} value={field.value}>
+                              <SelectTrigger className="mt-1">
+                                <SelectValue placeholder="Select age range" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="3-below">3 & Below</SelectItem>
+                                <SelectItem value="4-6">4-6 years</SelectItem>
+                                <SelectItem value="7-10">7-10 years</SelectItem>
+                                <SelectItem value="11-13">11-13 years</SelectItem>
+                                <SelectItem value="14-17">14-17 years</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          )}
+                        />
+                        {errors.children?.[index]?.ageRange && (
+                          <p className="text-destructive text-sm mt-1">{errors.children[index]?.ageRange?.message}</p>
+                        )}
+                      </div>
+                      
+                      <div>
+                        <Label className="text-sm">Special/Medical Needs (Optional)</Label>
+                        <Input
+                          {...register(`children.${index}.specialNeeds`)}
+                          className="mt-1"
+                          placeholder="Allergies, medical conditions, etc."
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
+                {errors.children && typeof errors.children.message === 'string' && (
+                  <p className="text-destructive text-sm mt-1">{errors.children.message}</p>
+                )}
               </div>
 
               <div>
-                <Label htmlFor="campLocation" className="text-base font-medium">Camp Location *</Label>
-                <Input id="campLocation" {...register('campLocation')} className="mt-2" placeholder="e.g., Karura Gate F" />
-                {errors.campLocation && <p className="text-destructive text-sm mt-1">{errors.campLocation.message}</p>}
+                <Label className="text-base font-medium">Registration Duration *</Label>
+                <Controller
+                  name="duration"
+                  control={control}
+                  render={({ field }) => (
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <SelectTrigger className="mt-2">
+                        <SelectValue placeholder="Select duration" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="day">Single Day</SelectItem>
+                        <SelectItem value="week">Week</SelectItem>
+                        <SelectItem value="month">Month</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                {errors.duration && (
+                  <p className="text-destructive text-sm mt-1">{errors.duration.message}</p>
+                )}
               </div>
 
               <div>
-                <Label htmlFor="dates" className="text-base font-medium">Preferred Dates *</Label>
-                <Input id="dates" {...register('dates')} className="mt-2" placeholder="e.g., July 15-19, 2024" />
-                {errors.dates && <p className="text-destructive text-sm mt-1">{errors.dates.message}</p>}
+                <Label className="text-base font-medium">Camp Location *</Label>
+                <Controller
+                  name="location"
+                  control={control}
+                  render={({ field }) => (
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <SelectTrigger className="mt-2">
+                        <SelectValue placeholder="Select location" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="karura-f">Karura F</SelectItem>
+                        <SelectItem value="ngong">Ngong Sanctuary (Coming Soon)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                {errors.location && (
+                  <p className="text-destructive text-sm mt-1">{errors.location.message}</p>
+                )}
               </div>
 
               <div>
