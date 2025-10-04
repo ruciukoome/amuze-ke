@@ -75,8 +75,8 @@ const ContactForm = () => {
                     <MapPin size={20} />
                   </div>
                   <div>
-                    <h4 className="font-medium">Location</h4>
-                    <p className="text-forest-100">Karura Forest, Limuru Road<br />Nairobi, Kenya</p>
+                    <h4 className="font-medium">Find us Here</h4>
+                    <p className="text-forest-100">Karura Forest<br />Gate F, Thigiri Ridge</p>
                   </div>
                 </div>
                 
@@ -85,8 +85,8 @@ const ContactForm = () => {
                     <Mail size={20} />
                   </div>
                   <div>
-                    <h4 className="font-medium">Email Us</h4>
-                    <p className="text-forest-100">info@karurakidscamp.com</p>
+                    <h4 className="font-medium">Get In touch</h4>
+                    <p className="text-forest-100">info@amusekenya.co.ke</p>
                   </div>
                 </div>
                 
@@ -95,15 +95,15 @@ const ContactForm = () => {
                     <Phone size={20} />
                   </div>
                   <div>
-                    <h4 className="font-medium">Call Us</h4>
-                    <p className="text-forest-100">+254 712 345 678</p>
+                    <h4 className="font-medium">Get In touch</h4>
+                    <p className="text-forest-100">0114 705 763</p>
                   </div>
                 </div>
               </div>
               
               <div className="mt-auto">
-                <h4 className="font-medium mb-2">Camp Hours</h4>
-                <p className="text-forest-100">Monday - Friday: 8:00 AM - 4:00 PM</p>
+                <h4 className="font-medium mb-2">Training Hours</h4>
+                <p className="text-forest-100">Monday to Sunday: 08:00am - 05:00pm</p>
               </div>
             </div>
           </div>
