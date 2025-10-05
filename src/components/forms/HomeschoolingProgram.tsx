@@ -14,6 +14,7 @@ import { Clock, Users, Target, CheckCircle, ArrowLeft, Plus, X } from 'lucide-re
 import { Link } from 'react-router-dom';
 import schoolsImage from '@/assets/schools.jpg';
 import { ConsentDialog } from './ConsentDialog';
+import { leadsService } from '@/services/leadsService';
 
 const currentYear = new Date().getFullYear();
 const birthYears = Array.from({ length: 18 }, (_, i) => currentYear - i - 3);
