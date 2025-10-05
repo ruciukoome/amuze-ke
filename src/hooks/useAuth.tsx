@@ -42,8 +42,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         .eq('id', userId)
         .single();
 
+      // Normalize role to uppercase to match frontend constants
+      const role = roleResult.data?.role ? roleResult.data.role.toUpperCase() : null;
+      
       return {
-        role: roleResult.data?.role || null,
+        role,
         profile: profileResult.data || null
       };
     } catch (error) {
@@ -70,7 +73,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                   username: session.user.email?.split('@')[0],
                   role: userData.role,
                   department: userData.profile?.department || 'Not Set',
-                  isSuperAdmin: userData.role === 'ceo' || userData.role === 'admin',
+                  isSuperAdmin: userData.role === 'CEO' || userData.role === 'ADMIN',
                   ...(userData.profile || {})
                 };
                 setUser(userObject);
@@ -98,7 +101,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
               username: session.user.email?.split('@')[0],
               role: userData.role,
               department: userData.profile?.department || 'Not Set',
-              isSuperAdmin: userData.role === 'ceo' || userData.role === 'admin',
+              isSuperAdmin: userData.role === 'CEO' || userData.role === 'ADMIN',
               ...(userData.profile || {})
             };
             setUser(userObject);
@@ -142,8 +145,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           email: data.user.email,
           username: data.user.email?.split('@')[0],
           role: userData.role,
-          department: userData.profile?.department || 'Not Set',
-          isSuperAdmin: userData.role === 'ceo' || userData.role === 'admin',
+          department: userData.profile?.department || 'Marketing',
+          isSuperAdmin: userData.role === 'CEO' || userData.role === 'ADMIN',
           ...(userData.profile || {})
         };
         
