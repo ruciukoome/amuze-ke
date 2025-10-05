@@ -1,0 +1,154 @@
+import React, { useState } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { CheckCircle, AlertCircle, Loader2, Database } from "lucide-react";
+import { supabase } from '@/integrations/supabase/client';
+
+const SetupMarketingSystem: React.FC = () => {
+  const [isRunning, setIsRunning] = useState(false);
+  const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [message, setMessage] = useState('');
+  const [credentials, setCredentials] = useState<{
+    email: string;
+    password: string;
+    loginUrl: string;
+  } | null>(null);
+
+  const runSetup = async () => {
+    setIsRunning(true);
+    setStatus('idle');
+    setMessage('Setting up marketing system...');
+
+    try {
+      const { data, error } = await supabase.functions.invoke('setup-marketing-system', {
+        body: {}
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      if (data.success) {
+        setStatus('success');
+        setMessage(data.message);
+        setCredentials(data.credentials);
+      } else {
+        throw new Error(data.error || 'Setup failed');
+      }
+    } catch (error) {
+      console.error('Setup error:', error);
+      setStatus('error');
+      setMessage(error instanceof Error ? error.message : 'An unexpected error occurred');
+    } finally {
+      setIsRunning(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Database className="h-5 w-5" />
+          Marketing System Setup
+        </CardTitle>
+        <CardDescription>
+          Automated setup for the marketing portal with CRM and CMS
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            This will automatically:
+          </p>
+          <ul className="text-sm text-muted-foreground list-disc list-inside space-y-1 ml-2">
+            <li>Create all database tables (leads, content_items, campaigns, etc.)</li>
+            <li>Set up Row Level Security (RLS) policies</li>
+            <li>Create helper functions and triggers</li>
+            <li>Create the marketing user account</li>
+            <li>Assign the marketing role</li>
+          </ul>
+        </div>
+
+        {status === 'idle' && !isRunning && (
+          <Button onClick={runSetup} disabled={isRunning} className="w-full">
+            {isRunning ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Setting up...
+              </>
+            ) : (
+              <>
+                <Database className="mr-2 h-4 w-4" />
+                Run Setup
+              </>
+            )}
+          </Button>
+        )}
+
+        {isRunning && (
+          <Alert>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <AlertDescription>{message}</AlertDescription>
+          </Alert>
+        )}
+
+        {status === 'success' && (
+          <Alert className="border-green-200 bg-green-50">
+            <CheckCircle className="h-4 w-4 text-green-600" />
+            <AlertDescription className="text-green-800">
+              <div className="space-y-2">
+                <p className="font-medium">{message}</p>
+                {credentials && (
+                  <div className="mt-3 p-3 bg-white rounded border border-green-200">
+                    <p className="font-semibold text-sm mb-2">Login Credentials:</p>
+                    <div className="space-y-1 text-sm">
+                      <p><span className="font-medium">Email:</span> {credentials.email}</p>
+                      <p><span className="font-medium">Password:</span> {credentials.password}</p>
+                      <p className="mt-2">
+                        <a 
+                          href={credentials.loginUrl} 
+                          className="text-green-600 hover:text-green-700 underline"
+                        >
+                          Go to Login →
+                        </a>
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {status === 'error' && (
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              <div className="space-y-2">
+                <p className="font-medium">Setup failed:</p>
+                <p className="text-sm">{message}</p>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={runSetup}
+                  className="mt-2"
+                >
+                  Try Again
+                </Button>
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <div className="pt-4 border-t">
+          <p className="text-xs text-muted-foreground">
+            <strong>Note:</strong> This setup can be run multiple times safely. It will skip steps that are already completed.
+          </p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+export default SetupMarketingSystem;
