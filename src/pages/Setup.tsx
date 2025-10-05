@@ -26,28 +26,27 @@ const Setup = () => {
           <SetupMarketingSystem />
 
           <div className="mt-8 p-4 bg-muted rounded-lg">
-            <h3 className="font-semibold mb-2">What happens during setup?</h3>
-            <div className="space-y-2 text-sm text-muted-foreground">
-              <p>
-                <strong>1. Database Tables:</strong> Creates tables for leads (CRM), content items (CMS), 
-                campaigns, user roles, and profiles.
-              </p>
-              <p>
-                <strong>2. Security:</strong> Sets up Row Level Security (RLS) policies to ensure data 
-                is only accessible by authorized users.
-              </p>
-              <p>
-                <strong>3. Automation:</strong> Creates triggers and functions to automatically manage 
-                user profiles and track updates.
-              </p>
-              <p>
-                <strong>4. Marketing User:</strong> Creates a marketing user account with full access 
-                to CRM and CMS features.
-              </p>
-              <p>
-                <strong>5. Form Integration:</strong> All website forms will automatically capture leads 
-                in the CRM system.
-              </p>
+            <h3 className="font-semibold mb-2">Setup Process (2 Steps)</h3>
+            <div className="space-y-3 text-sm text-muted-foreground">
+              <div>
+                <strong className="text-foreground">Step 1: Run SQL Migration</strong>
+                <p className="mt-1">
+                  The database schema needs to be set up first. You'll need to run a SQL migration 
+                  file in your Supabase dashboard. The setup wizard will guide you with a link.
+                </p>
+                <ul className="list-disc list-inside ml-2 mt-1 space-y-1">
+                  <li>Creates tables for leads, content, campaigns, user roles, and profiles</li>
+                  <li>Sets up Row Level Security (RLS) policies</li>
+                  <li>Creates helper functions and triggers</li>
+                </ul>
+              </div>
+              <div>
+                <strong className="text-foreground">Step 2: Create Marketing User</strong>
+                <p className="mt-1">
+                  Once the database is set up, click "Run Setup" to automatically create 
+                  the marketing user account and assign the marketing role.
+                </p>
+              </div>
             </div>
           </div>
 

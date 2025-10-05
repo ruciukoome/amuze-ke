@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    console.log('Starting marketing system setup...');
+    console.log('Starting marketing user creation...');
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -29,276 +29,28 @@ serve(async (req) => {
       }
     });
 
-    // Step 1: Create enum type for roles
-    console.log('Creating app_role enum...');
-    const { error: enumError } = await supabaseAdmin.rpc('exec_sql', {
-      sql: `
-        DO $$ BEGIN
-          CREATE TYPE public.app_role AS ENUM ('admin', 'ceo', 'marketing', 'hr', 'accounts', 'coach', 'governance');
-        EXCEPTION
-          WHEN duplicate_object THEN null;
-        END $$;
-      `
-    });
-
-    // Step 2: Create tables
-    console.log('Creating tables...');
-    const createTablesSql = `
-      -- Create user_roles table
-      CREATE TABLE IF NOT EXISTS public.user_roles (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-        user_id uuid REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
-        role text NOT NULL,
-        created_at timestamp with time zone DEFAULT now(),
-        UNIQUE (user_id, role)
+    // Check if tables exist
+    console.log('Checking if database schema is set up...');
+    const { data: tables, error: tableCheckError } = await supabaseAdmin
+      .from('user_roles')
+      .select('id')
+      .limit(1);
+    
+    if (tableCheckError && tableCheckError.code === '42P01') {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: 'Database schema not set up. Please run the SQL migration first.',
+          requiresMigration: true
+        }),
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 400,
+        }
       );
-
-      -- Create profiles table
-      CREATE TABLE IF NOT EXISTS public.profiles (
-        id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-        email text,
-        full_name text,
-        department text,
-        created_at timestamp with time zone DEFAULT now(),
-        updated_at timestamp with time zone DEFAULT now()
-      );
-
-      -- Create leads table
-      CREATE TABLE IF NOT EXISTS public.leads (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-        full_name text NOT NULL,
-        email text NOT NULL,
-        phone text,
-        program_type text NOT NULL,
-        program_name text,
-        status text DEFAULT 'new' CHECK (status IN ('new', 'contacted', 'qualified', 'converted', 'lost')),
-        source text DEFAULT 'website',
-        notes text,
-        form_data jsonb,
-        created_at timestamp with time zone DEFAULT now(),
-        updated_at timestamp with time zone DEFAULT now(),
-        assigned_to uuid REFERENCES auth.users(id)
-      );
-
-      -- Create content_items table
-      CREATE TABLE IF NOT EXISTS public.content_items (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-        title text NOT NULL,
-        slug text UNIQUE NOT NULL,
-        content text,
-        content_type text DEFAULT 'page' CHECK (content_type IN ('page', 'post', 'announcement', 'campaign')),
-        status text DEFAULT 'draft' CHECK (status IN ('draft', 'published', 'archived')),
-        author_id uuid REFERENCES auth.users(id),
-        published_at timestamp with time zone,
-        metadata jsonb,
-        created_at timestamp with time zone DEFAULT now(),
-        updated_at timestamp with time zone DEFAULT now()
-      );
-
-      -- Create campaigns table
-      CREATE TABLE IF NOT EXISTS public.campaigns (
-        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-        name text NOT NULL,
-        description text,
-        campaign_type text CHECK (campaign_type IN ('email', 'social', 'sms', 'general')),
-        status text DEFAULT 'planning' CHECK (status IN ('planning', 'active', 'paused', 'completed')),
-        start_date timestamp with time zone,
-        end_date timestamp with time zone,
-        metrics jsonb DEFAULT '{}'::jsonb,
-        created_by uuid REFERENCES auth.users(id),
-        created_at timestamp with time zone DEFAULT now(),
-        updated_at timestamp with time zone DEFAULT now()
-      );
-    `;
-
-    const { error: tablesError } = await supabaseAdmin.rpc('exec_sql', { sql: createTablesSql });
-    if (tablesError) {
-      console.error('Error creating tables:', tablesError);
     }
 
-    // Step 3: Enable RLS
-    console.log('Enabling RLS...');
-    const enableRlsSql = `
-      ALTER TABLE public.user_roles ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE public.leads ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE public.content_items ENABLE ROW LEVEL SECURITY;
-      ALTER TABLE public.campaigns ENABLE ROW LEVEL SECURITY;
-    `;
-
-    await supabaseAdmin.rpc('exec_sql', { sql: enableRlsSql });
-
-    // Step 4: Create helper function
-    console.log('Creating helper functions...');
-    const helperFunctionsSql = `
-      CREATE OR REPLACE FUNCTION public.has_role(_user_id uuid, _role text)
-      RETURNS boolean
-      LANGUAGE sql
-      STABLE
-      SECURITY DEFINER
-      SET search_path = public
-      AS $$
-        SELECT EXISTS (
-          SELECT 1
-          FROM public.user_roles
-          WHERE user_id = _user_id
-            AND role = _role
-        )
-      $$;
-
-      CREATE OR REPLACE FUNCTION public.handle_new_user()
-      RETURNS TRIGGER
-      LANGUAGE plpgsql
-      SECURITY DEFINER SET search_path = public
-      AS $$
-      BEGIN
-        INSERT INTO public.profiles (id, email, full_name)
-        VALUES (
-          new.id,
-          new.email,
-          COALESCE(new.raw_user_meta_data->>'full_name', new.email)
-        );
-        RETURN new;
-      END;
-      $$;
-
-      CREATE OR REPLACE FUNCTION public.handle_updated_at()
-      RETURNS TRIGGER
-      LANGUAGE plpgsql
-      AS $$
-      BEGIN
-        new.updated_at = now();
-        RETURN new;
-      END;
-      $$;
-
-      DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
-      CREATE TRIGGER on_auth_user_created
-        AFTER INSERT ON auth.users
-        FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
-
-      DROP TRIGGER IF EXISTS set_updated_at_profiles ON public.profiles;
-      CREATE TRIGGER set_updated_at_profiles
-        BEFORE UPDATE ON public.profiles
-        FOR EACH ROW EXECUTE PROCEDURE public.handle_updated_at();
-
-      DROP TRIGGER IF EXISTS set_updated_at_leads ON public.leads;
-      CREATE TRIGGER set_updated_at_leads
-        BEFORE UPDATE ON public.leads
-        FOR EACH ROW EXECUTE PROCEDURE public.handle_updated_at();
-
-      DROP TRIGGER IF EXISTS set_updated_at_content ON public.content_items;
-      CREATE TRIGGER set_updated_at_content
-        BEFORE UPDATE ON public.content_items
-        FOR EACH ROW EXECUTE PROCEDURE public.handle_updated_at();
-
-      DROP TRIGGER IF EXISTS set_updated_at_campaigns ON public.campaigns;
-      CREATE TRIGGER set_updated_at_campaigns
-        BEFORE UPDATE ON public.campaigns
-        FOR EACH ROW EXECUTE PROCEDURE public.handle_updated_at();
-    `;
-
-    await supabaseAdmin.rpc('exec_sql', { sql: helperFunctionsSql });
-
-    // Step 5: Create RLS policies
-    console.log('Creating RLS policies...');
-    const rlsPoliciesSql = `
-      -- Drop existing policies if they exist
-      DROP POLICY IF EXISTS "Users can view their own roles" ON public.user_roles;
-      DROP POLICY IF EXISTS "Admins can view all roles" ON public.user_roles;
-      DROP POLICY IF EXISTS "Admins can manage roles" ON public.user_roles;
-      DROP POLICY IF EXISTS "Users can view their own profile" ON public.profiles;
-      DROP POLICY IF EXISTS "Users can update their own profile" ON public.profiles;
-      DROP POLICY IF EXISTS "Admins can view all profiles" ON public.profiles;
-      DROP POLICY IF EXISTS "Marketing can view all leads" ON public.leads;
-      DROP POLICY IF EXISTS "Marketing can manage leads" ON public.leads;
-      DROP POLICY IF EXISTS "Anyone can create leads" ON public.leads;
-      DROP POLICY IF EXISTS "Published content is viewable by all" ON public.content_items;
-      DROP POLICY IF EXISTS "Marketing can manage content" ON public.content_items;
-      DROP POLICY IF EXISTS "Marketing can view all campaigns" ON public.campaigns;
-      DROP POLICY IF EXISTS "Marketing can manage campaigns" ON public.campaigns;
-
-      -- User roles policies
-      CREATE POLICY "Users can view their own roles"
-        ON public.user_roles FOR SELECT
-        USING (auth.uid() = user_id);
-
-      CREATE POLICY "Admins can view all roles"
-        ON public.user_roles FOR SELECT
-        USING (public.has_role(auth.uid(), 'admin') OR public.has_role(auth.uid(), 'ceo'));
-
-      CREATE POLICY "Admins can manage roles"
-        ON public.user_roles FOR ALL
-        USING (public.has_role(auth.uid(), 'admin') OR public.has_role(auth.uid(), 'ceo'));
-
-      -- Profiles policies
-      CREATE POLICY "Users can view their own profile"
-        ON public.profiles FOR SELECT
-        USING (auth.uid() = id);
-
-      CREATE POLICY "Users can update their own profile"
-        ON public.profiles FOR UPDATE
-        USING (auth.uid() = id);
-
-      CREATE POLICY "Admins can view all profiles"
-        ON public.profiles FOR SELECT
-        USING (public.has_role(auth.uid(), 'admin') OR public.has_role(auth.uid(), 'ceo'));
-
-      -- Leads policies
-      CREATE POLICY "Marketing can view all leads"
-        ON public.leads FOR SELECT
-        USING (
-          public.has_role(auth.uid(), 'marketing') OR 
-          public.has_role(auth.uid(), 'admin') OR 
-          public.has_role(auth.uid(), 'ceo')
-        );
-
-      CREATE POLICY "Marketing can manage leads"
-        ON public.leads FOR ALL
-        USING (
-          public.has_role(auth.uid(), 'marketing') OR 
-          public.has_role(auth.uid(), 'admin') OR 
-          public.has_role(auth.uid(), 'ceo')
-        );
-
-      CREATE POLICY "Anyone can create leads"
-        ON public.leads FOR INSERT
-        WITH CHECK (true);
-
-      -- Content policies
-      CREATE POLICY "Published content is viewable by all"
-        ON public.content_items FOR SELECT
-        USING (status = 'published' OR auth.uid() = author_id);
-
-      CREATE POLICY "Marketing can manage content"
-        ON public.content_items FOR ALL
-        USING (
-          public.has_role(auth.uid(), 'marketing') OR 
-          public.has_role(auth.uid(), 'admin') OR 
-          public.has_role(auth.uid(), 'ceo')
-        );
-
-      -- Campaigns policies
-      CREATE POLICY "Marketing can view all campaigns"
-        ON public.campaigns FOR SELECT
-        USING (
-          public.has_role(auth.uid(), 'marketing') OR 
-          public.has_role(auth.uid(), 'admin') OR 
-          public.has_role(auth.uid(), 'ceo')
-        );
-
-      CREATE POLICY "Marketing can manage campaigns"
-        ON public.campaigns FOR ALL
-        USING (
-          public.has_role(auth.uid(), 'marketing') OR 
-          public.has_role(auth.uid(), 'admin') OR 
-          public.has_role(auth.uid(), 'ceo')
-        );
-    `;
-
-    await supabaseAdmin.rpc('exec_sql', { sql: rlsPoliciesSql });
-
-    // Step 6: Create marketing user
+    // Create marketing user
     console.log('Creating marketing user...');
     const { data: userData, error: userError } = await supabaseAdmin.auth.admin.createUser({
       email: 'marketing@amusekenya.co.ke',
@@ -312,13 +64,53 @@ serve(async (req) => {
     if (userError) {
       if (userError.message.includes('already registered')) {
         console.log('Marketing user already exists');
+        
+        // Get existing user
+        const { data: existingUsers } = await supabaseAdmin.auth.admin.listUsers();
+        const existingUser = existingUsers?.users.find(u => u.email === 'marketing@amusekenya.co.ke');
+        
+        if (existingUser) {
+          // Check if role already assigned
+          const { data: existingRole } = await supabaseAdmin
+            .from('user_roles')
+            .select('*')
+            .eq('user_id', existingUser.id)
+            .eq('role', 'marketing')
+            .single();
+          
+          if (!existingRole) {
+            // Assign marketing role
+            await supabaseAdmin
+              .from('user_roles')
+              .insert({
+                user_id: existingUser.id,
+                role: 'marketing'
+              });
+          }
+        }
+        
+        return new Response(
+          JSON.stringify({
+            success: true,
+            message: 'Marketing user already exists with marketing role assigned',
+            credentials: {
+              email: 'marketing@amusekenya.co.ke',
+              password: 'Marketing2025!',
+              loginUrl: '/login'
+            }
+          }),
+          {
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            status: 200,
+          }
+        );
       } else {
         throw userError;
       }
     } else {
       console.log('Marketing user created:', userData.user.id);
 
-      // Step 7: Assign marketing role
+      // Assign marketing role
       console.log('Assigning marketing role...');
       const { error: roleError } = await supabaseAdmin
         .from('user_roles')
@@ -337,7 +129,7 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         success: true,
-        message: 'Marketing system setup completed successfully',
+        message: 'Marketing user created successfully',
         credentials: {
           email: 'marketing@amusekenya.co.ke',
           password: 'Marketing2025!',

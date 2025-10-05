@@ -7,13 +7,14 @@ import { supabase } from '@/integrations/supabase/client';
 
 const SetupMarketingSystem: React.FC = () => {
   const [isRunning, setIsRunning] = useState(false);
-  const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'success' | 'error' | 'needsMigration'>('idle');
   const [message, setMessage] = useState('');
   const [credentials, setCredentials] = useState<{
     email: string;
     password: string;
     loginUrl: string;
   } | null>(null);
+  const [migrationSql, setMigrationSql] = useState<string>('');
 
   const runSetup = async () => {
     setIsRunning(true);
@@ -33,6 +34,17 @@ const SetupMarketingSystem: React.FC = () => {
         setStatus('success');
         setMessage(data.message);
         setCredentials(data.credentials);
+      } else if (data.requiresMigration) {
+        setStatus('needsMigration');
+        setMessage(data.error);
+        // Fetch migration SQL file
+        try {
+          const response = await fetch('/supabase/migrations/20250105_marketing_system_setup.sql');
+          const sql = await response.text();
+          setMigrationSql(sql);
+        } catch (e) {
+          console.error('Could not load migration file:', e);
+        }
       } else {
         throw new Error(data.error || 'Setup failed');
       }
@@ -53,7 +65,7 @@ const SetupMarketingSystem: React.FC = () => {
           Marketing System Setup
         </CardTitle>
         <CardDescription>
-          Automated setup for the marketing portal with CRM and CMS
+          Two-step setup: Run SQL migration in Supabase, then create marketing user
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -62,20 +74,23 @@ const SetupMarketingSystem: React.FC = () => {
             This will automatically:
           </p>
           <ul className="text-sm text-muted-foreground list-disc list-inside space-y-1 ml-2">
-            <li>Create all database tables (leads, content_items, campaigns, etc.)</li>
-            <li>Set up Row Level Security (RLS) policies</li>
-            <li>Create helper functions and triggers</li>
-            <li>Create the marketing user account</li>
-            <li>Assign the marketing role</li>
+            <li>Check if database schema is set up (guides you if not)</li>
+            <li>Create the marketing user account (marketing@amusekenya.co.ke)</li>
+            <li>Assign the marketing role to the user</li>
           </ul>
         </div>
 
-        {status === 'idle' && !isRunning && (
+        {(status === 'idle' || status === 'needsMigration') && !isRunning && (
           <Button onClick={runSetup} disabled={isRunning} className="w-full">
             {isRunning ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Setting up...
+                Creating user...
+              </>
+            ) : status === 'needsMigration' ? (
+              <>
+                <Database className="mr-2 h-4 w-4" />
+                Create Marketing User
               </>
             ) : (
               <>
@@ -116,6 +131,40 @@ const SetupMarketingSystem: React.FC = () => {
                     </div>
                   </div>
                 )}
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {status === 'needsMigration' && (
+          <Alert className="border-blue-200 bg-blue-50">
+            <AlertCircle className="h-4 w-4 text-blue-600" />
+            <AlertDescription className="text-blue-800">
+              <div className="space-y-3">
+                <p className="font-medium">{message}</p>
+                <div className="text-sm space-y-2">
+                  <p><strong>Please run the SQL migration first:</strong></p>
+                  <ol className="list-decimal list-inside space-y-1 ml-2">
+                    <li>Go to your Supabase dashboard</li>
+                    <li>Navigate to SQL Editor</li>
+                    <li>Copy and paste the SQL from the file below</li>
+                    <li>Run the query</li>
+                    <li>Come back and click "Create Marketing User"</li>
+                  </ol>
+                  <p className="mt-2">
+                    <strong>Migration file:</strong> <code className="bg-blue-100 px-2 py-1 rounded text-xs">supabase/migrations/20250105_marketing_system_setup.sql</code>
+                  </p>
+                  <div className="mt-2">
+                    <a 
+                      href="https://supabase.com/dashboard/project/_/sql/new" 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="text-blue-600 hover:text-blue-700 underline text-sm"
+                    >
+                      Open Supabase SQL Editor →
+                    </a>
+                  </div>
+                </div>
               </div>
             </AlertDescription>
           </Alert>
