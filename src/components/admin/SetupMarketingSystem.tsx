@@ -174,17 +174,45 @@ const SetupMarketingSystem: React.FC = () => {
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
-              <div className="space-y-2">
-                <p className="font-medium">Setup failed:</p>
-                <p className="text-sm">{message}</p>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={runSetup}
-                  className="mt-2"
-                >
-                  Try Again
-                </Button>
+              <div className="space-y-3">
+                <p className="font-medium">Edge function deployment pending</p>
+                <p className="text-sm">The automated user creation isn't available yet. Please create the marketing user manually:</p>
+                
+                <div className="text-sm space-y-2 bg-white p-3 rounded border">
+                  <p className="font-semibold">Manual Setup Steps:</p>
+                  <ol className="list-decimal list-inside space-y-1 ml-2">
+                    <li>Go to Supabase Dashboard → Authentication → Users</li>
+                    <li>Click "Add user" → "Create new user"</li>
+                    <li>Email: <code className="bg-gray-100 px-1">marketing@amusekenya.co.ke</code></li>
+                    <li>Password: <code className="bg-gray-100 px-1">Marketing2025!</code></li>
+                    <li>Check "Auto Confirm User"</li>
+                    <li>Click "Create user" and copy the user ID</li>
+                    <li>Go to SQL Editor and run:</li>
+                  </ol>
+                  <pre className="bg-gray-100 p-2 rounded text-xs overflow-x-auto mt-2">
+{`INSERT INTO public.user_roles (user_id, role)
+VALUES ('PASTE_USER_ID_HERE'::uuid, 'marketing');`}
+                  </pre>
+                </div>
+
+                <div className="flex gap-2">
+                  <a 
+                    href="https://supabase.com/dashboard/project/_/auth/users" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="text-sm underline text-blue-600 hover:text-blue-700"
+                  >
+                    Open User Management →
+                  </a>
+                  <a 
+                    href="https://supabase.com/dashboard/project/_/sql/new" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="text-sm underline text-blue-600 hover:text-blue-700"
+                  >
+                    Open SQL Editor →
+                  </a>
+                </div>
               </div>
             </AlertDescription>
           </Alert>

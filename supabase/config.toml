@@ -1,4 +1,4 @@
 project_id = "aoabmibxidpowfltjvvt"
 
-[functions.setup-marketing-system]
+[functions."setup-marketing-system"]
 verify_jwt = false
