@@ -1,0 +1,210 @@
+import React, { useState } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { toast } from '@/hooks/use-toast';
+import { cmsService } from '@/services/cmsService';
+
+interface Program {
+  id?: string;
+  title: string;
+  description: string;
+  imageUrl: string;
+  icon: string;
+  ageRange: string;
+  duration: string;
+  highlights: string[];
+  order: number;
+}
+
+interface ProgramEditorProps {
+  isOpen: boolean;
+  onClose: () => void;
+  program?: Program;
+  onSave: () => void;
+}
+
+export const ProgramEditor: React.FC<ProgramEditorProps> = ({ isOpen, onClose, program, onSave }) => {
+  const [formData, setFormData] = useState<Program>(program || {
+    title: '',
+    description: '',
+    imageUrl: '',
+    icon: 'GraduationCap',
+    ageRange: '',
+    duration: '',
+    highlights: [],
+    order: 1
+  });
+  const [highlightInput, setHighlightInput] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  const addHighlight = () => {
+    if (highlightInput.trim()) {
+      setFormData({ ...formData, highlights: [...formData.highlights, highlightInput.trim()] });
+      setHighlightInput('');
+    }
+  };
+
+  const removeHighlight = (index: number) => {
+    setFormData({ ...formData, highlights: formData.highlights.filter((_, i) => i !== index) });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSaving(true);
+
+    try {
+      const slug = formData.title.toLowerCase().replace(/\s+/g, '-');
+      
+      if (program?.id) {
+        await cmsService.updateContent(program.id, {
+          title: formData.title,
+          slug,
+          content: formData.description,
+          metadata: {
+            imageUrl: formData.imageUrl,
+            icon: formData.icon,
+            ageRange: formData.ageRange,
+            duration: formData.duration,
+            highlights: formData.highlights,
+            order: formData.order
+          }
+        });
+        toast({ title: 'Program updated successfully' });
+      } else {
+        await cmsService.createContent({
+          title: formData.title,
+          slug,
+          content: formData.description,
+          content_type: 'program',
+          status: 'draft',
+          metadata: {
+            imageUrl: formData.imageUrl,
+            icon: formData.icon,
+            ageRange: formData.ageRange,
+            duration: formData.duration,
+            highlights: formData.highlights,
+            order: formData.order
+          }
+        });
+        toast({ title: 'Program created successfully' });
+      }
+      onSave();
+      onClose();
+    } catch (error) {
+      toast({ title: 'Error saving program', variant: 'destructive' });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{program ? 'Edit Program' : 'Create Program'}</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <Label htmlFor="title">Program Title</Label>
+            <Input
+              id="title"
+              value={formData.title}
+              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              required
+            />
+          </div>
+          <div>
+            <Label htmlFor="description">Description</Label>
+            <Textarea
+              id="description"
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              rows={3}
+              required
+            />
+          </div>
+          <div>
+            <Label htmlFor="imageUrl">Image URL</Label>
+            <Input
+              id="imageUrl"
+              value={formData.imageUrl}
+              onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
+              placeholder="https://..."
+              required
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="ageRange">Age Range</Label>
+              <Input
+                id="ageRange"
+                value={formData.ageRange}
+                onChange={(e) => setFormData({ ...formData, ageRange: e.target.value })}
+                placeholder="e.g., 4-17 years"
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="duration">Duration</Label>
+              <Input
+                id="duration"
+                value={formData.duration}
+                onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
+                placeholder="e.g., 1 day - 4 weeks"
+                required
+              />
+            </div>
+          </div>
+          <div>
+            <Label htmlFor="icon">Icon Name (Lucide)</Label>
+            <Input
+              id="icon"
+              value={formData.icon}
+              onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
+              placeholder="GraduationCap, Baby, Mountain, etc."
+            />
+          </div>
+          <div>
+            <Label>Program Highlights</Label>
+            <div className="flex gap-2 mb-2">
+              <Input
+                value={highlightInput}
+                onChange={(e) => setHighlightInput(e.target.value)}
+                placeholder="Add a highlight"
+                onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addHighlight())}
+              />
+              <Button type="button" onClick={addHighlight}>Add</Button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {formData.highlights.map((highlight, index) => (
+                <span key={index} className="bg-primary/10 text-primary px-3 py-1 rounded-full text-sm flex items-center gap-2">
+                  {highlight}
+                  <button type="button" onClick={() => removeHighlight(index)} className="hover:text-destructive">×</button>
+                </span>
+              ))}
+            </div>
+          </div>
+          <div>
+            <Label htmlFor="order">Display Order</Label>
+            <Input
+              id="order"
+              type="number"
+              value={formData.order}
+              onChange={(e) => setFormData({ ...formData, order: parseInt(e.target.value) })}
+              min="1"
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+            <Button type="submit" disabled={isSaving}>
+              {isSaving ? 'Saving...' : 'Save Program'}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+};

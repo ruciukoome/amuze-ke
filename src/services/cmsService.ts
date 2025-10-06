@@ -8,7 +8,7 @@ export interface ContentItem {
   title: string;
   slug: string;
   content?: string;
-  content_type: 'page' | 'post' | 'announcement' | 'campaign';
+  content_type: 'page' | 'post' | 'announcement' | 'campaign' | 'hero_slide' | 'program' | 'site_settings';
   status: 'draft' | 'published' | 'archived';
   author_id?: string;
   published_at?: string;
@@ -167,5 +167,74 @@ export const cmsService = {
 
   async unpublishContent(id: string): Promise<ContentItem | null> {
     return this.updateContent(id, { status: 'draft' });
+  },
+
+  // Specialized methods for different content types
+  async getHeroSlides(): Promise<ContentItem[]> {
+    try {
+      const { data, error } = await supabaseAny
+        .from('content_items')
+        .select('*')
+        .eq('content_type', 'hero_slide')
+        .eq('status', 'published')
+        .order('metadata->order', { ascending: true });
+
+      if (error) throw error;
+      return data || [];
+    } catch (err) {
+      console.error('Error fetching hero slides:', err);
+      return [];
+    }
+  },
+
+  async getPrograms(): Promise<ContentItem[]> {
+    try {
+      const { data, error } = await supabaseAny
+        .from('content_items')
+        .select('*')
+        .eq('content_type', 'program')
+        .eq('status', 'published')
+        .order('metadata->order', { ascending: true });
+
+      if (error) throw error;
+      return data || [];
+    } catch (err) {
+      console.error('Error fetching programs:', err);
+      return [];
+    }
+  },
+
+  async getPublishedAnnouncements(): Promise<ContentItem[]> {
+    try {
+      const { data, error } = await supabaseAny
+        .from('content_items')
+        .select('*')
+        .eq('content_type', 'announcement')
+        .eq('status', 'published')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      return data || [];
+    } catch (err) {
+      console.error('Error fetching announcements:', err);
+      return [];
+    }
+  },
+
+  async getSiteSettings(): Promise<ContentItem | null> {
+    try {
+      const { data, error } = await supabaseAny
+        .from('content_items')
+        .select('*')
+        .eq('content_type', 'site_settings')
+        .eq('status', 'published')
+        .single();
+
+      if (error) throw error;
+      return data;
+    } catch (err) {
+      console.error('Error fetching site settings:', err);
+      return null;
+    }
   }
 };
