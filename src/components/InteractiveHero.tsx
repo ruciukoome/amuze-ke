@@ -139,6 +139,17 @@ const InteractiveHero = () => {
     });
   };
 
+  const getCardPosition = (index: number) => {
+    const diff = index - currentSlide;
+    const normalizedDiff = diff > slides.length / 2 
+      ? diff - slides.length 
+      : diff < -slides.length / 2 
+      ? diff + slides.length 
+      : diff;
+    
+    return normalizedDiff;
+  };
+
   return (
     <div className="relative w-full h-screen overflow-hidden">
       {slides.map((slide, index) => (
@@ -199,30 +210,45 @@ const InteractiveHero = () => {
               </div>
             </div>
 
-            <div className="hidden lg:flex absolute right-8 top-1/2 -translate-y-1/2 flex-col gap-4 z-30">
-              {slides.map((slide, index) => (
-                <button
-                  key={slide.id}
-                  onClick={() => goToSlide(index)}
-                  className={cn(
-                    "relative group overflow-hidden rounded-xl transition-all duration-300",
-                    index === currentSlide
-                      ? "w-72 h-52 ring-4 ring-white"
-                      : "w-64 h-44 ring-2 ring-white/30 hover:ring-white/60"
-                  )}
-                >
-                  <img 
-                    src={slide.image} 
-                    alt={slide.title}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
-                  <div className="absolute bottom-4 left-4 right-4 text-white">
-                    <h3 className="text-xl font-bold mb-1">{slide.title}</h3>
-                    <p className="text-sm text-white/80">{slide.description}</p>
-                  </div>
-                </button>
-              ))}
+            <div className="hidden lg:flex absolute right-8 top-1/2 -translate-y-1/2 h-[600px] items-center justify-center z-30">
+              <div className="relative w-80 h-full flex items-center justify-center">
+                {slides.map((slide, index) => {
+                  const position = getCardPosition(index);
+                  const isActive = position === 0;
+                  const isPrev = position === -1;
+                  const isNext = position === 1;
+                  const isVisible = Math.abs(position) <= 1;
+
+                  return (
+                    <button
+                      key={slide.id}
+                      onClick={() => goToSlide(index)}
+                      className={cn(
+                        "absolute overflow-hidden rounded-xl transition-all duration-700 ease-in-out",
+                        isActive && "w-80 h-56 ring-4 ring-white shadow-2xl z-20",
+                        !isActive && "w-64 h-44 ring-2 ring-white/30 hover:ring-white/60 shadow-lg",
+                        !isVisible && "opacity-0 pointer-events-none"
+                      )}
+                      style={{
+                        transform: `translateY(${position * 140}px) scale(${isActive ? 1 : 0.85})`,
+                        opacity: isVisible ? 1 : 0,
+                        zIndex: isActive ? 20 : isVisible ? 10 : 0,
+                      }}
+                    >
+                      <img 
+                        src={slide.image} 
+                        alt={slide.title}
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
+                      <div className="absolute bottom-4 left-4 right-4 text-white">
+                        <h3 className={cn("font-bold mb-1", isActive ? "text-xl" : "text-lg")}>{slide.title}</h3>
+                        <p className="text-sm text-white/80">{slide.description}</p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
