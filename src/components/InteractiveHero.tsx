@@ -155,119 +155,121 @@ const InteractiveHero = () => {
             className="absolute inset-0 bg-cover bg-center"
             style={{ backgroundImage: `url(${slide.image})` }}
           >
-            <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/70" />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/50 to-black/30" />
           </div>
 
-          <div className="relative h-full flex flex-col justify-center items-center text-white px-6 md:px-12 z-20">
-            <div className={cn(
-              "text-center max-w-5xl mx-auto transition-all duration-700 delay-100",
-              isLoaded && index === currentSlide
-                ? "translate-y-0 opacity-100"
-                : "translate-y-8 opacity-0"
-            )}>
-              {slide.badge && (
-                <div className="inline-block mb-6">
-                  <span className="bg-white/20 backdrop-blur-sm border border-white/30 px-6 py-2 rounded-full text-sm font-medium">
-                    {slide.badge}
-                  </span>
+          <div className="relative h-full container mx-auto px-4 md:px-8 lg:px-12 flex items-center z-20">
+            <div className="max-w-2xl">
+              <div className={cn(
+                "transition-all duration-700 delay-100",
+                isLoaded && index === currentSlide
+                  ? "translate-y-0 opacity-100"
+                  : "translate-y-8 opacity-0"
+              )}>
+                {slide.badge && (
+                  <div className="mb-6">
+                    <span className="inline-block bg-primary text-white px-6 py-2 rounded-full text-sm font-semibold uppercase tracking-wide">
+                      {slide.badge}
+                    </span>
+                  </div>
+                )}
+
+                <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold mb-6 text-white">
+                  {slide.title}
+                </h1>
+                
+                <p className="text-lg md:text-xl mb-8 text-white/90 leading-relaxed">
+                  {slide.subtitle}
+                </p>
+
+                <div className="flex flex-col sm:flex-row gap-4">
+                  <button 
+                    onClick={handleRegisterClick}
+                    className="px-8 py-3 bg-primary text-white rounded-lg font-semibold hover:bg-primary/90 transition-all shadow-lg"
+                  >
+                    {slide.buttonText}
+                  </button>
+                  <button 
+                    onClick={() => window.location.href = '/programs'}
+                    className="px-8 py-3 bg-white/10 backdrop-blur-sm border-2 border-white/50 text-white rounded-lg font-semibold hover:bg-white/20 transition-all"
+                  >
+                    View All Programs
+                  </button>
                 </div>
-              )}
-
-              <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold mb-6 tracking-tight">
-                {slide.title}
-              </h1>
-              
-              <p className="text-xl md:text-2xl lg:text-3xl mb-4 text-white/90 max-w-3xl mx-auto leading-relaxed">
-                {slide.subtitle}
-              </p>
-
-              <p className="text-lg md:text-xl mb-10 text-white/70 italic">
-                {slide.description}
-              </p>
-
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <button 
-                  onClick={handleRegisterClick}
-                  className="px-8 py-4 bg-white text-gray-900 rounded-full font-semibold text-lg hover:bg-gray-100 transition-all transform hover:scale-105 shadow-lg"
-                >
-                  {slide.buttonText}
-                </button>
-                <button 
-                  onClick={scrollToNextSection}
-                  className="px-8 py-4 bg-white/10 backdrop-blur-sm border-2 border-white text-white rounded-full font-semibold text-lg hover:bg-white/20 transition-all"
-                >
-                  Learn More
-                </button>
               </div>
+            </div>
+
+            <div className="hidden lg:flex absolute right-8 top-1/2 -translate-y-1/2 flex-col gap-4 z-30">
+              {slides.map((slide, index) => (
+                <button
+                  key={slide.id}
+                  onClick={() => goToSlide(index)}
+                  className={cn(
+                    "relative group overflow-hidden rounded-xl transition-all duration-300",
+                    index === currentSlide
+                      ? "w-72 h-52 ring-4 ring-white"
+                      : "w-64 h-44 ring-2 ring-white/30 hover:ring-white/60"
+                  )}
+                >
+                  <img 
+                    src={slide.image} 
+                    alt={slide.title}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
+                  <div className="absolute bottom-4 left-4 right-4 text-white">
+                    <h3 className="text-xl font-bold mb-1">{slide.title}</h3>
+                    <p className="text-sm text-white/80">{slide.description}</p>
+                  </div>
+                </button>
+              ))}
             </div>
           </div>
         </div>
       ))}
 
-      <div className="hidden lg:flex absolute bottom-32 left-1/2 transform -translate-x-1/2 gap-4 z-30 max-w-6xl">
-        {slides.map((slide, index) => (
-          <button
-            key={slide.id}
-            onClick={() => goToSlide(index)}
-            className={cn(
-              "relative group overflow-hidden rounded-lg transition-all duration-300 border-2",
-              index === currentSlide
-                ? "border-white w-32 h-24 opacity-100"
-                : "border-white/30 w-24 h-20 opacity-70 hover:opacity-100 hover:border-white/60"
-            )}
-          >
-            <img 
-              src={slide.image} 
-              alt={slide.title}
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-            <div className="absolute bottom-1 left-1 right-1 text-white text-xs font-medium line-clamp-1">
-              {slide.title}
-            </div>
-          </button>
-        ))}
-      </div>
-
       <button
         onClick={prevSlide}
-        className="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 z-30 bg-white/10 backdrop-blur-sm border border-white/30 text-white p-3 md:p-4 rounded-full hover:bg-white/20 transition-all group"
+        className="absolute left-6 top-1/2 -translate-y-1/2 z-30 bg-black/30 backdrop-blur-sm text-white p-4 rounded-full hover:bg-black/50 transition-all group"
         aria-label="Previous slide"
       >
-        <ChevronLeft className="w-6 h-6 md:w-8 md:h-8 group-hover:-translate-x-1 transition-transform" />
+        <ChevronLeft className="w-8 h-8 group-hover:-translate-x-1 transition-transform" />
       </button>
 
       <button
         onClick={nextSlide}
-        className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 z-30 bg-white/10 backdrop-blur-sm border border-white/30 text-white p-3 md:p-4 rounded-full hover:bg-white/20 transition-all group"
+        className="absolute right-6 top-1/2 -translate-y-1/2 z-30 bg-black/30 backdrop-blur-sm text-white p-4 rounded-full hover:bg-black/50 transition-all group lg:hidden"
         aria-label="Next slide"
       >
-        <ChevronRight className="w-6 h-6 md:w-8 md:h-8 group-hover:translate-x-1 transition-transform" />
+        <ChevronRight className="w-8 h-8 group-hover:translate-x-1 transition-transform" />
       </button>
 
-      <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 flex gap-3 z-30">
+      <div className="absolute bottom-32 left-1/2 transform -translate-x-1/2 flex gap-2 z-30">
         {slides.map((_, index) => (
           <button
             key={index}
             onClick={() => goToSlide(index)}
             className={cn(
-              "transition-all duration-300 rounded-full",
+              "w-3 h-3 rounded-full transition-all duration-300",
               index === currentSlide
-                ? "w-12 h-3 bg-white"
-                : "w-3 h-3 bg-white/50 hover:bg-white/75"
+                ? "bg-white w-8"
+                : "bg-white/50 hover:bg-white/75"
             )}
             aria-label={`Go to slide ${index + 1}`}
           />
         ))}
       </div>
 
-      <button
-        onClick={scrollToNextSection}
-        className="absolute bottom-8 right-8 z-30 bg-white/10 backdrop-blur-sm border border-white/30 text-white p-3 rounded-full hover:bg-white/20 transition-all animate-bounce"
-        aria-label="Scroll to next section"
-      >
-        <ArrowDown className="w-6 h-6" />
-      </button>
+      <div className="absolute bottom-12 left-1/2 transform -translate-x-1/2 z-30 flex flex-col items-center text-white">
+        <span className="text-sm mb-2">Scroll Down</span>
+        <button
+          onClick={scrollToNextSection}
+          className="animate-bounce"
+          aria-label="Scroll to next section"
+        >
+          <ArrowDown className="w-6 h-6" />
+        </button>
+      </div>
     </div>
   );
 };
