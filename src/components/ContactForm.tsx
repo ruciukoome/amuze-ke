@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { Mail, Phone, MapPin, Send } from 'lucide-react';
 import { useToast } from "@/components/ui/use-toast";
 import { Textarea } from "@/components/ui/textarea";
+import { leadsService } from '@/services/leadsService';
 const ContactForm = () => {
   const {
     toast
@@ -24,7 +25,7 @@ const ContactForm = () => {
       [name]: value
     }));
   };
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
 
@@ -39,22 +40,47 @@ const ContactForm = () => {
       return;
     }
 
-    // Simulate form submission
-    setTimeout(() => {
-      toast({
-        title: "Message Sent!",
-        description: "Thank you for your message. We'll get back to you soon."
+    try {
+      // Create lead in Supabase
+      const lead = await leadsService.createLead({
+        full_name: formData.name,
+        email: formData.email,
+        phone: '',
+        program_type: 'contact',
+        program_name: formData.subject,
+        form_data: {
+          subject: formData.subject,
+          message: formData.message,
+          source: 'website_contact_form'
+        }
       });
 
-      // Reset form
-      setFormData({
-        name: '',
-        email: '',
-        subject: '',
-        message: ''
+      if (lead) {
+        toast({
+          title: "Message Sent!",
+          description: "Thank you for your message. We'll get back to you soon."
+        });
+
+        // Reset form
+        setFormData({
+          name: '',
+          email: '',
+          subject: '',
+          message: ''
+        });
+      } else {
+        throw new Error('Failed to submit message');
+      }
+    } catch (error) {
+      console.error('Error submitting contact form:', error);
+      toast({
+        title: "Submission Failed",
+        description: "There was an error submitting your message. Please try again.",
+        variant: "destructive"
       });
+    } finally {
       setIsSubmitting(false);
-    }, 1000);
+    }
   };
   return <section id="contact" className="py-24 px-4 bg-earth-50 relative overflow-hidden">
       {/* Background Element */}
