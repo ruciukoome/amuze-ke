@@ -8,7 +8,7 @@ export interface ContentItem {
   title: string;
   slug: string;
   content?: string;
-  content_type: 'page' | 'post' | 'announcement' | 'campaign' | 'hero_slide' | 'program' | 'site_settings';
+  content_type: 'page' | 'post' | 'announcement' | 'campaign' | 'hero_slide' | 'program' | 'site_settings' | 'testimonial' | 'team_member';
   status: 'draft' | 'published' | 'archived';
   author_id?: string;
   published_at?: string;
@@ -235,6 +235,40 @@ export const cmsService = {
     } catch (err) {
       console.error('Error fetching site settings:', err);
       return null;
+    }
+  },
+
+  async getTestimonials(): Promise<ContentItem[]> {
+    try {
+      const { data, error } = await supabaseAny
+        .from('content_items')
+        .select('*')
+        .eq('content_type', 'testimonial')
+        .eq('status', 'published')
+        .order('metadata->order', { ascending: true });
+
+      if (error) throw error;
+      return data || [];
+    } catch (err) {
+      console.error('Error fetching testimonials:', err);
+      return [];
+    }
+  },
+
+  async getTeamMembers(): Promise<ContentItem[]> {
+    try {
+      const { data, error } = await supabaseAny
+        .from('content_items')
+        .select('*')
+        .eq('content_type', 'team_member')
+        .eq('status', 'published')
+        .order('metadata->order', { ascending: true });
+
+      if (error) throw error;
+      return data || [];
+    } catch (err) {
+      console.error('Error fetching team members:', err);
+      return [];
     }
   }
 };

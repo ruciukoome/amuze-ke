@@ -3,19 +3,24 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Edit, Trash2, CheckCircle } from 'lucide-react';
+import { Plus, Edit, Trash2, CheckCircle, Settings } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { cmsService, ContentItem } from '@/services/cmsService';
 import { HeroSlideEditor } from './editors/HeroSlideEditor';
 import { ProgramEditor } from './editors/ProgramEditor';
 import { AnnouncementEditorDialog } from './editors/AnnouncementEditorDialog';
+import { TestimonialEditor } from './editors/TestimonialEditor';
+import { TeamMemberEditor } from './editors/TeamMemberEditor';
+import { SiteSettingsEditor } from './editors/SiteSettingsEditor';
 
-type EditorType = 'hero' | 'program' | 'announcement' | null;
+type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | null;
 
 const ContentManagement = () => {
   const [heroSlides, setHeroSlides] = useState<ContentItem[]>([]);
   const [programs, setPrograms] = useState<ContentItem[]>([]);
   const [announcements, setAnnouncements] = useState<ContentItem[]>([]);
+  const [testimonials, setTestimonials] = useState<ContentItem[]>([]);
+  const [teamMembers, setTeamMembers] = useState<ContentItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activeEditor, setActiveEditor] = useState<EditorType>(null);
   const [editingItem, setEditingItem] = useState<any>(null);
@@ -26,14 +31,18 @@ const ContentManagement = () => {
 
   const loadAllContent = async () => {
     setIsLoading(true);
-    const [heroData, programData, announcementData] = await Promise.all([
+    const [heroData, programData, announcementData, testimonialData, teamData] = await Promise.all([
       cmsService.getAllContent('hero_slide'),
       cmsService.getAllContent('program'),
-      cmsService.getAllContent('announcement')
+      cmsService.getAllContent('announcement'),
+      cmsService.getAllContent('testimonial'),
+      cmsService.getAllContent('team_member')
     ]);
     setHeroSlides(heroData);
     setPrograms(programData);
     setAnnouncements(announcementData);
+    setTestimonials(testimonialData);
+    setTeamMembers(teamData);
     setIsLoading(false);
   };
 
@@ -123,10 +132,13 @@ const ContentManagement = () => {
       </div>
 
       <Tabs defaultValue="hero" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="hero">Hero Slides</TabsTrigger>
+        <TabsList className="grid grid-cols-6 w-full">
+          <TabsTrigger value="hero">Hero</TabsTrigger>
           <TabsTrigger value="programs">Programs</TabsTrigger>
-          <TabsTrigger value="announcements">Announcements</TabsTrigger>
+          <TabsTrigger value="announcements">News</TabsTrigger>
+          <TabsTrigger value="testimonials">Testimonials</TabsTrigger>
+          <TabsTrigger value="team">Team</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
 
         <TabsContent value="hero" className="space-y-4">
@@ -167,6 +179,49 @@ const ContentManagement = () => {
             <CardContent>{renderContentList(announcements, 'announcement')}</CardContent>
           </Card>
         </TabsContent>
+
+        <TabsContent value="testimonials" className="space-y-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>Testimonials</CardTitle>
+              <Button onClick={() => openEditor('testimonial')}>
+                <Plus className="h-4 w-4 mr-2" />
+                Add Testimonial
+              </Button>
+            </CardHeader>
+            <CardContent>{renderContentList(testimonials, 'testimonial')}</CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="team" className="space-y-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>Team Members</CardTitle>
+              <Button onClick={() => openEditor('team')}>
+                <Plus className="h-4 w-4 mr-2" />
+                Add Team Member
+              </Button>
+            </CardHeader>
+            <CardContent>{renderContentList(teamMembers, 'team')}</CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="settings" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Site Settings</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <p className="text-muted-foreground">Manage global site content like footer information, contact details, and social media links.</p>
+                <Button onClick={() => openEditor('settings')}>
+                  <Settings className="h-4 w-4 mr-2" />
+                  Edit Site Settings
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
       </Tabs>
 
       {activeEditor === 'hero' && (
@@ -192,6 +247,32 @@ const ContentManagement = () => {
           isOpen={true}
           onClose={closeEditor}
           announcement={editingItem}
+          onSave={handleSave}
+        />
+      )}
+
+      {activeEditor === 'testimonial' && (
+        <TestimonialEditor
+          isOpen={true}
+          onClose={closeEditor}
+          testimonial={editingItem}
+          onSave={handleSave}
+        />
+      )}
+
+      {activeEditor === 'team' && (
+        <TeamMemberEditor
+          isOpen={true}
+          onClose={closeEditor}
+          member={editingItem}
+          onSave={handleSave}
+        />
+      )}
+
+      {activeEditor === 'settings' && (
+        <SiteSettingsEditor
+          isOpen={true}
+          onClose={closeEditor}
           onSave={handleSave}
         />
       )}
