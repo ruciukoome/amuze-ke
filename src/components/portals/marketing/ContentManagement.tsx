@@ -12,6 +12,7 @@ import { AnnouncementEditorDialog } from './editors/AnnouncementEditorDialog';
 import { TestimonialEditor } from './editors/TestimonialEditor';
 import { TeamMemberEditor } from './editors/TeamMemberEditor';
 import { SiteSettingsEditor } from './editors/SiteSettingsEditor';
+import SeedCMSButton from '@/components/admin/SeedCMSButton';
 
 type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | null;
 
@@ -130,6 +131,8 @@ const ContentManagement = () => {
         <h2 className="text-2xl font-bold">Website Content Management</h2>
         <p className="text-muted-foreground">Manage all public website content from here</p>
       </div>
+
+      <SeedCMSButton />
 
       <Tabs defaultValue="hero" className="space-y-4">
         <TabsList className="grid grid-cols-6 w-full">
