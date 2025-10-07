@@ -145,23 +145,25 @@ const Testimonials = () => {
               ))}
               
               {/* Placeholder for height */}
-              <div className="p-8 md:p-12 invisible flex flex-col md:flex-row items-center gap-8">
-                <div className="flex-shrink-0">
-                  <div className="w-24 h-24 md:w-32 md:h-32 rounded-full"></div>
+              {testimonials.length > 0 && (
+                <div className="p-8 md:p-12 invisible flex flex-col md:flex-row items-center gap-8">
+                  <div className="flex-shrink-0">
+                    <div className="w-24 h-24 md:w-32 md:h-32 rounded-full"></div>
+                  </div>
+                  <div className="flex-grow md:ml-6">
+                    <div className="mb-4">
+                      <div className="w-8 h-8"></div>
+                    </div>
+                    <div className="text-lg md:text-xl mb-6">
+                      {testimonials[0].quote}
+                    </div>
+                    <div>
+                      <p className="font-semibold"></p>
+                      <p className="text-sm"></p>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex-grow md:ml-6">
-                  <div className="mb-4">
-                    <div className="w-8 h-8"></div>
-                  </div>
-                  <div className="text-lg md:text-xl mb-6">
-                    {testimonials[0].quote}
-                  </div>
-                  <div>
-                    <p className="font-semibold"></p>
-                    <p className="text-sm"></p>
-                  </div>
-                </div>
-              </div>
+              )}
             </div>
           </div>
           
