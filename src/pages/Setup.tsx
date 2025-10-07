@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import SetupMarketingSystem from '@/components/admin/SetupMarketingSystem';
+import SeedCMSButton from '@/components/admin/SeedCMSButton';
 
 const Setup = () => {
   return (
@@ -24,6 +25,8 @@ const Setup = () => {
           </div>
 
           <SetupMarketingSystem />
+          
+          <SeedCMSButton />
 
           <div className="mt-8 p-4 bg-muted rounded-lg">
             <h3 className="font-semibold mb-2">Setup Process (2 Steps)</h3>
