@@ -18,7 +18,7 @@ import Team from "./pages/about/Team";
 import WhoWeAre from "./pages/about/WhoWeAre";
 import WhatWeDo from "./pages/about/WhatWeDo";
 import AnnouncementsPage from "./pages/Announcements";
-import Setup from "./pages/Setup";
+
 import { AuthProvider } from "./hooks/useAuth";
 import ProgramRegistration from "./components/ProgramRegistration";
 import FloatingFAQ from "./components/FloatingFAQ";
@@ -38,7 +38,6 @@ function App() {
               <Route path="/" element={<Index />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/login" element={<Login />} />
-              <Route path="/setup" element={<Setup />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/gallery" element={<Gallery />} />
               {/* <Route path="/programs" element={<Programs />} /> */}
