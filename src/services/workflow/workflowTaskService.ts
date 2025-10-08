@@ -9,7 +9,7 @@ export interface WorkflowTask {
   assignee_email: string;
   status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
   priority: 'low' | 'medium' | 'high' | 'urgent';
-  due_date: string;
+  due_date?: string;
   created_at: string;
   updated_at: string;
   completed_at?: string;

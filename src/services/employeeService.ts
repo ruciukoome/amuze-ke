@@ -4,16 +4,19 @@ import { supabase } from '@/integrations/supabase/client';
 export interface Employee {
   id: string;
   employee_id: string;
-  full_name: string;
+  first_name: string;
+  last_name: string;
+  full_name?: string;
   email: string;
   phone: string;
   department: string;
   position: string;
   hire_date: string;
-  employment_status: 'active' | 'on_leave' | 'terminated';
+  status: 'active' | 'inactive' | 'on_leave' | 'terminated';
+  employment_status?: 'active' | 'on_leave' | 'terminated';
   salary: number;
   emergency_contact: any;
-  documents: any;
+  documents?: any;
   created_at: string;
   updated_at: string;
 }

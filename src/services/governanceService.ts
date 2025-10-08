@@ -21,10 +21,13 @@ export interface GovernanceDocument {
   description?: string;
   document_type: string;
   file_url: string;
+  file_type?: string;
   version: string;
-  status: 'draft' | 'published' | 'archived';
+  status: 'draft' | 'review' | 'published' | 'archived';
   category: string;
   owner: string;
+  access_level?: string;
+  tags?: string[];
   created_at: string;
   updated_at: string;
 }
