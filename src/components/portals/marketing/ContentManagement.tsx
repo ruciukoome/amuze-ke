@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Edit, Trash2, CheckCircle, Settings } from 'lucide-react';
+import { Plus, Edit, Trash2, CheckCircle, Settings, Calendar, ImageIcon } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { cmsService, ContentItem } from '@/services/cmsService';
 import { HeroSlideEditor } from './editors/HeroSlideEditor';
@@ -13,6 +13,10 @@ import { TestimonialEditor } from './editors/TestimonialEditor';
 import { TeamMemberEditor } from './editors/TeamMemberEditor';
 import { SiteSettingsEditor } from './editors/SiteSettingsEditor';
 import SeedCMSButton from '@/components/admin/SeedCMSButton';
+import AdminGalleryManager from '@/components/AdminGalleryManager';
+import EventManagement from '@/components/calendar/EventManagement';
+import EventCalendar from '@/components/calendar/EventCalendar';
+import { loadEvents, saveEvents, Event } from '@/services/calendarService';
 
 type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | null;
 
@@ -25,10 +29,24 @@ const ContentManagement = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [activeEditor, setActiveEditor] = useState<EditorType>(null);
   const [editingItem, setEditingItem] = useState<any>(null);
+  const [calendarEvents, setCalendarEvents] = useState<Event[]>([]);
 
   useEffect(() => {
     loadAllContent();
+    loadCalendarEvents();
   }, []);
+
+  const loadCalendarEvents = () => {
+    const events = loadEvents();
+    setCalendarEvents(events);
+  };
+
+  const handleAddCalendarEvent = (event: Event) => {
+    const updatedEvents = [...calendarEvents, event];
+    saveEvents(updatedEvents);
+    setCalendarEvents(updatedEvents);
+    toast({ title: 'Calendar event added successfully' });
+  };
 
   const loadAllContent = async () => {
     setIsLoading(true);
@@ -135,12 +153,20 @@ const ContentManagement = () => {
       <SeedCMSButton />
 
       <Tabs defaultValue="hero" className="space-y-4">
-        <TabsList className="grid grid-cols-6 w-full">
+        <TabsList className="grid grid-cols-4 lg:grid-cols-8 w-full">
           <TabsTrigger value="hero">Hero</TabsTrigger>
           <TabsTrigger value="programs">Programs</TabsTrigger>
           <TabsTrigger value="announcements">News</TabsTrigger>
           <TabsTrigger value="testimonials">Testimonials</TabsTrigger>
           <TabsTrigger value="team">Team</TabsTrigger>
+          <TabsTrigger value="calendar">
+            <Calendar className="h-4 w-4 mr-1" />
+            Calendar
+          </TabsTrigger>
+          <TabsTrigger value="gallery">
+            <ImageIcon className="h-4 w-4 mr-1" />
+            Gallery
+          </TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
 
@@ -206,6 +232,34 @@ const ContentManagement = () => {
               </Button>
             </CardHeader>
             <CardContent>{renderContentList(teamMembers, 'team')}</CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="calendar" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Calendar Management</CardTitle>
+              <CardDescription>Manage program events and schedules</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <EventManagement onAddEvent={handleAddCalendarEvent} />
+              <div className="mt-6">
+                <h3 className="text-lg font-semibold mb-4">Calendar Overview</h3>
+                <EventCalendar events={calendarEvents} />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="gallery" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Gallery Management</CardTitle>
+              <CardDescription>Upload and manage gallery images</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AdminGalleryManager currentAdminUsername="marketing" />
+            </CardContent>
           </Card>
         </TabsContent>
 
