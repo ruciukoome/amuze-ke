@@ -27,28 +27,30 @@ interface ProgramEditorProps {
 }
 
 export const ProgramEditor: React.FC<ProgramEditorProps> = ({ isOpen, onClose, program, onSave }) => {
-  const [formData, setFormData] = useState<Program>(program || {
-    title: '',
-    description: '',
-    imageUrl: '',
-    icon: 'GraduationCap',
-    ageRange: '',
-    duration: '',
-    highlights: [],
-    order: 1
+  const [formData, setFormData] = useState<Program>({
+    title: program?.title || '',
+    description: program?.description || '',
+    imageUrl: program?.imageUrl || '',
+    icon: program?.icon || 'GraduationCap',
+    ageRange: program?.ageRange || '',
+    duration: program?.duration || '',
+    highlights: Array.isArray(program?.highlights) ? program.highlights : [],
+    order: program?.order || 1
   });
   const [highlightInput, setHighlightInput] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
   const addHighlight = () => {
     if (highlightInput.trim()) {
-      setFormData({ ...formData, highlights: [...formData.highlights, highlightInput.trim()] });
+      const currentHighlights = Array.isArray(formData.highlights) ? formData.highlights : [];
+      setFormData({ ...formData, highlights: [...currentHighlights, highlightInput.trim()] });
       setHighlightInput('');
     }
   };
 
   const removeHighlight = (index: number) => {
-    setFormData({ ...formData, highlights: formData.highlights.filter((_, i) => i !== index) });
+    const currentHighlights = Array.isArray(formData.highlights) ? formData.highlights : [];
+    setFormData({ ...formData, highlights: currentHighlights.filter((_, i) => i !== index) });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -179,7 +181,7 @@ export const ProgramEditor: React.FC<ProgramEditorProps> = ({ isOpen, onClose, p
               <Button type="button" onClick={addHighlight}>Add</Button>
             </div>
             <div className="flex flex-wrap gap-2">
-              {formData.highlights.map((highlight, index) => (
+              {(Array.isArray(formData.highlights) ? formData.highlights : []).map((highlight, index) => (
                 <span key={index} className="bg-primary/10 text-primary px-3 py-1 rounded-full text-sm flex items-center gap-2">
                   {highlight}
                   <button type="button" onClick={() => removeHighlight(index)} className="hover:text-destructive">×</button>
