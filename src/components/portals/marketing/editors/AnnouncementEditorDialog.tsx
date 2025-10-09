@@ -19,16 +19,16 @@ interface Announcement {
 interface AnnouncementEditorProps {
   isOpen: boolean;
   onClose: () => void;
-  announcement?: Announcement;
+  announcement?: any; // ContentItem from CMS
   onSave: () => void;
 }
 
 export const AnnouncementEditorDialog: React.FC<AnnouncementEditorProps> = ({ isOpen, onClose, announcement, onSave }) => {
-  const [formData, setFormData] = useState<Announcement>(announcement || {
-    title: '',
-    content: '',
-    priority: 'medium',
-    posterUrl: ''
+  const [formData, setFormData] = useState<Announcement>({
+    title: announcement?.title || '',
+    content: announcement?.content || '',
+    priority: announcement?.metadata?.priority || 'medium',
+    posterUrl: announcement?.metadata?.posterUrl || ''
   });
   const [isSaving, setIsSaving] = useState(false);
 

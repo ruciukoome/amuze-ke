@@ -22,20 +22,20 @@ interface Program {
 interface ProgramEditorProps {
   isOpen: boolean;
   onClose: () => void;
-  program?: Program;
+  program?: any; // ContentItem from CMS
   onSave: () => void;
 }
 
 export const ProgramEditor: React.FC<ProgramEditorProps> = ({ isOpen, onClose, program, onSave }) => {
   const [formData, setFormData] = useState<Program>({
     title: program?.title || '',
-    description: program?.description || '',
-    imageUrl: program?.imageUrl || '',
-    icon: program?.icon || 'GraduationCap',
-    ageRange: program?.ageRange || '',
-    duration: program?.duration || '',
-    highlights: Array.isArray(program?.highlights) ? program.highlights : [],
-    order: program?.order || 1
+    description: program?.content || '',
+    imageUrl: program?.metadata?.imageUrl || '',
+    icon: program?.metadata?.icon || 'GraduationCap',
+    ageRange: program?.metadata?.ageRange || '',
+    duration: program?.metadata?.duration || '',
+    highlights: Array.isArray(program?.metadata?.highlights) ? program.metadata.highlights : [],
+    order: program?.metadata?.order || 1
   });
   const [highlightInput, setHighlightInput] = useState('');
   const [isSaving, setIsSaving] = useState(false);

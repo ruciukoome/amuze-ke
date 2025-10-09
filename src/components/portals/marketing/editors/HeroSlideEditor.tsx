@@ -21,19 +21,19 @@ interface HeroSlide {
 interface HeroSlideEditorProps {
   isOpen: boolean;
   onClose: () => void;
-  slide?: HeroSlide;
+  slide?: any; // ContentItem from CMS
   onSave: () => void;
 }
 
 export const HeroSlideEditor: React.FC<HeroSlideEditorProps> = ({ isOpen, onClose, slide, onSave }) => {
-  const [formData, setFormData] = useState<HeroSlide>(slide || {
-    title: '',
-    subtitle: '',
-    description: '',
-    badge: '',
-    buttonText: 'Book Now',
-    imageUrl: '',
-    order: 1
+  const [formData, setFormData] = useState<HeroSlide>({
+    title: slide?.title || '',
+    subtitle: slide?.metadata?.subtitle || '',
+    description: slide?.content || '',
+    badge: slide?.metadata?.badge || '',
+    buttonText: slide?.metadata?.buttonText || 'Book Now',
+    imageUrl: slide?.metadata?.imageUrl || '',
+    order: slide?.metadata?.order || 1
   });
   const [isSaving, setIsSaving] = useState(false);
 
