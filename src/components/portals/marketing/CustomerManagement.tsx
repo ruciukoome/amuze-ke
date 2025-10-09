@@ -20,7 +20,8 @@ const CustomerManagement: React.FC = () => {
     setLoading(true);
     // Fetch converted leads (customers who completed registrations)
     const allLeads = await leadsService.getAllLeads();
-    const convertedLeads = allLeads.filter(lead => lead.status === 'converted');
+    const safeLeads = Array.isArray(allLeads) ? allLeads : [];
+    const convertedLeads = safeLeads.filter(lead => lead.status === 'converted');
     setCustomers(convertedLeads);
     setLoading(false);
   };

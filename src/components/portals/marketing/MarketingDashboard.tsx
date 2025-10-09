@@ -22,11 +22,12 @@ const MarketingDashboard: React.FC = () => {
   const loadMetrics = async () => {
     try {
       const leads = await leadsService.getAllLeads();
-      const convertedLeads = leads.filter(l => l.status === 'converted');
-      const conversionRate = leads.length > 0 ? (convertedLeads.length / leads.length) * 100 : 0;
+      const safeLeads = Array.isArray(leads) ? leads : [];
+      const convertedLeads = safeLeads.filter(l => l.status === 'converted');
+      const conversionRate = safeLeads.length > 0 ? (convertedLeads.length / safeLeads.length) * 100 : 0;
 
       setMetrics({
-        totalLeads: leads.length,
+        totalLeads: safeLeads.length,
         conversionRate: Math.round(conversionRate),
         activeCampaigns: 3, // TODO: Fetch from campaigns table
         emailOpenRate: 68 // TODO: Implement email tracking

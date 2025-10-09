@@ -45,7 +45,7 @@ export const leadsService = {
         console.error('Supabase error:', error);
         return [];
       }
-      return data || [];
+      return Array.isArray(data) ? data : [];
     } catch (error) {
       console.error('Error fetching leads:', error);
       return [];
@@ -121,7 +121,7 @@ export const leadsService = {
         console.error('Supabase error:', error);
         return [];
       }
-      return data || [];
+      return Array.isArray(data) ? data : [];
     } catch (error) {
       console.error('Error fetching leads by status:', error);
       return [];

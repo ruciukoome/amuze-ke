@@ -26,7 +26,7 @@ const LeadsManagement: React.FC = () => {
   const loadLeads = async () => {
     setIsLoading(true);
     const data = await leadsService.getAllLeads();
-    setLeads(data);
+    setLeads(Array.isArray(data) ? data : []);
     setIsLoading(false);
   };
 
