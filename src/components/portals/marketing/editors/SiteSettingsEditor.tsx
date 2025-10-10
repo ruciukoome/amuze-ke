@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,6 +6,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/hooks/use-toast';
 import { cmsService } from '@/services/cmsService';
+import { Upload } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 
 interface SiteSettingsEditorProps {
   isOpen: boolean;
@@ -15,6 +17,8 @@ interface SiteSettingsEditorProps {
 
 export const SiteSettingsEditor: React.FC<SiteSettingsEditorProps> = ({ isOpen, onClose, onSave }) => {
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState({
     footer_description: '',
     contact_phone: '',
@@ -24,7 +28,8 @@ export const SiteSettingsEditor: React.FC<SiteSettingsEditorProps> = ({ isOpen, 
     social_instagram: '',
     social_twitter: '',
     social_facebook: '',
-    copyright_text: ''
+    copyright_text: '',
+    schedule_url: ''
   });
 
   useEffect(() => {
@@ -37,6 +42,70 @@ export const SiteSettingsEditor: React.FC<SiteSettingsEditorProps> = ({ isOpen, 
     const settings = await cmsService.getSiteSettings();
     if (settings?.metadata) {
       setFormData(prev => ({ ...prev, ...settings.metadata }));
+    }
+  };
+
+  const handleScheduleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type (PDF only for schedules)
+    if (file.type !== 'application/pdf') {
+      toast({
+        title: 'Invalid file type',
+        description: 'Please upload a PDF file',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    // Validate file size (max 10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      toast({
+        title: 'File too large',
+        description: 'Please upload a file smaller than 10MB',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    setIsUploading(true);
+
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `schedule-${Date.now()}.${fileExt}`;
+      const filePath = `schedules/${fileName}`;
+
+      // Upload to Supabase storage
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from('content-images')
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: false
+        });
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('content-images')
+        .getPublicUrl(filePath);
+
+      setFormData(prev => ({ ...prev, schedule_url: publicUrl }));
+      
+      toast({ title: 'Schedule uploaded successfully' });
+    } catch (error) {
+      console.error('Error uploading schedule:', error);
+      toast({
+        title: 'Upload failed',
+        description: 'There was an error uploading the schedule',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     }
   };
 
@@ -181,6 +250,46 @@ export const SiteSettingsEditor: React.FC<SiteSettingsEditorProps> = ({ isOpen, 
               onChange={(e) => setFormData({ ...formData, copyright_text: e.target.value })}
               placeholder="Amuse Kenya. All rights reserved."
             />
+          </div>
+
+          <div>
+            <h3 className="font-semibold mb-4">Program Schedules</h3>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="schedule_url">Schedule Document (PDF)</Label>
+                <div className="flex gap-2 items-end">
+                  <div className="flex-1">
+                    <Input
+                      id="schedule_url"
+                      value={formData.schedule_url}
+                      onChange={(e) => setFormData({ ...formData, schedule_url: e.target.value })}
+                      placeholder="https://... or upload a file"
+                    />
+                  </div>
+                  <div>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".pdf"
+                      onChange={handleScheduleUpload}
+                      className="hidden"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isUploading}
+                    >
+                      <Upload className="h-4 w-4 mr-2" />
+                      {isUploading ? 'Uploading...' : 'Upload PDF'}
+                    </Button>
+                  </div>
+                </div>
+                <p className="text-sm text-gray-500 mt-1">
+                  Upload a PDF schedule document (max 10MB) that users can download from the navbar
+                </p>
+              </div>
+            </div>
           </div>
 
           <div className="flex justify-end gap-3">
