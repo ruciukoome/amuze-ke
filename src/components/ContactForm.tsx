@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { cn } from "@/lib/utils";
-import { Mail, Phone, MapPin, Send } from 'lucide-react';
+import { Mail, Phone, MapPin, Send, MessageCircle } from 'lucide-react';
 import { useToast } from "@/components/ui/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { leadsService } from '@/services/leadsService';
@@ -121,8 +121,25 @@ const ContactForm = () => {
                     <Phone size={20} />
                   </div>
                   <div>
-                    <h4 className="font-medium">Get In touch</h4>
+                    <h4 className="font-medium">Call Us</h4>
                     <p className="text-forest-100">0114 705 763</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-start">
+                  <div className="bg-green-500 p-2 rounded mr-4">
+                    <MessageCircle size={20} />
+                  </div>
+                  <div>
+                    <h4 className="font-medium">WhatsApp</h4>
+                    <a 
+                      href="https://api.whatsapp.com/send/?phone=254114705763&text=Hello! I need assistance from Amuse Kenya&type=phone_number"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-forest-100 hover:text-white transition-colors"
+                    >
+                      Chat with us
+                    </a>
                   </div>
                 </div>
               </div>

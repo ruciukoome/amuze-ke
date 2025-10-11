@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Instagram, Twitter, Facebook, ArrowUp } from 'lucide-react';
+import { Instagram, Twitter, Facebook, ArrowUp, MessageCircle } from 'lucide-react';
 import { cmsService } from '@/services/cmsService';
 
 const Footer = () => {
@@ -68,6 +68,15 @@ const Footer = () => {
                 rel="noopener noreferrer"
               >
                 <Facebook size={20} />
+              </a>
+              <a 
+                href={`https://api.whatsapp.com/send/?phone=${phone.replace(/\s/g, '').replace(/^\+/, '')}&text=Hello! I need assistance from Amuse Kenya&type=phone_number`}
+                className="bg-green-500 hover:bg-green-600 text-white p-2 rounded-full transition-colors duration-300"
+                aria-label="WhatsApp"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle size={20} />
               </a>
             </div>
           </div>
