@@ -219,9 +219,6 @@ const EventManagement: React.FC<EventManagementProps> = ({
         <div className="px-6">
           <TabsList className="w-full">
             <TabsTrigger value="basicDetails">Basic Details</TabsTrigger>
-            <TabsTrigger value="pricing">Pricing</TabsTrigger>
-            <TabsTrigger value="activities">Activities</TabsTrigger>
-            <TabsTrigger value="ageGroups">Age Groups</TabsTrigger>
             <TabsTrigger value="programMaterials">Program Materials</TabsTrigger>
           </TabsList>
         </div>
