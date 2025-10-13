@@ -12,13 +12,15 @@ import { AnnouncementEditorDialog } from './editors/AnnouncementEditorDialog';
 import { TestimonialEditor } from './editors/TestimonialEditor';
 import { TeamMemberEditor } from './editors/TeamMemberEditor';
 import { SiteSettingsEditor } from './editors/SiteSettingsEditor';
+import AboutSectionEditor from './editors/AboutSectionEditor';
+import ServiceItemEditor from './editors/ServiceItemEditor';
 import SeedCMSButton from '@/components/admin/SeedCMSButton';
 import AdminGalleryManager from '@/components/AdminGalleryManager';
 import EventManagement from '@/components/calendar/EventManagement';
 import EventCalendar from '@/components/calendar/EventCalendar';
 import { loadEvents, saveEvents, Event } from '@/services/calendarService';
 
-type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | null;
+type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | 'about' | 'service' | null;
 
 const ContentManagement = () => {
   const [heroSlides, setHeroSlides] = useState<ContentItem[]>([]);
@@ -26,6 +28,8 @@ const ContentManagement = () => {
   const [announcements, setAnnouncements] = useState<ContentItem[]>([]);
   const [testimonials, setTestimonials] = useState<ContentItem[]>([]);
   const [teamMembers, setTeamMembers] = useState<ContentItem[]>([]);
+  const [aboutSections, setAboutSections] = useState<ContentItem[]>([]);
+  const [serviceItems, setServiceItems] = useState<ContentItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activeEditor, setActiveEditor] = useState<EditorType>(null);
   const [editingItem, setEditingItem] = useState<any>(null);
@@ -50,18 +54,22 @@ const ContentManagement = () => {
 
   const loadAllContent = async () => {
     setIsLoading(true);
-    const [heroData, programData, announcementData, testimonialData, teamData] = await Promise.all([
+    const [heroData, programData, announcementData, testimonialData, teamData, aboutData, serviceData] = await Promise.all([
       cmsService.getAllContent('hero_slide'),
       cmsService.getAllContent('program'),
       cmsService.getAllContent('announcement'),
       cmsService.getAllContent('testimonial'),
-      cmsService.getAllContent('team_member')
+      cmsService.getAllContent('team_member'),
+      cmsService.getAllContent('about_section'),
+      cmsService.getAllContent('service_item')
     ]);
     setHeroSlides(heroData);
     setPrograms(programData);
     setAnnouncements(announcementData);
     setTestimonials(testimonialData);
     setTeamMembers(teamData);
+    setAboutSections(aboutData);
+    setServiceItems(serviceData);
     setIsLoading(false);
   };
 
@@ -153,12 +161,14 @@ const ContentManagement = () => {
       <SeedCMSButton />
 
       <Tabs defaultValue="hero" className="space-y-4">
-        <TabsList className="grid grid-cols-4 lg:grid-cols-8 w-full">
+        <TabsList className="grid grid-cols-5 lg:grid-cols-10 w-full">
           <TabsTrigger value="hero">Hero</TabsTrigger>
           <TabsTrigger value="programs">Programs</TabsTrigger>
           <TabsTrigger value="announcements">News</TabsTrigger>
           <TabsTrigger value="testimonials">Testimonials</TabsTrigger>
           <TabsTrigger value="team">Team</TabsTrigger>
+          <TabsTrigger value="about">About</TabsTrigger>
+          <TabsTrigger value="services">Services</TabsTrigger>
           <TabsTrigger value="calendar">
             <Calendar className="h-4 w-4 mr-1" />
             Calendar
@@ -263,6 +273,32 @@ const ContentManagement = () => {
           </Card>
         </TabsContent>
 
+        <TabsContent value="about" className="space-y-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>About Us Sections</CardTitle>
+              <Button onClick={() => openEditor('about')}>
+                <Plus className="h-4 w-4 mr-2" />
+                Add Section
+              </Button>
+            </CardHeader>
+            <CardContent>{renderContentList(aboutSections, 'about')}</CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="services" className="space-y-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>What We Do - Services</CardTitle>
+              <Button onClick={() => openEditor('service')}>
+                <Plus className="h-4 w-4 mr-2" />
+                Add Service
+              </Button>
+            </CardHeader>
+            <CardContent>{renderContentList(serviceItems, 'service')}</CardContent>
+          </Card>
+        </TabsContent>
+
         <TabsContent value="settings" className="space-y-4">
           <Card>
             <CardHeader>
@@ -322,6 +358,24 @@ const ContentManagement = () => {
           isOpen={true}
           onClose={closeEditor}
           member={editingItem}
+          onSave={handleSave}
+        />
+      )}
+
+      {activeEditor === 'about' && (
+        <AboutSectionEditor
+          isOpen={true}
+          onClose={closeEditor}
+          item={editingItem}
+          onSave={handleSave}
+        />
+      )}
+
+      {activeEditor === 'service' && (
+        <ServiceItemEditor
+          isOpen={true}
+          onClose={closeEditor}
+          item={editingItem}
           onSave={handleSave}
         />
       )}

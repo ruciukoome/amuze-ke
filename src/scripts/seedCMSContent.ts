@@ -6,6 +6,116 @@ import birthdayImage from '@/assets/birthday.jpg';
 import homeschoolingImage from '@/assets/schools.jpg';
 import dailyActivitiesImage from '@/assets/daily-activities.jpg';
 
+const seedAboutSections = async () => {
+  const aboutSections = [
+    {
+      title: "Introduction",
+      slug: "about-intro",
+      content: "At Amuse, we believe that the best way for children to learn is by exploring, experiencing, and engaging with the world around them. We specialize in creating outdoor programs that inspire curiosity, foster independence, and build lasting skills—all while having fun in nature.",
+      content_type: 'about_section' as const,
+      status: 'published' as const,
+      metadata: { section_type: 'intro', icon: 'FileText', order: 0 }
+    },
+    {
+      title: "Our Purpose",
+      slug: "about-purpose",
+      content: "Our purpose is to enrich the lives of children in Kenya by making outdoor learning meaningful, accessible, and unforgettable. We create opportunities for kids to disconnect from screens, reconnect with nature, and discover the joy of hands-on learning.",
+      content_type: 'about_section' as const,
+      status: 'published' as const,
+      metadata: { section_type: 'purpose', icon: 'Target', order: 1 }
+    },
+    {
+      title: "Our Mission",
+      slug: "about-mission",
+      content: "To design and deliver high-quality outdoor education programs that complement formal learning, strengthen physical and mental well-being, and cultivate lifelong skills.",
+      content_type: 'about_section' as const,
+      status: 'published' as const,
+      metadata: { section_type: 'mission', icon: 'Eye', order: 2 }
+    },
+    {
+      title: "Our Vision",
+      slug: "about-vision",
+      content: "A Kenya where every child has the opportunity to learn, grow, and thrive through the power of outdoor experiences.",
+      content_type: 'about_section' as const,
+      status: 'published' as const,
+      metadata: { section_type: 'vision', icon: 'Heart', order: 3 }
+    },
+    {
+      title: "Our Values",
+      slug: "about-values",
+      content: "Safety First: We prioritize the well-being of every child in our care.\nInclusion: Our programs are designed to welcome children of all abilities and backgrounds.\nExcellence: We deliver well-organized, thoughtfully planned experiences.\nConnection: We help children connect with nature, each other, and themselves.",
+      content_type: 'about_section' as const,
+      status: 'published' as const,
+      metadata: { section_type: 'values', icon: 'CheckCircle', order: 4 }
+    }
+  ];
+
+  console.log('Seeding about sections...');
+  for (const section of aboutSections) {
+    await cmsService.createContent(section);
+  }
+  console.log('✓ About sections seeded');
+};
+
+const seedServiceItems = async () => {
+  const serviceItems = [
+    {
+      title: "Homeschooling Outdoor Experiences",
+      slug: "service-homeschooling",
+      content: "Structured programs integrating physical education and nature immersion.",
+      content_type: 'service_item' as const,
+      status: 'published' as const,
+      metadata: { icon: 'GraduationCap', order: 1 }
+    },
+    {
+      title: "Little Forest Explorers",
+      slug: "service-little-forest",
+      content: "Nurturing sensory exploration and early development for children aged three and below.",
+      content_type: 'service_item' as const,
+      status: 'published' as const,
+      metadata: { icon: 'Baby', order: 2 }
+    },
+    {
+      title: "School Experience Packages",
+      slug: "service-school-experience",
+      content: "Tailored trips and clubs to complement school curriculum.",
+      content_type: 'service_item' as const,
+      status: 'published' as const,
+      metadata: { icon: 'School', order: 3 }
+    },
+    {
+      title: "Day and Overnight Camps",
+      slug: "service-camps",
+      content: "Progressive experiences that build resilience and confidence.",
+      content_type: 'service_item' as const,
+      status: 'published' as const,
+      metadata: { icon: 'Tent', order: 4 }
+    },
+    {
+      title: "Group Activities",
+      slug: "service-group-activities",
+      content: "Customized parties and team-building events with a focus on fun and tangible outcomes.",
+      content_type: 'service_item' as const,
+      status: 'published' as const,
+      metadata: { icon: 'Users', order: 5 }
+    },
+    {
+      title: "Kenyan Experiences",
+      slug: "service-kenyan-experiences",
+      content: "Multi-day adventures across various regions of Kenya to build teamwork and cultural awareness.",
+      content_type: 'service_item' as const,
+      status: 'published' as const,
+      metadata: { icon: 'MapPin', order: 6 }
+    }
+  ];
+
+  console.log('Seeding service items...');
+  for (const item of serviceItems) {
+    await cmsService.createContent(item);
+  }
+  console.log('✓ Service items seeded');
+};
+
 export const seedHeroSlides = async () => {
   const heroSlides = [
     {
@@ -307,6 +417,8 @@ export const seedAllContent = async () => {
   console.log('🌱 Starting CMS content seeding...\n');
   
   try {
+    await seedAboutSections();
+    await seedServiceItems();
     await seedHeroSlides();
     await seedPrograms();
     await seedTestimonials();

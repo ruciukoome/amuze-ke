@@ -8,7 +8,7 @@ export interface ContentItem {
   title: string;
   slug: string;
   content?: string;
-  content_type: 'page' | 'post' | 'announcement' | 'campaign' | 'hero_slide' | 'program' | 'site_settings' | 'testimonial' | 'team_member';
+  content_type: 'page' | 'post' | 'announcement' | 'campaign' | 'hero_slide' | 'program' | 'site_settings' | 'testimonial' | 'team_member' | 'about_section' | 'service_item';
   status: 'draft' | 'published' | 'archived';
   author_id?: string;
   published_at?: string;
@@ -268,6 +268,40 @@ export const cmsService = {
       return data || [];
     } catch (err) {
       console.error('Error fetching team members:', err);
+      return [];
+    }
+  },
+
+  async getAboutSections(): Promise<ContentItem[]> {
+    try {
+      const { data, error } = await supabaseAny
+        .from('content_items')
+        .select('*')
+        .eq('content_type', 'about_section')
+        .eq('status', 'published')
+        .order('metadata->order', { ascending: true });
+
+      if (error) throw error;
+      return data || [];
+    } catch (err) {
+      console.error('Error fetching about sections:', err);
+      return [];
+    }
+  },
+
+  async getServiceItems(): Promise<ContentItem[]> {
+    try {
+      const { data, error } = await supabaseAny
+        .from('content_items')
+        .select('*')
+        .eq('content_type', 'service_item')
+        .eq('status', 'published')
+        .order('metadata->order', { ascending: true });
+
+      if (error) throw error;
+      return data || [];
+    } catch (err) {
+      console.error('Error fetching service items:', err);
       return [];
     }
   }
