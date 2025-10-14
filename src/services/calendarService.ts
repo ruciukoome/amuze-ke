@@ -102,7 +102,7 @@ export const saveEvent = async (event: Event): Promise<Event | null> => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('User not authenticated');
 
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from('calendar_events')
       .insert({
         title: event.title,
@@ -123,18 +123,18 @@ export const saveEvent = async (event: Event): Promise<Event | null> => {
 
     if (error) throw error;
     return data ? {
-      id: data.id,
-      title: data.title,
-      start: new Date(data.start_date),
-      end: new Date(data.end_date),
-      description: data.description || '',
-      color: data.color || 'bg-forest-500',
-      location: data.location,
-      maxAttendees: data.max_attendees,
-      programType: data.program_type,
-      registrationUrl: data.registration_url,
-      programPdf: data.program_pdf,
-      eventType: data.event_type as 'camp' | 'program' | 'workshop' | 'other'
+      id: (data as any).id,
+      title: (data as any).title,
+      start: new Date((data as any).start_date),
+      end: new Date((data as any).end_date),
+      description: (data as any).description || '',
+      color: (data as any).color || 'bg-forest-500',
+      location: (data as any).location,
+      maxAttendees: (data as any).max_attendees,
+      programType: (data as any).program_type,
+      registrationUrl: (data as any).registration_url,
+      programPdf: (data as any).program_pdf,
+      eventType: (data as any).event_type as 'camp' | 'program' | 'workshop' | 'other'
     } : null;
   } catch (error) {
     console.error('Failed to save event:', error);
@@ -145,14 +145,14 @@ export const saveEvent = async (event: Event): Promise<Event | null> => {
 // Load events from database
 export const loadEvents = async (): Promise<Event[]> => {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from('calendar_events')
       .select('*')
       .order('start_date', { ascending: true });
 
     if (error) throw error;
 
-    return data ? data.map(event => ({
+    return data ? data.map((event: any) => ({
       id: event.id,
       title: event.title,
       start: new Date(event.start_date),
@@ -175,7 +175,7 @@ export const loadEvents = async (): Promise<Event[]> => {
 // Update event in database
 export const updateEvent = async (event: Event): Promise<Event | null> => {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from('calendar_events')
       .update({
         title: event.title,
@@ -196,18 +196,18 @@ export const updateEvent = async (event: Event): Promise<Event | null> => {
 
     if (error) throw error;
     return data ? {
-      id: data.id,
-      title: data.title,
-      start: new Date(data.start_date),
-      end: new Date(data.end_date),
-      description: data.description || '',
-      color: data.color || 'bg-forest-500',
-      location: data.location,
-      maxAttendees: data.max_attendees,
-      programType: data.program_type,
-      registrationUrl: data.registration_url,
-      programPdf: data.program_pdf,
-      eventType: data.event_type as 'camp' | 'program' | 'workshop' | 'other'
+      id: (data as any).id,
+      title: (data as any).title,
+      start: new Date((data as any).start_date),
+      end: new Date((data as any).end_date),
+      description: (data as any).description || '',
+      color: (data as any).color || 'bg-forest-500',
+      location: (data as any).location,
+      maxAttendees: (data as any).max_attendees,
+      programType: (data as any).program_type,
+      registrationUrl: (data as any).registration_url,
+      programPdf: (data as any).program_pdf,
+      eventType: (data as any).event_type as 'camp' | 'program' | 'workshop' | 'other'
     } : null;
   } catch (error) {
     console.error('Failed to update event:', error);
@@ -218,7 +218,7 @@ export const updateEvent = async (event: Event): Promise<Event | null> => {
 // Delete event from database
 export const deleteEvent = async (eventId: string): Promise<boolean> => {
   try {
-    const { error } = await supabase
+    const { error } = await (supabase as any)
       .from('calendar_events')
       .delete()
       .eq('id', eventId);
