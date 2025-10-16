@@ -7,9 +7,10 @@ WHERE content_type = 'about_section'
 AND metadata->>'section_type' IN ('purpose', 'mission', 'vision', 'values');
 
 -- Insert the new 7 pillars
-INSERT INTO public.content_items (title, content, content_type, status, metadata) VALUES
+INSERT INTO public.content_items (title, slug, content, content_type, status, metadata) VALUES
 (
   'Kenyan-Based',
+  'kenyan-based',
   'Rooted in Kenya''s culture and environment, Amuse Kenya designs programs that celebrate local heritage, community, and nature while supporting Kenyan families and schools.',
   'about_section',
   'published',
@@ -17,6 +18,7 @@ INSERT INTO public.content_items (title, content, content_type, status, metadata
 ),
 (
   'Nature',
+  'nature',
   'Our experiences are grounded in the natural world, encouraging children to explore, play, and learn outdoors while developing a lifelong connection with nature.',
   'about_section',
   'published',
@@ -24,6 +26,7 @@ INSERT INTO public.content_items (title, content, content_type, status, metadata
 ),
 (
   'Holistic Skills',
+  'holistic-skills',
   'We nurture the whole child by promoting emotional, social, physical, and creative growth through hands-on, experiential learning.',
   'about_section',
   'published',
@@ -31,6 +34,7 @@ INSERT INTO public.content_items (title, content, content_type, status, metadata
 ),
 (
   'Fun',
+  'fun',
   'Every activity is designed to be engaging, joyful, and full of discovery, ensuring children learn through play and genuine enjoyment.',
   'about_section',
   'published',
@@ -38,6 +42,7 @@ INSERT INTO public.content_items (title, content, content_type, status, metadata
 ),
 (
   'Inclusivity',
+  'inclusivity',
   'We create welcoming spaces where every child, regardless of background or ability, can participate, belong, and thrive.',
   'about_section',
   'published',
@@ -45,6 +50,7 @@ INSERT INTO public.content_items (title, content, content_type, status, metadata
 ),
 (
   'Child-Centred Approach',
+  'child-centred-approach',
   'Our programs are guided by children''s curiosity and imagination, allowing them to lead exploration and learn at their own pace.',
   'about_section',
   'published',
@@ -52,6 +58,7 @@ INSERT INTO public.content_items (title, content, content_type, status, metadata
 ),
 (
   'Environmental Approach',
+  'environmental-approach',
   'We inspire environmental stewardship by helping children understand, respect, and care for the planet through direct interaction with their surroundings.',
   'about_section',
   'published',
