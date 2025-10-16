@@ -9,10 +9,12 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { Plus, Trash2 } from 'lucide-react';
+import DatePickerField from './DatePickerField';
 import { ConsentDialog } from './ConsentDialog';
 
 const childSchema = z.object({
   childName: z.string().min(1, 'Child name is required').max(100),
+  dateOfBirth: z.date({ required_error: 'Date of birth is required' }),
   ageRange: z.enum(['3-below', '4-6', '7-10', '11-13', '14-17'], { required_error: 'Age range is required' }),
   specialNeeds: z.string().max(500).optional()
 });
@@ -45,7 +47,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
   } = useForm<HolidayCampFormData>({
     resolver: zodResolver(holidayCampSchema),
     defaultValues: {
-      children: [{ childName: '', ageRange: '3-below' as const, specialNeeds: '' }],
+      children: [{ childName: '', dateOfBirth: undefined, ageRange: '3-below' as const, specialNeeds: '' }],
       campType: campType,
       consent: false
     }
@@ -85,7 +87,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => appendChild({ childName: '', ageRange: '3-below' as const, specialNeeds: '' })}
+              onClick={() => appendChild({ childName: '', dateOfBirth: undefined, ageRange: '3-below' as const, specialNeeds: '' })}
             >
               <Plus className="w-4 h-4 mr-1" />
               Add Child
@@ -121,6 +123,21 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
                     <p className="text-destructive text-sm mt-1">{errors.children[index]?.childName?.message}</p>
                   )}
                 </div>
+
+                <Controller
+                  name={`children.${index}.dateOfBirth`}
+                  control={control}
+                  render={({ field }) => (
+                    <DatePickerField
+                      label="Date of Birth"
+                      placeholder="Select date of birth"
+                      value={field.value}
+                      onChange={field.onChange}
+                      error={errors.children?.[index]?.dateOfBirth?.message}
+                      required
+                    />
+                  )}
+                />
                 
                 <div>
                   <Label className="text-sm">Age Range</Label>
