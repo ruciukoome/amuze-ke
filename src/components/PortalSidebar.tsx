@@ -73,6 +73,7 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
           { id: 'content', label: 'Content (CMS)', icon: FileText },
           { id: 'customers', label: 'Customers', icon: Users },
           { id: 'campaigns', label: 'Campaigns', icon: Megaphone },
+          { id: 'faq', label: 'FAQ Manager', icon: MessageSquare },
           { id: 'analytics', label: 'Analytics', icon: BarChart3 },
           { id: 'communication', label: 'Messages', icon: MessageSquare }
         ];

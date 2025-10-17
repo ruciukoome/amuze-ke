@@ -8,6 +8,7 @@ import CustomerManagement from './marketing/CustomerManagement';
 import LeadsManagement from './marketing/LeadsManagement';
 import ContentManagement from './marketing/ContentManagement';
 import { CampaignsTab, LeadGenerationTab, ReportsTab } from './marketing/MarketingTabs';
+import { FAQManager } from './marketing/FAQManager';
 
 interface MarketingPortalProps {
   activeTab: string;
@@ -30,6 +31,8 @@ const MarketingPortal: React.FC<MarketingPortalProps> = ({ activeTab }) => {
         return <MessageCenter />;
       case 'reports':
         return <ReportsTab />;
+      case 'faq':
+        return <FAQManager />;
       default:
         return <MarketingDashboard />;
     }
