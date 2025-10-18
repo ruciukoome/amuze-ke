@@ -39,7 +39,6 @@ const FloatingFAQ: React.FC = () => {
   const [inputValue, setInputValue] = useState('');
   const [faqData, setFaqData] = useState<FAQItem[]>([]);
   const [popularQuestions, setPopularQuestions] = useState<FAQItem[]>([]);
-  const [showPopularQuestions, setShowPopularQuestions] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -97,7 +96,6 @@ const FloatingFAQ: React.FC = () => {
     };
 
     setMessages(prev => [...prev, userMessage]);
-    setShowPopularQuestions(false);
     
     // Find answer
     const answer = findBestMatch(inputValue);
@@ -111,11 +109,6 @@ const FloatingFAQ: React.FC = () => {
       };
       
       setMessages(prev => [...prev, botResponse]);
-      
-      // Show popular questions again after answer
-      setTimeout(() => {
-        setShowPopularQuestions(true);
-      }, 500);
       
       // If no answer found, show contact option
       if (!answer) {
@@ -142,7 +135,6 @@ const FloatingFAQ: React.FC = () => {
       timestamp: new Date()
     };
     setMessages(prev => [...prev, userMessage]);
-    setShowPopularQuestions(false);
     
     setTimeout(() => {
       const botResponse: Message = {
@@ -152,11 +144,6 @@ const FloatingFAQ: React.FC = () => {
         timestamp: new Date()
       };
       setMessages(prev => [...prev, botResponse]);
-      
-      // Show popular questions again after answer
-      setTimeout(() => {
-        setShowPopularQuestions(true);
-      }, 500);
     }, 500);
   };
 
@@ -223,26 +210,6 @@ const FloatingFAQ: React.FC = () => {
               </SheetDescription>
             </SheetHeader>
 
-            {/* Popular Questions */}
-            {showPopularQuestions && popularQuestions.length > 0 && (
-              <div className="mt-4 space-y-2">
-                <p className="text-sm text-muted-foreground mb-3">Popular questions:</p>
-                <div className="space-y-2">
-                  {popularQuestions.map((faq) => (
-                    <Button
-                      key={faq.id}
-                      variant="outline"
-                      size="sm"
-                      className="w-full text-left text-xs h-auto p-3 whitespace-normal justify-start"
-                      onClick={() => handleQuestionClick(faq)}
-                    >
-                      {faq.question}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            )}
-
             {/* Chat Messages */}
             <div className="flex-1 mt-4 mb-4 overflow-y-auto space-y-3 max-h-[60vh]">
               {messages.slice(1).map((message) => (
@@ -271,6 +238,34 @@ const FloatingFAQ: React.FC = () => {
                   )}
                 </div>
               ))}
+              
+              {/* Popular Questions - shown inline after messages */}
+              {popularQuestions.length > 0 && messages.length > 1 && (
+                <div className="space-y-2 pt-2">
+                  <div className="flex gap-2 justify-start">
+                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <Bot className="h-4 w-4 text-primary" />
+                    </div>
+                    <div className="max-w-[80%] p-3 rounded-lg text-sm bg-secondary/20 text-foreground">
+                      <p className="text-sm text-muted-foreground mb-3">You might also want to know:</p>
+                      <div className="space-y-2">
+                        {popularQuestions.map((faq) => (
+                          <Button
+                            key={faq.id}
+                            variant="outline"
+                            size="sm"
+                            className="w-full text-left text-xs h-auto p-2 whitespace-normal justify-start hover:bg-primary/10"
+                            onClick={() => handleQuestionClick(faq)}
+                          >
+                            {faq.question}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+              
               <div ref={messagesEndRef} />
             </div>
 
