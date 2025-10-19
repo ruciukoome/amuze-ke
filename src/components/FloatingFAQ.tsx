@@ -212,7 +212,7 @@ const FloatingFAQ: React.FC = () => {
 
             {/* Chat Messages */}
             <div className="flex-1 mt-4 mb-4 overflow-y-auto space-y-3 max-h-[60vh]">
-              {messages.slice(1).map((message) => (
+              {messages.map((message) => (
                 <div
                   key={message.id}
                   className={`flex gap-2 ${message.isBot ? 'justify-start' : 'justify-end'}`}
@@ -240,7 +240,7 @@ const FloatingFAQ: React.FC = () => {
               ))}
               
               {/* Popular Questions - shown inline after messages */}
-              {popularQuestions.length > 0 && messages.length > 1 && (
+              {popularQuestions.length > 0 && (
                 <div className="space-y-2 pt-2">
                   <div className="flex gap-2 justify-start">
                     <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
