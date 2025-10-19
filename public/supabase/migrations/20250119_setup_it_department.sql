@@ -1,12 +1,22 @@
--- The app_role enum and tables already exist from the marketing system setup
--- This migration only needs to set up the IT admin user
+-- Enable pgcrypto extension if not already enabled
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- Ensure RLS is enabled (in case it's not already)
-ALTER TABLE public.user_roles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
-
--- RLS policies and triggers already exist from the marketing system migration
--- No need to recreate them
+-- Delete existing IT admin user if exists (to start fresh)
+DO $$
+DECLARE
+  v_existing_user_id uuid;
+BEGIN
+  -- Find existing user
+  SELECT id INTO v_existing_user_id
+  FROM auth.users
+  WHERE email = 'it.admin@amuseforest.com';
+  
+  -- Delete if exists
+  IF v_existing_user_id IS NOT NULL THEN
+    DELETE FROM auth.users WHERE id = v_existing_user_id;
+    RAISE NOTICE 'Deleted existing IT admin user';
+  END IF;
+END $$;
 
 -- Create IT Department Admin User
 -- Email: it.admin@amuseforest.com
@@ -48,8 +58,6 @@ BEGIN
   -- Assign admin role (the trigger will create the profile automatically)
   INSERT INTO public.user_roles (user_id, role)
   VALUES (v_user_id, 'admin');
-
-EXCEPTION WHEN unique_violation THEN
-  -- User already exists, do nothing
-  NULL;
+  
+  RAISE NOTICE 'Successfully created IT admin user with ID: %', v_user_id;
 END $$;
