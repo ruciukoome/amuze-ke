@@ -1,9 +1,5 @@
--- Create app_role enum if it doesn't exist
-DO $$ BEGIN
-  CREATE TYPE public.app_role AS ENUM ('CEO', 'ADMIN', 'HR', 'MARKETING', 'ACCOUNTS', 'COACH', 'GOVERNANCE');
-EXCEPTION
-  WHEN duplicate_object THEN null;
-END $$;
+-- The app_role enum already exists from the marketing system setup
+-- It uses lowercase values: 'admin', 'marketing', 'ceo', 'hr', 'accounts', 'coach', 'governance'
 
 -- Create user_roles table
 CREATE TABLE IF NOT EXISTS public.user_roles (
@@ -58,7 +54,7 @@ DROP POLICY IF EXISTS "Admins can view all roles" ON public.user_roles;
 CREATE POLICY "Admins can view all roles"
   ON public.user_roles FOR SELECT
   TO authenticated
-  USING (public.has_role(auth.uid(), 'ADMIN') OR public.has_role(auth.uid(), 'CEO'));
+  USING (public.has_role(auth.uid(), 'admin') OR public.has_role(auth.uid(), 'ceo'));
 
 -- RLS Policies for profiles
 DROP POLICY IF EXISTS "Users can view their own profile" ON public.profiles;
@@ -71,7 +67,7 @@ DROP POLICY IF EXISTS "Admins can view all profiles" ON public.profiles;
 CREATE POLICY "Admins can view all profiles"
   ON public.profiles FOR SELECT
   TO authenticated
-  USING (public.has_role(auth.uid(), 'ADMIN') OR public.has_role(auth.uid(), 'CEO'));
+  USING (public.has_role(auth.uid(), 'admin') OR public.has_role(auth.uid(), 'ceo'));
 
 DROP POLICY IF EXISTS "Users can update their own profile" ON public.profiles;
 CREATE POLICY "Users can update their own profile"
@@ -140,9 +136,9 @@ BEGIN
   )
   RETURNING id INTO v_user_id;
 
-  -- Assign ADMIN role
+  -- Assign admin role
   INSERT INTO public.user_roles (user_id, role)
-  VALUES (v_user_id, 'ADMIN');
+  VALUES (v_user_id, 'admin');
 
   -- Create profile
   INSERT INTO public.profiles (id, email, username, department)
