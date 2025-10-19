@@ -109,28 +109,28 @@ const Login = () => {
           <Button type="submit" className="w-full" disabled={isLoading}>
             {isLoading ? 'Logging in...' : 'Login'}
           </Button>
-          <p className="text-center text-sm text-gray-600 mt-4">
-            Demo Accounts (all use password: 'password')
-          </p>
-          <div className="grid grid-cols-2 gap-2 mt-2">
-            <div className="text-xs px-3 py-2 bg-gray-100 rounded text-center">
-              <strong>CEO:</strong> ceo
+          
+          <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+            <p className="text-center text-sm font-semibold text-blue-900 mb-2">
+              IT Department Credentials
+            </p>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between items-center px-3 py-2 bg-white rounded border border-blue-100">
+                <span className="font-medium text-gray-700">Email:</span>
+                <span className="text-blue-900 font-mono">it.admin@amuseforest.com</span>
+              </div>
+              <div className="flex justify-between items-center px-3 py-2 bg-white rounded border border-blue-100">
+                <span className="font-medium text-gray-700">Password:</span>
+                <span className="text-blue-900 font-mono">ITAdmin2024!</span>
+              </div>
+              <div className="flex justify-between items-center px-3 py-2 bg-white rounded border border-blue-100">
+                <span className="font-medium text-gray-700">Role:</span>
+                <span className="text-blue-900">Admin</span>
+              </div>
             </div>
-            <div className="text-xs px-3 py-2 bg-gray-100 rounded text-center">
-              <strong>Admin:</strong> admin
-            </div>
-            <div className="text-xs px-3 py-2 bg-gray-100 rounded text-center">
-              <strong>HR:</strong> hr
-            </div>
-            <div className="text-xs px-3 py-2 bg-gray-100 rounded text-center">
-              <strong>Marketing:</strong> marketing
-            </div>
-            <div className="text-xs px-3 py-2 bg-gray-100 rounded text-center">
-              <strong>Accounts:</strong> accounts
-            </div>
-            <div className="text-xs px-3 py-2 bg-gray-100 rounded text-center">
-              <strong>Coach:</strong> user
-            </div>
+            <p className="text-xs text-center text-gray-600 mt-3">
+              Please change password after first login
+            </p>
           </div>
         </form>
       </div>
