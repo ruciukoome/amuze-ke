@@ -7,6 +7,7 @@ interface AuthContextType {
   session: Session | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<boolean>;
+  signup: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
   isAuthenticated: boolean;
   isSuperAdmin: boolean;
@@ -165,6 +166,35 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  const signup = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+    try {
+      console.log('Signup attempt for:', email);
+      
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/admin`
+        }
+      });
+
+      if (error) {
+        console.error('Signup error:', error);
+        return { success: false, error: error.message };
+      }
+
+      if (data.user) {
+        console.log('Signup successful:', data.user.email);
+        return { success: true };
+      }
+
+      return { success: false, error: 'Unknown error occurred' };
+    } catch (error) {
+      console.error('Signup failed:', error);
+      return { success: false, error: 'An unexpected error occurred' };
+    }
+  };
+
   const logout = async () => {
     await supabase.auth.signOut();
     setUser(null);
@@ -177,6 +207,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     session,
     isLoading,
     login,
+    signup,
     logout,
     isAuthenticated: !!user && !!session,
     isSuperAdmin
