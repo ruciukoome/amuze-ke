@@ -2,29 +2,26 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSessionTimeout } from "@/hooks/useSessionTimeout";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertTriangle, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/hooks/use-toast";
-import AdminSidebar from "@/components/AdminSidebar";
 import RoleBasedPortal from "@/components/RoleBasedPortal";
 import { useAuth } from "@/hooks/useAuth";
 import { getRoleDisplayName } from "@/services/roleService";
 
 const Admin = () => {
   const navigate = useNavigate();
-  const { isAuthenticated, isLoading: authLoading, user, isSuperAdmin, login, logout } = useAuth();
+  const { isAuthenticated, isLoading: authLoading, user, login, signup, logout } = useAuth();
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [currentAdminUsername, setCurrentAdminUsername] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<string>('dashboard');
-
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [loginError, setLoginError] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [error, setError] = useState('');
 
   const handleBackToHome = () => {
     navigate('/');
@@ -41,54 +38,69 @@ const Admin = () => {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
     
     try {
-      const success = await login(username, password);
+      const success = await login(email, password);
       
-      if (success) {
-        setCurrentAdminUsername(username);
-        setLoginError('');
-        
-        toast({
-          title: `Welcome ${username}`,
-          description: "You have successfully logged in.",
-          duration: 3000,
-        });
-      } else {
-        setLoginError('Invalid username or password');
-        
+      if (!success) {
+        setError('Invalid email or password');
         toast({
           title: "Login Failed",
-          description: "Invalid username or password.",
+          description: "Invalid email or password",
           variant: "destructive",
-          duration: 3000,
+        });
+      } else {
+        toast({
+          title: "Welcome back!",
+          description: "You have successfully logged in.",
         });
       }
-    } catch (error) {
-      console.error('Login error:', error);
-      setLoginError('An error occurred during login');
+    } catch (err) {
+      console.error('Login error:', err);
+      setError('An unexpected error occurred');
+    }
+  };
+
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    
+    if (password !== confirmPassword) {
+      setError('Passwords do not match');
+      return;
+    }
+    
+    try {
+      const result = await signup(email, password);
       
-      toast({
-        title: "Login Error",
-        description: "An unexpected error occurred during login.",
-        variant: "destructive",
-        duration: 3000,
-      });
+      if (!result.success && result.error) {
+        setError(result.error);
+        toast({
+          title: "Signup Failed",
+          description: result.error,
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Account Created!",
+          description: "You can now log in with your credentials.",
+        });
+        setEmail('');
+        setPassword('');
+        setConfirmPassword('');
+      }
+    } catch (err) {
+      console.error('Signup error:', err);
+      setError('An unexpected error occurred');
     }
   };
 
   useEffect(() => {
-    if (authLoading) return;
-    
-    if (!isAuthenticated) {
-      setIsLoading(false);
-    } else {
-      if (user) {
-        setCurrentAdminUsername(user.username || 'admin');
-      }
+    if (!authLoading) {
       setIsLoading(false);
     }
-  }, [isAuthenticated, authLoading, user]);
+  }, [authLoading]);
 
   const handleLogout = () => {
     logout();
@@ -116,58 +128,121 @@ const Admin = () => {
         
         <Card className="w-full max-w-md">
           <CardHeader>
-            <CardTitle>Portal Login</CardTitle>
+            <CardTitle>Portal Access</CardTitle>
             <CardDescription>
-              Please login to access your portal dashboard
+              Login or create an account to access your portal
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleLogin} className="space-y-4">
-              {loginError && (
-                <Alert variant="destructive">
-                  <AlertTriangle className="h-4 w-4" />
-                  <AlertTitle>Error</AlertTitle>
-                  <AlertDescription>{loginError}</AlertDescription>
-                </Alert>
-              )}
-              <div className="space-y-2">
-                <Label htmlFor="username">Username</Label>
-                <Input 
-                  id="username" 
-                  type="text" 
-                  value={username} 
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                />
+            <Tabs defaultValue="login" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-4">
+                <TabsTrigger value="login">Login</TabsTrigger>
+                <TabsTrigger value="signup">Sign Up</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="login">
+                <form onSubmit={handleLogin} className="space-y-4">
+                  {error && (
+                    <Alert variant="destructive">
+                      <AlertTriangle className="h-4 w-4" />
+                      <AlertTitle>Error</AlertTitle>
+                      <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                  )}
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input 
+                      id="email" 
+                      type="email" 
+                      placeholder="Enter your email"
+                      value={email} 
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="password">Password</Label>
+                    <Input 
+                      id="password" 
+                      type="password"
+                      placeholder="Enter your password" 
+                      value={password} 
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <Button type="submit" className="w-full">
+                    Login
+                  </Button>
+                </form>
+              </TabsContent>
+              
+              <TabsContent value="signup">
+                <form onSubmit={handleSignup} className="space-y-4">
+                  {error && (
+                    <Alert variant="destructive">
+                      <AlertTriangle className="h-4 w-4" />
+                      <AlertTitle>Error</AlertTitle>
+                      <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                  )}
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-email">Email</Label>
+                    <Input 
+                      id="signup-email" 
+                      type="email"
+                      placeholder="Enter your email" 
+                      value={email} 
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-password">Password</Label>
+                    <Input 
+                      id="signup-password" 
+                      type="password"
+                      placeholder="Enter your password" 
+                      value={password} 
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="confirm-password">Confirm Password</Label>
+                    <Input 
+                      id="confirm-password" 
+                      type="password"
+                      placeholder="Confirm your password" 
+                      value={confirmPassword} 
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <Button type="submit" className="w-full">
+                    Sign Up
+                  </Button>
+                </form>
+              </TabsContent>
+            </Tabs>
+            
+            <div className="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+              <h3 className="font-semibold text-blue-900 mb-2">IT Department - Create Your Account</h3>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between items-center">
+                  <span className="font-medium text-blue-800">Email:</span>
+                  <code className="bg-blue-100 px-2 py-1 rounded text-blue-900">it.admin@amuseforest.com</code>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="font-medium text-blue-800">Password:</span>
+                  <code className="bg-blue-100 px-2 py-1 rounded text-blue-900">ITAdmin2024!</code>
+                </div>
+                <p className="text-xs text-blue-700 mt-2">
+                  Use the Sign Up tab to create your account with these credentials. You will be automatically assigned admin privileges.
+                </p>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <Input 
-                  id="password" 
-                  type="password" 
-                  value={password} 
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-              </div>
-              <Button type="submit" className="w-full">
-                Login
-              </Button>
-            </form>
-          </CardContent>
-          <CardFooter className="flex flex-col justify-center space-y-2">
-            <p className="text-sm text-gray-500 mb-2">
-              Demo Accounts (all use password: 'password')
-            </p>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="px-2 py-1 bg-gray-100 rounded text-center">CEO: ceo</div>
-              <div className="px-2 py-1 bg-gray-100 rounded text-center">Admin: admin</div>
-              <div className="px-2 py-1 bg-gray-100 rounded text-center">HR: hr</div>
-              <div className="px-2 py-1 bg-gray-100 rounded text-center">Marketing: marketing</div>
-              <div className="px-2 py-1 bg-gray-100 rounded text-center">Accounts: accounts</div>
-              <div className="px-2 py-1 bg-gray-100 rounded text-center">Coach: user</div>
             </div>
-          </CardFooter>
+          </CardContent>
         </Card>
       </div>
     );

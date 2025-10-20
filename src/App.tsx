@@ -7,7 +7,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Index from "./pages/Index";
 import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
-import Login from "./pages/Login";
+
 import Contact from "./pages/Contact";
 import Gallery from "./pages/Gallery";
 import Programs from "./pages/Programs";
@@ -44,7 +44,6 @@ function App() {
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/admin" element={<Admin />} />
-              <Route path="/login" element={<Login />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/gallery" element={<Gallery />} />
               <Route path="/programs/:programId" element={<ProgramDetail />} />
