@@ -13,6 +13,7 @@ import { toast } from "@/hooks/use-toast";
 import RoleBasedPortal from "@/components/RoleBasedPortal";
 import { useAuth } from "@/hooks/useAuth";
 import { getRoleDisplayName } from "@/services/roleService";
+import AuthSystemSetup from "@/components/admin/AuthSystemSetup";
 
 const Admin = () => {
   const navigate = useNavigate();
@@ -126,7 +127,10 @@ const Admin = () => {
           <Home size={24} className="text-gray-700" />
         </Button>
         
-        <Card className="w-full max-w-md">
+        <div className="w-full max-w-md space-y-4">
+          <AuthSystemSetup />
+          
+          <Card className="w-full">
           <CardHeader>
             <CardTitle>Portal Access</CardTitle>
             <CardDescription>
@@ -244,6 +248,7 @@ const Admin = () => {
             </div>
           </CardContent>
         </Card>
+        </div>
       </div>
     );
   }
