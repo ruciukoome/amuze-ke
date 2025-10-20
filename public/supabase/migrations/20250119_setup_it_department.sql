@@ -1,63 +1,36 @@
--- Enable pgcrypto extension if not already enabled
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+-- IT Department Setup Migration
+-- This migration sets up a trigger to automatically assign admin role to IT admin email
 
--- Delete existing IT admin user if exists (to start fresh)
-DO $$
-DECLARE
-  v_existing_user_id uuid;
+-- Create a function to auto-assign admin role to specific email
+CREATE OR REPLACE FUNCTION public.assign_it_admin_role()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
 BEGIN
-  -- Find existing user
-  SELECT id INTO v_existing_user_id
-  FROM auth.users
-  WHERE email = 'it.admin@amuseforest.com';
-  
-  -- Delete if exists
-  IF v_existing_user_id IS NOT NULL THEN
-    DELETE FROM auth.users WHERE id = v_existing_user_id;
-    RAISE NOTICE 'Deleted existing IT admin user';
+  -- Check if the new user is the IT admin
+  IF NEW.email = 'it.admin@amuseforest.com' THEN
+    -- Assign admin role
+    INSERT INTO public.user_roles (user_id, role)
+    VALUES (NEW.id, 'admin')
+    ON CONFLICT (user_id, role) DO NOTHING;
+    
+    -- Update profile metadata
+    UPDATE public.profiles
+    SET 
+      full_name = 'IT Admin',
+      department = 'IT Department'
+    WHERE id = NEW.id;
   END IF;
-END $$;
-
--- Create IT Department Admin User
--- Email: it.admin@amuseforest.com
--- Password: ITAdmin2024!
-DO $$
-DECLARE
-  v_user_id uuid;
-BEGIN
-  -- Insert admin user
-  INSERT INTO auth.users (
-    instance_id,
-    id,
-    aud,
-    role,
-    email,
-    encrypted_password,
-    email_confirmed_at,
-    raw_user_meta_data,
-    created_at,
-    updated_at,
-    confirmation_token,
-    recovery_token
-  ) VALUES (
-    '00000000-0000-0000-0000-000000000000',
-    gen_random_uuid(),
-    'authenticated',
-    'authenticated',
-    'it.admin@amuseforest.com',
-    crypt('ITAdmin2024!', gen_salt('bf')),
-    now(),
-    jsonb_build_object('full_name', 'IT Admin', 'department', 'IT Department'),
-    now(),
-    now(),
-    '',
-    ''
-  )
-  RETURNING id INTO v_user_id;
-
-  -- Assign admin role (the trigger will create the profile automatically)
-  INSERT INTO public.user_roles (user_id, role)
-  VALUES (v_user_id, 'admin');
   
-  RAISE NOTICE 'Successfully created IT admin user with ID: %', v_user_id;
-END $$;
+  RETURN NEW;
+END;
+$$;
+
+-- Create trigger to assign admin role on user creation
+DROP TRIGGER IF EXISTS on_it_admin_user_created ON auth.users;
+CREATE TRIGGER on_it_admin_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW
+  EXECUTE FUNCTION public.assign_it_admin_role();
