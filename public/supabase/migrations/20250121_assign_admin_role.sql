@@ -1,12 +1,31 @@
 -- Assign admin role to existing IT admin user
 -- Run this after the auth system setup migration
 
--- Insert admin role for the existing IT admin user
-INSERT INTO public.user_roles (user_id, role)
-VALUES ('06e1cac0-1f55-40f0-8b79-f0c933e96a2c', 'admin')
-ON CONFLICT (user_id, role) DO NOTHING;
+-- First, let's find all users in auth.users to identify the correct IT admin
+DO $$
+DECLARE
+  v_user_id uuid;
+BEGIN
+  -- Find the IT admin user ID from auth.users
+  SELECT id INTO v_user_id
+  FROM auth.users
+  WHERE email = 'it.admin@amuseforest.com'
+  LIMIT 1;
 
--- Verify the role was assigned
+  -- If user exists, assign admin role
+  IF v_user_id IS NOT NULL THEN
+    INSERT INTO public.user_roles (user_id, role)
+    VALUES (v_user_id, 'admin')
+    ON CONFLICT (user_id, role) DO NOTHING;
+    
+    RAISE NOTICE 'Admin role assigned to user: %', v_user_id;
+  ELSE
+    RAISE NOTICE 'IT admin user not found in auth.users table';
+    RAISE NOTICE 'Please check existing users:';
+  END IF;
+END $$;
+
+-- Verify the role assignment and show all users
 SELECT 
   u.id,
   u.email,
@@ -16,4 +35,4 @@ SELECT
 FROM auth.users u
 LEFT JOIN public.profiles p ON u.id = p.id
 LEFT JOIN public.user_roles ur ON u.id = ur.user_id
-WHERE u.email = 'it.admin@amuseforest.com';
+ORDER BY u.created_at;
