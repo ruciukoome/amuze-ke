@@ -19,6 +19,10 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
+-- Drop existing policies if they exist
+DROP POLICY IF EXISTS "Users can view own profile" ON public.profiles;
+DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
+
 -- RLS policies for profiles
 CREATE POLICY "Users can view own profile"
   ON public.profiles FOR SELECT
@@ -40,6 +44,9 @@ CREATE TABLE IF NOT EXISTS public.user_roles (
 );
 
 ALTER TABLE public.user_roles ENABLE ROW LEVEL SECURITY;
+
+-- Drop existing policies if they exist
+DROP POLICY IF EXISTS "Users can view own roles" ON public.user_roles;
 
 -- RLS policies for user_roles
 CREATE POLICY "Users can view own roles"
