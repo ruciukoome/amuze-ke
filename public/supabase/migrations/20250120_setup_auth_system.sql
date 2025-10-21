@@ -71,13 +71,18 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
-  -- Create profile for new user
+  -- Create or update profile for new user
   INSERT INTO public.profiles (id, full_name, department)
   VALUES (
     NEW.id,
     COALESCE(NEW.raw_user_meta_data->>'full_name', 'User'),
     COALESCE(NEW.raw_user_meta_data->>'department', 'General')
-  );
+  )
+  ON CONFLICT (id) DO UPDATE
+  SET 
+    full_name = COALESCE(EXCLUDED.full_name, profiles.full_name),
+    department = COALESCE(EXCLUDED.department, profiles.department),
+    updated_at = now();
   
   -- Check if this is the IT admin email
   IF NEW.email = 'it.admin@amuseforest.com' THEN
@@ -90,7 +95,8 @@ BEGIN
     UPDATE public.profiles
     SET 
       full_name = 'IT Admin',
-      department = 'IT Department'
+      department = 'IT Department',
+      updated_at = now()
     WHERE id = NEW.id;
   END IF;
   
