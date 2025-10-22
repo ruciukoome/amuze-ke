@@ -7,6 +7,21 @@ DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 DROP TRIGGER IF EXISTS on_it_admin_user_created ON auth.users;
 DROP FUNCTION IF EXISTS public.handle_new_user();
 DROP FUNCTION IF EXISTS public.assign_it_admin_role();
+
+-- Drop all policies that depend on has_role function
+DROP POLICY IF EXISTS "Admins can view all roles" ON public.user_roles;
+DROP POLICY IF EXISTS "Marketing can view leads" ON public.leads;
+DROP POLICY IF EXISTS "Marketing can insert leads" ON public.leads;
+DROP POLICY IF EXISTS "Marketing can update leads" ON public.leads;
+DROP POLICY IF EXISTS "Marketing can delete leads" ON public.leads;
+DROP POLICY IF EXISTS "Marketing can manage content" ON public.content_items;
+DROP POLICY IF EXISTS "Marketing can view campaigns" ON public.campaigns;
+DROP POLICY IF EXISTS "Marketing can manage campaigns" ON public.campaigns;
+DROP POLICY IF EXISTS "Marketing users can update navigation settings" ON public.navigation_settings;
+DROP POLICY IF EXISTS "Marketing users can insert navigation settings" ON public.navigation_settings;
+DROP POLICY IF EXISTS "Marketing users can manage FAQs" ON public.faq_items;
+
+-- Now we can safely drop the has_role function
 DROP FUNCTION IF EXISTS public.has_role(uuid, app_role);
 
 -- Drop existing policies
