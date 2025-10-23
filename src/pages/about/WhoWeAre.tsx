@@ -32,17 +32,12 @@ const WhoWeAre = () => {
     try {
       const data = await cmsService.getAboutSections();
       const intro = data.find(s => s.metadata?.section_type === 'intro');
-      // Exclude wrapper items and generic section titles - only show individual pillar entries
-      const excludedTitles = ['Our Pillars', 'Our Purpose', 'Our Mission', 'Our Vision', 'Our Values'];
-      const pillars = data.filter(s => 
-        s.metadata?.section_type !== 'intro' && 
-        !excludedTitles.includes(s.title) &&
-        ['purpose', 'mission', 'vision', 'values'].includes(s.metadata?.section_type || '')
-      ).sort((a, b) => {
-        const orderA = a.metadata?.order || 0;
-        const orderB = b.metadata?.order || 0;
-        return orderA - orderB;
-      });
+      const pillars = data.filter(s => s.metadata?.section_type !== 'intro')
+        .sort((a, b) => {
+          const orderA = a.metadata?.order || 0;
+          const orderB = b.metadata?.order || 0;
+          return orderA - orderB;
+        });
       setIntroSection(intro || null);
       setSections(pillars);
     } catch (error) {
