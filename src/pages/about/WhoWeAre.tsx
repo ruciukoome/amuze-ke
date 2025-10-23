@@ -32,12 +32,16 @@ const WhoWeAre = () => {
     try {
       const data = await cmsService.getAboutSections();
       const intro = data.find(s => s.metadata?.section_type === 'intro');
-      const pillars = data.filter(s => s.metadata?.section_type !== 'intro')
-        .sort((a, b) => {
-          const orderA = a.metadata?.order || 0;
-          const orderB = b.metadata?.order || 0;
-          return orderA - orderB;
-        });
+      // Filter out the wrapper "Our Pillars" item and only show individual pillars
+      const pillars = data.filter(s => 
+        s.metadata?.section_type !== 'intro' && 
+        s.title !== 'Our Pillars' && // Exclude the wrapper item
+        ['purpose', 'mission', 'vision', 'values'].includes(s.metadata?.section_type || '')
+      ).sort((a, b) => {
+        const orderA = a.metadata?.order || 0;
+        const orderB = b.metadata?.order || 0;
+        return orderA - orderB;
+      });
       setIntroSection(intro || null);
       setSections(pillars);
     } catch (error) {
