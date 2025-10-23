@@ -32,10 +32,11 @@ const WhoWeAre = () => {
     try {
       const data = await cmsService.getAboutSections();
       const intro = data.find(s => s.metadata?.section_type === 'intro');
-      // Filter out the wrapper "Our Pillars" item and only show individual pillars
+      // Exclude wrapper items and generic section titles - only show individual pillar entries
+      const excludedTitles = ['Our Pillars', 'Our Purpose', 'Our Mission', 'Our Vision', 'Our Values'];
       const pillars = data.filter(s => 
         s.metadata?.section_type !== 'intro' && 
-        s.title !== 'Our Pillars' && // Exclude the wrapper item
+        !excludedTitles.includes(s.title) &&
         ['purpose', 'mission', 'vision', 'values'].includes(s.metadata?.section_type || '')
       ).sort((a, b) => {
         const orderA = a.metadata?.order || 0;
