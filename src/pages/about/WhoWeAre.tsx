@@ -90,9 +90,13 @@ const WhoWeAre = () => {
                                 </div>
                               </AccordionTrigger>
                               <AccordionContent>
-                                <p className="text-muted-foreground leading-relaxed pl-14 pr-4 pb-2">
-                                  {section.content}
-                                </p>
+                                <div className="text-muted-foreground leading-relaxed pl-14 pr-4 pb-2 space-y-4">
+                                  {section.content.split('\n\n').map((paragraph, idx) => (
+                                    <p key={idx} className="whitespace-pre-line">
+                                      {paragraph}
+                                    </p>
+                                  ))}
+                                </div>
                               </AccordionContent>
                             </AccordionItem>
                           );
