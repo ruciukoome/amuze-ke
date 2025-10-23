@@ -32,9 +32,14 @@ const WhoWeAre = () => {
     try {
       const data = await cmsService.getAboutSections();
       const intro = data.find(s => s.metadata?.section_type === 'intro');
-      const otherSections = data.filter(s => s.metadata?.section_type !== 'intro');
+      const pillars = data.filter(s => s.metadata?.section_type !== 'intro')
+        .sort((a, b) => {
+          const orderA = a.metadata?.order || 0;
+          const orderB = b.metadata?.order || 0;
+          return orderA - orderB;
+        });
       setIntroSection(intro || null);
-      setSections(otherSections);
+      setSections(pillars);
     } catch (error) {
       console.error('Error loading about sections:', error);
     } finally {
