@@ -20,12 +20,9 @@ const childSchema = z.object({
   dateOfBirth: z.date({ required_error: 'Date of birth is required' }),
   ageRange: z.enum(['3-below', '4-6', '7-10', '11-13', '14-17'], { required_error: 'Age range is required' }),
   specialNeeds: z.string().max(500).optional(),
-  halfDays: z.number().min(0, 'Cannot be negative').max(7),
-  fullDays: z.number().min(0, 'Cannot be negative').max(7),
+  numberOfDays: z.number().min(1, 'At least one day is required').max(7, 'Maximum 7 days'),
+  dailySessions: z.array(z.enum(['half', 'full'])).min(1, 'At least one day is required'),
   totalPrice: z.number()
-}).refine(data => data.halfDays + data.fullDays >= 1, {
-  message: 'At least one day is required',
-  path: ['halfDays']
 });
 
 const dayCampsSchema = z.object({
@@ -49,8 +46,10 @@ const calculateAgeRange = (dateOfBirth: Date): '3-below' | '4-6' | '7-10' | '11-
   return '14-17';
 };
 
-const calculatePrice = (halfDays: number, fullDays: number): number => {
-  return (halfDays * 1500) + (fullDays * 2000);
+const calculatePrice = (dailySessions: Array<'half' | 'full'>): number => {
+  return dailySessions.reduce((sum, session) => {
+    return sum + (session === 'half' ? 1500 : 2000);
+  }, 0);
 };
 
 const DayCampsProgram = () => {
@@ -72,8 +71,8 @@ const DayCampsProgram = () => {
         dateOfBirth: undefined, 
         ageRange: '3-below' as const, 
         specialNeeds: '',
-        halfDays: 0,
-        fullDays: 1,
+        numberOfDays: 1,
+        dailySessions: ['full'],
         totalPrice: 2000
       }],
       consent: false
@@ -98,13 +97,29 @@ const DayCampsProgram = () => {
         }
       }
       
-      // Calculate price when days change
-      const calculatedPrice = calculatePrice(child.halfDays || 0, child.fullDays || 0);
-      if (child.totalPrice !== calculatedPrice) {
-        setValue(`children.${index}.totalPrice`, calculatedPrice, { shouldValidate: false });
+      // Ensure dailySessions array matches numberOfDays
+      if (child.numberOfDays && child.dailySessions) {
+        const currentLength = child.dailySessions.length;
+        if (currentLength < child.numberOfDays) {
+          // Add missing days with default 'full' session
+          const newSessions = [...child.dailySessions];
+          for (let i = currentLength; i < child.numberOfDays; i++) {
+            newSessions.push('full');
+          }
+          setValue(`children.${index}.dailySessions`, newSessions, { shouldValidate: false });
+        } else if (currentLength > child.numberOfDays) {
+          // Remove extra days
+          setValue(`children.${index}.dailySessions`, child.dailySessions.slice(0, child.numberOfDays), { shouldValidate: false });
+        }
+        
+        // Calculate price
+        const calculatedPrice = calculatePrice(child.dailySessions);
+        if (child.totalPrice !== calculatedPrice) {
+          setValue(`children.${index}.totalPrice`, calculatedPrice, { shouldValidate: false });
+        }
       }
     });
-  }, [watchedChildren.map(c => `${c.dateOfBirth?.getTime()}-${c.halfDays}-${c.fullDays}`).join(','), setValue]);
+  }, [watchedChildren.map(c => `${c.dateOfBirth?.getTime()}-${c.numberOfDays}-${c.dailySessions?.join(',')}`).join('|'), setValue]);
 
   const onSubmit = async (data: DayCampsFormData) => {
     try {
@@ -266,8 +281,8 @@ const DayCampsProgram = () => {
                 dateOfBirth: undefined, 
                 ageRange: '3-below' as const, 
                 specialNeeds: '',
-                halfDays: 0,
-                fullDays: 1,
+                numberOfDays: 1,
+                dailySessions: ['full'],
                 totalPrice: 2000
               })}
                   >
@@ -346,46 +361,66 @@ const DayCampsProgram = () => {
                         )}
                       </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label className="text-sm">Half Days (1,500 KES/day)</Label>
-                    <Controller
-                      name={`children.${index}.halfDays`}
-                      control={control}
-                      render={({ field }) => (
-                        <Input
-                          type="number"
-                          min="0"
-                          max="7"
-                          className="mt-1"
-                          value={field.value}
-                          onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
-                        />
-                      )}
-                    />
-                    {errors.children?.[index]?.halfDays && (
-                      <p className="text-destructive text-sm mt-1">{errors.children[index]?.halfDays?.message}</p>
+                <div>
+                  <Label className="text-sm">Number of Days</Label>
+                  <Controller
+                    name={`children.${index}.numberOfDays`}
+                    control={control}
+                    render={({ field }) => (
+                      <Select 
+                        onValueChange={(value) => field.onChange(parseInt(value))} 
+                        value={field.value?.toString()}
+                      >
+                        <SelectTrigger className="mt-1">
+                          <SelectValue placeholder="Select number of days" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="1">1 day</SelectItem>
+                          <SelectItem value="2">2 days</SelectItem>
+                          <SelectItem value="3">3 days</SelectItem>
+                          <SelectItem value="4">4 days</SelectItem>
+                          <SelectItem value="5">5 days</SelectItem>
+                          <SelectItem value="6">6 days</SelectItem>
+                          <SelectItem value="7">7 days</SelectItem>
+                        </SelectContent>
+                      </Select>
                     )}
-                  </div>
-                  
-                  <div>
-                    <Label className="text-sm">Full Days (2,000 KES/day)</Label>
-                    <Controller
-                      name={`children.${index}.fullDays`}
-                      control={control}
-                      render={({ field }) => (
-                        <Input
-                          type="number"
-                          min="0"
-                          max="7"
-                          className="mt-1"
-                          value={field.value}
-                          onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
-                        />
-                      )}
-                    />
-                  </div>
+                  />
+                  {errors.children?.[index]?.numberOfDays && (
+                    <p className="text-destructive text-sm mt-1">{errors.children[index]?.numberOfDays?.message}</p>
+                  )}
                 </div>
+
+                {watchedChildren[index]?.numberOfDays > 0 && (
+                  <div>
+                    <Label className="text-sm mb-2 block">Session Type for Each Day</Label>
+                    <div className="space-y-2">
+                      {Array.from({ length: watchedChildren[index]?.numberOfDays || 0 }).map((_, dayIndex) => (
+                        <div key={dayIndex} className="flex items-center gap-3">
+                          <span className="text-sm font-medium min-w-[60px]">Day {dayIndex + 1}:</span>
+                          <Controller
+                            name={`children.${index}.dailySessions.${dayIndex}`}
+                            control={control}
+                            render={({ field }) => (
+                              <Select 
+                                onValueChange={field.onChange} 
+                                value={field.value}
+                              >
+                                <SelectTrigger className="w-full">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="half">Half Day (1,500 KES)</SelectItem>
+                                  <SelectItem value="full">Full Day (2,000 KES)</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            )}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 <div className="bg-primary/5 rounded-lg p-3">
                   <div className="flex items-center justify-between">
@@ -395,7 +430,7 @@ const DayCampsProgram = () => {
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {watchedChildren[index]?.halfDays || 0} half days (KES {((watchedChildren[index]?.halfDays || 0) * 1500).toLocaleString()}) + {watchedChildren[index]?.fullDays || 0} full days (KES {((watchedChildren[index]?.fullDays || 0) * 2000).toLocaleString()})
+                    {watchedChildren[index]?.dailySessions?.filter((s: string) => s === 'half').length || 0} half days + {watchedChildren[index]?.dailySessions?.filter((s: string) => s === 'full').length || 0} full days
                   </p>
                 </div>
                       
