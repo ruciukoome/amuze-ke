@@ -383,9 +383,29 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
           </div>
         </div>
 
-        <Button type="submit" className="w-full h-12 text-base" disabled={isSubmitting}>
-          {isSubmitting ? 'Submitting...' : `Register for ${campTitle}`}
-        </Button>
+        <div className="space-y-3">
+          <p className="text-sm text-muted-foreground text-center">Choose your registration option:</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Button 
+              type="submit" 
+              variant="outline"
+              className="h-12 text-base"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Submitting...' : 'Register Only'}
+            </Button>
+            <Button 
+              type="submit" 
+              className="h-12 text-base"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Processing...' : 'Register & Pay Now'}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground text-center">
+            Payment integration coming soon. Both options will complete your registration.
+          </p>
+        </div>
       </form>
     </Card>
   );
