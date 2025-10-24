@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useForm, Controller, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,11 +13,16 @@ import { Link } from 'react-router-dom';
 import dailyActivitiesImage from '@/assets/daily-activities.jpg';
 import DatePickerField from './DatePickerField';
 import { ConsentDialog } from './ConsentDialog';
+import { differenceInYears } from 'date-fns';
+
 const childSchema = z.object({
   childName: z.string().min(1, 'Child name is required').max(100),
   dateOfBirth: z.date({ required_error: 'Date of birth is required' }),
   ageRange: z.enum(['3-below', '4-6', '7-10', '11-13', '14-17'], { required_error: 'Age range is required' }),
-  specialNeeds: z.string().max(500).optional()
+  specialNeeds: z.string().max(500).optional(),
+  daysPerWeek: z.number().min(1, 'Days per week is required').max(7),
+  sessionDuration: z.enum(['half-day', 'full-day'], { required_error: 'Session duration is required' }),
+  totalPrice: z.number()
 });
 
 const dayCampsSchema = z.object({
@@ -31,6 +36,21 @@ const dayCampsSchema = z.object({
   consent: z.boolean().refine(val => val === true, 'Consent is required')
 });
 type DayCampsFormData = z.infer<typeof dayCampsSchema>;
+
+const calculateAgeRange = (dateOfBirth: Date): '3-below' | '4-6' | '7-10' | '11-13' | '14-17' => {
+  const age = differenceInYears(new Date(), dateOfBirth);
+  if (age <= 3) return '3-below';
+  if (age <= 6) return '4-6';
+  if (age <= 10) return '7-10';
+  if (age <= 13) return '11-13';
+  return '14-17';
+};
+
+const calculatePrice = (daysPerWeek: number, sessionDuration: 'half-day' | 'full-day'): number => {
+  const dailyRate = sessionDuration === 'half-day' ? 1500 : 2000;
+  return daysPerWeek * dailyRate;
+};
+
 const DayCampsProgram = () => {
   const {
     register,
@@ -45,7 +65,15 @@ const DayCampsProgram = () => {
   } = useForm<DayCampsFormData>({
     resolver: zodResolver(dayCampsSchema),
     defaultValues: {
-      children: [{ childName: '', dateOfBirth: undefined, ageRange: '3-below' as const, specialNeeds: '' }],
+      children: [{ 
+        childName: '', 
+        dateOfBirth: undefined, 
+        ageRange: '3-below' as const, 
+        specialNeeds: '',
+        daysPerWeek: 1,
+        sessionDuration: 'half-day' as const,
+        totalPrice: 1500
+      }],
       consent: false
     }
   });
@@ -56,10 +84,33 @@ const DayCampsProgram = () => {
   });
 
   const consent = watch('consent');
+  const watchedChildren = watch('children');
+
+  // Auto-calculate age range when date of birth changes
+  useEffect(() => {
+    watchedChildren.forEach((child, index) => {
+      if (child.dateOfBirth) {
+        const calculatedAgeRange = calculateAgeRange(child.dateOfBirth);
+        if (child.ageRange !== calculatedAgeRange) {
+          setValue(`children.${index}.ageRange`, calculatedAgeRange);
+        }
+      }
+      
+      // Calculate price when days or session duration changes
+      if (child.daysPerWeek && child.sessionDuration) {
+        const calculatedPrice = calculatePrice(child.daysPerWeek, child.sessionDuration);
+        if (child.totalPrice !== calculatedPrice) {
+          setValue(`children.${index}.totalPrice`, calculatedPrice);
+        }
+      }
+    });
+  }, [watchedChildren, setValue]);
+
   const onSubmit = async (data: DayCampsFormData) => {
     try {
-      console.log('Day Camps form submission:', data);
-      toast.success('Registration submitted successfully! We will contact you soon.');
+      const totalAmount = data.children.reduce((sum, child) => sum + child.totalPrice, 0);
+      console.log('Day Camps form submission:', { ...data, totalAmount });
+      toast.success(`Registration submitted successfully! Total: KES ${totalAmount.toLocaleString()}`);
     } catch (error) {
       toast.error('Failed to submit registration. Please try again.');
     }
@@ -210,7 +261,15 @@ const DayCampsProgram = () => {
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => appendChild({ childName: '', dateOfBirth: undefined, ageRange: '3-below' as const, specialNeeds: '' })}
+                    onClick={() => appendChild({ 
+                      childName: '', 
+                      dateOfBirth: undefined, 
+                      ageRange: '3-below' as const, 
+                      specialNeeds: '',
+                      daysPerWeek: 1,
+                      sessionDuration: 'half-day' as const,
+                      totalPrice: 1500
+                    })}
                   >
                     <Plus className="w-4 h-4 mr-1" />
                     Add Child
@@ -263,14 +322,14 @@ const DayCampsProgram = () => {
                       />
                       
                       <div>
-                        <Label className="text-sm">Age Range</Label>
+                        <Label className="text-sm">Age Range (Auto-calculated)</Label>
                         <Controller
                           name={`children.${index}.ageRange`}
                           control={control}
                           render={({ field }) => (
-                            <Select onValueChange={field.onChange} value={field.value}>
-                              <SelectTrigger className="mt-1">
-                                <SelectValue placeholder="Select age range" />
+                            <Select onValueChange={field.onChange} value={field.value} disabled>
+                              <SelectTrigger className="mt-1 bg-muted">
+                                <SelectValue placeholder="Select date of birth first" />
                               </SelectTrigger>
                               <SelectContent>
                                 <SelectItem value="3-below">3 & Below</SelectItem>
@@ -285,6 +344,57 @@ const DayCampsProgram = () => {
                         {errors.children?.[index]?.ageRange && (
                           <p className="text-destructive text-sm mt-1">{errors.children[index]?.ageRange?.message}</p>
                         )}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <Label className="text-sm">Days per Week</Label>
+                          <Controller
+                            name={`children.${index}.daysPerWeek`}
+                            control={control}
+                            render={({ field }) => (
+                              <Input
+                                type="number"
+                                min="1"
+                                max="7"
+                                className="mt-1"
+                                value={field.value}
+                                onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
+                              />
+                            )}
+                          />
+                        </div>
+                        
+                        <div>
+                          <Label className="text-sm">Session Duration</Label>
+                          <Controller
+                            name={`children.${index}.sessionDuration`}
+                            control={control}
+                            render={({ field }) => (
+                              <Select onValueChange={field.onChange} value={field.value}>
+                                <SelectTrigger className="mt-1">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="half-day">Half Day (1,500 KES/day)</SelectItem>
+                                  <SelectItem value="full-day">Full Day (2,000 KES/day)</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            )}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="bg-primary/5 rounded-lg p-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium">Price for this child:</span>
+                          <span className="text-lg font-bold text-primary">
+                            KES {watchedChildren[index]?.totalPrice?.toLocaleString() || '0'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {watchedChildren[index]?.daysPerWeek || 0} days × {watchedChildren[index]?.sessionDuration === 'half-day' ? '1,500' : '2,000'} KES
+                        </p>
                       </div>
                       
                       <div>
@@ -368,6 +478,15 @@ const DayCampsProgram = () => {
               </div>
 
               <ConsentDialog checked={consent} onCheckedChange={checked => setValue('consent', checked)} error={errors.consent?.message} />
+
+              <div className="bg-primary/10 rounded-lg p-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-base font-semibold">Total Amount:</span>
+                  <span className="text-2xl font-bold text-primary">
+                    KES {watchedChildren.reduce((sum, child) => sum + (child.totalPrice || 0), 0).toLocaleString()}
+                  </span>
+                </div>
+              </div>
 
               <Button type="submit" className="w-full h-12 text-base" disabled={isSubmitting}>
                 {isSubmitting ? 'Submitting...' : 'Register for Day Camp'}
