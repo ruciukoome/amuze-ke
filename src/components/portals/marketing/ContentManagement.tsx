@@ -3,7 +3,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Edit, Trash2, CheckCircle, Settings } from 'lucide-react';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from '@/hooks/use-toast';
 import { cmsService, ContentItem } from '@/services/cmsService';
 import { HeroSlideEditor } from './editors/HeroSlideEditor';
@@ -22,6 +24,8 @@ import SeedCMSButton from '@/components/admin/SeedCMSButton';
 type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | 'about' | 'service' | null;
 
 const ContentManagement = () => {
+  const isMobile = useIsMobile();
+  const [activeTab, setActiveTab] = useState('hero');
   const [heroSlides, setHeroSlides] = useState<ContentItem[]>([]);
   const [programs, setPrograms] = useState<ContentItem[]>([]);
   const [announcements, setAnnouncements] = useState<ContentItem[]>([]);
@@ -145,20 +149,41 @@ const ContentManagement = () => {
 
       <SeedCMSButton />
 
-      <Tabs defaultValue="hero" className="space-y-4">
-        <TabsList className="grid grid-cols-6 lg:grid-cols-11">
-          <TabsTrigger value="hero">Hero</TabsTrigger>
-          <TabsTrigger value="services">Services</TabsTrigger>
-          <TabsTrigger value="about">About</TabsTrigger>
-          <TabsTrigger value="testimonials">Testimonials</TabsTrigger>
-          <TabsTrigger value="team">Team</TabsTrigger>
-          <TabsTrigger value="programs">Programs</TabsTrigger>
-          <TabsTrigger value="gallery">Gallery</TabsTrigger>
-          <TabsTrigger value="announcements">Announcements</TabsTrigger>
-          <TabsTrigger value="calendar">Calendar</TabsTrigger>
-          <TabsTrigger value="navigation">Navigation</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
-        </TabsList>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+        {isMobile ? (
+          <Select value={activeTab} onValueChange={setActiveTab}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Select content type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="hero">Hero Section</SelectItem>
+              <SelectItem value="services">Services</SelectItem>
+              <SelectItem value="about">About Us</SelectItem>
+              <SelectItem value="testimonials">Testimonials</SelectItem>
+              <SelectItem value="team">Team</SelectItem>
+              <SelectItem value="programs">Programs</SelectItem>
+              <SelectItem value="gallery">Gallery</SelectItem>
+              <SelectItem value="announcements">Announcements</SelectItem>
+              <SelectItem value="calendar">Calendar</SelectItem>
+              <SelectItem value="navigation">Navigation</SelectItem>
+              <SelectItem value="settings">Settings</SelectItem>
+            </SelectContent>
+          </Select>
+        ) : (
+          <TabsList className="grid grid-cols-6 lg:grid-cols-11">
+            <TabsTrigger value="hero">Hero</TabsTrigger>
+            <TabsTrigger value="services">Services</TabsTrigger>
+            <TabsTrigger value="about">About</TabsTrigger>
+            <TabsTrigger value="testimonials">Testimonials</TabsTrigger>
+            <TabsTrigger value="team">Team</TabsTrigger>
+            <TabsTrigger value="programs">Programs</TabsTrigger>
+            <TabsTrigger value="gallery">Gallery</TabsTrigger>
+            <TabsTrigger value="announcements">Announcements</TabsTrigger>
+            <TabsTrigger value="calendar">Calendar</TabsTrigger>
+            <TabsTrigger value="navigation">Navigation</TabsTrigger>
+            <TabsTrigger value="settings">Settings</TabsTrigger>
+          </TabsList>
+        )}
 
         <TabsContent value="hero" className="space-y-4">
           <Card>
