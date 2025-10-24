@@ -20,7 +20,7 @@ const childSchema = z.object({
   dateOfBirth: z.date({ required_error: 'Date of birth is required' }),
   ageRange: z.enum(['3-below', '4-6', '7-10', '11-13', '14-17'], { required_error: 'Age range is required' }),
   specialNeeds: z.string().max(500).optional(),
-  numberOfDays: z.number().min(1, 'At least one day is required').max(7, 'Maximum 7 days'),
+  numberOfDays: z.number().min(1, 'At least one day is required').max(60, 'Maximum 60 days'),
   dailySessions: z.array(z.enum(['half', 'full'])).min(1, 'At least one day is required'),
   totalPrice: z.number()
 });
@@ -367,25 +367,19 @@ const DayCampsProgram = () => {
                     name={`children.${index}.numberOfDays`}
                     control={control}
                     render={({ field }) => (
-                      <Select 
-                        onValueChange={(value) => field.onChange(parseInt(value))} 
-                        value={field.value?.toString()}
-                      >
-                        <SelectTrigger className="mt-1">
-                          <SelectValue placeholder="Select number of days" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="1">1 day</SelectItem>
-                          <SelectItem value="2">2 days</SelectItem>
-                          <SelectItem value="3">3 days</SelectItem>
-                          <SelectItem value="4">4 days</SelectItem>
-                          <SelectItem value="5">5 days</SelectItem>
-                          <SelectItem value="6">6 days</SelectItem>
-                          <SelectItem value="7">7 days</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={60}
+                        placeholder="Enter number of days"
+                        className="mt-1"
+                        {...field}
+                        onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
+                        value={field.value || ''}
+                      />
                     )}
                   />
+                  <p className="text-xs text-muted-foreground mt-1">Enter any number from 1 to 60 days</p>
                   {errors.children?.[index]?.numberOfDays && (
                     <p className="text-destructive text-sm mt-1">{errors.children[index]?.numberOfDays?.message}</p>
                   )}
