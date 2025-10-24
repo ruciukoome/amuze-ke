@@ -12,6 +12,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import DatePickerField from './DatePickerField';
 import { ConsentDialog } from './ConsentDialog';
 import { differenceInYears } from 'date-fns';
+import { useCampFormConfig } from '@/hooks/useCampFormConfig';
 
 const childSchema = z.object({
   childName: z.string().min(1, 'Child name is required').max(100),
@@ -49,13 +50,15 @@ const calculateAgeRange = (dateOfBirth: Date): '3-below' | '4-6' | '7-10' | '11-
   return '14-17';
 };
 
-const calculatePrice = (dailySessions: Array<'half' | 'full'>): number => {
-  return dailySessions.reduce((sum, session) => {
-    return sum + (session === 'half' ? 1500 : 2000);
-  }, 0);
-};
-
 const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
+  const { config, isLoading } = useCampFormConfig('holiday-camp');
+
+  const calculatePrice = (dailySessions: Array<'half' | 'full'>): number => {
+    if (!config) return 0;
+    return dailySessions.reduce((sum, session) => {
+      return sum + (session === 'half' ? config.pricing.halfDayRate : config.pricing.fullDayRate);
+    }, 0);
+  };
   const {
     register,
     handleSubmit,
@@ -123,29 +126,38 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
   }, [watchedChildren.map(c => `${c.dateOfBirth?.getTime()}-${c.numberOfDays}-${c.dailySessions?.join(',')}`).join('|'), setValue]);
 
   const onSubmit = async (data: HolidayCampFormData) => {
+    if (!config) return;
     try {
       const totalAmount = data.children.reduce((sum, child) => sum + child.totalPrice, 0);
       console.log(`${campTitle} form submission:`, { ...data, totalAmount });
-      toast.success(`Registration submitted successfully! Total: KES ${totalAmount.toLocaleString()}`);
+      toast.success(config.messages.registrationSuccess);
     } catch (error) {
-      toast.error('Failed to submit registration. Please try again.');
+      toast.error(config.messages.registrationError);
     }
   };
 
+  if (isLoading || !config) {
+    return (
+      <Card className="p-8 sticky top-8">
+        <p className="text-center text-muted-foreground">Loading form...</p>
+      </Card>
+    );
+  }
+
   return (
     <Card className="p-8 sticky top-8">
-      <h3 className="text-2xl font-bold text-primary mb-6">Register for {campTitle}</h3>
+      <h3 className="text-2xl font-bold text-primary mb-6">{campTitle}</h3>
       
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <div>
-          <Label htmlFor="parentName" className="text-base font-medium">Parent Name *</Label>
-          <Input id="parentName" {...register('parentName')} className="mt-2" placeholder="Enter your full name" />
+          <Label htmlFor="parentName" className="text-base font-medium">{config.fields.parentName.label} *</Label>
+          <Input id="parentName" {...register('parentName')} className="mt-2" placeholder={config.fields.parentName.placeholder} />
           {errors.parentName && <p className="text-destructive text-sm mt-1">{errors.parentName.message}</p>}
         </div>
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <Label className="text-base font-medium">Children Information *</Label>
+            <Label className="text-base font-medium">{config.fields.childName.label} *</Label>
             <Button
               type="button"
               variant="outline"
@@ -157,11 +169,11 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
                 specialNeeds: '',
                 numberOfDays: 1,
                 dailySessions: ['full'],
-                totalPrice: 2000
+                totalPrice: config.pricing.fullDayRate
               })}
             >
               <Plus className="w-4 h-4 mr-1" />
-              Add Child
+              {config.buttons.addChild}
             </Button>
           </div>
           
@@ -178,17 +190,17 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
                       onClick={() => removeChild(index)}
                     >
                       <Trash2 className="w-4 h-4 mr-1" />
-                      Remove
+                      {config.buttons.removeChild}
                     </Button>
                   )}
                 </div>
                 
                 <div>
-                  <Label className="text-sm">Child Name</Label>
+                  <Label className="text-sm">{config.fields.childName.label}</Label>
                   <Input
                     {...register(`children.${index}.childName`)}
                     className="mt-1"
-                    placeholder="Enter child's full name"
+                    placeholder={config.fields.childName.placeholder}
                   />
                   {errors.children?.[index]?.childName && (
                     <p className="text-destructive text-sm mt-1">{errors.children[index]?.childName?.message}</p>
@@ -200,8 +212,8 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
                   control={control}
                   render={({ field }) => (
                     <DatePickerField
-                      label="Date of Birth"
-                      placeholder="Select date of birth"
+                      label={config.fields.dateOfBirth.label}
+                      placeholder={config.fields.dateOfBirth.placeholder}
                       value={field.value}
                       onChange={field.onChange}
                       error={errors.children?.[index]?.dateOfBirth?.message}
@@ -211,7 +223,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
                 />
                 
                 <div>
-                  <Label className="text-sm">Age Range (Auto-calculated)</Label>
+                  <Label className="text-sm">{config.fields.ageRange.label} (Auto-calculated)</Label>
                   <Controller
                     name={`children.${index}.ageRange`}
                     control={control}
@@ -236,7 +248,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
                 </div>
 
                 <div>
-                  <Label className="text-sm">Number of Days</Label>
+                  <Label className="text-sm">{config.fields.numberOfDays.label}</Label>
                   <Controller
                     name={`children.${index}.numberOfDays`}
                     control={control}
@@ -245,7 +257,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
                         type="number"
                         min={1}
                         max={60}
-                        placeholder="Enter number of days"
+                        placeholder={config.fields.numberOfDays.placeholder}
                         className="mt-1"
                         {...field}
                         onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
@@ -253,7 +265,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
                       />
                     )}
                   />
-                  <p className="text-xs text-muted-foreground mt-1">Enter any number from 1 to 60 days</p>
+                  <p className="text-xs text-muted-foreground mt-1">{config.fields.numberOfDays.helpText}</p>
                   {errors.children?.[index]?.numberOfDays && (
                     <p className="text-destructive text-sm mt-1">{errors.children[index]?.numberOfDays?.message}</p>
                   )}
@@ -262,7 +274,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
                 {watchedChildren[index]?.numberOfDays > 0 && (
                   <div className="space-y-3">
                     <div>
-                      <Label className="text-sm mb-2 block">Default Session Type</Label>
+                      <Label className="text-sm mb-2 block">{config.fields.sessionType.label}</Label>
                       <div className="flex gap-2">
                         <Button
                           type="button"
@@ -274,7 +286,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
                             setValue(`children.${index}.dailySessions`, sessions as Array<'half' | 'full'>, { shouldValidate: true });
                           }}
                         >
-                          All Half Days (1,500 KES/day)
+                          {config.fields.sessionType.halfDayLabel} ({config.pricing.halfDayRate.toLocaleString()} {config.pricing.currency}/day)
                         </Button>
                         <Button
                           type="button"
@@ -286,7 +298,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
                             setValue(`children.${index}.dailySessions`, sessions as Array<'half' | 'full'>, { shouldValidate: true });
                           }}
                         >
-                          All Full Days (2,000 KES/day)
+                          {config.fields.sessionType.fullDayLabel} ({config.pricing.fullDayRate.toLocaleString()} {config.pricing.currency}/day)
                         </Button>
                       </div>
                     </div>
@@ -312,8 +324,8 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
                                     <SelectValue />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="half">Half Day (1,500 KES)</SelectItem>
-                                    <SelectItem value="full">Full Day (2,000 KES)</SelectItem>
+                                    <SelectItem value="half">{config.fields.sessionType.halfDayLabel} ({config.pricing.halfDayRate.toLocaleString()} {config.pricing.currency})</SelectItem>
+                                    <SelectItem value="full">{config.fields.sessionType.fullDayLabel} ({config.pricing.fullDayRate.toLocaleString()} {config.pricing.currency})</SelectItem>
                                   </SelectContent>
                                 </Select>
                               )}
@@ -329,7 +341,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-medium">Price for this child:</span>
                     <span className="text-lg font-bold text-primary">
-                      KES {watchedChildren[index]?.totalPrice?.toLocaleString() || '0'}
+                      {config.pricing.currency} {watchedChildren[index]?.totalPrice?.toLocaleString() || '0'}
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
@@ -338,11 +350,11 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
                 </div>
                 
                 <div>
-                  <Label className="text-sm">Special/Medical Needs (Optional)</Label>
+                  <Label className="text-sm">{config.fields.specialNeeds.label}</Label>
                   <Input
                     {...register(`children.${index}.specialNeeds`)}
                     className="mt-1"
-                    placeholder="Allergies, medical conditions, etc."
+                    placeholder={config.fields.specialNeeds.placeholder}
                   />
                 </div>
               </div>
@@ -354,20 +366,20 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
         </div>
 
         <div>
-          <Label htmlFor="emergencyContact" className="text-base font-medium">Emergency Contact *</Label>
-          <Input id="emergencyContact" {...register('emergencyContact')} className="mt-2" placeholder="Emergency contact name and phone" />
+          <Label htmlFor="emergencyContact" className="text-base font-medium">{config.fields.emergencyContact.label} *</Label>
+          <Input id="emergencyContact" {...register('emergencyContact')} className="mt-2" placeholder={config.fields.emergencyContact.placeholder} />
           {errors.emergencyContact && <p className="text-destructive text-sm mt-1">{errors.emergencyContact.message}</p>}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <Label htmlFor="email" className="text-base font-medium">Email *</Label>
-            <Input id="email" type="email" {...register('email')} className="mt-2" placeholder="your@email.com" />
+            <Label htmlFor="email" className="text-base font-medium">{config.fields.email.label} *</Label>
+            <Input id="email" type="email" {...register('email')} className="mt-2" placeholder={config.fields.email.placeholder} />
             {errors.email && <p className="text-destructive text-sm mt-1">{errors.email.message}</p>}
           </div>
           <div>
-            <Label htmlFor="phone" className="text-base font-medium">Phone Number *</Label>
-            <Input id="phone" {...register('phone')} className="mt-2" placeholder="+254 700 000 000" />
+            <Label htmlFor="phone" className="text-base font-medium">{config.fields.phone.label} *</Label>
+            <Input id="phone" {...register('phone')} className="mt-2" placeholder={config.fields.phone.placeholder} />
             {errors.phone && <p className="text-destructive text-sm mt-1">{errors.phone.message}</p>}
           </div>
         </div>
@@ -378,13 +390,13 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
           <div className="flex items-center justify-between">
             <span className="text-base font-semibold">Total Amount:</span>
             <span className="text-2xl font-bold text-primary">
-              KES {watchedChildren.reduce((sum, child) => sum + (child.totalPrice || 0), 0).toLocaleString()}
+              {config.pricing.currency} {watchedChildren.reduce((sum, child) => sum + (child.totalPrice || 0), 0).toLocaleString()}
             </span>
           </div>
         </div>
 
         <div className="space-y-3">
-          <p className="text-sm text-muted-foreground text-center">Choose your registration option:</p>
+          <p className="text-sm text-muted-foreground text-center">{config.messages.chooseOption}</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Button 
               type="submit" 
@@ -392,18 +404,18 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
               className="h-12 text-base"
               disabled={isSubmitting}
             >
-              {isSubmitting ? 'Submitting...' : 'Register Only'}
+              {isSubmitting ? 'Submitting...' : config.buttons.registerOnly}
             </Button>
             <Button 
               type="submit" 
               className="h-12 text-base"
               disabled={isSubmitting}
             >
-              {isSubmitting ? 'Processing...' : 'Register & Pay Now'}
+              {isSubmitting ? 'Processing...' : config.buttons.registerAndPay}
             </Button>
           </div>
           <p className="text-xs text-muted-foreground text-center">
-            Payment integration coming soon. Both options will complete your registration.
+            {config.messages.paymentComingSoon}
           </p>
         </div>
       </form>
