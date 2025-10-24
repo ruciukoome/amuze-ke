@@ -18,9 +18,12 @@ const childSchema = z.object({
   dateOfBirth: z.date({ required_error: 'Date of birth is required' }),
   ageRange: z.enum(['3-below', '4-6', '7-10', '11-13', '14-17'], { required_error: 'Age range is required' }),
   specialNeeds: z.string().max(500).optional(),
-  daysPerWeek: z.number().min(1, 'Days per week is required').max(7),
-  sessionDuration: z.enum(['half-day', 'full-day'], { required_error: 'Session duration is required' }),
+  halfDays: z.number().min(0, 'Cannot be negative').max(7),
+  fullDays: z.number().min(0, 'Cannot be negative').max(7),
   totalPrice: z.number()
+}).refine(data => data.halfDays + data.fullDays >= 1, {
+  message: 'At least one day is required',
+  path: ['halfDays']
 });
 
 const holidayCampSchema = z.object({
@@ -49,9 +52,8 @@ const calculateAgeRange = (dateOfBirth: Date): '3-below' | '4-6' | '7-10' | '11-
   return '14-17';
 };
 
-const calculatePrice = (daysPerWeek: number, sessionDuration: 'half-day' | 'full-day'): number => {
-  const dailyRate = sessionDuration === 'half-day' ? 1500 : 2000;
-  return daysPerWeek * dailyRate;
+const calculatePrice = (halfDays: number, fullDays: number): number => {
+  return (halfDays * 1500) + (fullDays * 2000);
 };
 
 const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
@@ -70,9 +72,9 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
         dateOfBirth: undefined, 
         ageRange: '3-below' as const, 
         specialNeeds: '',
-        daysPerWeek: 1,
-        sessionDuration: 'half-day' as const,
-        totalPrice: 1500
+        halfDays: 0,
+        fullDays: 1,
+        totalPrice: 2000
       }],
       campType: campType,
       consent: false
@@ -87,25 +89,23 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
   const consent = watch('consent');
   const watchedChildren = watch('children');
 
-  // Auto-calculate age range when date of birth changes
+  // Auto-calculate age range and price
   useEffect(() => {
     watchedChildren.forEach((child, index) => {
       if (child.dateOfBirth) {
         const calculatedAgeRange = calculateAgeRange(child.dateOfBirth);
         if (child.ageRange !== calculatedAgeRange) {
-          setValue(`children.${index}.ageRange`, calculatedAgeRange);
+          setValue(`children.${index}.ageRange`, calculatedAgeRange, { shouldValidate: false });
         }
       }
       
-      // Calculate price when days or session duration changes
-      if (child.daysPerWeek && child.sessionDuration) {
-        const calculatedPrice = calculatePrice(child.daysPerWeek, child.sessionDuration);
-        if (child.totalPrice !== calculatedPrice) {
-          setValue(`children.${index}.totalPrice`, calculatedPrice);
-        }
+      // Calculate price when days change
+      const calculatedPrice = calculatePrice(child.halfDays || 0, child.fullDays || 0);
+      if (child.totalPrice !== calculatedPrice) {
+        setValue(`children.${index}.totalPrice`, calculatedPrice, { shouldValidate: false });
       }
     });
-  }, [watchedChildren, setValue]);
+  }, [watchedChildren.map(c => `${c.dateOfBirth?.getTime()}-${c.halfDays}-${c.fullDays}`).join(','), setValue]);
 
   const onSubmit = async (data: HolidayCampFormData) => {
     try {
@@ -140,9 +140,9 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
                 dateOfBirth: undefined, 
                 ageRange: '3-below' as const, 
                 specialNeeds: '',
-                daysPerWeek: 1,
-                sessionDuration: 'half-day' as const,
-                totalPrice: 1500
+                halfDays: 0,
+                fullDays: 1,
+                totalPrice: 2000
               })}
             >
               <Plus className="w-4 h-4 mr-1" />
@@ -222,38 +222,40 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <Label className="text-sm">Days per Week</Label>
+                    <Label className="text-sm">Half Days (1,500 KES/day)</Label>
                     <Controller
-                      name={`children.${index}.daysPerWeek`}
+                      name={`children.${index}.halfDays`}
                       control={control}
                       render={({ field }) => (
                         <Input
                           type="number"
-                          min="1"
+                          min="0"
                           max="7"
                           className="mt-1"
                           value={field.value}
-                          onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
+                          onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
                         />
                       )}
                     />
+                    {errors.children?.[index]?.halfDays && (
+                      <p className="text-destructive text-sm mt-1">{errors.children[index]?.halfDays?.message}</p>
+                    )}
                   </div>
                   
                   <div>
-                    <Label className="text-sm">Session Duration</Label>
+                    <Label className="text-sm">Full Days (2,000 KES/day)</Label>
                     <Controller
-                      name={`children.${index}.sessionDuration`}
+                      name={`children.${index}.fullDays`}
                       control={control}
                       render={({ field }) => (
-                        <Select onValueChange={field.onChange} value={field.value}>
-                          <SelectTrigger className="mt-1">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="half-day">Half Day (1,500 KES/day)</SelectItem>
-                            <SelectItem value="full-day">Full Day (2,000 KES/day)</SelectItem>
-                          </SelectContent>
-                        </Select>
+                        <Input
+                          type="number"
+                          min="0"
+                          max="7"
+                          className="mt-1"
+                          value={field.value}
+                          onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
+                        />
                       )}
                     />
                   </div>
@@ -267,7 +269,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {watchedChildren[index]?.daysPerWeek || 0} days × {watchedChildren[index]?.sessionDuration === 'half-day' ? '1,500' : '2,000'} KES
+                    {watchedChildren[index]?.halfDays || 0} half days (KES {((watchedChildren[index]?.halfDays || 0) * 1500).toLocaleString()}) + {watchedChildren[index]?.fullDays || 0} full days (KES {((watchedChildren[index]?.fullDays || 0) * 2000).toLocaleString()})
                   </p>
                 </div>
                 
