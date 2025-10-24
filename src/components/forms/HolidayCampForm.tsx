@@ -51,7 +51,9 @@ const calculateAgeRange = (dateOfBirth: Date): '3-below' | '4-6' | '7-10' | '11-
 };
 
 const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
-  const { config, isLoading } = useCampFormConfig('holiday-camp');
+  // Map campType to form config key
+  const formKey = campType.includes('mid-term') ? 'mid-term' : campType;
+  const { config, isLoading } = useCampFormConfig(formKey);
 
   const calculatePrice = (dailySessions: Array<'half' | 'full'>): number => {
     if (!config) return 0;
