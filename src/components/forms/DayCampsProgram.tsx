@@ -392,33 +392,68 @@ const DayCampsProgram = () => {
                 </div>
 
                 {watchedChildren[index]?.numberOfDays > 0 && (
-                  <div>
-                    <Label className="text-sm mb-2 block">Session Type for Each Day</Label>
-                    <div className="space-y-2">
-                      {Array.from({ length: watchedChildren[index]?.numberOfDays || 0 }).map((_, dayIndex) => (
-                        <div key={dayIndex} className="flex items-center gap-3">
-                          <span className="text-sm font-medium min-w-[60px]">Day {dayIndex + 1}:</span>
-                          <Controller
-                            name={`children.${index}.dailySessions.${dayIndex}`}
-                            control={control}
-                            render={({ field }) => (
-                              <Select 
-                                onValueChange={field.onChange} 
-                                value={field.value}
-                              >
-                                <SelectTrigger className="w-full">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="half">Half Day (1,500 KES)</SelectItem>
-                                  <SelectItem value="full">Full Day (2,000 KES)</SelectItem>
-                                </SelectContent>
-                              </Select>
-                            )}
-                          />
-                        </div>
-                      ))}
+                  <div className="space-y-3">
+                    <div>
+                      <Label className="text-sm mb-2 block">Default Session Type</Label>
+                      <div className="flex gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="flex-1"
+                          onClick={() => {
+                            const sessions = Array(watchedChildren[index]?.numberOfDays || 0).fill('half');
+                            setValue(`children.${index}.dailySessions`, sessions as Array<'half' | 'full'>, { shouldValidate: true });
+                          }}
+                        >
+                          All Half Days (1,500 KES/day)
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="flex-1"
+                          onClick={() => {
+                            const sessions = Array(watchedChildren[index]?.numberOfDays || 0).fill('full');
+                            setValue(`children.${index}.dailySessions`, sessions as Array<'half' | 'full'>, { shouldValidate: true });
+                          }}
+                        >
+                          All Full Days (2,000 KES/day)
+                        </Button>
+                      </div>
                     </div>
+
+                    <details className="group">
+                      <summary className="cursor-pointer text-sm font-medium text-primary hover:underline list-none flex items-center gap-2">
+                        <span className="group-open:rotate-90 transition-transform">▶</span>
+                        Customize Individual Days (Optional)
+                      </summary>
+                      <div className="mt-3 space-y-2 pl-4">
+                        {Array.from({ length: watchedChildren[index]?.numberOfDays || 0 }).map((_, dayIndex) => (
+                          <div key={dayIndex} className="flex items-center gap-3">
+                            <span className="text-sm font-medium min-w-[60px]">Day {dayIndex + 1}:</span>
+                            <Controller
+                              name={`children.${index}.dailySessions.${dayIndex}`}
+                              control={control}
+                              render={({ field }) => (
+                                <Select 
+                                  onValueChange={field.onChange} 
+                                  value={field.value}
+                                >
+                                  <SelectTrigger className="w-full">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="half">Half Day (1,500 KES)</SelectItem>
+                                    <SelectItem value="full">Full Day (2,000 KES)</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              )}
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </details>
                   </div>
                 )}
 
