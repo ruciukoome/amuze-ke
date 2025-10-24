@@ -191,7 +191,7 @@ ON CONFLICT (slug) DO NOTHING;
 -- Insert default camp form configurations
 INSERT INTO content_items (title, slug, content_type, status, content, metadata) VALUES
 -- Easter Camp Form Config
-('Easter Camp Form Config', 'easter-camp-form', 'camp_form', 'published', 'Easter camp registration form configuration', jsonb_build_object(
+('Easter Camp Form Config', 'easter-form', 'camp_form', 'published', 'Easter camp registration form configuration', jsonb_build_object(
   'formConfig', jsonb_build_object(
     'pricing', jsonb_build_object(
       'halfDayRate', 1500,
@@ -230,7 +230,7 @@ INSERT INTO content_items (title, slug, content_type, status, content, metadata)
 )),
 
 -- Summer Camp Form Config
-('Summer Camp Form Config', 'summer-camp-form', 'camp_form', 'published', 'Summer camp registration form configuration', jsonb_build_object(
+('Summer Camp Form Config', 'summer-form', 'camp_form', 'published', 'Summer camp registration form configuration', jsonb_build_object(
   'formConfig', jsonb_build_object(
     'pricing', jsonb_build_object(
       'halfDayRate', 1500,
@@ -269,7 +269,7 @@ INSERT INTO content_items (title, slug, content_type, status, content, metadata)
 )),
 
 -- End Year Camp Form Config
-('End Year Camp Form Config', 'end-year-camp-form', 'camp_form', 'published', 'End year camp registration form configuration', jsonb_build_object(
+('End Year Camp Form Config', 'end-year-form', 'camp_form', 'published', 'End year camp registration form configuration', jsonb_build_object(
   'formConfig', jsonb_build_object(
     'pricing', jsonb_build_object(
       'halfDayRate', 1500,
@@ -308,7 +308,7 @@ INSERT INTO content_items (title, slug, content_type, status, content, metadata)
 )),
 
 -- Mid-Term Camp Form Config
-('Mid-Term Camp Form Config', 'mid-term-camp-form', 'camp_form', 'published', 'Mid-term camp registration form configuration', jsonb_build_object(
+('Mid-Term Camp Form Config', 'mid-term-form', 'camp_form', 'published', 'Mid-term camp registration form configuration', jsonb_build_object(
   'formConfig', jsonb_build_object(
     'pricing', jsonb_build_object(
       'halfDayRate', 1500,
