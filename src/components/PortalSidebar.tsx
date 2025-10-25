@@ -21,7 +21,8 @@ import {
   Database,
   MessageSquare,
   Menu,
-  X
+  X,
+  Tent
 } from "lucide-react";
 import { ROLES } from '@/services/roleService';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -134,6 +135,7 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
           ...baseTabs,
           { id: 'users', label: 'User Management', icon: Users },
           { id: 'customers', label: 'Customer Management', icon: Users },
+          { id: 'camp-registrations', label: 'Camp Registrations', icon: Tent },
           { id: 'system', label: 'System Admin', icon: Database },
           { id: 'settings', label: 'System Settings', icon: Settings },
           { id: 'audit', label: 'Audit Logs', icon: FileText },
