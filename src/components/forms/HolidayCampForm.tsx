@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm, Controller, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,6 +13,10 @@ import DatePickerField from './DatePickerField';
 import { ConsentDialog } from './ConsentDialog';
 import { differenceInYears } from 'date-fns';
 import { useCampFormConfig } from '@/hooks/useCampFormConfig';
+import { campRegistrationService } from '@/services/campRegistrationService';
+import { qrCodeService } from '@/services/qrCodeService';
+import { QRCodeDownloadModal } from '@/components/camp/QRCodeDownloadModal';
+import { PaymentGatewayPlaceholder } from '@/components/camp/PaymentGatewayPlaceholder';
 
 const childSchema = z.object({
   childName: z.string().min(1, 'Child name is required').max(100),
@@ -127,13 +131,69 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
     });
   }, [watchedChildren.map(c => `${c.dateOfBirth?.getTime()}-${c.numberOfDays}-${c.dailySessions?.join(',')}`).join('|'), setValue]);
 
-  const onSubmit = async (data: HolidayCampFormData) => {
+  const [showQRModal, setShowQRModal] = useState(false);
+  const [registrationResult, setRegistrationResult] = useState<any>(null);
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
+  const [registrationType, setRegistrationType] = useState<'online_only' | 'online_paid'>('online_only');
+
+  const onSubmit = async (data: HolidayCampFormData, buttonType: 'register' | 'pay') => {
     if (!config) return;
+    
     try {
       const totalAmount = data.children.reduce((sum, child) => sum + child.totalPrice, 0);
-      console.log(`${campTitle} form submission:`, { ...data, totalAmount });
+      
+      // Generate unique QR code data
+      const tempId = crypto.randomUUID();
+      const qrCodeData = qrCodeService.generateQRCodeData(tempId);
+      
+      // Prepare registration data
+      const registrationData = {
+        camp_type: campType as any,
+        parent_name: data.parentName,
+        email: data.email,
+        phone: data.phone,
+        emergency_contact: data.emergencyContact,
+        children: data.children.map(child => ({
+          childName: child.childName,
+          dateOfBirth: child.dateOfBirth.toISOString(),
+          ageRange: child.ageRange,
+          specialNeeds: child.specialNeeds || '',
+          selectedDays: Array.from({ length: child.numberOfDays }, (_, i) => `Day ${i + 1}`),
+          selectedSessions: child.dailySessions,
+          price: child.totalPrice,
+        })),
+        total_amount: totalAmount,
+        payment_status: buttonType === 'pay' ? 'paid' as const : 'unpaid' as const,
+        payment_method: buttonType === 'pay' ? 'card' as const : 'pending' as const,
+        registration_type: buttonType === 'pay' ? 'online_paid' as const : 'online_only' as const,
+        qr_code_data: qrCodeData,
+        consent_given: data.consent,
+        status: 'active' as const,
+      };
+
+      // Create registration in database
+      const registration = await campRegistrationService.createRegistration(registrationData);
+      
+      // Generate QR code for display
+      const qrUrl = await qrCodeService.generateQRCode(qrCodeData);
+      
+      // Set state for modal
+      setRegistrationResult(registration);
+      setQrCodeDataUrl(qrUrl);
+      setRegistrationType(buttonType === 'pay' ? 'online_paid' : 'online_only');
+      setShowQRModal(true);
+      
+      // TODO: Call edge function to send email
+      // await supabase.functions.invoke('send-camp-confirmation', {
+      //   body: {
+      //     registrationId: registration.id,
+      //     type: buttonType === 'pay' ? 'register_paid' : 'register_only'
+      //   }
+      // });
+      
       toast.success(config.messages.registrationSuccess);
     } catch (error) {
+      console.error('Registration error:', error);
       toast.error(config.messages.registrationError);
     }
   };
@@ -406,30 +466,40 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
           </div>
         </div>
 
-        <div className="space-y-3">
-          <p className="text-sm text-muted-foreground text-center">{config.messages.chooseOption}</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Button 
-              type="submit" 
-              variant="outline"
-              className="h-12 text-base"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? 'Submitting...' : config.buttons.registerOnly}
-            </Button>
-            <Button 
-              type="submit" 
-              className="h-12 text-base"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? 'Processing...' : config.buttons.registerAndPay}
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground text-center">
-            {config.messages.paymentComingSoon}
-          </p>
+        <PaymentGatewayPlaceholder />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            size="lg"
+            disabled={isSubmitting}
+            onClick={() => handleSubmit((data) => onSubmit(data, 'register'))()}
+          >
+            {isSubmitting ? 'Submitting...' : 'Register Only'}
+          </Button>
+          <Button
+            type="button"
+            className="w-full"
+            size="lg"
+            disabled={isSubmitting}
+            onClick={() => handleSubmit((data) => onSubmit(data, 'pay'))()}
+          >
+            {isSubmitting ? 'Processing...' : 'Register & Pay Now'}
+          </Button>
         </div>
       </form>
+
+      {registrationResult && (
+        <QRCodeDownloadModal
+          open={showQRModal}
+          onOpenChange={setShowQRModal}
+          registration={registrationResult}
+          qrCodeDataUrl={qrCodeDataUrl}
+          registrationType={registrationType}
+        />
+      )}
     </Card>
   );
 };

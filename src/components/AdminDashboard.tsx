@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { LayoutDashboard, Users, Settings, FileText, Shield, Building, Database, MessageSquare, BarChart3 } from "lucide-react";
 import SystemAdministration from './SystemAdministration';
+import { CampRegistrationsManager } from './portals/admin/CampRegistrationsManager';
 import MessageCenter from './communication/MessageCenter';
 import AnalyticsDashboard from './analytics/AnalyticsDashboard';
 import CustomerDashboard from './admin/CustomerDashboard';
@@ -34,6 +35,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ activeTab }) => {
         return <AnalyticsDashboard />;
       case 'customers':
         return <CustomerDashboard />;
+      case 'camp-registrations':
+        return <CampRegistrationsManager />;
       default:
         return renderDashboard();
     }

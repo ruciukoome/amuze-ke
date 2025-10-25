@@ -25,6 +25,7 @@ import Team from "./pages/about/Team";
 import WhoWeAre from "./pages/about/WhoWeAre";
 import WhatWeDo from "./pages/about/WhatWeDo";
 import AnnouncementsPage from "./pages/Announcements";
+import RegistrationScan from "./pages/scan/RegistrationScan";
 
 import { AuthProvider } from "./hooks/useAuth";
 import ProgramRegistration from "./components/ProgramRegistration";
@@ -66,6 +67,9 @@ function App() {
           <Route path="/about/who-we-are" element={<WhoWeAre />} />
           <Route path="/about/what-we-do" element={<WhatWeDo />} />
           <Route path="/announcements" element={<AnnouncementsPage />} />
+              
+              {/* Registration & Scanning */}
+              <Route path="/scan/:qrCode" element={<RegistrationScan />} />
               <Route path="/register/:programId" element={<ProgramRegistration />} />
               <Route path="/register" element={<ProgramRegistration />} />
               <Route path="*" element={<NotFound />} />
