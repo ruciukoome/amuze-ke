@@ -135,8 +135,10 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
   const [registrationResult, setRegistrationResult] = useState<any>(null);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
   const [registrationType, setRegistrationType] = useState<'online_only' | 'online_paid'>('online_only');
+  const [submitType, setSubmitType] = useState<'register' | 'pay'>('register');
 
-  const onSubmit = async (data: HolidayCampFormData, buttonType: 'register' | 'pay') => {
+  const onSubmit = async (data: HolidayCampFormData) => {
+    const buttonType = submitType;
     if (!config) return;
     
     try {
@@ -475,7 +477,10 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
             className="w-full"
             size="lg"
             disabled={isSubmitting}
-            onClick={() => handleSubmit((data) => onSubmit(data, 'register'))()}
+            onClick={() => {
+              setSubmitType('register');
+              handleSubmit(onSubmit)();
+            }}
           >
             {isSubmitting ? 'Submitting...' : 'Register Only'}
           </Button>
@@ -484,7 +489,10 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
             className="w-full"
             size="lg"
             disabled={isSubmitting}
-            onClick={() => handleSubmit((data) => onSubmit(data, 'pay'))()}
+            onClick={() => {
+              setSubmitType('pay');
+              handleSubmit(onSubmit)();
+            }}
           >
             {isSubmitting ? 'Processing...' : 'Register & Pay Now'}
           </Button>
