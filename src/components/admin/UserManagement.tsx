@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
-import { CheckCircle, XCircle, Clock, Users, UserCheck, UserX } from "lucide-react";
+import { CheckCircle, XCircle, Clock, Users, UserCheck, UserX, Edit } from "lucide-react";
 import { ROLES } from '@/services/roleService';
 
 interface PendingUser {
@@ -34,9 +34,11 @@ const UserManagement: React.FC = () => {
   const [approvedUsers, setApprovedUsers] = useState<ApprovedUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedUser, setSelectedUser] = useState<PendingUser | null>(null);
+  const [selectedApprovedUser, setSelectedApprovedUser] = useState<ApprovedUser | null>(null);
   const [selectedRole, setSelectedRole] = useState<string>('');
   const [showApprovalDialog, setShowApprovalDialog] = useState(false);
   const [showRejectionDialog, setShowRejectionDialog] = useState(false);
+  const [showChangeRoleDialog, setShowChangeRoleDialog] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
 
   const fetchUsers = async () => {
@@ -175,6 +177,53 @@ const UserManagement: React.FC = () => {
     }
   };
 
+  const handleChangeRole = (user: ApprovedUser) => {
+    setSelectedApprovedUser(user);
+    setSelectedRole(user.role);
+    setShowChangeRoleDialog(true);
+  };
+
+  const confirmChangeRole = async () => {
+    if (!selectedApprovedUser || !selectedRole) {
+      toast({
+        title: "Error",
+        description: "Please select a role",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const { error } = await (supabase as any).rpc('change_user_role', {
+        _user_id: selectedApprovedUser.id,
+        _new_role: selectedRole.toLowerCase(),
+        _changed_by: user.id
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Role Changed",
+        description: `${selectedApprovedUser.email}'s role has been changed to ${selectedRole}`
+      });
+
+      setShowChangeRoleDialog(false);
+      setSelectedApprovedUser(null);
+      setSelectedRole('');
+      fetchUsers();
+    } catch (error) {
+      console.error('Error changing role:', error);
+      toast({
+        title: "Error",
+        description: "Failed to change user role",
+        variant: "destructive"
+      });
+    }
+  };
+
   const stats = {
     total: pendingUsers.length + approvedUsers.length,
     pending: pendingUsers.length,
@@ -291,6 +340,7 @@ const UserManagement: React.FC = () => {
                 <TableHead>Department</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Approved</TableHead>
+                <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -304,6 +354,12 @@ const UserManagement: React.FC = () => {
                   </TableCell>
                   <TableCell>
                     {user.approved_at ? new Date(user.approved_at).toLocaleDateString() : '-'}
+                  </TableCell>
+                  <TableCell>
+                    <Button size="sm" variant="outline" onClick={() => handleChangeRole(user)}>
+                      <Edit className="h-4 w-4 mr-1" />
+                      Change Role
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}
@@ -374,6 +430,48 @@ const UserManagement: React.FC = () => {
             </Button>
             <Button variant="destructive" onClick={confirmRejection}>
               Reject User
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Change Role Dialog */}
+      <Dialog open={showChangeRoleDialog} onOpenChange={setShowChangeRoleDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Change User Role</DialogTitle>
+            <DialogDescription>
+              Change the role for {selectedApprovedUser?.email}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium">Current Role: <Badge>{selectedApprovedUser?.role.toUpperCase()}</Badge></label>
+              <div className="mt-2">
+                <label className="text-sm font-medium">New Role</label>
+                <Select value={selectedRole} onValueChange={setSelectedRole}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose a new role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ROLES.CEO}>CEO</SelectItem>
+                    <SelectItem value={ROLES.ADMIN}>Admin</SelectItem>
+                    <SelectItem value={ROLES.HR}>HR</SelectItem>
+                    <SelectItem value={ROLES.MARKETING}>Marketing</SelectItem>
+                    <SelectItem value={ROLES.ACCOUNTS}>Accounts</SelectItem>
+                    <SelectItem value={ROLES.COACH}>Coach</SelectItem>
+                    <SelectItem value={ROLES.GOVERNANCE}>Governance</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowChangeRoleDialog(false)}>
+              Cancel
+            </Button>
+            <Button onClick={confirmChangeRole} disabled={!selectedRole || selectedRole === selectedApprovedUser?.role}>
+              Change Role
             </Button>
           </DialogFooter>
         </DialogContent>
