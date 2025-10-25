@@ -5,6 +5,7 @@
 DROP POLICY IF EXISTS "Marketing can manage content" ON content_items;
 DROP POLICY IF EXISTS "Marketing can insert content" ON content_items;
 DROP POLICY IF EXISTS "Marketing can update content" ON content_items;
+DROP POLICY IF EXISTS "Marketing users can manage all content" ON content_items;
 
 -- Create comprehensive policy for marketing users to manage all content
 CREATE POLICY "Marketing users can manage all content"
