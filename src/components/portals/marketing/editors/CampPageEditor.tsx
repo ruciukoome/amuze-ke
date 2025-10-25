@@ -101,11 +101,17 @@ export const CampPageEditor: React.FC<CampPageEditorProps> = ({ isOpen, onClose,
 
     try {
       const campType = campSlug?.replace('-page', '') || '';
-      await cmsService.updateCampPageConfig(campType, formData);
-      toast.success('Camp page updated successfully');
-      onSave();
-      onClose();
+      const result = await cmsService.updateCampPageConfig(campType, formData);
+      
+      if (result) {
+        toast.success('Camp page updated successfully');
+        onSave();
+        onClose();
+      } else {
+        toast.error('Failed to update camp page - please check permissions');
+      }
     } catch (error) {
+      console.error('Error saving camp page:', error);
       toast.error('Failed to update camp page');
     } finally {
       setIsLoading(false);

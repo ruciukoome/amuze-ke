@@ -74,11 +74,17 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
 
     try {
       const formType = formSlug?.replace('-form', '') || '';
-      await cmsService.updateCampFormConfig(formType, formData);
-      toast.success('Camp form updated successfully');
-      onSave();
-      onClose();
+      const result = await cmsService.updateCampFormConfig(formType, formData);
+      
+      if (result) {
+        toast.success('Camp form updated successfully');
+        onSave();
+        onClose();
+      } else {
+        toast.error('Failed to update camp form - please check permissions');
+      }
     } catch (error) {
+      console.error('Error saving camp form:', error);
       toast.error('Failed to update camp form');
     } finally {
       setIsLoading(false);
