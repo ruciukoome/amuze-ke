@@ -347,47 +347,31 @@ export const cmsService = {
       const slug = `${campType}-page`;
       const { data: { user } } = await supabase.auth.getUser();
       
-      // First check if the camp page exists
-      const { data: existing } = await supabaseAny
+      // Use upsert for reliable save - this will insert or update based on slug + content_type
+      const { data, error } = await supabaseAny
         .from('content_items')
-        .select('id')
-        .eq('slug', slug)
-        .eq('content_type', 'camp_page')
-        .maybeSingle();
+        .upsert({
+          slug,
+          content_type: 'camp_page',
+          title: `${campType.charAt(0).toUpperCase() + campType.slice(1)} Camp Page`,
+          status: 'published',
+          metadata: { pageConfig: config },
+          author_id: user?.id,
+          published_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }, {
+          onConflict: 'slug,content_type',
+          ignoreDuplicates: false
+        })
+        .select()
+        .single();
 
-      if (existing) {
-        // Update existing
-        const { data, error } = await supabaseAny
-          .from('content_items')
-          .update({ 
-            metadata: { pageConfig: config }, 
-            updated_at: new Date().toISOString() 
-          })
-          .eq('id', existing.id)
-          .select()
-          .single();
-
-        if (error) throw error;
-        return data;
-      } else {
-        // Insert new
-        const { data, error } = await supabaseAny
-          .from('content_items')
-          .insert({
-            title: `${campType.charAt(0).toUpperCase() + campType.slice(1)} Camp Page`,
-            slug,
-            content_type: 'camp_page',
-            status: 'published',
-            metadata: { pageConfig: config },
-            author_id: user?.id,
-            published_at: new Date().toISOString()
-          })
-          .select()
-          .single();
-
-        if (error) throw error;
-        return data;
+      if (error) {
+        console.error('Upsert error:', error);
+        throw error;
       }
+      
+      return data;
     } catch (err) {
       console.error('Error updating camp page config:', err);
       return null;
@@ -435,47 +419,31 @@ export const cmsService = {
       const slug = `${formType}-form`;
       const { data: { user } } = await supabase.auth.getUser();
       
-      // First check if the camp form exists
-      const { data: existing } = await supabaseAny
+      // Use upsert for reliable save - this will insert or update based on slug + content_type
+      const { data, error } = await supabaseAny
         .from('content_items')
-        .select('id')
-        .eq('slug', slug)
-        .eq('content_type', 'camp_form')
-        .maybeSingle();
+        .upsert({
+          slug,
+          content_type: 'camp_form',
+          title: `${formType.charAt(0).toUpperCase() + formType.slice(1)} Form Config`,
+          status: 'published',
+          metadata: config,
+          author_id: user?.id,
+          published_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        }, {
+          onConflict: 'slug,content_type',
+          ignoreDuplicates: false
+        })
+        .select()
+        .single();
 
-      if (existing) {
-        // Update existing
-        const { data, error } = await supabaseAny
-          .from('content_items')
-          .update({ 
-            metadata: config, 
-            updated_at: new Date().toISOString() 
-          })
-          .eq('id', existing.id)
-          .select()
-          .single();
-
-        if (error) throw error;
-        return data;
-      } else {
-        // Insert new
-        const { data, error } = await supabaseAny
-          .from('content_items')
-          .insert({
-            title: `${formType.charAt(0).toUpperCase() + formType.slice(1)} Form Config`,
-            slug,
-            content_type: 'camp_form',
-            status: 'published',
-            metadata: config,
-            author_id: user?.id,
-            published_at: new Date().toISOString()
-          })
-          .select()
-          .single();
-
-        if (error) throw error;
-        return data;
+      if (error) {
+        console.error('Upsert error:', error);
+        throw error;
       }
+      
+      return data;
     } catch (err) {
       console.error('Error updating camp form config:', err);
       return null;
