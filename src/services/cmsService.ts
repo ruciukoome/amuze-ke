@@ -345,16 +345,49 @@ export const cmsService = {
   async updateCampPageConfig(campType: string, config: any): Promise<ContentItem | null> {
     try {
       const slug = `${campType}-page`;
-      const { data, error } = await supabaseAny
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      // First check if the camp page exists
+      const { data: existing } = await supabaseAny
         .from('content_items')
-        .update({ metadata: config, updated_at: new Date().toISOString() })
+        .select('id')
         .eq('slug', slug)
         .eq('content_type', 'camp_page')
-        .select()
-        .single();
+        .maybeSingle();
 
-      if (error) throw error;
-      return data;
+      if (existing) {
+        // Update existing
+        const { data, error } = await supabaseAny
+          .from('content_items')
+          .update({ 
+            metadata: { pageConfig: config }, 
+            updated_at: new Date().toISOString() 
+          })
+          .eq('id', existing.id)
+          .select()
+          .single();
+
+        if (error) throw error;
+        return data;
+      } else {
+        // Insert new
+        const { data, error } = await supabaseAny
+          .from('content_items')
+          .insert({
+            title: `${campType.charAt(0).toUpperCase() + campType.slice(1)} Camp Page`,
+            slug,
+            content_type: 'camp_page',
+            status: 'published',
+            metadata: { pageConfig: config },
+            author_id: user?.id,
+            published_at: new Date().toISOString()
+          })
+          .select()
+          .single();
+
+        if (error) throw error;
+        return data;
+      }
     } catch (err) {
       console.error('Error updating camp page config:', err);
       return null;
@@ -400,16 +433,49 @@ export const cmsService = {
   async updateCampFormConfig(formType: string, config: any): Promise<ContentItem | null> {
     try {
       const slug = `${formType}-form`;
-      const { data, error } = await supabaseAny
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      // First check if the camp form exists
+      const { data: existing } = await supabaseAny
         .from('content_items')
-        .update({ metadata: config, updated_at: new Date().toISOString() })
+        .select('id')
         .eq('slug', slug)
         .eq('content_type', 'camp_form')
-        .select()
-        .single();
+        .maybeSingle();
 
-      if (error) throw error;
-      return data;
+      if (existing) {
+        // Update existing
+        const { data, error } = await supabaseAny
+          .from('content_items')
+          .update({ 
+            metadata: config, 
+            updated_at: new Date().toISOString() 
+          })
+          .eq('id', existing.id)
+          .select()
+          .single();
+
+        if (error) throw error;
+        return data;
+      } else {
+        // Insert new
+        const { data, error } = await supabaseAny
+          .from('content_items')
+          .insert({
+            title: `${formType.charAt(0).toUpperCase() + formType.slice(1)} Form Config`,
+            slug,
+            content_type: 'camp_form',
+            status: 'published',
+            metadata: config,
+            author_id: user?.id,
+            published_at: new Date().toISOString()
+          })
+          .select()
+          .single();
+
+        if (error) throw error;
+        return data;
+      }
     } catch (err) {
       console.error('Error updating camp form config:', err);
       return null;
