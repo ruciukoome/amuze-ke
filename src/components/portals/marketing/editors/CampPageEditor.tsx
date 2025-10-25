@@ -6,7 +6,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { cmsService } from '@/services/cmsService';
-import { Trash2, Plus } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { Trash2, Plus, Upload } from 'lucide-react';
 
 interface CampPageEditorProps {
   isOpen: boolean;
@@ -27,10 +28,14 @@ export const CampPageEditor: React.FC<CampPageEditorProps> = ({ isOpen, onClose,
     highlights: ['']
   });
   const [isLoading, setIsLoading] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string>('');
 
   useEffect(() => {
     if (campSlug && isOpen) {
       loadCampData();
+    } else if (!isOpen) {
+      setImagePreview('');
     }
   }, [campSlug, isOpen]);
 
@@ -50,6 +55,43 @@ export const CampPageEditor: React.FC<CampPageEditorProps> = ({ isOpen, onClose,
         time: config.time || '',
         highlights: config.highlights || ['']
       });
+      setImagePreview(config.heroImage || '');
+    }
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select an image file');
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Math.random().toString(36).substring(2)}-${Date.now()}.${fileExt}`;
+      const filePath = `camp-heroes/${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('marketing-assets')
+        .upload(filePath, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('marketing-assets')
+        .getPublicUrl(filePath);
+
+      setFormData({ ...formData, heroImage: publicUrl });
+      setImagePreview(publicUrl);
+      toast.success('Image uploaded successfully');
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast.error('Failed to upload image');
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -118,17 +160,50 @@ export const CampPageEditor: React.FC<CampPageEditorProps> = ({ isOpen, onClose,
           </div>
 
           <div>
-            <Label htmlFor="heroImage">Hero Image Path *</Label>
-            <Input
-              id="heroImage"
-              value={formData.heroImage}
-              onChange={(e) => setFormData({ ...formData, heroImage: e.target.value })}
-              placeholder="/src/assets/camping.jpg"
-              required
-            />
-            <p className="text-xs text-muted-foreground mt-1">
-              Use path format: /src/assets/image-name.jpg
-            </p>
+            <Label htmlFor="heroImage">Hero Image *</Label>
+            <div className="space-y-3">
+              <div className="flex gap-2">
+                <Input
+                  id="heroImage"
+                  value={formData.heroImage}
+                  onChange={(e) => {
+                    setFormData({ ...formData, heroImage: e.target.value });
+                    setImagePreview(e.target.value);
+                  }}
+                  placeholder="https://... or /src/assets/camping.jpg"
+                  required
+                  className="flex-1"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => document.getElementById('heroImageUpload')?.click()}
+                  disabled={isUploading}
+                >
+                  <Upload className="w-4 h-4 mr-2" />
+                  {isUploading ? 'Uploading...' : 'Upload'}
+                </Button>
+                <input
+                  id="heroImageUpload"
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleImageUpload}
+                />
+              </div>
+              {imagePreview && (
+                <div className="relative w-full h-40 rounded-md overflow-hidden border">
+                  <img
+                    src={imagePreview}
+                    alt="Hero preview"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Upload from device or paste image URL
+              </p>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
