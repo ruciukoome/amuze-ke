@@ -310,15 +310,22 @@ export const cmsService = {
   async getCampPageConfig(campType: string): Promise<ContentItem | null> {
     try {
       const slug = `${campType}-page`;
+      console.log(`[CMS] Fetching camp page config for slug: ${slug}`);
+      
       const { data, error } = await supabaseAny
         .from('content_items')
         .select('*')
         .eq('content_type', 'camp_page')
         .eq('slug', slug)
         .eq('status', 'published')
-        .single();
+        .maybeSingle();
 
-      if (error && error.code !== 'PGRST116') throw error;
+      if (error) {
+        console.error(`[CMS] Error fetching ${slug}:`, error);
+        throw error;
+      }
+      
+      console.log(`[CMS] Query result for ${slug}:`, data);
       return data || null;
     } catch (err) {
       console.error('Error fetching camp page config:', err);

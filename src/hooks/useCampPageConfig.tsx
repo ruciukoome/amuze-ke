@@ -24,20 +24,22 @@ export const useCampPageConfig = (campType: string) => {
         setIsLoading(true);
         setError(null);
         
-        // Add timestamp to prevent caching
+        console.log(`[CampPageConfig] Fetching config for: ${campType}`);
         const data = await cmsService.getCampPageConfig(campType);
         
+        console.log(`[CampPageConfig] Data received:`, data);
+        
         if (data?.metadata?.pageConfig) {
+          console.log(`[CampPageConfig] Using CMS config for ${campType}`);
           setConfig(data.metadata.pageConfig);
         } else {
-          // Use default config if CMS data not found
+          console.warn(`[CampPageConfig] No CMS data found for ${campType}, using default`);
           const defaultConfig = defaultCampPageConfigs[campType];
           setConfig(defaultConfig || null);
         }
       } catch (err) {
-        console.error('Error fetching camp page config:', err);
+        console.error(`[CampPageConfig] Error fetching ${campType}:`, err);
         setError(err instanceof Error ? err.message : 'Failed to fetch config');
-        // Fallback to default
         const defaultConfig = defaultCampPageConfigs[campType];
         setConfig(defaultConfig || null);
       } finally {
