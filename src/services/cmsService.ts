@@ -355,6 +355,7 @@ export const cmsService = {
           content_type: 'camp_page',
           title: `${campType.charAt(0).toUpperCase() + campType.slice(1)} Camp Page`,
           status: 'published',
+          content: JSON.stringify(config),
           metadata: { pageConfig: config },
           author_id: user?.id,
           published_at: new Date().toISOString(),
@@ -427,7 +428,8 @@ export const cmsService = {
           content_type: 'camp_form',
           title: `${formType.charAt(0).toUpperCase() + formType.slice(1)} Form Config`,
           status: 'published',
-          metadata: config,
+          content: JSON.stringify(config),
+          metadata: { formConfig: config },
           author_id: user?.id,
           published_at: new Date().toISOString(),
           updated_at: new Date().toISOString()

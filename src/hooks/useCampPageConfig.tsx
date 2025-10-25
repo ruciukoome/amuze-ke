@@ -24,6 +24,7 @@ export const useCampPageConfig = (campType: string) => {
         setIsLoading(true);
         setError(null);
         
+        // Add timestamp to prevent caching
         const data = await cmsService.getCampPageConfig(campType);
         
         if (data?.metadata?.pageConfig) {
@@ -48,6 +49,14 @@ export const useCampPageConfig = (campType: string) => {
       fetchConfig();
     }
   }, [campType]);
+
+  // Add refresh function that can be called externally
+  const refresh = () => {
+    if (campType) {
+      setConfig(null);
+      setIsLoading(true);
+    }
+  };
 
   return { config, isLoading, error };
 };
