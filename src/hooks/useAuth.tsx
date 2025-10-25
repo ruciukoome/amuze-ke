@@ -133,12 +133,31 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
 
       if (data.user) {
+        // Check approval status
+        const { data: profileData } = await (supabase as any)
+          .from('profiles')
+          .select('approval_status')
+          .eq('id', data.user.id)
+          .maybeSingle();
+
+        if (profileData && profileData.approval_status === 'pending') {
+          console.log('User account pending approval');
+          await supabase.auth.signOut();
+          throw new Error('Your account is pending admin approval. Please wait for confirmation.');
+        }
+
+        if (profileData && profileData.approval_status === 'rejected') {
+          console.log('User account rejected');
+          await supabase.auth.signOut();
+          throw new Error('Your account registration was rejected. Please contact support.');
+        }
+
         const userData = await fetchUserProfile(data.user.id);
         
         if (!userData?.role) {
           console.error('No role assigned to user');
           await supabase.auth.signOut();
-          return false;
+          throw new Error('No role assigned. Please contact an administrator.');
         }
 
         const userObject = {

@@ -59,9 +59,15 @@ const Admin = () => {
           description: "You have successfully logged in."
         });
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Login error:', err);
-      setError('An unexpected error occurred');
+      const errorMessage = err?.message || 'An unexpected error occurred';
+      setError(errorMessage);
+      toast({
+        title: "Login Failed",
+        description: errorMessage,
+        variant: "destructive"
+      });
     }
   };
   const handleSignup = async (e: React.FormEvent) => {
@@ -82,8 +88,9 @@ const Admin = () => {
         });
       } else {
         toast({
-          title: "Account Created!",
-          description: "You can now log in with your credentials."
+          title: "Registration Submitted!",
+          description: "Please check your email to confirm your account. Once confirmed, an administrator will review and approve your access.",
+          duration: 6000
         });
         setEmail('');
         setPassword('');
