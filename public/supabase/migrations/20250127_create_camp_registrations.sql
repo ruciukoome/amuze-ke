@@ -23,11 +23,11 @@ CREATE TABLE IF NOT EXISTS public.camp_registrations (
 );
 
 -- Create index for faster lookups
-CREATE INDEX idx_camp_registrations_qr_code ON public.camp_registrations(qr_code_data);
-CREATE INDEX idx_camp_registrations_email ON public.camp_registrations(email);
-CREATE INDEX idx_camp_registrations_camp_type ON public.camp_registrations(camp_type);
-CREATE INDEX idx_camp_registrations_payment_status ON public.camp_registrations(payment_status);
-CREATE INDEX idx_camp_registrations_created_at ON public.camp_registrations(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_camp_registrations_qr_code ON public.camp_registrations(qr_code_data);
+CREATE INDEX IF NOT EXISTS idx_camp_registrations_email ON public.camp_registrations(email);
+CREATE INDEX IF NOT EXISTS idx_camp_registrations_camp_type ON public.camp_registrations(camp_type);
+CREATE INDEX IF NOT EXISTS idx_camp_registrations_payment_status ON public.camp_registrations(payment_status);
+CREATE INDEX IF NOT EXISTS idx_camp_registrations_created_at ON public.camp_registrations(created_at DESC);
 
 -- Enable RLS
 ALTER TABLE public.camp_registrations ENABLE ROW LEVEL SECURITY;
@@ -68,6 +68,7 @@ BEGIN
 END;
 $$;
 
+DROP TRIGGER IF EXISTS trigger_set_registration_number ON public.camp_registrations;
 CREATE TRIGGER trigger_set_registration_number
 BEFORE INSERT ON public.camp_registrations
 FOR EACH ROW
@@ -84,6 +85,7 @@ BEGIN
 END;
 $$;
 
+DROP TRIGGER IF EXISTS trigger_update_camp_registration_timestamp ON public.camp_registrations;
 CREATE TRIGGER trigger_update_camp_registration_timestamp
 BEFORE UPDATE ON public.camp_registrations
 FOR EACH ROW

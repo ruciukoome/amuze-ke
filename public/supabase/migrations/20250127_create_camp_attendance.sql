@@ -12,9 +12,9 @@ CREATE TABLE IF NOT EXISTS public.camp_attendance (
 );
 
 -- Create indexes for faster lookups
-CREATE INDEX idx_camp_attendance_registration ON public.camp_attendance(registration_id);
-CREATE INDEX idx_camp_attendance_date ON public.camp_attendance(attendance_date DESC);
-CREATE INDEX idx_camp_attendance_child ON public.camp_attendance(child_name);
+CREATE INDEX IF NOT EXISTS idx_camp_attendance_registration ON public.camp_attendance(registration_id);
+CREATE INDEX IF NOT EXISTS idx_camp_attendance_date ON public.camp_attendance(attendance_date DESC);
+CREATE INDEX IF NOT EXISTS idx_camp_attendance_child ON public.camp_attendance(child_name);
 
 -- Enable RLS
 ALTER TABLE public.camp_attendance ENABLE ROW LEVEL SECURITY;

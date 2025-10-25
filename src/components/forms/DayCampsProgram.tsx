@@ -152,7 +152,7 @@ const DayCampsProgram = () => {
 
       const registration = await campRegistrationService.createRegistration(registrationData);
       
-      if (!registration?.id) {
+      if (!registration || !registration.id) {
         throw new Error('Registration failed - no ID returned');
       }
       
