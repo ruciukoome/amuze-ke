@@ -146,6 +146,15 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
     );
   }
 
+  // Validate config has all required fields
+  if (!config.fields || !config.pricing || !config.buttons || !config.messages) {
+    return (
+      <Card className="p-8 sticky top-8">
+        <p className="text-center text-destructive">Form configuration is incomplete. Please contact support.</p>
+      </Card>
+    );
+  }
+
   return (
     <Card className="p-8 sticky top-8">
       <h3 className="text-2xl font-bold text-primary mb-6">{campTitle}</h3>

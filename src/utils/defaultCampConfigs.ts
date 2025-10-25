@@ -162,10 +162,10 @@ const baseFormConfig: Omit<CampFormConfig, 'ageGroups'> = {
 };
 
 export const defaultCampFormConfigs: Record<string, CampFormConfig> = {
-  'easter': baseFormConfig,
-  'summer': baseFormConfig,
-  'end-year': baseFormConfig,
-  'mid-term': baseFormConfig,
+  'easter': { ...baseFormConfig },
+  'summer': { ...baseFormConfig },
+  'end-year': { ...baseFormConfig },
+  'mid-term': { ...baseFormConfig },
   'holiday-camp': {
     pricing: {
       halfDayRate: 1500,
