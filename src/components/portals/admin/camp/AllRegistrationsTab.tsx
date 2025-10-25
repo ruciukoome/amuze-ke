@@ -102,6 +102,7 @@ export const AllRegistrationsTab: React.FC = () => {
                 <SelectItem value="mid-term-1">Mid Term 1</SelectItem>
                 <SelectItem value="mid-term-2">Mid Term 2</SelectItem>
                 <SelectItem value="mid-term-3">Mid Term 3</SelectItem>
+                <SelectItem value="day-camps">Day Camps</SelectItem>
               </SelectContent>
             </Select>
             <Select value={paymentFilter} onValueChange={setPaymentFilter}>

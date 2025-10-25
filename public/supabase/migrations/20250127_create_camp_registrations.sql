@@ -2,7 +2,7 @@
 CREATE TABLE IF NOT EXISTS public.camp_registrations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   registration_number TEXT UNIQUE NOT NULL,
-  camp_type TEXT NOT NULL CHECK (camp_type IN ('easter', 'summer', 'end-year', 'mid-term-1', 'mid-term-2', 'mid-term-3')),
+  camp_type TEXT NOT NULL CHECK (camp_type IN ('easter', 'summer', 'end-year', 'mid-term-1', 'mid-term-2', 'mid-term-3', 'day-camps')),
   parent_name TEXT NOT NULL,
   email TEXT NOT NULL,
   phone TEXT NOT NULL,
