@@ -1,16 +1,31 @@
 import { supabase } from '@/integrations/supabase/client';
-import { CampRegistration } from '@/types/campRegistration';
+import { CampRegistration, CampChild } from '@/types/campRegistration';
+import { Tables } from '@/integrations/supabase/types';
+
+type DbCampRegistration = Tables<'camp_registrations'>;
+
+// Helper to convert DB row to CampRegistration
+const fromDb = (row: DbCampRegistration): CampRegistration => ({
+  ...row,
+  children: row.children as unknown as CampChild[],
+} as CampRegistration);
+
+// Helper to convert CampRegistration to DB format
+const toDb = (data: Partial<CampRegistration>): any => ({
+  ...data,
+  children: data.children ? (data.children as any) : undefined,
+});
 
 export const campRegistrationService = {
   async createRegistration(data: Omit<CampRegistration, 'id' | 'registration_number' | 'created_at' | 'updated_at'>) {
     const { data: registration, error } = await supabase
       .from('camp_registrations')
-      .insert(data)
+      .insert(toDb(data))
       .select()
       .single();
 
     if (error) throw error;
-    return registration;
+    return fromDb(registration);
   },
 
   async getRegistrationById(id: string) {
@@ -21,7 +36,7 @@ export const campRegistrationService = {
       .single();
 
     if (error) throw error;
-    return data as CampRegistration;
+    return fromDb(data);
   },
 
   async getRegistrationByQRCode(qrCode: string) {
@@ -32,7 +47,7 @@ export const campRegistrationService = {
       .single();
 
     if (error) throw error;
-    return data as CampRegistration;
+    return fromDb(data);
   },
 
   async getRegistrationByNumber(registrationNumber: string) {
@@ -43,7 +58,7 @@ export const campRegistrationService = {
       .single();
 
     if (error) throw error;
-    return data as CampRegistration;
+    return fromDb(data);
   },
 
   async getAllRegistrations(filters?: {
@@ -73,19 +88,19 @@ export const campRegistrationService = {
     const { data, error } = await query;
 
     if (error) throw error;
-    return data as CampRegistration[];
+    return data.map(fromDb);
   },
 
   async updateRegistration(id: string, updates: Partial<CampRegistration>) {
     const { data, error } = await supabase
       .from('camp_registrations')
-      .update(updates)
+      .update(toDb(updates))
       .eq('id', id)
       .select()
       .single();
 
     if (error) throw error;
-    return data as CampRegistration;
+    return fromDb(data);
   },
 
   async addAdminNote(id: string, note: string) {
@@ -124,6 +139,6 @@ export const campRegistrationService = {
       .order('created_at', { ascending: false });
 
     if (error) throw error;
-    return data as CampRegistration[];
+    return data.map(fromDb);
   },
 };
