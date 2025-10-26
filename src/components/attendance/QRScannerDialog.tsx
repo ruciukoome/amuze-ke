@@ -31,39 +31,53 @@ export const QRScannerDialog = ({ open, onClose, onScanSuccess }: QRScannerDialo
       return;
     }
 
-    // Initialize scanner when dialog opens
-    const scanner = new Html5QrcodeScanner(
-      'qr-reader',
-      {
-        fps: 10,
-        qrbox: { width: 250, height: 250 },
-        aspectRatio: 1.0,
-        videoConstraints: {
-          facingMode: { ideal: "environment" }
-        }
-      },
-      false
-    );
-
-    scanner.render(
-      (decodedText) => {
-        // Success callback
-        onScanSuccess(decodedText);
-        scanner.clear().catch(console.error);
-        scannerRef.current = null;
-      },
-      (errorMessage) => {
-        // Error callback - we can ignore most of these as they're just "no QR code found" messages
-        if (errorMessage.includes('NotFoundException')) {
-          return; // Ignore - just means no QR code in frame yet
-        }
-        console.warn('QR Scan error:', errorMessage);
+    // Wait for DOM element to be available before initializing scanner
+    const initScanner = () => {
+      const element = document.getElementById('qr-reader');
+      if (!element) {
+        console.warn('QR reader element not found, retrying...');
+        setTimeout(initScanner, 100);
+        return;
       }
-    );
 
-    scannerRef.current = scanner;
+      // Initialize scanner when dialog opens and element exists
+      const scanner = new Html5QrcodeScanner(
+        'qr-reader',
+        {
+          fps: 10,
+          qrbox: { width: 250, height: 250 },
+          aspectRatio: 1.0,
+          videoConstraints: {
+            facingMode: { ideal: "environment" }
+          }
+        },
+        false
+      );
+
+      scanner.render(
+        (decodedText) => {
+          // Success callback
+          onScanSuccess(decodedText);
+          scanner.clear().catch(console.error);
+          scannerRef.current = null;
+        },
+        (errorMessage) => {
+          // Error callback - we can ignore most of these as they're just "no QR code found" messages
+          if (errorMessage.includes('NotFoundException')) {
+            return; // Ignore - just means no QR code in frame yet
+          }
+          console.warn('QR Scan error:', errorMessage);
+        }
+      );
+
+      scannerRef.current = scanner;
+    };
+
+    // Start initialization with a small delay to ensure DOM is ready
+    const timeoutId = setTimeout(initScanner, 50);
 
     return () => {
+      clearTimeout(timeoutId);
       if (scannerRef.current) {
         scannerRef.current.clear().catch(console.error);
         scannerRef.current = null;
