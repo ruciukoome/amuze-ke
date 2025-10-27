@@ -297,6 +297,7 @@ export const AttendanceMarkingTab: React.FC = () => {
                 <SelectItem value="easter">Easter</SelectItem>
                 <SelectItem value="summer">Summer</SelectItem>
                 <SelectItem value="end-year">End Year</SelectItem>
+                <SelectItem value="little-forest">Little Forest</SelectItem>
               </SelectContent>
             </Select>
           </div>

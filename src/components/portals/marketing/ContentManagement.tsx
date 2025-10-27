@@ -22,8 +22,9 @@ import NavigationManager from './NavigationManager';
 import SeedCMSButton from '@/components/admin/SeedCMSButton';
 import { CampPageEditor } from './editors/CampPageEditor';
 import { CampFormEditor } from './editors/CampFormEditor';
+import { LittleForestEditor } from './editors/LittleForestEditor';
 
-type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | 'about' | 'service' | 'camp-page' | 'camp-form' | null;
+type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | 'about' | 'service' | 'camp-page' | 'camp-form' | 'little-forest' | null;
 
 const ContentManagement = () => {
   const isMobile = useIsMobile();
@@ -307,7 +308,7 @@ const ContentManagement = () => {
         </TabsContent>
 
         <TabsContent value="camps" className="space-y-4">
-          <div className="grid md:grid-cols-2 gap-4">
+          <div className="grid md:grid-cols-3 gap-4">
             <Card>
               <CardHeader>
                 <CardTitle>Camp Pages</CardTitle>
@@ -371,6 +372,28 @@ const ContentManagement = () => {
                     ))}
                   </div>
                 )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Little Forest Explorers</CardTitle>
+                <CardDescription>Manage Little Forest registration form</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <p className="text-sm text-muted-foreground">
+                    Customize the Little Forest Explorers registration form including pricing, field labels, and messages.
+                  </p>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => setActiveEditor('little-forest')}
+                  >
+                    <Edit className="h-4 w-4 mr-2" />
+                    Edit Little Forest Form
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -479,6 +502,14 @@ const ContentManagement = () => {
           isOpen={true}
           onClose={closeEditor}
           formSlug={editingItem}
+          onSave={handleSave}
+        />
+      )}
+
+      {activeEditor === 'little-forest' && (
+        <LittleForestEditor
+          isOpen={true}
+          onClose={closeEditor}
           onSave={handleSave}
         />
       )}

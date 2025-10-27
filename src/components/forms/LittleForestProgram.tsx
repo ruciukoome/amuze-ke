@@ -18,6 +18,7 @@ import { QRCodeDownloadModal } from '@/components/camp/QRCodeDownloadModal';
 import { campRegistrationService } from '@/services/campRegistrationService';
 import { qrCodeService } from '@/services/qrCodeService';
 import type { CampRegistration } from '@/types/campRegistration';
+import { useLittleForestConfig } from '@/hooks/useLittleForestConfig';
 
 // Child schema for multiple children support
 const childSchema = z.object({
@@ -41,9 +42,10 @@ const littleForestSchema = z.object({
 
 type LittleForestFormData = z.infer<typeof littleForestSchema>;
 
-const SESSION_PRICE = 1500; // KES per session
-
 const LittleForestProgram = () => {
+  const { config, isLoading: configLoading } = useLittleForestConfig();
+  const SESSION_PRICE = config.pricing.sessionRate;
+
   const [submitType, setSubmitType] = useState<'register' | 'pay'>('register');
   const [showQRModal, setShowQRModal] = useState(false);
   const [registrationResult, setRegistrationResult] = useState<CampRegistration | null>(null);
@@ -88,7 +90,7 @@ const LittleForestProgram = () => {
       total += childPrice;
     });
     setTotalAmount(total);
-  }, [watchChildren, setValue]);
+  }, [watchChildren, setValue, SESSION_PRICE]);
 
   const onSubmit = async (data: LittleForestFormData) => {
     try {
@@ -97,7 +99,7 @@ const LittleForestProgram = () => {
       const paymentMethod: 'card' | 'pending' = submitType === 'pay' ? 'card' : 'pending';
       
       const registrationData = {
-        camp_type: 'day-camps' as const,
+        camp_type: 'little-forest' as const,
         parent_name: data.parentName,
         email: data.email,
         phone: data.phone,
@@ -131,10 +133,10 @@ const LittleForestProgram = () => {
       setQrCodeDataUrl(qrCodeUrl);
       setShowQRModal(true);
 
-      toast.success(`Registration successful! Number: ${result.registration_number}`);
+      toast.success(config.messages.registrationSuccess);
     } catch (error) {
       console.error('Registration error:', error);
-      toast.error('Registration failed. Please try again.');
+      toast.error(config.messages.registrationError);
     }
   };
 
@@ -181,6 +183,10 @@ const LittleForestProgram = () => {
     activity: 'Closing Song',
     skills: 'Routine & Transition'
   }];
+
+  if (configLoading) {
+    return <div className="container mx-auto px-4 py-8 text-center">Loading form configuration...</div>;
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -259,8 +265,8 @@ const LittleForestProgram = () => {
             
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               <div>
-                <Label htmlFor="parentName" className="text-base font-medium">Parent Name *</Label>
-                <Input id="parentName" {...register('parentName')} className="mt-2" placeholder="Enter your full name" />
+                <Label htmlFor="parentName" className="text-base font-medium">{config.fields.parentName.label}</Label>
+                <Input id="parentName" {...register('parentName')} className="mt-2" placeholder={config.fields.parentName.placeholder} />
                 {errors.parentName && <p className="text-destructive text-sm mt-1">{errors.parentName.message}</p>}
               </div>
 
@@ -276,7 +282,7 @@ const LittleForestProgram = () => {
                     className="gap-2"
                   >
                     <Plus className="h-4 w-4" />
-                    Add Child
+                    {config.buttons.addChild}
                   </Button>
                 </div>
 
@@ -298,10 +304,10 @@ const LittleForestProgram = () => {
                     </div>
 
                     <div>
-                      <Label htmlFor={`children.${index}.childName`}>Child's Name *</Label>
+                      <Label htmlFor={`children.${index}.childName`}>{config.fields.childName.label}</Label>
                       <Input
                         {...register(`children.${index}.childName`)}
-                        placeholder="Enter child's name"
+                        placeholder={config.fields.childName.placeholder}
                         className="mt-2"
                       />
                       {errors.children?.[index]?.childName && (
@@ -312,19 +318,21 @@ const LittleForestProgram = () => {
                     </div>
 
                     <div>
-                      <Label htmlFor={`children.${index}.childAge`}>Child's Age *</Label>
+                      <Label htmlFor={`children.${index}.childAge`}>{config.fields.childAge.label}</Label>
                       <Controller
                         name={`children.${index}.childAge`}
                         control={control}
                         render={({ field }) => (
                           <Select onValueChange={field.onChange} value={field.value}>
                             <SelectTrigger className="mt-2">
-                              <SelectValue placeholder="Select age range" />
+                              <SelectValue placeholder={config.fields.childAge.placeholder} />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="1-2">1-2 years</SelectItem>
-                              <SelectItem value="2-3">2-3 years</SelectItem>
-                              <SelectItem value="3-below">3 & below</SelectItem>
+                              {config.ageOptions.map(option => (
+                                <SelectItem key={option.value} value={option.value}>
+                                  {option.label}
+                                </SelectItem>
+                              ))}
                             </SelectContent>
                           </Select>
                         )}
@@ -338,20 +346,20 @@ const LittleForestProgram = () => {
 
                     <div>
                       <Label className="text-base font-medium">
-                        Select Days * (KES {SESSION_PRICE.toLocaleString()} per day)
+                        Select Days * ({config.pricing.currency} {SESSION_PRICE.toLocaleString()} per day)
                       </Label>
                       <div className="mt-3 flex gap-6">
-                        {['Monday', 'Friday'].map(day => (
-                          <div key={day} className="flex items-center space-x-3">
+                        {config.dayOptions.map(day => (
+                          <div key={day.value} className="flex items-center space-x-3">
                             <Checkbox
-                              id={`${day}-${index}`}
-                              checked={watchChildren[index]?.selectedDays?.includes(day)}
+                              id={`${day.value}-${index}`}
+                              checked={watchChildren[index]?.selectedDays?.includes(day.value)}
                               onCheckedChange={(checked) =>
-                                handleDayChange(index, day, checked as boolean)
+                                handleDayChange(index, day.value, checked as boolean)
                               }
                             />
-                            <Label htmlFor={`${day}-${index}`} className="text-base">
-                              {day}
+                            <Label htmlFor={`${day.value}-${index}`} className="text-base">
+                              {day.label}
                             </Label>
                           </div>
                         ))}
@@ -377,7 +385,7 @@ const LittleForestProgram = () => {
                           )}
                         />
                         <Label htmlFor={`nanny-${index}`} className="text-base">
-                          Is the child accompanied with a Nanny? (Optional)
+                          {config.fields.nannyOption.label}
                         </Label>
                       </div>
                     </div>
@@ -385,7 +393,7 @@ const LittleForestProgram = () => {
                     {watchChildren[index]?.price > 0 && (
                       <div className="pt-2 border-t">
                         <p className="text-sm font-semibold">
-                          Subtotal: KES {watchChildren[index].price.toLocaleString()}
+                          Subtotal: {config.pricing.currency} {watchChildren[index].price.toLocaleString()}
                         </p>
                       </div>
                     )}
@@ -394,12 +402,12 @@ const LittleForestProgram = () => {
               </div>
 
               <div>
-                <Label htmlFor="emergencyContact" className="text-base font-medium">Emergency Contact *</Label>
+                <Label htmlFor="emergencyContact" className="text-base font-medium">{config.fields.emergencyContact.label}</Label>
                 <Input
                   id="emergencyContact"
                   {...register('emergencyContact')}
                   className="mt-2"
-                  placeholder="+254 700 000 000"
+                  placeholder={config.fields.emergencyContact.placeholder}
                 />
                 {errors.emergencyContact && (
                   <p className="text-destructive text-sm mt-1">{errors.emergencyContact.message}</p>
@@ -408,13 +416,13 @@ const LittleForestProgram = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="email" className="text-base font-medium">Email *</Label>
-                  <Input id="email" type="email" {...register('email')} className="mt-2" placeholder="your@email.com" />
+                  <Label htmlFor="email" className="text-base font-medium">{config.fields.email.label}</Label>
+                  <Input id="email" type="email" {...register('email')} className="mt-2" placeholder={config.fields.email.placeholder} />
                   {errors.email && <p className="text-destructive text-sm mt-1">{errors.email.message}</p>}
                 </div>
                 <div>
-                  <Label htmlFor="phone" className="text-base font-medium">Phone Number *</Label>
-                  <Input id="phone" {...register('phone')} className="mt-2" placeholder="+254 700 000 000" />
+                  <Label htmlFor="phone" className="text-base font-medium">{config.fields.phone.label}</Label>
+                  <Input id="phone" {...register('phone')} className="mt-2" placeholder={config.fields.phone.placeholder} />
                   {errors.phone && <p className="text-destructive text-sm mt-1">{errors.phone.message}</p>}
                 </div>
               </div>
@@ -426,59 +434,53 @@ const LittleForestProgram = () => {
               />
 
               {/* Total Amount Display */}
-              {totalAmount > 0 && (
-                <Card className="p-4 bg-primary/10">
-                  <div className="flex items-center justify-between">
-                    <span className="text-lg font-semibold">Total Amount:</span>
-                    <span className="text-2xl font-bold text-primary">
-                      KES {totalAmount.toLocaleString()}
-                    </span>
-                  </div>
-                </Card>
-              )}
+              <div className="bg-primary/10 rounded-lg p-6 text-center">
+                <p className="text-sm text-muted-foreground mb-2">Total Amount</p>
+                <p className="text-3xl font-bold text-primary">
+                  {config.pricing.currency} {totalAmount.toLocaleString()}
+                </p>
+              </div>
 
-              {/* Payment Gateway Placeholder */}
               <PaymentGatewayPlaceholder />
 
-              {/* Submission Buttons */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setSubmitType('register');
-                    handleSubmit(onSubmit)();
-                  }}
-                  disabled={isSubmitting || !watchConsent}
-                >
-                  {isSubmitting && submitType === 'register' ? 'Registering...' : 'Register Only'}
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() => {
-                    setSubmitType('pay');
-                    handleSubmit(onSubmit)();
-                  }}
-                  disabled={isSubmitting || !watchConsent}
-                >
-                  {isSubmitting && submitType === 'pay' ? 'Processing...' : 'Register & Pay Now'}
-                </Button>
+              <div className="space-y-4">
+                <p className="text-center text-muted-foreground text-sm">{config.messages.chooseOption}</p>
+                
+                <div className="grid gap-3">
+                  <Button
+                    type="submit"
+                    variant="outline"
+                    size="lg"
+                    onClick={() => setSubmitType('register')}
+                    disabled={isSubmitting}
+                    className="w-full"
+                  >
+                    {config.buttons.registerOnly}
+                  </Button>
+                  
+                  <Button
+                    type="submit"
+                    size="lg"
+                    onClick={() => setSubmitType('pay')}
+                    disabled={isSubmitting}
+                    className="w-full"
+                  >
+                    {config.buttons.registerAndPay}
+                  </Button>
+                </div>
               </div>
             </form>
           </Card>
         </div>
-      </div>
 
-      {/* QR Code Modal */}
-      {registrationResult && (
         <QRCodeDownloadModal
           open={showQRModal}
           onOpenChange={setShowQRModal}
-          registration={registrationResult}
+          registration={registrationResult!}
           qrCodeDataUrl={qrCodeDataUrl}
-          registrationType={registrationResult.registration_type as 'online_only' | 'online_paid'}
+          registrationType={submitType === 'register' ? 'online_only' : 'online_paid'}
         />
-      )}
+      </div>
     </div>
   );
 };
