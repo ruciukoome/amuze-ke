@@ -55,9 +55,29 @@ const TeamBuildingProgram = () => {
 
   const onSubmit = async (data: TeamBuildingFormData) => {
     try {
-      console.log("Team Building form submission:", data);
-      toast.success("Registration submitted successfully! We will contact you soon.");
+      // Save to database
+      const { teamBuildingService } = await import('@/services/programRegistrationService');
+      const registration = await teamBuildingService.create(data);
+
+      // Send confirmation email
+      const { supabase } = await import('@/integrations/supabase/client');
+      await supabase.functions.invoke('send-program-confirmation', {
+        body: {
+          email: data.email,
+          name: data.email, // Using email as name since there's no name field
+          programType: 'team-building',
+          details: {
+            occasion: data.occasion,
+            package: data.package,
+            eventDate: data.eventDate,
+            location: data.location
+          }
+        }
+      });
+
+      toast.success("Registration submitted successfully! Check your email for confirmation.");
     } catch (error) {
+      console.error('Registration error:', error);
       toast.error("Failed to submit registration. Please try again.");
     }
   };
