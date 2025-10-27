@@ -1,5 +1,5 @@
-import React from 'react';
-import { useForm } from 'react-hook-form';
+import React, { useState, useEffect } from 'react';
+import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Card } from '@/components/ui/card';
@@ -9,57 +9,153 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { Baby, Clock, Heart, ArrowLeft } from 'lucide-react';
+import { Baby, Clock, Heart, ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import dailyActivitiesImage from '@/assets/daily-activities.jpg';
 import { ConsentDialog } from './ConsentDialog';
-const littleForestSchema = z.object({
-  parentName: z.string().min(1, 'Parent name is required').max(100),
-  childName: z.string().min(1, 'Child name is required').max(100),
-  childAge: z.enum(['1-2', '2-3', '3-below']),
-  daySelection: z.array(z.string()).min(1, 'Please select at least one day'),
-  nannyOption: z.boolean().default(false),
-  email: z.string().email('Invalid email address'),
-  phone: z.string().min(1, 'Phone number is required').max(20),
-  consent: z.boolean().refine(val => val === true, 'Consent is required')
+import { PaymentGatewayPlaceholder } from '@/components/camp/PaymentGatewayPlaceholder';
+import { QRCodeDownloadModal } from '@/components/camp/QRCodeDownloadModal';
+import { campRegistrationService } from '@/services/campRegistrationService';
+import { qrCodeService } from '@/services/qrCodeService';
+import type { CampRegistration } from '@/types/campRegistration';
+
+// Child schema for multiple children support
+const childSchema = z.object({
+  childName: z.string().min(2, 'Child name must be at least 2 characters'),
+  childAge: z.enum(['1-2', '2-3', '3-below'], {
+    required_error: 'Please select child age',
+  }),
+  selectedDays: z.array(z.string()).min(1, 'Select at least one day'),
+  nannyRequired: z.boolean().default(false),
+  price: z.number().default(0),
 });
+
+const littleForestSchema = z.object({
+  parentName: z.string().min(2, 'Parent name must be at least 2 characters'),
+  children: z.array(childSchema).min(1, 'At least one child is required'),
+  emergencyContact: z.string().min(10, 'Emergency contact must be at least 10 digits'),
+  email: z.string().email('Invalid email address'),
+  phone: z.string().min(10, 'Phone number must be at least 10 digits'),
+  consent: z.boolean().refine(val => val === true, 'Consent is required'),
+});
+
 type LittleForestFormData = z.infer<typeof littleForestSchema>;
+
+const SESSION_PRICE = 1500; // KES per session
+
 const LittleForestProgram = () => {
+  const [submitType, setSubmitType] = useState<'register' | 'pay'>('register');
+  const [showQRModal, setShowQRModal] = useState(false);
+  const [registrationResult, setRegistrationResult] = useState<CampRegistration | null>(null);
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
+  const [totalAmount, setTotalAmount] = useState(0);
+
   const {
     register,
     handleSubmit,
     setValue,
     watch,
-    formState: {
-      errors,
-      isSubmitting
-    }
+    control,
+    formState: { errors, isSubmitting },
   } = useForm<LittleForestFormData>({
     resolver: zodResolver(littleForestSchema),
     defaultValues: {
-      daySelection: [],
-      nannyOption: false,
-      consent: false
-    }
+      consent: false,
+      children: [{
+        childName: '',
+        childAge: undefined,
+        selectedDays: [],
+        nannyRequired: false,
+        price: 0,
+      }],
+    },
   });
-  const watchedDays = watch('daySelection') || [];
-  const consent = watch('consent');
+
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: 'children',
+  });
+
+  const watchChildren = watch('children');
+  const watchConsent = watch('consent');
+
+  // Auto-calculate pricing
+  useEffect(() => {
+    let total = 0;
+    watchChildren.forEach((child, index) => {
+      const childPrice = (child.selectedDays?.length || 0) * SESSION_PRICE;
+      setValue(`children.${index}.price`, childPrice);
+      total += childPrice;
+    });
+    setTotalAmount(total);
+  }, [watchChildren, setValue]);
+
   const onSubmit = async (data: LittleForestFormData) => {
     try {
-      console.log('Little Forest Explorers form submission:', data);
-      toast.success('Registration submitted successfully! We will contact you soon.');
+      const registrationType: 'online_only' | 'online_paid' = submitType === 'register' ? 'online_only' : 'online_paid';
+      const paymentStatus: 'unpaid' | 'paid' = submitType === 'register' ? 'unpaid' : 'paid';
+      const paymentMethod: 'card' | 'pending' = submitType === 'pay' ? 'card' : 'pending';
+      
+      const registrationData = {
+        camp_type: 'day-camps' as const,
+        parent_name: data.parentName,
+        email: data.email,
+        phone: data.phone,
+        emergency_contact: data.emergencyContact,
+        children: data.children.map(child => ({
+          childName: child.childName,
+          dateOfBirth: '',
+          ageRange: child.childAge,
+          specialNeeds: child.nannyRequired ? 'Accompanied by Nanny' : '',
+          selectedDays: child.selectedDays,
+          selectedSessions: child.selectedDays,
+          price: child.price,
+        })),
+        total_amount: totalAmount,
+        payment_status: paymentStatus,
+        payment_method: paymentMethod,
+        registration_type: registrationType,
+        qr_code_data: '',
+        consent_given: data.consent,
+        status: 'active' as const,
+      };
+
+      const tempId = `LF-${Date.now()}`;
+      const qrData = qrCodeService.generateQRCodeData(tempId);
+      registrationData.qr_code_data = qrData;
+
+      const result = await campRegistrationService.createRegistration(registrationData);
+      const qrCodeUrl = await qrCodeService.generateQRCode(result.qr_code_data);
+      
+      setRegistrationResult(result);
+      setQrCodeDataUrl(qrCodeUrl);
+      setShowQRModal(true);
+
+      toast.success(`Registration successful! Number: ${result.registration_number}`);
     } catch (error) {
-      toast.error('Failed to submit registration. Please try again.');
+      console.error('Registration error:', error);
+      toast.error('Registration failed. Please try again.');
     }
   };
-  const handleDayChange = (day: string, checked: boolean) => {
-    const currentDays = watchedDays;
-    if (checked) {
-      setValue('daySelection', [...currentDays, day]);
-    } else {
-      setValue('daySelection', currentDays.filter(d => d !== day));
-    }
+
+  const addChild = () => {
+    append({
+      childName: '',
+      childAge: undefined,
+      selectedDays: [],
+      nannyRequired: false,
+      price: 0,
+    });
   };
+
+  const handleDayChange = (childIndex: number, day: string, checked: boolean) => {
+    const currentDays = watchChildren[childIndex]?.selectedDays || [];
+    const newDays = checked
+      ? [...currentDays, day]
+      : currentDays.filter((d) => d !== day);
+    setValue(`children.${childIndex}.selectedDays`, newDays);
+  };
+
   const schedule = [{
     time: '10:00',
     activity: 'Welcome Song & Nature Walk',
@@ -85,7 +181,9 @@ const LittleForestProgram = () => {
     activity: 'Closing Song',
     skills: 'Routine & Transition'
   }];
-  return <div className="min-h-screen bg-background">
+
+  return (
+    <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8">
         <div className="mb-8">
           <Link to="/" className="inline-flex items-center gap-2 text-primary hover:text-primary/80 font-medium">
@@ -126,7 +224,8 @@ const LittleForestProgram = () => {
                 Daily Schedule
               </h3>
               <div className="space-y-4">
-                {schedule.map((item, index) => <div key={index} className="flex gap-4 p-4 rounded-lg bg-accent/30">
+                {schedule.map((item, index) => (
+                  <div key={index} className="flex gap-4 p-4 rounded-lg bg-accent/30">
                     <div className="text-primary font-semibold min-w-[60px]">
                       {item.time}
                     </div>
@@ -134,7 +233,8 @@ const LittleForestProgram = () => {
                       <h4 className="font-medium">{item.activity}</h4>
                       <p className="text-sm text-muted-foreground">{item.skills}</p>
                     </div>
-                  </div>)}
+                  </div>
+                ))}
               </div>
             </Card>
 
@@ -164,47 +264,146 @@ const LittleForestProgram = () => {
                 {errors.parentName && <p className="text-destructive text-sm mt-1">{errors.parentName.message}</p>}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="childName" className="text-base font-medium">Child Name *</Label>
-                  <Input id="childName" {...register('childName')} className="mt-2" placeholder="Child's name" />
-                  {errors.childName && <p className="text-destructive text-sm mt-1">{errors.childName.message}</p>}
+              {/* Children Section */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <Label className="text-base font-medium">Children Information</Label>
+                  <Button
+                    type="button"
+                    onClick={addChild}
+                    variant="outline"
+                    size="sm"
+                    className="gap-2"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add Child
+                  </Button>
                 </div>
-                <div>
-                  <Label htmlFor="childAge" className="text-base font-medium">Child Age *</Label>
-                  <Select onValueChange={value => setValue('childAge', value as any)}>
-                    <SelectTrigger className="mt-2">
-                      <SelectValue placeholder="Select age range" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1-2">1-2 years</SelectItem>
-                      <SelectItem value="2-3">2-3 years</SelectItem>
-                      <SelectItem value="3-below">3 & below</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {errors.childAge && <p className="text-destructive text-sm mt-1">{errors.childAge.message}</p>}
-                </div>
+
+                {fields.map((field, index) => (
+                  <Card key={field.id} className="p-4 space-y-4 border-2">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-semibold">Child {index + 1}</h4>
+                      {fields.length > 1 && (
+                        <Button
+                          type="button"
+                          onClick={() => remove(index)}
+                          variant="ghost"
+                          size="sm"
+                          className="text-destructive hover:text-destructive"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
+
+                    <div>
+                      <Label htmlFor={`children.${index}.childName`}>Child's Name *</Label>
+                      <Input
+                        {...register(`children.${index}.childName`)}
+                        placeholder="Enter child's name"
+                        className="mt-2"
+                      />
+                      {errors.children?.[index]?.childName && (
+                        <p className="text-destructive text-sm mt-1">
+                          {errors.children[index]?.childName?.message}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <Label htmlFor={`children.${index}.childAge`}>Child's Age *</Label>
+                      <Controller
+                        name={`children.${index}.childAge`}
+                        control={control}
+                        render={({ field }) => (
+                          <Select onValueChange={field.onChange} value={field.value}>
+                            <SelectTrigger className="mt-2">
+                              <SelectValue placeholder="Select age range" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="1-2">1-2 years</SelectItem>
+                              <SelectItem value="2-3">2-3 years</SelectItem>
+                              <SelectItem value="3-below">3 & below</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        )}
+                      />
+                      {errors.children?.[index]?.childAge && (
+                        <p className="text-destructive text-sm mt-1">
+                          {errors.children[index]?.childAge?.message}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <Label className="text-base font-medium">
+                        Select Days * (KES {SESSION_PRICE.toLocaleString()} per day)
+                      </Label>
+                      <div className="mt-3 flex gap-6">
+                        {['Monday', 'Friday'].map(day => (
+                          <div key={day} className="flex items-center space-x-3">
+                            <Checkbox
+                              id={`${day}-${index}`}
+                              checked={watchChildren[index]?.selectedDays?.includes(day)}
+                              onCheckedChange={(checked) =>
+                                handleDayChange(index, day, checked as boolean)
+                              }
+                            />
+                            <Label htmlFor={`${day}-${index}`} className="text-base">
+                              {day}
+                            </Label>
+                          </div>
+                        ))}
+                      </div>
+                      {errors.children?.[index]?.selectedDays && (
+                        <p className="text-destructive text-sm mt-1">
+                          {errors.children[index]?.selectedDays?.message}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="bg-accent/30 p-4 rounded-lg">
+                      <div className="flex items-center space-x-3">
+                        <Controller
+                          name={`children.${index}.nannyRequired`}
+                          control={control}
+                          render={({ field }) => (
+                            <Checkbox
+                              id={`nanny-${index}`}
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          )}
+                        />
+                        <Label htmlFor={`nanny-${index}`} className="text-base">
+                          Is the child accompanied with a Nanny? (Optional)
+                        </Label>
+                      </div>
+                    </div>
+
+                    {watchChildren[index]?.price > 0 && (
+                      <div className="pt-2 border-t">
+                        <p className="text-sm font-semibold">
+                          Subtotal: KES {watchChildren[index].price.toLocaleString()}
+                        </p>
+                      </div>
+                    )}
+                  </Card>
+                ))}
               </div>
 
               <div>
-                <Label className="text-base font-medium">Day Selection *</Label>
-                <div className="mt-3 flex gap-6">
-                  {['Monday', 'Friday'].map(day => <div key={day} className="flex items-center space-x-3">
-                      <Checkbox id={day} checked={watchedDays.includes(day)} onCheckedChange={checked => handleDayChange(day, checked as boolean)} />
-                      <Label htmlFor={day} className="text-base">{day}</Label>
-                    </div>)}
-                </div>
-                {errors.daySelection && <p className="text-destructive text-sm mt-1">{errors.daySelection.message}</p>}
-              </div>
-
-              <div className="bg-accent/30 p-4 rounded-lg">
-                <div className="flex items-center space-x-3">
-                  <Checkbox id="nannyOption" {...register('nannyOption')} />
-                  <Label htmlFor="nannyOption" className="text-base">
-                    Is the child accompanied with a Nanny? (Optional)
-                  </Label>
-                </div>
-                <p className="text-sm text-muted-foreground mt-2 ml-7">Check if the child will be accompanied by a Nanny.</p>
+                <Label htmlFor="emergencyContact" className="text-base font-medium">Emergency Contact *</Label>
+                <Input
+                  id="emergencyContact"
+                  {...register('emergencyContact')}
+                  className="mt-2"
+                  placeholder="+254 700 000 000"
+                />
+                {errors.emergencyContact && (
+                  <p className="text-destructive text-sm mt-1">{errors.emergencyContact.message}</p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -220,15 +419,68 @@ const LittleForestProgram = () => {
                 </div>
               </div>
 
-              <ConsentDialog checked={consent} onCheckedChange={checked => setValue('consent', checked)} error={errors.consent?.message} />
+              <ConsentDialog
+                checked={watchConsent}
+                onCheckedChange={(checked) => setValue('consent', checked)}
+                error={errors.consent?.message}
+              />
 
-              <Button type="submit" className="w-full h-12 text-base" disabled={isSubmitting}>
-                {isSubmitting ? 'Submitting...' : 'Register Little Explorer'}
-              </Button>
+              {/* Total Amount Display */}
+              {totalAmount > 0 && (
+                <Card className="p-4 bg-primary/10">
+                  <div className="flex items-center justify-between">
+                    <span className="text-lg font-semibold">Total Amount:</span>
+                    <span className="text-2xl font-bold text-primary">
+                      KES {totalAmount.toLocaleString()}
+                    </span>
+                  </div>
+                </Card>
+              )}
+
+              {/* Payment Gateway Placeholder */}
+              <PaymentGatewayPlaceholder />
+
+              {/* Submission Buttons */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setSubmitType('register');
+                    handleSubmit(onSubmit)();
+                  }}
+                  disabled={isSubmitting || !watchConsent}
+                >
+                  {isSubmitting && submitType === 'register' ? 'Registering...' : 'Register Only'}
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setSubmitType('pay');
+                    handleSubmit(onSubmit)();
+                  }}
+                  disabled={isSubmitting || !watchConsent}
+                >
+                  {isSubmitting && submitType === 'pay' ? 'Processing...' : 'Register & Pay Now'}
+                </Button>
+              </div>
             </form>
           </Card>
         </div>
       </div>
-    </div>;
+
+      {/* QR Code Modal */}
+      {registrationResult && (
+        <QRCodeDownloadModal
+          open={showQRModal}
+          onOpenChange={setShowQRModal}
+          registration={registrationResult}
+          qrCodeDataUrl={qrCodeDataUrl}
+          registrationType={registrationResult.registration_type as 'online_only' | 'online_paid'}
+        />
+      )}
+    </div>
+  );
 };
+
 export default LittleForestProgram;
