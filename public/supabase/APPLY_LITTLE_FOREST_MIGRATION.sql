@@ -1,35 +1,36 @@
 -- ===================================================================
--- MIGRATION: Add 'little-forest' to camp_type enum
+-- MIGRATION: Add 'little-forest' to camp_type CHECK constraint
 -- Run this in Supabase SQL Editor
 -- ===================================================================
 
--- Step 1: Add 'little-forest' to the camp_type enum
+-- Step 1: Drop the existing CHECK constraint on camp_type
+ALTER TABLE public.camp_registrations 
+DROP CONSTRAINT IF EXISTS camp_registrations_camp_type_check;
+
+-- Step 2: Add new CHECK constraint with 'little-forest' included
+ALTER TABLE public.camp_registrations 
+ADD CONSTRAINT camp_registrations_camp_type_check 
+CHECK (camp_type IN (
+  'easter', 
+  'summer', 
+  'end-year', 
+  'mid-term-1', 
+  'mid-term-2', 
+  'mid-term-3', 
+  'day-camps',
+  'little-forest'
+));
+
+-- Step 3: Verify the constraint
+SELECT 
+  conname AS constraint_name,
+  pg_get_constraintdef(oid) AS constraint_definition
+FROM pg_constraint
+WHERE conrelid = 'public.camp_registrations'::regclass
+  AND conname = 'camp_registrations_camp_type_check';
+
+-- Success message
 DO $$ 
 BEGIN
-  -- Check if the enum type exists
-  IF EXISTS (SELECT 1 FROM pg_type WHERE typname = 'camp_type') THEN
-    -- Check if 'little-forest' value already exists
-    IF NOT EXISTS (
-      SELECT 1 FROM pg_enum 
-      WHERE enumlabel = 'little-forest' 
-      AND enumtypid = (SELECT oid FROM pg_type WHERE typname = 'camp_type')
-    ) THEN
-      -- Add the new enum value
-      ALTER TYPE camp_type ADD VALUE 'little-forest';
-      RAISE NOTICE 'Successfully added little-forest to camp_type enum';
-    ELSE
-      RAISE NOTICE 'little-forest already exists in camp_type enum';
-    END IF;
-  ELSE
-    RAISE EXCEPTION 'camp_type enum does not exist';
-  END IF;
+  RAISE NOTICE 'Successfully added little-forest to camp_type constraint';
 END $$;
-
--- Step 2: Verify the change
-SELECT enumlabel 
-FROM pg_enum 
-WHERE enumtypid = (SELECT oid FROM pg_type WHERE typname = 'camp_type')
-ORDER BY enumsortorder;
-
--- Step 3: Add comment for documentation
-COMMENT ON TYPE camp_type IS 'Camp types: easter, summer, end-year, day-camps, mid-term-feb-march, mid-term-may-june, mid-term-october, little-forest';
