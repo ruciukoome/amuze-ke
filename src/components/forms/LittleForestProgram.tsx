@@ -473,13 +473,15 @@ const LittleForestProgram = () => {
           </Card>
         </div>
 
-        <QRCodeDownloadModal
-          open={showQRModal}
-          onOpenChange={setShowQRModal}
-          registration={registrationResult!}
-          qrCodeDataUrl={qrCodeDataUrl}
-          registrationType={submitType === 'register' ? 'online_only' : 'online_paid'}
-        />
+        {registrationResult && (
+          <QRCodeDownloadModal
+            open={showQRModal}
+            onOpenChange={setShowQRModal}
+            registration={registrationResult}
+            qrCodeDataUrl={qrCodeDataUrl}
+            registrationType={submitType === 'register' ? 'online_only' : 'online_paid'}
+          />
+        )}
       </div>
     </div>
   );
