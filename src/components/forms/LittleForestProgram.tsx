@@ -94,10 +94,7 @@ const LittleForestProgram = () => {
 
   const onSubmit = async (data: LittleForestFormData) => {
     try {
-      const registrationType: 'online_only' | 'online_paid' = submitType === 'register' ? 'online_only' : 'online_paid';
-      const paymentStatus: 'unpaid' | 'paid' = submitType === 'register' ? 'unpaid' : 'paid';
-      const paymentMethod: 'card' | 'pending' = submitType === 'pay' ? 'card' : 'pending';
-      
+      // Payment integration not yet available - all registrations are unpaid
       const registrationData = {
         camp_type: 'little-forest' as const,
         parent_name: data.parentName,
@@ -114,9 +111,9 @@ const LittleForestProgram = () => {
           price: child.price,
         })),
         total_amount: totalAmount,
-        payment_status: paymentStatus,
-        payment_method: paymentMethod,
-        registration_type: registrationType,
+        payment_status: 'unpaid' as const,
+        payment_method: 'pending' as const,
+        registration_type: 'online_only' as const,
         qr_code_data: '',
         consent_given: data.consent,
         status: 'active' as const,
@@ -134,6 +131,13 @@ const LittleForestProgram = () => {
       setShowQRModal(true);
 
       toast.success(config.messages.registrationSuccess);
+      
+      // Show payment integration message if user clicked "Register and Pay"
+      if (submitType === 'pay') {
+        setTimeout(() => {
+          toast.info('Payment integration coming soon! You will receive an invoice with payment instructions via email.');
+        }, 500);
+      }
     } catch (error) {
       console.error('Registration error:', error);
       toast.error(config.messages.registrationError);
