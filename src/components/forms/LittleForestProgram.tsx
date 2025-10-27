@@ -223,7 +223,7 @@ const LittleForestProgram = () => {
                     {...register('nannyOption')}
                   />
                   <Label htmlFor="nannyOption" className="text-base">
-                    Nanny Required (Optional)
+                    Is the child accompanied with a Nanny? (Optional)
                   </Label>
                 </div>
                 <p className="text-sm text-muted-foreground mt-2 ml-7">
