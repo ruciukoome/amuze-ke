@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 export const kenyanExperiencesService = {
   async create(data: any) {
     const { data: registration, error } = await supabase
-      .from('kenyan_experiences_registrations')
+      .from('kenyan_experiences_registrations' as any)
       .insert([{
         parent_leader: data.parentLeader,
         participants: data.participants,
@@ -25,7 +25,7 @@ export const kenyanExperiencesService = {
 
   async getAll(filters?: { status?: string }) {
     let query = supabase
-      .from('kenyan_experiences_registrations')
+      .from('kenyan_experiences_registrations' as any)
       .select('*')
       .order('created_at', { ascending: false });
 
@@ -40,7 +40,7 @@ export const kenyanExperiencesService = {
 
   async getById(id: string) {
     const { data, error } = await supabase
-      .from('kenyan_experiences_registrations')
+      .from('kenyan_experiences_registrations' as any)
       .select('*')
       .eq('id', id)
       .single();
@@ -51,7 +51,7 @@ export const kenyanExperiencesService = {
 
   async update(id: string, updates: any) {
     const { data, error } = await supabase
-      .from('kenyan_experiences_registrations')
+      .from('kenyan_experiences_registrations' as any)
       .update({ ...updates, updated_at: new Date().toISOString() })
       .eq('id', id)
       .select()
@@ -66,7 +66,7 @@ export const kenyanExperiencesService = {
 export const homeschoolingService = {
   async create(data: any) {
     const { data: registration, error } = await supabase
-      .from('homeschooling_registrations')
+      .from('homeschooling_registrations' as any)
       .insert([{
         parent_name: data.parentName,
         children: data.children,
@@ -88,7 +88,7 @@ export const homeschoolingService = {
 
   async getAll(filters?: { status?: string }) {
     let query = supabase
-      .from('homeschooling_registrations')
+      .from('homeschooling_registrations' as any)
       .select('*')
       .order('created_at', { ascending: false });
 
@@ -103,7 +103,7 @@ export const homeschoolingService = {
 
   async getById(id: string) {
     const { data, error } = await supabase
-      .from('homeschooling_registrations')
+      .from('homeschooling_registrations' as any)
       .select('*')
       .eq('id', id)
       .single();
@@ -114,7 +114,7 @@ export const homeschoolingService = {
 
   async update(id: string, updates: any) {
     const { data, error } = await supabase
-      .from('homeschooling_registrations')
+      .from('homeschooling_registrations' as any)
       .update({ ...updates, updated_at: new Date().toISOString() })
       .eq('id', id)
       .select()
@@ -129,7 +129,7 @@ export const homeschoolingService = {
 export const schoolExperienceService = {
   async create(data: any) {
     const { data: registration, error } = await supabase
-      .from('school_experience_registrations')
+      .from('school_experience_registrations' as any)
       .insert([{
         school_name: data.schoolName,
         number_of_kids: data.numberOfKids,
@@ -156,7 +156,7 @@ export const schoolExperienceService = {
 
   async getAll(filters?: { status?: string }) {
     let query = supabase
-      .from('school_experience_registrations')
+      .from('school_experience_registrations' as any)
       .select('*')
       .order('created_at', { ascending: false });
 
@@ -171,7 +171,7 @@ export const schoolExperienceService = {
 
   async getById(id: string) {
     const { data, error } = await supabase
-      .from('school_experience_registrations')
+      .from('school_experience_registrations' as any)
       .select('*')
       .eq('id', id)
       .single();
@@ -182,7 +182,7 @@ export const schoolExperienceService = {
 
   async update(id: string, updates: any) {
     const { data, error } = await supabase
-      .from('school_experience_registrations')
+      .from('school_experience_registrations' as any)
       .update({ ...updates, updated_at: new Date().toISOString() })
       .eq('id', id)
       .select()
@@ -197,7 +197,7 @@ export const schoolExperienceService = {
 export const teamBuildingService = {
   async create(data: any) {
     const { data: registration, error } = await supabase
-      .from('team_building_registrations')
+      .from('team_building_registrations' as any)
       .insert([{
         occasion: data.occasion,
         adults_number: data.adultsNumber,
@@ -221,7 +221,7 @@ export const teamBuildingService = {
 
   async getAll(filters?: { status?: string }) {
     let query = supabase
-      .from('team_building_registrations')
+      .from('team_building_registrations' as any)
       .select('*')
       .order('created_at', { ascending: false });
 
@@ -236,7 +236,7 @@ export const teamBuildingService = {
 
   async getById(id: string) {
     const { data, error } = await supabase
-      .from('team_building_registrations')
+      .from('team_building_registrations' as any)
       .select('*')
       .eq('id', id)
       .single();
@@ -247,7 +247,7 @@ export const teamBuildingService = {
 
   async update(id: string, updates: any) {
     const { data, error } = await supabase
-      .from('team_building_registrations')
+      .from('team_building_registrations' as any)
       .update({ ...updates, updated_at: new Date().toISOString() })
       .eq('id', id)
       .select()
@@ -262,7 +262,7 @@ export const teamBuildingService = {
 export const partiesService = {
   async create(data: any) {
     const { data: registration, error } = await supabase
-      .from('parties_registrations')
+      .from('parties_registrations' as any)
       .insert([{
         occasion: data.occasion,
         parent_name: data.parentName,
@@ -288,7 +288,7 @@ export const partiesService = {
 
   async getAll(filters?: { status?: string }) {
     let query = supabase
-      .from('parties_registrations')
+      .from('parties_registrations' as any)
       .select('*')
       .order('created_at', { ascending: false });
 
@@ -303,7 +303,7 @@ export const partiesService = {
 
   async getById(id: string) {
     const { data, error } = await supabase
-      .from('parties_registrations')
+      .from('parties_registrations' as any)
       .select('*')
       .eq('id', id)
       .single();
@@ -314,7 +314,7 @@ export const partiesService = {
 
   async update(id: string, updates: any) {
     const { data, error } = await supabase
-      .from('parties_registrations')
+      .from('parties_registrations' as any)
       .update({ ...updates, updated_at: new Date().toISOString() })
       .eq('id', id)
       .select()
