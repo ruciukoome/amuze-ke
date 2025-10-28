@@ -175,6 +175,7 @@ const ContentManagement = () => {
               <SelectItem value="testimonials">Testimonials</SelectItem>
               <SelectItem value="team">Team</SelectItem>
               <SelectItem value="programs">Programs</SelectItem>
+              <SelectItem value="program-forms">Program Forms</SelectItem>
               <SelectItem value="gallery">Gallery</SelectItem>
               <SelectItem value="announcements">Announcements</SelectItem>
               <SelectItem value="calendar">Calendar</SelectItem>
@@ -184,13 +185,14 @@ const ContentManagement = () => {
             </SelectContent>
           </Select>
         ) : (
-          <TabsList className="grid grid-cols-6 lg:grid-cols-12">
+          <TabsList className="grid grid-cols-7 lg:grid-cols-13 gap-1 overflow-x-auto">
             <TabsTrigger value="hero">Hero</TabsTrigger>
             <TabsTrigger value="services">Services</TabsTrigger>
             <TabsTrigger value="about">About</TabsTrigger>
             <TabsTrigger value="testimonials">Testimonials</TabsTrigger>
             <TabsTrigger value="team">Team</TabsTrigger>
             <TabsTrigger value="programs">Programs</TabsTrigger>
+            <TabsTrigger value="program-forms">Forms</TabsTrigger>
             <TabsTrigger value="gallery">Gallery</TabsTrigger>
             <TabsTrigger value="announcements">Announcements</TabsTrigger>
             <TabsTrigger value="calendar">Calendar</TabsTrigger>
