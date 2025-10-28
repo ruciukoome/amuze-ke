@@ -23,6 +23,7 @@ import SeedCMSButton from '@/components/admin/SeedCMSButton';
 import { CampPageEditor } from './editors/CampPageEditor';
 import { CampFormEditor } from './editors/CampFormEditor';
 import { LittleForestEditor } from './editors/LittleForestEditor';
+import { ProgramFormEditor } from './editors/ProgramFormEditor';
 
 type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | 'about' | 'service' | 'camp-page' | 'camp-form' | 'little-forest' | null;
 
