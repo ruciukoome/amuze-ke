@@ -25,12 +25,17 @@ class NavigationService {
 
   async getNavigationSettings(): Promise<NavigationSetting[]> {
     try {
+      // Add a small delay to ensure database consistency
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
       const { data, error } = await (supabase as any)
         .from('navigation_settings')
         .select('*')
         .order('display_order');
 
       if (error) throw error;
+      
+      console.log('Navigation settings loaded:', data);
       return data || [];
     } catch (error) {
       console.error('Error fetching navigation settings:', error);

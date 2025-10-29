@@ -30,10 +30,16 @@ const NavigationManager: React.FC = () => {
     
     if (success) {
       // Reload settings from database to ensure sync
-      await loadSettings();
+      const reloadedData = await navigationService.getNavigationSettings();
+      setSettings(reloadedData);
+      
+      // Use the actual value from the reloaded settings
+      const updatedSetting = reloadedData.find(s => s.nav_key === navKey);
+      const actualValue = updatedSetting?.is_visible ?? newValue;
+      
       toast({
         title: 'Navigation Updated',
-        description: `${settings.find(s => s.nav_key === navKey)?.label} is now ${newValue ? 'visible' : 'hidden'}.`,
+        description: `${updatedSetting?.label} is now ${actualValue ? 'visible' : 'hidden'}.`,
       });
     } else {
       toast({
