@@ -48,33 +48,41 @@ class NavigationService {
       const { data: { user }, error: authError } = await supabase.auth.getUser();
       
       if (authError) {
-        console.error('Auth error:', authError);
+        console.error('❌ Auth error:', authError);
         return false;
       }
 
       if (!user) {
-        console.error('No authenticated user found');
+        console.error('❌ No authenticated user found');
         return false;
       }
+
+      console.log(`🔄 Attempting to update ${navKey} to ${isVisible} as user ${user.id}`);
       
-      const { error } = await (supabase as any)
+      const { data, error } = await (supabase as any)
         .from('navigation_settings')
         .update({ 
           is_visible: isVisible,
           updated_by: user.id,
           updated_at: new Date().toISOString()
         })
-        .eq('nav_key', navKey);
+        .eq('nav_key', navKey)
+        .select();
 
       if (error) {
-        console.error('Database update error:', error);
-        throw error;
+        console.error('❌ Database update error:', {
+          code: error.code,
+          message: error.message,
+          details: error.details,
+          hint: error.hint
+        });
+        return false;
       }
-      
-      console.log(`Navigation visibility updated: ${navKey} = ${isVisible}`);
+
+      console.log('✅ Navigation visibility updated successfully:', data);
       return true;
     } catch (error) {
-      console.error('Error updating navigation visibility:', error);
+      console.error('❌ Unexpected error updating navigation visibility:', error);
       return false;
     }
   }
