@@ -29,11 +29,8 @@ const NavigationManager: React.FC = () => {
     const success = await navigationService.updateNavigationVisibility(navKey, newValue);
     
     if (success) {
-      setSettings(prev =>
-        prev.map(item =>
-          item.nav_key === navKey ? { ...item, is_visible: newValue } : item
-        )
-      );
+      // Reload settings from database to ensure sync
+      await loadSettings();
       toast({
         title: 'Navigation Updated',
         description: `${settings.find(s => s.nav_key === navKey)?.label} is now ${newValue ? 'visible' : 'hidden'}.`,
@@ -41,7 +38,7 @@ const NavigationManager: React.FC = () => {
     } else {
       toast({
         title: 'Update Failed',
-        description: 'Could not update navigation visibility.',
+        description: 'Could not update navigation visibility. Please check your permissions.',
         variant: 'destructive',
       });
     }

@@ -40,18 +40,33 @@ class NavigationService {
 
   async updateNavigationVisibility(navKey: string, isVisible: boolean): Promise<boolean> {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      
+      if (authError) {
+        console.error('Auth error:', authError);
+        return false;
+      }
+
+      if (!user) {
+        console.error('No authenticated user found');
+        return false;
+      }
       
       const { error } = await (supabase as any)
         .from('navigation_settings')
         .update({ 
           is_visible: isVisible,
-          updated_by: user?.id,
+          updated_by: user.id,
           updated_at: new Date().toISOString()
         })
         .eq('nav_key', navKey);
 
-      if (error) throw error;
+      if (error) {
+        console.error('Database update error:', error);
+        throw error;
+      }
+      
+      console.log(`Navigation visibility updated: ${navKey} = ${isVisible}`);
       return true;
     } catch (error) {
       console.error('Error updating navigation visibility:', error);
