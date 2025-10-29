@@ -127,7 +127,7 @@ const Navbar = () => {
       )}
     >
       <div className="container mx-auto max-w-[1400px]">
-        <div className="flex items-center justify-between gap-8">
+        <div className="flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2 flex-shrink-0">
             <img 
               src={amuseLogo} 
@@ -136,7 +136,7 @@ const Navbar = () => {
             />
           </Link>
 
-          <ul className="hidden lg:flex items-center justify-end flex-1 gap-8">
+          <ul className="hidden lg:flex items-center flex-1 justify-evenly gap-4 ml-12">
             {navSettings.home !== false && (
               <li>
                 <Link 
