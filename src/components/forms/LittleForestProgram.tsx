@@ -13,6 +13,7 @@ import { Baby, Clock, Heart, ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import dailyActivitiesImage from '@/assets/daily-activities.jpg';
 import { ConsentDialog } from './ConsentDialog';
+import { RefundPolicyDialog } from './RefundPolicyDialog';
 import { PaymentGatewayPlaceholder } from '@/components/camp/PaymentGatewayPlaceholder';
 import { QRCodeDownloadModal } from '@/components/camp/QRCodeDownloadModal';
 import { campRegistrationService } from '@/services/campRegistrationService';
@@ -436,6 +437,8 @@ const LittleForestProgram = () => {
                 onCheckedChange={(checked) => setValue('consent', checked)}
                 error={errors.consent?.message}
               />
+
+              <RefundPolicyDialog />
 
               {/* Total Amount Display */}
               <div className="bg-primary/10 rounded-lg p-6 text-center">

@@ -15,6 +15,7 @@ import { Link } from 'react-router-dom';
 import schoolsImage from '@/assets/schools.jpg';
 import DatePickerField from './DatePickerField';
 import { ConsentDialog } from './ConsentDialog';
+import { RefundPolicyDialog } from './RefundPolicyDialog';
 import { leadsService } from '@/services/leadsService';
 
 const homeschoolingSchema = z.object({
@@ -362,7 +363,9 @@ const HomeschoolingProgram = () => {
                 error={errors.consent?.message}
               />
 
-              <Button 
+              <RefundPolicyDialog />
+
+              <Button
                 type="submit" 
                 className="w-full h-12 text-base"
                 disabled={isSubmitting}

@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from 'sonner';
 import DatePickerField from './DatePickerField';
 import { ConsentDialog } from './ConsentDialog';
+import { RefundPolicyDialog } from './RefundPolicyDialog';
 import { CalendarDays, MapPin, Clock, Users, Trash2, Plus } from 'lucide-react';
 import { campRegistrationService } from '@/services/campRegistrationService';
 import { qrCodeService } from '@/services/qrCodeService';
@@ -550,6 +551,8 @@ const DayCampsProgram = () => {
               {errors.consentGiven && (
                 <p className="text-sm text-destructive">{errors.consentGiven.message}</p>
               )}
+
+              <RefundPolicyDialog />
 
               {/* Submit Buttons */}
               <div className="grid md:grid-cols-2 gap-4">

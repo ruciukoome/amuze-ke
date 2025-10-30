@@ -16,6 +16,7 @@ import adventureImage from "@/assets/adventure.jpg";
 import campingImage from "@/assets/camping.jpg";
 import DatePickerField from "./DatePickerField";
 import { ConsentDialog } from "./ConsentDialog";
+import { RefundPolicyDialog } from "./RefundPolicyDialog";
 
 const teamBuildingSchema = z.object({
   occasion: z.enum(["birthday", "family", "corporate"]),
@@ -357,6 +358,8 @@ const TeamBuildingProgram = () => {
                 onCheckedChange={(checked) => setValue("consent", checked)}
                 error={errors.consent?.message}
               />
+
+              <RefundPolicyDialog />
 
               <Button type="submit" className="w-full h-12 text-base" disabled={isSubmitting}>
                 {isSubmitting ? "Submitting..." : "Book Experience"}

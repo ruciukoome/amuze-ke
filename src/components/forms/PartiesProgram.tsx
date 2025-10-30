@@ -14,6 +14,7 @@ import { Link } from "react-router-dom";
 import birthdayImage from "@/assets/birthday.jpg";
 import DatePickerField from "./DatePickerField";
 import { ConsentDialog } from "./ConsentDialog";
+import { RefundPolicyDialog } from "./RefundPolicyDialog";
 
 const childSchema = z.object({
   childName: z.string().min(1, "Child name is required").max(100),
@@ -360,6 +361,8 @@ const PartiesProgram = () => {
                 onCheckedChange={(checked) => setValue("consent", checked)}
                 error={errors.consent?.message}
               />
+
+              <RefundPolicyDialog />
 
               <Button type="submit" className="w-full h-12 text-base" disabled={isSubmitting}>
                 {isSubmitting ? "Submitting..." : "Book Party"}

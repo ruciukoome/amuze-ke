@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { Plus, Trash2 } from 'lucide-react';
 import DatePickerField from './DatePickerField';
 import { ConsentDialog } from './ConsentDialog';
+import { RefundPolicyDialog } from './RefundPolicyDialog';
 import { differenceInYears } from 'date-fns';
 import { useCampFormConfig } from '@/hooks/useCampFormConfig';
 import { campRegistrationService } from '@/services/campRegistrationService';
@@ -465,6 +466,8 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
         </div>
 
         <ConsentDialog checked={consent} onCheckedChange={checked => setValue('consent', checked)} error={errors.consent?.message} />
+
+        <RefundPolicyDialog />
 
         <div className="bg-primary/10 rounded-lg p-4">
           <div className="flex items-center justify-between">
