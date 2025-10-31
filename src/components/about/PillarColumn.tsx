@@ -31,7 +31,7 @@ const PillarColumn: React.FC<PillarColumnProps> = ({ pillar, color, onClick }) =
 
       {/* Column Shaft */}
       <div
-        className="relative w-24 md:w-28 lg:w-32 h-64 md:h-72 lg:h-80 rounded-b-xl shadow-lg hover:shadow-xl transition-shadow duration-300 flex items-center justify-center overflow-hidden"
+        className="relative w-20 md:w-22 lg:w-24 h-64 md:h-72 lg:h-80 rounded-b-xl shadow-lg hover:shadow-xl transition-shadow duration-300 flex items-center justify-center overflow-hidden"
         style={{ backgroundColor: color }}
       >
         {/* Vertical text */}
