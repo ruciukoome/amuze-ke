@@ -32,15 +32,13 @@ const WhoWeAre = () => {
     try {
       const data = await cmsService.getAboutSections();
       const intro = data.find(s => s.metadata?.section_type === 'intro');
-      // Only get the 7 actual pillars (not purpose/mission/vision sections)
-      const pillars = data.filter(s => 
-        s.metadata?.section_type !== 'intro' && 
-        !['purpose_section', 'mission_section', 'vision_section'].includes(s.metadata?.section_type)
-      ).sort((a, b) => {
-        const orderA = a.metadata?.order || 0;
-        const orderB = b.metadata?.order || 0;
-        return orderA - orderB;
-      });
+      // Only get the 7 pillars with section_type = 'pillar'
+      const pillars = data.filter(s => s.metadata?.section_type === 'pillar')
+        .sort((a, b) => {
+          const orderA = a.metadata?.order || 0;
+          const orderB = b.metadata?.order || 0;
+          return orderA - orderB;
+        });
       setIntroSection(intro || null);
       setSections(pillars);
     } catch (error) {
