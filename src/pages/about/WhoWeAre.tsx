@@ -2,27 +2,27 @@ import React, { useState, useEffect } from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import SEOHead from '@/components/SEOHead';
-import { Card, CardContent } from '@/components/ui/card';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Target, Eye, Heart, CheckCircle, FileText, Leaf, Users, Smile, Globe } from 'lucide-react';
 import { cmsService, ContentItem } from '@/services/cmsService';
+import PillarColumn from '@/components/about/PillarColumn';
+import PillarDialog from '@/components/about/PillarDialog';
 
-const iconMap: Record<string, any> = {
-  Target,
-  Eye,
-  Heart,
-  CheckCircle,
-  FileText,
-  Leaf,
-  Users,
-  Smile,
-  Globe,
-};
+// Color mapping for the 7 pillars (in order)
+const pillarColors = [
+  '#2563eb', // Kenyan Based - Blue
+  '#16a34a', // Nature - Green
+  '#dc2626', // Holistic Skills - Red
+  '#06b6d4', // Fun - Cyan
+  '#84cc16', // Inclusivity - Yellow/Olive
+  '#d946ef', // Child Centered Approach - Magenta
+  '#92400e', // Environmental Approach - Brown
+];
 
 const WhoWeAre = () => {
   const [sections, setSections] = useState<ContentItem[]>([]);
   const [introSection, setIntroSection] = useState<ContentItem | null>(null);
   const [loading, setLoading] = useState(true);
+  const [selectedPillar, setSelectedPillar] = useState<ContentItem | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   useEffect(() => {
     loadContent();
@@ -72,39 +72,45 @@ const WhoWeAre = () => {
                   </p>
                 </div>
 
-                <div className="mb-8">
-                  <h2 className="text-3xl font-bold text-foreground mb-6">Our Pillars</h2>
-                  <Card className="border-primary/20">
-                    <CardContent className="pt-6">
-                      <Accordion type="single" collapsible className="w-full">
-                        {sections.map((section, index) => {
-                          const IconComponent = iconMap[section.metadata?.icon || 'Target'];
-                          return (
-                            <AccordionItem key={section.id || index} value={`item-${index}`}>
-                              <AccordionTrigger className="hover:no-underline">
-                                <div className="flex items-center gap-3 text-left">
-                                  <div className="p-2 bg-primary/10 rounded-lg flex-shrink-0">
-                                    {IconComponent && <IconComponent className="h-5 w-5 text-primary" />}
-                                  </div>
-                                  <span className="text-lg font-semibold text-foreground">{section.title}</span>
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent>
-                                <div className="text-muted-foreground leading-relaxed pl-14 pr-4 pb-2 space-y-4">
-                                  {section.content.split('\n\n').map((paragraph, idx) => (
-                                    <p key={idx} className="whitespace-pre-line">
-                                      {paragraph}
-                                    </p>
-                                  ))}
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-                          );
-                        })}
-                      </Accordion>
-                    </CardContent>
-                  </Card>
+                <div className="mb-12">
+                  <h2 className="text-3xl font-bold text-foreground mb-8 text-center">Our Pillars</h2>
+                  
+                  {/* Temple Roof Decoration */}
+                  <div className="max-w-5xl mx-auto mb-8">
+                    <div className="h-2 bg-foreground/80 w-full rounded-sm mb-1"></div>
+                    <div className="h-2 bg-foreground/60 w-11/12 mx-auto rounded-sm"></div>
+                  </div>
+
+                  {/* Pillars Container */}
+                  <div className="flex flex-wrap justify-center gap-6 md:gap-8 lg:gap-10 max-w-6xl mx-auto">
+                    {sections.map((section, index) => (
+                      <PillarColumn
+                        key={section.id || index}
+                        pillar={section}
+                        color={pillarColors[index % pillarColors.length]}
+                        onClick={() => {
+                          setSelectedPillar(section);
+                          setIsDialogOpen(true);
+                        }}
+                      />
+                    ))}
+                  </div>
+
+                  {/* Base Platform */}
+                  <div className="max-w-5xl mx-auto mt-8">
+                    <div className="h-4 bg-foreground/20 w-full rounded-sm"></div>
+                  </div>
                 </div>
+
+                {/* Pillar Details Dialog */}
+                <PillarDialog
+                  isOpen={isDialogOpen}
+                  onClose={() => {
+                    setIsDialogOpen(false);
+                    setSelectedPillar(null);
+                  }}
+                  pillar={selectedPillar}
+                />
               </>
             )}
           </div>
