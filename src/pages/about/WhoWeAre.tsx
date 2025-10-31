@@ -32,12 +32,15 @@ const WhoWeAre = () => {
     try {
       const data = await cmsService.getAboutSections();
       const intro = data.find(s => s.metadata?.section_type === 'intro');
-      const pillars = data.filter(s => s.metadata?.section_type !== 'intro')
-        .sort((a, b) => {
-          const orderA = a.metadata?.order || 0;
-          const orderB = b.metadata?.order || 0;
-          return orderA - orderB;
-        });
+      // Only get the 7 actual pillars (not purpose/mission/vision sections)
+      const pillars = data.filter(s => 
+        s.metadata?.section_type !== 'intro' && 
+        !['purpose_section', 'mission_section', 'vision_section'].includes(s.metadata?.section_type)
+      ).sort((a, b) => {
+        const orderA = a.metadata?.order || 0;
+        const orderB = b.metadata?.order || 0;
+        return orderA - orderB;
+      });
       setIntroSection(intro || null);
       setSections(pillars);
     } catch (error) {
@@ -72,7 +75,8 @@ const WhoWeAre = () => {
                   </p>
                 </div>
 
-                <div className="mb-12">
+                {/* Our Pillars Section */}
+                <div className="mb-16">
                   <h2 className="text-3xl font-bold text-foreground mb-8 text-center">Our Pillars</h2>
                   
                   {/* Temple Roof Decoration */}
@@ -99,6 +103,30 @@ const WhoWeAre = () => {
                   {/* Base Platform */}
                   <div className="max-w-5xl mx-auto mt-8">
                     <div className="h-4 bg-foreground/20 w-full rounded-sm"></div>
+                  </div>
+                </div>
+
+                {/* Our Purpose, Mission, Vision Sections */}
+                <div className="space-y-12">
+                  <div>
+                    <h2 className="text-3xl font-bold text-foreground mb-4">Our Purpose</h2>
+                    <p className="text-lg text-muted-foreground leading-relaxed">
+                      To make outdoor learning meaningful, accessible, and unforgettable for children in Kenya by creating programs that connect them with nature, culture, and their own potential.
+                    </p>
+                  </div>
+
+                  <div>
+                    <h2 className="text-3xl font-bold text-foreground mb-4">Our Mission</h2>
+                    <p className="text-lg text-muted-foreground leading-relaxed">
+                      We design and deliver outdoor programs that inspire children to explore, learn, and grow through hands-on experiences rooted in Kenya's natural and cultural heritage.
+                    </p>
+                  </div>
+
+                  <div>
+                    <h2 className="text-3xl font-bold text-foreground mb-4">Our Vision</h2>
+                    <p className="text-lg text-muted-foreground leading-relaxed">
+                      A future where every child in Kenya has the opportunity to learn through nature, building skills and connections that empower them to thrive and care for their environment.
+                    </p>
                   </div>
                 </div>
 
