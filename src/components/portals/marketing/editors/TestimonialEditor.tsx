@@ -57,8 +57,13 @@ export const TestimonialEditor: React.FC<TestimonialEditorProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validate file type
-    if (!file.type.startsWith('image/')) {
+    // Validate file type (including HEIC/HEIF)
+    const fileName = file.name.toLowerCase();
+    const isImage = file.type.startsWith('image/') || 
+                    fileName.endsWith('.heic') || 
+                    fileName.endsWith('.heif');
+    
+    if (!isImage) {
       toast({ title: 'Please select an image file', variant: 'destructive' });
       return;
     }
