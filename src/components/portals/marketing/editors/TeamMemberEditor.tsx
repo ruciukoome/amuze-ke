@@ -233,7 +233,7 @@ export const TeamMemberEditor: React.FC<TeamMemberEditorProps> = ({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/*,.heic,.heif"
                 onChange={handleFileUpload}
                 className="hidden"
               />

@@ -194,7 +194,7 @@ export const CampPageEditor: React.FC<CampPageEditorProps> = ({ isOpen, onClose,
                 <input
                   id="heroImageUpload"
                   type="file"
-                  accept="image/*"
+                  accept="image/*,.heic,.heif"
                   className="hidden"
                   onChange={handleImageUpload}
                 />

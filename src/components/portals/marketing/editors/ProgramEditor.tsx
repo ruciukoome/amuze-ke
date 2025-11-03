@@ -201,7 +201,7 @@ export const ProgramEditor: React.FC<ProgramEditorProps> = ({ isOpen, onClose, p
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/*,.heic,.heif"
               onChange={handleFileUpload}
               className="hidden"
             />
