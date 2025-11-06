@@ -90,7 +90,9 @@ const SchoolExperienceProgram = () => {
             package: data.package,
             numberOfStudents: data.numberOfStudents,
             location: data.location
-          }
+          },
+          totalAmount: 0, // TBD - will be confirmed by team
+          registrationId: registration && 'id' in registration ? registration.id : undefined
         }
       });
 

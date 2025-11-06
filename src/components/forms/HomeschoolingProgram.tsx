@@ -80,7 +80,9 @@ const HomeschoolingProgram = () => {
             package: data.package,
             children: data.children,
             focus: data.focus
-          }
+          },
+          totalAmount: 0, // TBD - will be confirmed by team
+          registrationId: registration && 'id' in registration ? registration.id : undefined
         }
       });
 

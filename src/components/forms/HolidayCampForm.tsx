@@ -180,6 +180,23 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
       // Generate QR code for display
       const qrUrl = await qrCodeService.generateQRCode(qrCodeData);
       
+      // Send confirmation email via Postmark
+      const { supabase } = await import('@/integrations/supabase/client');
+      await supabase.functions.invoke('send-program-confirmation', {
+        body: {
+          email: data.email,
+          name: data.parentName,
+          programType: 'holiday-camp',
+          details: {
+            campTitle: campTitle,
+            children: data.children,
+            campType: campType
+          },
+          totalAmount: totalAmount,
+          registrationId: registration.id
+        }
+      });
+      
       // Set state for modal
       setRegistrationResult(registration);
       setQrCodeDataUrl(qrUrl);

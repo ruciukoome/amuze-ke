@@ -86,7 +86,9 @@ const PartiesProgram = () => {
             packageType: data.packageType,
             guestsNumber: data.guestsNumber,
             eventDate: data.eventDate
-          }
+          },
+          totalAmount: 0, // TBD - will be confirmed by team
+          registrationId: registration && 'id' in registration ? registration.id : undefined
         }
       });
 

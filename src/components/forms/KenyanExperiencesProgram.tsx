@@ -87,7 +87,9 @@ const KenyanExperiencesProgram = () => {
             circuit: data.circuit,
             participants: data.participants,
             transport: data.transport
-          }
+          },
+          totalAmount: 0, // TBD - will be confirmed by team
+          registrationId: registration && 'id' in registration ? registration.id : undefined
         }
       });
 
