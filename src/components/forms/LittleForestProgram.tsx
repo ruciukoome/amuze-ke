@@ -18,6 +18,7 @@ import { PaymentGatewayPlaceholder } from '@/components/camp/PaymentGatewayPlace
 import { QRCodeDownloadModal } from '@/components/camp/QRCodeDownloadModal';
 import { campRegistrationService } from '@/services/campRegistrationService';
 import { qrCodeService } from '@/services/qrCodeService';
+import { leadsService } from '@/services/leadsService';
 import type { CampRegistration } from '@/types/campRegistration';
 import { useLittleForestConfig } from '@/hooks/useLittleForestConfig';
 
@@ -126,6 +127,17 @@ const LittleForestProgram = () => {
 
       const result = await campRegistrationService.createRegistration(registrationData);
       const qrCodeUrl = await qrCodeService.generateQRCode(result.qr_code_data);
+      
+      // Capture lead
+      await leadsService.createLead({
+        full_name: data.parentName,
+        email: data.email,
+        phone: data.phone,
+        program_type: 'little-forest',
+        program_name: 'Little Forest',
+        form_data: data,
+        source: 'website'
+      });
       
       setRegistrationResult(result);
       setQrCodeDataUrl(qrCodeUrl);

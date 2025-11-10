@@ -14,6 +14,7 @@ import { RefundPolicyDialog } from './RefundPolicyDialog';
 import { CalendarDays, MapPin, Clock, Users, Trash2, Plus } from 'lucide-react';
 import { campRegistrationService } from '@/services/campRegistrationService';
 import { qrCodeService } from '@/services/qrCodeService';
+import { leadsService } from '@/services/leadsService';
 import { QRCodeDownloadModal } from '@/components/camp/QRCodeDownloadModal';
 import { PaymentGatewayPlaceholder } from '@/components/camp/PaymentGatewayPlaceholder';
 
@@ -161,6 +162,17 @@ const DayCampsProgram = () => {
       await campRegistrationService.updateRegistration(registration.id, { qr_code_data: qrData });
       
       const qrDataUrl = await qrCodeService.generateQRCode(qrData);
+      
+      // Capture lead
+      await leadsService.createLead({
+        full_name: data.parentName,
+        email: data.email,
+        phone: data.phone,
+        program_type: 'day-camps',
+        program_name: 'Day Camps',
+        form_data: data,
+        source: 'website'
+      });
       
       setRegistrationResult({ ...registration, qr_code_data: qrData });
       setQrCodeDataUrl(qrDataUrl);

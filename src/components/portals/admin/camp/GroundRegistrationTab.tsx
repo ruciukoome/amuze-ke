@@ -12,6 +12,7 @@ import { z } from 'zod';
 import { toast } from 'sonner';
 import { campRegistrationService } from '@/services/campRegistrationService';
 import { qrCodeService } from '@/services/qrCodeService';
+import { leadsService } from '@/services/leadsService';
 import { QRCodeDownloadModal } from '@/components/camp/QRCodeDownloadModal';
 import { CampRegistration } from '@/types/campRegistration';
 
@@ -168,6 +169,17 @@ export const GroundRegistrationTab: React.FC = () => {
       if (registration) {
         // Generate QR code from string data
         const qrData = await qrCodeService.generateQRCode(registration.qr_code_data);
+
+        // Capture lead
+        await leadsService.createLead({
+          full_name: data.parentName,
+          email: data.email,
+          phone: data.phone,
+          program_type: data.campType,
+          program_name: `${data.campType} (Ground Registration)`,
+          form_data: data,
+          source: 'ground_registration'
+        });
 
         setQrCodeDataUrl(qrData);
         setCompletedRegistration(registration);
