@@ -105,9 +105,10 @@ const PartiesProgram = () => {
       });
 
       toast.success("Party booking submitted successfully! Check your email for confirmation.");
-    } catch (error) {
+    } catch (error: any) {
       console.error('Registration error:', error);
-      toast.error("Failed to submit booking. Please try again.");
+      console.error('Error details:', error?.message, error?.details, error?.hint);
+      toast.error(error?.message || "Failed to submit booking. Please try again.");
     }
   };
 
