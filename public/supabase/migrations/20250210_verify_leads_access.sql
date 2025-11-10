@@ -21,9 +21,9 @@ CREATE POLICY "Marketing can view leads"
   ON public.leads FOR SELECT
   TO authenticated
   USING (
-    public.has_role(auth.uid(), 'marketing'::text) OR 
-    public.has_role(auth.uid(), 'admin'::text) OR 
-    public.has_role(auth.uid(), 'ceo'::text)
+    public.has_role(auth.uid(), 'marketing'::app_role) OR 
+    public.has_role(auth.uid(), 'admin'::app_role) OR 
+    public.has_role(auth.uid(), 'ceo'::app_role)
   );
 
 -- Policy 3: Marketing, Admin, and CEO can update/delete leads
@@ -31,23 +31,23 @@ CREATE POLICY "Marketing can manage leads"
   ON public.leads FOR UPDATE
   TO authenticated
   USING (
-    public.has_role(auth.uid(), 'marketing'::text) OR 
-    public.has_role(auth.uid(), 'admin'::text) OR 
-    public.has_role(auth.uid(), 'ceo'::text)
+    public.has_role(auth.uid(), 'marketing'::app_role) OR 
+    public.has_role(auth.uid(), 'admin'::app_role) OR 
+    public.has_role(auth.uid(), 'ceo'::app_role)
   )
   WITH CHECK (
-    public.has_role(auth.uid(), 'marketing'::text) OR 
-    public.has_role(auth.uid(), 'admin'::text) OR 
-    public.has_role(auth.uid(), 'ceo'::text)
+    public.has_role(auth.uid(), 'marketing'::app_role) OR 
+    public.has_role(auth.uid(), 'admin'::app_role) OR 
+    public.has_role(auth.uid(), 'ceo'::app_role)
   );
 
 CREATE POLICY "Marketing can delete leads"
   ON public.leads FOR DELETE
   TO authenticated
   USING (
-    public.has_role(auth.uid(), 'marketing'::text) OR 
-    public.has_role(auth.uid(), 'admin'::text) OR 
-    public.has_role(auth.uid(), 'ceo'::text)
+    public.has_role(auth.uid(), 'marketing'::app_role) OR 
+    public.has_role(auth.uid(), 'admin'::app_role) OR 
+    public.has_role(auth.uid(), 'ceo'::app_role)
   );
 
 -- Verify: Check if any leads exist
