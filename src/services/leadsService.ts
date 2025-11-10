@@ -11,6 +11,7 @@ export const leadsService = {
     program_type: string;
     program_name?: string;
     form_data?: any;
+    source?: string;
   }): Promise<any> {
     try {
       const { data, error } = await supabaseAny
@@ -18,7 +19,7 @@ export const leadsService = {
         .insert([{
           ...leadData,
           status: 'new',
-          source: 'website'
+          source: leadData.source || 'website'
         }])
         .select()
         .single();

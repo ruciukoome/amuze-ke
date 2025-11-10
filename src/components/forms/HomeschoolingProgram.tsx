@@ -69,6 +69,17 @@ const HomeschoolingProgram = () => {
       const { homeschoolingService } = await import('@/services/programRegistrationService');
       const registration = await homeschoolingService.create(data);
 
+      // Capture lead
+      await leadsService.createLead({
+        full_name: data.parentName,
+        email: data.email,
+        phone: data.phone,
+        program_type: 'homeschooling',
+        program_name: data.package,
+        form_data: data,
+        source: 'website_registration'
+      });
+
       // Send confirmation email
       const { supabase } = await import('@/integrations/supabase/client');
       await supabase.functions.invoke('send-program-confirmation', {

@@ -16,6 +16,7 @@ import adventureImage from '@/assets/adventure.jpg';
 import { ConsentDialog } from './ConsentDialog';
 import { RefundPolicyDialog } from './RefundPolicyDialog';
 import DatePickerField from './DatePickerField';
+import { leadsService } from '@/services/leadsService';
 
 const participantSchema = z.object({
   name: z.string().min(1, 'Participant name is required').max(100),
@@ -75,6 +76,17 @@ const KenyanExperiencesProgram = () => {
       // Save to database
       const { kenyanExperiencesService } = await import('@/services/programRegistrationService');
       const registration = await kenyanExperiencesService.create(data);
+
+      // Capture lead
+      await leadsService.createLead({
+        full_name: data.parentLeader,
+        email: data.email,
+        phone: data.phone,
+        program_type: 'kenyan-experiences',
+        program_name: data.circuit,
+        form_data: data,
+        source: 'website_registration'
+      });
 
       // Send confirmation email
       const { supabase } = await import('@/integrations/supabase/client');

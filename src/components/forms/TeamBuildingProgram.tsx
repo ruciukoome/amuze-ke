@@ -17,6 +17,7 @@ import campingImage from "@/assets/camping.jpg";
 import DatePickerField from "./DatePickerField";
 import { ConsentDialog } from "./ConsentDialog";
 import { RefundPolicyDialog } from "./RefundPolicyDialog";
+import { leadsService } from '@/services/leadsService';
 
 const teamBuildingSchema = z.object({
   occasion: z.enum(["birthday", "family", "corporate"]),
@@ -59,6 +60,17 @@ const TeamBuildingProgram = () => {
       // Save to database
       const { teamBuildingService } = await import('@/services/programRegistrationService');
       const registration = await teamBuildingService.create(data);
+
+      // Capture lead
+      await leadsService.createLead({
+        full_name: 'Team Building Inquiry',
+        email: data.email,
+        phone: data.phone,
+        program_type: 'team-building',
+        program_name: data.package,
+        form_data: data,
+        source: 'website_registration'
+      });
 
       // Send confirmation email
       const { supabase } = await import('@/integrations/supabase/client');

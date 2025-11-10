@@ -16,6 +16,7 @@ import schoolsImage from '@/assets/schools.jpg';
 import DatePickerField from './DatePickerField';
 import { ConsentDialog } from './ConsentDialog';
 import { RefundPolicyDialog } from './RefundPolicyDialog';
+import { leadsService } from '@/services/leadsService';
 
 const schoolExperienceSchema = z.object({
   schoolName: z.string().min(1, 'School name is required').max(200),
@@ -77,6 +78,17 @@ const SchoolExperienceProgram = () => {
       // Save to database
       const { schoolExperienceService } = await import('@/services/programRegistrationService');
       const registration = await schoolExperienceService.create(data);
+
+      // Capture lead
+      await leadsService.createLead({
+        full_name: data.schoolName,
+        email: data.email,
+        phone: data.phone,
+        program_type: 'school-experience',
+        program_name: data.package,
+        form_data: data,
+        source: 'website_registration'
+      });
 
       // Send confirmation email
       const { supabase } = await import('@/integrations/supabase/client');

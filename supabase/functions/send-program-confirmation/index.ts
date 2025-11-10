@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 
 const postmarkApiKey = Deno.env.get("POSTMARK_API_KEY");
 
@@ -24,7 +25,37 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
+    const postmarkApiKey = Deno.env.get('POSTMARK_API_KEY');
+    if (!postmarkApiKey) {
+      throw new Error('POSTMARK_API_KEY not configured');
+    }
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
     const { email, name, programType, details, totalAmount, registrationId }: ProgramConfirmationRequest = await req.json();
+
+    // Check if email is suppressed before sending
+    const { data: suppression } = await supabase
+      .from('email_suppressions')
+      .select('suppression_type, reason')
+      .eq('email', email.toLowerCase())
+      .maybeSingle();
+
+    if (suppression) {
+      console.log(`Email suppressed (${suppression.suppression_type}): ${email}`);
+      return new Response(
+        JSON.stringify({ 
+          error: 'Email suppressed',
+          reason: suppression.reason || suppression.suppression_type
+        }),
+        { 
+          status: 400,
+          headers: { 'Content-Type': 'application/json', ...corsHeaders }
+        }
+      );
+    }
 
     console.log('Sending program confirmation email to:', email, 'for program:', programType);
 
