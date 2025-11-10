@@ -29,6 +29,11 @@ export const QRCodeDownloadModal: React.FC<QRCodeDownloadModalProps> = ({
 }) => {
   const [downloading, setDownloading] = useState(false);
 
+  // Guard clause: Don't render if registration is null
+  if (!registration) {
+    return null;
+  }
+
   const handleDownloadQR = async () => {
     try {
       setDownloading(true);
@@ -60,7 +65,7 @@ export const QRCodeDownloadModal: React.FC<QRCodeDownloadModalProps> = ({
             Registration Successful!
           </DialogTitle>
           <DialogDescription>
-            Your registration has been confirmed. A confirmation email has been sent to {registration.email}.
+            Your registration has been confirmed. A confirmation email has been sent to {registration?.email || 'your email address'}.
           </DialogDescription>
         </DialogHeader>
         
@@ -117,7 +122,7 @@ export const QRCodeDownloadModal: React.FC<QRCodeDownloadModalProps> = ({
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Children:</span>
-              <span className="font-medium">{registration.children.length}</span>
+              <span className="font-medium">{Array.isArray(registration.children) ? registration.children.length : 0}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Total Amount:</span>
