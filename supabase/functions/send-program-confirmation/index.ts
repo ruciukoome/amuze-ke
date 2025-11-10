@@ -36,20 +36,27 @@ const handler = async (req: Request): Promise<Response> => {
 
     const { email, name, programType, details, totalAmount, registrationId }: ProgramConfirmationRequest = await req.json();
 
-    // Check if email is suppressed before sending
-    const { data: suppression } = await supabase
-      .from('email_suppressions')
-      .select('suppression_type, reason')
-      .eq('email', email.toLowerCase())
-      .maybeSingle();
+    // Check if email is suppressed before sending (non-blocking)
+    let isSuppressed = false;
+    try {
+      const { data: suppression } = await supabase
+        .from('email_suppressions')
+        .select('suppression_type, reason')
+        .eq('email', email.toLowerCase())
+        .maybeSingle();
 
-    if (suppression) {
-      console.log(`Email suppressed (${suppression.suppression_type}): ${email}`);
+      if (suppression) {
+        console.log(`Email suppressed (${suppression.suppression_type}): ${email}`);
+        isSuppressed = true;
+      }
+    } catch (error) {
+      console.error('Error checking suppression (continuing anyway):', error);
+      // Continue with sending even if check fails
+    }
+
+    if (isSuppressed) {
       return new Response(
-        JSON.stringify({ 
-          error: 'Email suppressed',
-          reason: suppression.reason || suppression.suppression_type
-        }),
+        JSON.stringify({ error: 'Email address is suppressed' }),
         { 
           status: 400,
           headers: { 'Content-Type': 'application/json', ...corsHeaders }
@@ -324,7 +331,9 @@ const handler = async (req: Request): Promise<Response> => {
         Subject: `Registration Confirmed - ${programTitle}`,
         HtmlBody: htmlContent,
         TextBody: `Thank you for registering for ${programTitle}! We have received your registration and will be in touch soon. Invoice Number: ${invoiceNumber}`,
-        MessageStream: 'outbound'
+        MessageStream: 'outbound',
+        TrackOpens: true,
+        TrackLinks: 'HtmlOnly'
       })
     });
 
@@ -336,6 +345,25 @@ const handler = async (req: Request): Promise<Response> => {
 
     const result = await emailResponse.json();
     console.log("Email sent successfully via Postmark:", result);
+
+    // Track email delivery (non-blocking, don't fail if this fails)
+    try {
+      await supabase
+        .from('email_deliveries')
+        .insert({
+          email: email.toLowerCase(),
+          message_id: result.MessageID,
+          recipient_type: 'registration',
+          recipient_id: registrationId,
+          email_type: 'confirmation',
+          subject: `Registration Confirmed - ${programTitle}`,
+          status: 'sent',
+          postmark_data: result
+        });
+    } catch (error) {
+      console.error('Error tracking email delivery (non-critical):', error);
+      // Continue - don't fail the request if tracking fails
+    }
 
     return new Response(JSON.stringify({ success: true, messageId: result.MessageID }), {
       status: 200,

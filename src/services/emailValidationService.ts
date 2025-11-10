@@ -1,5 +1,8 @@
 import { supabase } from '@/integrations/supabase/client';
 
+// Temporary type bypass until Supabase types regenerate
+const supabaseAny = supabase as any;
+
 export interface EmailSuppression {
   id: string;
   email: string;
@@ -15,7 +18,7 @@ export const emailValidationService = {
    */
   async isEmailSuppressed(email: string): Promise<boolean> {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await supabaseAny
         .from('email_suppressions')
         .select('id')
         .eq('email', email.toLowerCase())
@@ -38,7 +41,7 @@ export const emailValidationService = {
    */
   async isEmailValid(email: string): Promise<boolean> {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await supabaseAny
         .from('leads')
         .select('email_valid, bounce_count')
         .eq('email', email.toLowerCase())
@@ -64,7 +67,7 @@ export const emailValidationService = {
    */
   async getSuppressionReason(email: string): Promise<string | null> {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await supabaseAny
         .from('email_suppressions')
         .select('suppression_type, reason')
         .eq('email', email.toLowerCase())
@@ -88,7 +91,7 @@ export const emailValidationService = {
     reason?: string
   ): Promise<void> {
     try {
-      const { error } = await supabase
+      const { error } = await supabaseAny
         .from('email_suppressions')
         .insert({
           email: email.toLowerCase(),
@@ -110,7 +113,7 @@ export const emailValidationService = {
    */
   async unsuppressEmail(email: string): Promise<void> {
     try {
-      const { error } = await supabase
+      const { error } = await supabaseAny
         .from('email_suppressions')
         .delete()
         .eq('email', email.toLowerCase());
@@ -128,7 +131,7 @@ export const emailValidationService = {
    */
   async getAllSuppressions(): Promise<EmailSuppression[]> {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await supabaseAny
         .from('email_suppressions')
         .select('*')
         .order('created_at', { ascending: false });
@@ -159,7 +162,7 @@ export const emailValidationService = {
     postmarkData?: any;
   }): Promise<void> {
     try {
-      const { error } = await supabase
+      const { error } = await supabaseAny
         .from('email_deliveries')
         .insert({
           email: params.email.toLowerCase(),
