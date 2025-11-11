@@ -83,16 +83,16 @@ const LittleForestProgram = () => {
   const watchChildren = watch('children');
   const watchConsent = watch('consent');
 
-  // Auto-calculate pricing
+  // Auto-calculate pricing - watch for changes in selected days
   useEffect(() => {
     let total = 0;
     watchChildren.forEach((child, index) => {
       const childPrice = (child.selectedDays?.length || 0) * SESSION_PRICE;
-      setValue(`children.${index}.price`, childPrice);
+      setValue(`children.${index}.price`, childPrice, { shouldValidate: false });
       total += childPrice;
     });
     setTotalAmount(total);
-  }, [watchChildren, setValue, SESSION_PRICE]);
+  }, [watchChildren.map(c => `${c.childName}-${c.selectedDays?.join(',')}`).join('|'), setValue, SESSION_PRICE]);
 
   const onSubmit = async (data: LittleForestFormData) => {
     try {
