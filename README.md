@@ -107,7 +107,7 @@ Amuse Ke is a comprehensive full-stack platform for a children's nature camp loc
   - PDF generation (jspdf, html2canvas)
   - Rich text editing (Quill, React Quill)
 
-### Backend (Lovable Cloud / Supabase)
+### Backend (Supabase)
 - **Database**: PostgreSQL with Row Level Security (RLS)
 - **Authentication**: 
   - Supabase Auth with JWT
@@ -191,14 +191,10 @@ Migrations are automatically applied when deploying or can be run manually throu
 
 This application is optimized for deployment on Lovable:
 - **Frontend**: Automatically deployed via Lovable's publish feature
-- **Backend**: Lovable Cloud (Supabase) with automatic scaling
+- **Backend**: Supabase with automatic scaling
 - **Database**: PostgreSQL managed by Supabase
 - **Edge Functions**: Automatically deployed with code changes
 
-To deploy:
-1. Click "Publish" in the Lovable interface
-2. Frontend changes require clicking "Update" to go live
-3. Backend changes (migrations, edge functions) deploy automatically
 
 ## File Structure Overview
 
