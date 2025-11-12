@@ -73,7 +73,19 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
     
     const data = await cmsService.getCampFormConfig(formSlug.replace('-form', ''));
     if (data?.metadata?.formConfig) {
-      setFormData(data.metadata.formConfig);
+      // Merge with default structure to ensure all required fields exist
+      setFormData({
+        ...formData,
+        ...data.metadata.formConfig,
+        specialNeedsSection: {
+          ...formData.specialNeedsSection,
+          ...(data.metadata.formConfig.specialNeedsSection || {})
+        },
+        sessionDates: {
+          ...formData.sessionDates,
+          ...(data.metadata.formConfig.sessionDates || {})
+        }
+      });
     }
   };
 
