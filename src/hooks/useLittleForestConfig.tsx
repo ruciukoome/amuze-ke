@@ -68,6 +68,10 @@ export const defaultLittleForestConfig: LittleForestFormConfig = {
     chooseOption: 'Choose your registration option:',
     paymentComingSoon: 'Payment integration coming soon. Both options will complete your registration.'
   },
+  sessionSchedule: {
+    Monday: '2025-06-02',
+    Friday: '2025-06-06'
+  },
   dayOptions: [
     { value: 'Monday', label: 'Monday' },
     { value: 'Friday', label: 'Friday' }
