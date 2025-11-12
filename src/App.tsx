@@ -49,6 +49,7 @@ function App() {
               <Route path="/contact" element={<Contact />} />
           <Route path="/gallery" element={<Gallery />} />
           <Route path="/programs/homeschooling" element={<Homeschooling />} />
+          <Route path="/programs/homeschooling-outdoor-experiences" element={<Homeschooling />} />
           <Route path="/programs/:programId" element={<ProgramDetail />} />
               
               {/* Camp Routes */}
