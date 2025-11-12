@@ -97,7 +97,18 @@ export const useLittleForestConfig = () => {
         const data = await cmsService.getContentBySlug('little-forest-form');
         
         if (data?.metadata?.formConfig) {
-          setConfig(data.metadata.formConfig);
+          // Merge CMS config with default config to include sessionSchedule if missing
+          const mergedConfig = {
+            ...defaultLittleForestConfig,
+            ...data.metadata.formConfig,
+            // Ensure sessionSchedule from default is used if not in CMS
+            sessionSchedule: data.metadata.formConfig.sessionSchedule || defaultLittleForestConfig.sessionSchedule,
+            // Ensure dayOptions from default is used if not in CMS
+            dayOptions: data.metadata.formConfig.dayOptions || defaultLittleForestConfig.dayOptions,
+            // Ensure ageOptions from default is used if not in CMS
+            ageOptions: data.metadata.formConfig.ageOptions || defaultLittleForestConfig.ageOptions
+          };
+          setConfig(mergedConfig);
         } else {
           setConfig(defaultLittleForestConfig);
         }

@@ -61,12 +61,21 @@ export const useCampFormConfig = (formType: string) => {
         setError(null);
         
         const data = await cmsService.getCampFormConfig(formType);
+        const defaultConfig = defaultCampFormConfigs[formType];
         
         if (data?.metadata?.formConfig) {
-          setConfig(data.metadata.formConfig);
+          // Merge CMS config with default config to include sessionDates and other missing fields
+          const mergedConfig = {
+            ...defaultConfig,
+            ...data.metadata.formConfig,
+            // Ensure sessionDates from default is used if not in CMS
+            sessionDates: data.metadata.formConfig.sessionDates || defaultConfig?.sessionDates,
+            // Ensure ageGroups from default is used if not in CMS
+            ageGroups: data.metadata.formConfig.ageGroups || defaultConfig?.ageGroups
+          };
+          setConfig(mergedConfig);
         } else {
           // Use default config if CMS data not found
-          const defaultConfig = defaultCampFormConfigs[formType];
           setConfig(defaultConfig || null);
         }
       } catch (err) {
