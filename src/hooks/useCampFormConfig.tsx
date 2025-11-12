@@ -36,6 +36,10 @@ export interface CampFormConfig {
     title: string;
     description: string;
   };
+  sessionDates?: {
+    startDate: string; // YYYY-MM-DD format
+    endDate?: string;
+  };
   ageGroups?: Array<{
     age: string;
     locations: string;

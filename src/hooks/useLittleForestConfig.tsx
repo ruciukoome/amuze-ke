@@ -27,9 +27,14 @@ export interface LittleForestFormConfig {
     chooseOption: string;
     paymentComingSoon: string;
   };
+  sessionSchedule?: {
+    Monday?: string; // YYYY-MM-DD format
+    Friday?: string; // YYYY-MM-DD format
+  };
   dayOptions: Array<{
     value: string;
     label: string;
+    date?: string;
   }>;
   ageOptions: Array<{
     value: string;

@@ -19,6 +19,7 @@ import { qrCodeService } from '@/services/qrCodeService';
 import { QRCodeDownloadModal } from '@/components/camp/QRCodeDownloadModal';
 import { PaymentGatewayPlaceholder } from '@/components/camp/PaymentGatewayPlaceholder';
 import { leadsService } from '@/services/leadsService';
+import { mapDaysToCalendarDates } from '@/utils/dateMapper';
 
 const childSchema = z.object({
   childName: z.string().min(1, 'Child name is required').max(100),
@@ -27,6 +28,7 @@ const childSchema = z.object({
   specialNeeds: z.string().max(500).optional(),
   numberOfDays: z.number().min(1, 'At least one day is required').max(60, 'Maximum 60 days'),
   dailySessions: z.array(z.enum(['half', 'full'])).min(1, 'At least one day is required'),
+  selectedDates: z.array(z.string()).optional(),
   totalPrice: z.number()
 });
 
@@ -160,6 +162,7 @@ const DayCampsProgram = ({ campTitle }: DayCampsProgramProps) => {
           ageRange: child.ageRange,
           specialNeeds: child.specialNeeds || '',
           selectedDays: Array.from({ length: child.numberOfDays }, (_, i) => `Day ${i + 1}`),
+          selectedDates: child.selectedDates || [],
           selectedSessions: child.dailySessions,
           price: child.totalPrice,
         })),
@@ -408,9 +411,23 @@ const DayCampsProgram = ({ campTitle }: DayCampsProgramProps) => {
                         Customize Individual Days (Optional)
                       </summary>
                       <div className="mt-3 space-y-2 pl-4">
-                        {Array.from({ length: watchedChildren[index]?.numberOfDays || 0 }).map((_, dayIndex) => (
+                        {(() => {
+                          const daysWithDates = mapDaysToCalendarDates(
+                            config.sessionDates?.startDate,
+                            watchedChildren[index]?.numberOfDays || 0
+                          );
+                          
+                          // Store dates when they're available
+                          if (config.sessionDates?.startDate && daysWithDates.length > 0) {
+                            const dates = daysWithDates.map(d => d.date);
+                            if (JSON.stringify(watchedChildren[index]?.selectedDates) !== JSON.stringify(dates)) {
+                              setValue(`children.${index}.selectedDates`, dates, { shouldValidate: false });
+                            }
+                          }
+                          
+                          return daysWithDates.map((dayInfo, dayIndex) => (
                           <div key={dayIndex} className="flex items-center gap-3 bg-muted/50 rounded p-2">
-                            <span className="text-sm font-medium min-w-[60px]">Day {dayIndex + 1}:</span>
+                            <span className="text-sm font-medium min-w-[120px]">{dayInfo.label}:</span>
                             <Controller
                               name={`children.${index}.dailySessions.${dayIndex}`}
                               control={control}
@@ -427,7 +444,8 @@ const DayCampsProgram = ({ campTitle }: DayCampsProgramProps) => {
                               )}
                             />
                           </div>
-                        ))}
+                        ));
+                        })()}
                       </div>
                     </details>
 

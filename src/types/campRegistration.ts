@@ -4,6 +4,7 @@ export interface CampChild {
   ageRange: string;
   specialNeeds?: string;
   selectedDays: string[];
+  selectedDates?: string[];
   selectedSessions: string[];
   price: number;
 }
