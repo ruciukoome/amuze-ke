@@ -91,7 +91,6 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
         toast.success('Camp form updated successfully');
         onSave();
         onClose();
-        setTimeout(() => window.location.reload(), 500);
       } else {
         toast.error('Failed to update camp form - please check permissions');
       }

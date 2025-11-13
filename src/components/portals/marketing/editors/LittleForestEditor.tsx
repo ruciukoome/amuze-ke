@@ -57,7 +57,6 @@ export const LittleForestEditor: React.FC<LittleForestEditorProps> = ({ isOpen, 
           toast.success('Little Forest form updated successfully');
           onSave();
           onClose();
-          setTimeout(() => window.location.reload(), 500);
         } else {
           toast.error('Failed to update form - please check permissions');
         }
@@ -75,7 +74,6 @@ export const LittleForestEditor: React.FC<LittleForestEditorProps> = ({ isOpen, 
           toast.success('Little Forest form created successfully');
           onSave();
           onClose();
-          setTimeout(() => window.location.reload(), 500);
         } else {
           toast.error('Failed to create form');
         }
