@@ -5,13 +5,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon } from 'lucide-react';
-import { format } from 'date-fns';
-import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { cmsService } from '@/services/cmsService';
+import { MultiDatePicker } from '@/components/forms/MultiDatePicker';
 
 interface CampFormEditorProps {
   isOpen: boolean;
@@ -55,10 +51,7 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
       title: 'Special Needs & Medical Information',
       description: 'Please provide any information about allergies, medical conditions, or special accommodations needed.'
     },
-    sessionDates: {
-      startDate: '',
-      endDate: ''
-    }
+    availableDates: [] as string[]
   });
   const [isLoading, setIsLoading] = useState(false);
 
@@ -73,7 +66,6 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
     
     const data = await cmsService.getCampFormConfig(formSlug.replace('-form', ''));
     if (data?.metadata?.formConfig) {
-      // Merge with default structure to ensure all required fields exist
       setFormData({
         ...formData,
         ...data.metadata.formConfig,
@@ -81,10 +73,7 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
           ...formData.specialNeedsSection,
           ...(data.metadata.formConfig.specialNeedsSection || {})
         },
-        sessionDates: {
-          ...formData.sessionDates,
-          ...(data.metadata.formConfig.sessionDates || {})
-        }
+        availableDates: data.metadata.formConfig.availableDates || []
       });
     }
   };
@@ -96,34 +85,12 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
     try {
       const formType = formSlug?.replace('-form', '') || '';
       
-      // Generate availableDates array from sessionDates range
-      let availableDates: string[] = [];
-      if (formData.sessionDates?.startDate) {
-        const start = new Date(formData.sessionDates.startDate);
-        const end = formData.sessionDates?.endDate 
-          ? new Date(formData.sessionDates.endDate) 
-          : start;
-        
-        const current = new Date(start);
-        while (current <= end) {
-          availableDates.push(format(current, 'yyyy-MM-dd'));
-          current.setDate(current.getDate() + 1);
-        }
-      }
-      
-      // Include availableDates in the config
-      const configToSave = {
-        ...formData,
-        availableDates: availableDates.length > 0 ? availableDates : undefined
-      };
-      
-      const result = await cmsService.updateCampFormConfig(formType, configToSave);
+      const result = await cmsService.updateCampFormConfig(formType, formData);
       
       if (result) {
         toast.success('Camp form updated successfully');
         onSave();
         onClose();
-        // Force page reload to fetch fresh data from database
         setTimeout(() => window.location.reload(), 500);
       } else {
         toast.error('Failed to update camp form - please check permissions');
@@ -195,117 +162,18 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
             </TabsContent>
 
             <TabsContent value="dates" className="space-y-4 pt-4">
-              <div className="border rounded-lg p-4 space-y-4">
+              <div className="space-y-4">
                 <div>
-                  <h4 className="font-medium mb-2">Session Date Range</h4>
+                  <h4 className="font-medium mb-2">Available Camp Dates</h4>
                   <p className="text-sm text-muted-foreground mb-4">
-                    Set the start and end dates for this camp session. These dates will be displayed alongside day selections on the registration form.
+                    Select specific dates when this camp will be available. Supports complex schedules like weekdays only, specific weeks, or custom date combinations.
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Start Date</Label>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          className={cn(
-                            "w-full justify-start text-left font-normal",
-                            !formData.sessionDates?.startDate && "text-muted-foreground"
-                          )}
-                        >
-                          <CalendarIcon className="mr-2 h-4 w-4" />
-                          {formData.sessionDates?.startDate ? (
-                            format(new Date(formData.sessionDates.startDate), "PPP")
-                          ) : (
-                            <span>Pick start date</span>
-                          )}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={formData.sessionDates?.startDate ? new Date(formData.sessionDates.startDate) : undefined}
-                          onSelect={(date) => {
-                            if (date) {
-                              setFormData({
-                                ...formData,
-                                sessionDates: {
-                                  ...formData.sessionDates,
-                                  startDate: format(date, 'yyyy-MM-dd')
-                                }
-                              });
-                            }
-                          }}
-                          initialFocus
-                          className="pointer-events-auto"
-                        />
-                      </PopoverContent>
-                    </Popover>
-                    <p className="text-xs text-muted-foreground">First day of the camp session</p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>End Date (Optional)</Label>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          className={cn(
-                            "w-full justify-start text-left font-normal",
-                            !formData.sessionDates?.endDate && "text-muted-foreground"
-                          )}
-                        >
-                          <CalendarIcon className="mr-2 h-4 w-4" />
-                          {formData.sessionDates?.endDate ? (
-                            format(new Date(formData.sessionDates.endDate), "PPP")
-                          ) : (
-                            <span>Pick end date</span>
-                          )}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={formData.sessionDates?.endDate ? new Date(formData.sessionDates.endDate) : undefined}
-                          onSelect={(date) => {
-                            if (date) {
-                              setFormData({
-                                ...formData,
-                                sessionDates: {
-                                  ...formData.sessionDates,
-                                  endDate: format(date, 'yyyy-MM-dd')
-                                }
-                              });
-                            }
-                          }}
-                          disabled={(date) => {
-                            if (!formData.sessionDates?.startDate) return false;
-                            return date < new Date(formData.sessionDates.startDate);
-                          }}
-                          initialFocus
-                          className="pointer-events-auto"
-                        />
-                      </PopoverContent>
-                    </Popover>
-                    <p className="text-xs text-muted-foreground">Last day of the camp session</p>
-                  </div>
-                </div>
-
-                <div className="bg-muted/50 rounded p-3">
-                  <p className="text-sm font-medium mb-1">Preview</p>
-                  <p className="text-sm text-muted-foreground">
-                    {formData.sessionDates?.startDate ? (
-                      <>
-                        When users select days on the form, they will see dates like: <br />
-                        <span className="font-medium">"Day 1 ({format(new Date(formData.sessionDates.startDate), 'MMM dd, yyyy')})"</span>
-                      </>
-                    ) : (
-                      'Set a start date to see how dates will appear on the form'
-                    )}
-                  </p>
-                </div>
+                <MultiDatePicker
+                  selectedDates={formData.availableDates}
+                  onChange={(dates) => setFormData({ ...formData, availableDates: dates })}
+                />
               </div>
             </TabsContent>
 
