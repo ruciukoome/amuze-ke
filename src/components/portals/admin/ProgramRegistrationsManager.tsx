@@ -229,18 +229,59 @@ export const ProgramRegistrationsManager = () => {
         {registration.participants && (
           <div>
             <h4 className="font-semibold mb-2">Participants</h4>
-            <pre className="bg-muted p-2 rounded text-sm overflow-auto">
-              {JSON.stringify(registration.participants, null, 2)}
-            </pre>
+            <div className="space-y-2">
+              {Array.isArray(registration.participants) ? (
+                registration.participants.map((participant: any, index: number) => (
+                  <Card key={index} className="p-3 bg-muted/50">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium">{participant.name || 'N/A'}</p>
+                        {participant.ageRange && (
+                          <p className="text-sm text-muted-foreground">Age: {participant.ageRange}</p>
+                        )}
+                        {participant.age && (
+                          <p className="text-sm text-muted-foreground">Age: {participant.age}</p>
+                        )}
+                      </div>
+                      <Badge variant="outline">Participant {index + 1}</Badge>
+                    </div>
+                  </Card>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground">No participant details available</p>
+              )}
+            </div>
           </div>
         )}
 
         {registration.children && (
           <div>
             <h4 className="font-semibold mb-2">Children</h4>
-            <pre className="bg-muted p-2 rounded text-sm overflow-auto">
-              {JSON.stringify(registration.children, null, 2)}
-            </pre>
+            <div className="space-y-2">
+              {Array.isArray(registration.children) ? (
+                registration.children.map((child: any, index: number) => (
+                  <Card key={index} className="p-3 bg-muted/50">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium">{child.name || 'N/A'}</p>
+                        {child.ageRange && (
+                          <p className="text-sm text-muted-foreground">Age: {child.ageRange}</p>
+                        )}
+                        {child.age && (
+                          <p className="text-sm text-muted-foreground">Age: {child.age}</p>
+                        )}
+                        {child.birthdate && (
+                          <p className="text-sm text-muted-foreground">Birthdate: {child.birthdate}</p>
+                        )}
+                      </div>
+                      <Badge variant="outline">Child {index + 1}</Badge>
+                    </div>
+                  </Card>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground">No children details available</p>
+              )}
+            </div>
           </div>
         )}
 
