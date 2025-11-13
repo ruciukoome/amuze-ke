@@ -105,6 +105,8 @@ const ContentManagement = () => {
 
   const handleSave = () => {
     loadAllContent();
+    // Dispatch custom event to notify pages to refresh their content
+    window.dispatchEvent(new CustomEvent('cms-content-updated'));
   };
 
   const getStatusBadge = (status: string) => {
