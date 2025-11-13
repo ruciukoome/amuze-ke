@@ -143,7 +143,12 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
                     </div>
                     <div>
                       <span className="text-muted-foreground">Sessions: </span>
-                      {child.selectedSessions.join(', ')}
+                      {Array.isArray(child.selectedSessions) 
+                        ? child.selectedSessions.join(', ')
+                        : Object.entries(child.selectedSessions as Record<string, 'half' | 'full'>)
+                            .map(([date, session]) => `${date}: ${session}`)
+                            .join(', ')
+                      }
                     </div>
                     <div>
                       <span className="text-muted-foreground">Price: </span>

@@ -110,6 +110,7 @@ const LittleForestProgram = () => {
           ageRange: child.childAge,
           specialNeeds: child.nannyRequired ? 'Accompanied by Nanny' : '',
           selectedDays: child.selectedDays,
+          selectedDates: [], // Little Forest uses day names, not specific dates yet
           selectedSessions: child.selectedDays,
           price: child.price,
         })),

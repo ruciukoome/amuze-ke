@@ -74,6 +74,51 @@ export const mapDaysToCalendarDates = (
 };
 
 /**
+ * Parses available dates and groups them by week
+ */
+export const parseAvailableDates = (availableDates: string[]): Array<{
+  date: string;
+  displayLabel: string;
+  weekNumber: number;
+}> => {
+  try {
+    if (!availableDates || availableDates.length === 0) return [];
+    
+    const sortedDates = [...availableDates].sort();
+    const firstDate = parseISO(sortedDates[0]);
+    
+    return sortedDates.map(dateStr => {
+      const date = parseISO(dateStr);
+      const weekNumber = Math.floor(
+        (date.getTime() - firstDate.getTime()) / (7 * 24 * 60 * 60 * 1000)
+      ) + 1;
+      
+      return {
+        date: dateStr,
+        displayLabel: format(date, 'EEE, MMM d'),
+        weekNumber
+      };
+    });
+  } catch (error) {
+    console.error('Error parsing available dates:', error);
+    return [];
+  }
+};
+
+/**
+ * Format date for selection display
+ */
+export const formatDateForSelection = (dateString: string): string => {
+  try {
+    const date = parseISO(dateString);
+    return format(date, 'EEE, MMM d');
+  } catch (error) {
+    console.error('Error formatting date for selection:', error);
+    return dateString;
+  }
+};
+
+/**
  * Maps day names (Monday, Friday) to actual calendar dates
  * Used for Little Forest program
  */

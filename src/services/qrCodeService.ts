@@ -91,7 +91,12 @@ export const qrCodeService = {
       yPos += 6;
       pdf.text(`   Days: ${child.selectedDays.join(', ')}`, 25, yPos);
       yPos += 6;
-      pdf.text(`   Sessions: ${child.selectedSessions.join(', ')}`, 25, yPos);
+      const sessionsDisplay = Array.isArray(child.selectedSessions)
+        ? child.selectedSessions.join(', ')
+        : Object.entries(child.selectedSessions as Record<string, 'half' | 'full'>)
+            .map(([date, session]) => `${date}: ${session}`)
+            .join(', ');
+      pdf.text(`   Sessions: ${sessionsDisplay}`, 25, yPos);
       yPos += 6;
       pdf.text(`   Amount: KES ${child.price.toFixed(2)}`, 25, yPos);
       yPos += 8;
