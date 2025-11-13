@@ -172,6 +172,111 @@ export const exportService = {
     doc.save(filename);
   },
 
+  // Export program registrations to CSV
+  exportProgramToCSV: (registrations: any[], programType: string, filename?: string) => {
+    const headers = [
+      'ID',
+      'Email',
+      'Phone',
+      'Status',
+      'Date Created',
+    ];
+
+    // Add program-specific headers
+    if (registrations[0]?.parent_name) headers.splice(1, 0, 'Parent Name');
+    if (registrations[0]?.parent_leader) headers.splice(1, 0, 'Parent/Leader');
+    if (registrations[0]?.school_name) headers.splice(1, 0, 'School Name');
+    if (registrations[0]?.participants) headers.push('Participants Count');
+    if (registrations[0]?.children) headers.push('Children Count');
+
+    const rows = registrations.map(reg => {
+      const row = [
+        reg.id.substring(0, 8),
+        reg.email,
+        reg.phone,
+        reg.status,
+        new Date(reg.created_at).toLocaleString(),
+      ];
+
+      if (reg.parent_name) row.splice(1, 0, reg.parent_name);
+      if (reg.parent_leader) row.splice(1, 0, reg.parent_leader);
+      if (reg.school_name) row.splice(1, 0, reg.school_name);
+      if (reg.participants) row.push(reg.participants.length || 0);
+      if (reg.children) row.push(reg.children.length || 0);
+
+      return row;
+    });
+
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const defaultFilename = `${programType}-registrations-${new Date().toISOString().split('T')[0]}.csv`;
+    saveAs(blob, filename || defaultFilename);
+  },
+
+  // Export program registrations to PDF
+  exportProgramToPDF: (registrations: any[], programType: string, filename?: string) => {
+    const doc = new jsPDF();
+    
+    doc.setFontSize(18);
+    doc.text(`${programType} Registrations`, 14, 20);
+    
+    doc.setFontSize(10);
+    doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 28);
+    doc.text(`Total Registrations: ${registrations.length}`, 14, 34);
+
+    const tableData = registrations.map(reg => [
+      reg.id.substring(0, 8),
+      reg.parent_name || reg.parent_leader || reg.school_name || 'N/A',
+      reg.email,
+      reg.status,
+      new Date(reg.created_at).toLocaleDateString(),
+    ]);
+
+    autoTable(doc, {
+      head: [['ID', 'Name', 'Email', 'Status', 'Date']],
+      body: tableData,
+      startY: 40,
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [34, 139, 34] },
+    });
+
+    const defaultFilename = `${programType}-registrations-${new Date().toISOString().split('T')[0]}.pdf`;
+    doc.save(filename || defaultFilename);
+  },
+
+  // Calculate program registrations summary
+  calculateProgramSummary: (registrations: any[], programType: string) => {
+    const statusCounts: Record<string, number> = {};
+    registrations.forEach(reg => {
+      statusCounts[reg.status] = (statusCounts[reg.status] || 0) + 1;
+    });
+
+    const totalParticipants = registrations.reduce((sum, reg) => {
+      if (reg.participants) return sum + (reg.participants.length || 0);
+      if (reg.children) return sum + (reg.children.length || 0);
+      return sum + 1;
+    }, 0);
+
+    // Date distribution
+    const dateDistribution: Record<string, number> = {};
+    registrations.forEach(reg => {
+      const date = new Date(reg.created_at).toLocaleDateString();
+      dateDistribution[date] = (dateDistribution[date] || 0) + 1;
+    });
+
+    return {
+      totalRegistrations: registrations.length,
+      statusCounts,
+      totalParticipants,
+      dateDistribution,
+      programType,
+    };
+  },
+
   // Calculate summary statistics
   calculateSummary: (registrations: CampRegistration[]) => {
     const totalRevenue = registrations.reduce((sum, reg) => sum + reg.total_amount, 0);
