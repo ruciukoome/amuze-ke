@@ -9,13 +9,14 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format, differenceInDays } from "date-fns";
-import { CalendarIcon, Clock, Plus, Trash2, Upload } from "lucide-react";
+import { CalendarIcon, Clock, Plus, Trash2, Upload, Calendar as CalendarDaysIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Event, saveEvent } from '@/services/calendarService';
 import { toast } from 'sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { programTypes, getProgramsByCategory, getProgramUrl } from '@/services/programMappingService';
+import { MultiDatePicker } from '@/components/forms/MultiDatePicker';
 
 interface EventManagementProps {
   onAddEvent?: (event: Event) => void;
@@ -40,6 +41,8 @@ const EventManagement: React.FC<EventManagementProps> = ({
   const [activeTab, setActiveTab] = useState("basicDetails");
   const [programType, setProgramType] = useState<string>("");
   const [registrationUrl, setRegistrationUrl] = useState<string>("");
+  const [dateSelectionMode, setDateSelectionMode] = useState<'range' | 'specific'>('range');
+  const [selectedDates, setSelectedDates] = useState<string[]>([]);
 
   // Auto-populate registration URL when program type changes
   useEffect(() => {
@@ -66,16 +69,43 @@ const EventManagement: React.FC<EventManagementProps> = ({
   };
 
   const handleAddEvent = async () => {
-    if (!title || !eventStartDate || !eventEndDate) return;
+    // Validation
+    if (!title) {
+      toast.error('Please enter an event title');
+      return;
+    }
     
-    // Create the event start and end dates by combining the date with the times
+    if (dateSelectionMode === 'range' && (!eventStartDate || !eventEndDate)) {
+      toast.error('Please select start and end dates');
+      return;
+    }
+    
+    if (dateSelectionMode === 'specific' && selectedDates.length === 0) {
+      toast.error('Please select at least one date');
+      return;
+    }
+    
+    // Create the event start and end dates
     const [startHour, startMinute] = startTime.split(":").map(Number);
     const [endHour, endMinute] = endTime.split(":").map(Number);
     
-    const startDate = new Date(eventStartDate);
-    startDate.setHours(startHour, startMinute);
+    let startDate: Date;
+    let endDate: Date;
+    let eventDates: string[] | undefined;
     
-    const endDate = new Date(eventEndDate);
+    if (dateSelectionMode === 'specific') {
+      // Sort dates to get first and last
+      const sortedDates = [...selectedDates].sort();
+      startDate = new Date(sortedDates[0]);
+      endDate = new Date(sortedDates[sortedDates.length - 1]);
+      eventDates = sortedDates;
+    } else {
+      startDate = new Date(eventStartDate!);
+      endDate = new Date(eventEndDate!);
+      eventDates = undefined;
+    }
+    
+    startDate.setHours(startHour, startMinute);
     endDate.setHours(endHour, endMinute);
     
     const newEvent: Event = {
@@ -91,6 +121,7 @@ const EventManagement: React.FC<EventManagementProps> = ({
       programType: programType || undefined,
       registrationUrl: registrationUrl || undefined,
       programPdf: programPdf || undefined,
+      eventDates: eventDates,
     };
     
     const savedEvent = await saveEvent(newEvent);
@@ -112,6 +143,8 @@ const EventManagement: React.FC<EventManagementProps> = ({
       setProgramPdf("");
       setProgramType("");
       setRegistrationUrl("");
+      setSelectedDates([]);
+      setDateSelectionMode('range');
     } else {
       toast.error('Failed to create event');
     }
@@ -238,63 +271,90 @@ const EventManagement: React.FC<EventManagementProps> = ({
                 </div>
               </div>
               
-              <div className="space-y-2">
-                <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label>Start Date</Label>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant={"outline"}
-                          className={cn(
-                            "w-full justify-start text-left font-normal",
-                            !eventStartDate && "text-muted-foreground"
-                          )}
-                        >
-                          <CalendarIcon className="mr-2 h-4 w-4" />
-                          {eventStartDate ? format(eventStartDate, "PPP") : <span>Pick a date</span>}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={eventStartDate}
-                          onSelect={handleStartDateChange}
-                          initialFocus
-                          className="pointer-events-auto"
-                        />
-                      </PopoverContent>
-                    </Popover>
-                  </div>
+              <div className="space-y-4">
+                <Label className="text-base font-semibold flex items-center gap-2">
+                  <CalendarDaysIcon className="h-4 w-4" />
+                  Calendar Dates
+                </Label>
+                
+                <Tabs value={dateSelectionMode} onValueChange={(val) => setDateSelectionMode(val as 'range' | 'specific')}>
+                  <TabsList className="w-full mb-4">
+                    <TabsTrigger value="range" className="flex-1">Date Range</TabsTrigger>
+                    <TabsTrigger value="specific" className="flex-1">Specific Dates</TabsTrigger>
+                  </TabsList>
                   
-                  <div className="space-y-2">
-                    <Label>End Date</Label>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant={"outline"}
-                          className={cn(
-                            "w-full justify-start text-left font-normal",
-                            !eventEndDate && "text-muted-foreground"
-                          )}
-                        >
-                          <CalendarIcon className="mr-2 h-4 w-4" />
-                          {eventEndDate ? format(eventEndDate, "PPP") : <span>Pick a date</span>}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={eventEndDate}
-                          onSelect={handleEndDateChange}
-                          disabled={(date) => !eventStartDate || date < eventStartDate}
-                          initialFocus
-                          className="pointer-events-auto"
-                        />
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-                </div>
+                  <TabsContent value="range" className="mt-0">
+                    <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label>Start Date</Label>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant={"outline"}
+                              className={cn(
+                                "w-full justify-start text-left font-normal",
+                                !eventStartDate && "text-muted-foreground"
+                              )}
+                            >
+                              <CalendarIcon className="mr-2 h-4 w-4" />
+                              {eventStartDate ? format(eventStartDate, "PPP") : <span>Pick a date</span>}
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0" align="start">
+                            <Calendar
+                              mode="single"
+                              selected={eventStartDate}
+                              onSelect={handleStartDateChange}
+                              initialFocus
+                              className="pointer-events-auto"
+                            />
+                          </PopoverContent>
+                        </Popover>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label>End Date</Label>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant={"outline"}
+                              className={cn(
+                                "w-full justify-start text-left font-normal",
+                                !eventEndDate && "text-muted-foreground"
+                              )}
+                            >
+                              <CalendarIcon className="mr-2 h-4 w-4" />
+                              {eventEndDate ? format(eventEndDate, "PPP") : <span>Pick a date</span>}
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0" align="start">
+                            <Calendar
+                              mode="single"
+                              selected={eventEndDate}
+                              onSelect={handleEndDateChange}
+                              disabled={(date) => !eventStartDate || date < eventStartDate}
+                              initialFocus
+                              className="pointer-events-auto"
+                            />
+                          </PopoverContent>
+                        </Popover>
+                      </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-2">
+                      Select a continuous date range for your event
+                    </p>
+                  </TabsContent>
+                  
+                  <TabsContent value="specific" className="mt-0">
+                    <MultiDatePicker
+                      selectedDates={selectedDates}
+                      onChange={setSelectedDates}
+                    />
+                    <p className="text-xs text-muted-foreground mt-2">
+                      Select specific dates for complex schedules (e.g., weekdays only, non-consecutive dates)
+                    </p>
+                  </TabsContent>
+                </Tabs>
               </div>
               
               <div className="grid gap-4 grid-cols-1 md:grid-cols-2">

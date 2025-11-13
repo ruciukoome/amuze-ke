@@ -8,6 +8,7 @@ import {
   CardTitle 
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/use-toast";
 import EventCalendar from '@/components/calendar/EventCalendar';
 import EventManagement from '@/components/calendar/EventManagement';
@@ -122,26 +123,42 @@ const AdminCalendar: React.FC = () => {
                         const dateB = b.start instanceof Date ? b.start : new Date(b.start);
                         return dateA.getTime() - dateB.getTime();
                       })
-                      .map((event) => (
-                        <Card key={event.id} className="overflow-hidden">
-                          <div className={`h-1 ${event.color}`} />
-                          <CardContent className="p-4 flex justify-between items-center">
-                            <div>
-                              <h4 className="font-medium">{event.title}</h4>
-                              <p className="text-sm text-gray-500">
-                                {format(event.start instanceof Date ? event.start : new Date(event.start), 'MMM d, yyyy')}
-                              </p>
-                            </div>
-                            <Button 
-                              variant="destructive" 
-                              size="sm"
-                              onClick={() => handleDeleteEvent(event.id)}
-                            >
-                              Delete
-                            </Button>
-                          </CardContent>
-                        </Card>
-                      ))
+                      .map((event) => {
+                        const isMultiDate = event.eventDates && event.eventDates.length > 0;
+                        const dateDisplay = isMultiDate 
+                          ? event.eventDates!.length === 1
+                            ? format(new Date(event.eventDates![0]), 'MMM d, yyyy')
+                            : `${format(new Date(event.eventDates![0]), 'MMM d')} - ${format(new Date(event.eventDates![event.eventDates!.length - 1]), 'MMM d, yyyy')} (${event.eventDates!.length} days)`
+                          : format(event.start instanceof Date ? event.start : new Date(event.start), 'MMM d, yyyy');
+                        
+                        return (
+                          <Card key={event.id} className="overflow-hidden">
+                            <div className={`h-1 ${event.color}`} />
+                            <CardContent className="p-4 flex justify-between items-center">
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                  <h4 className="font-medium">{event.title}</h4>
+                                  {isMultiDate && (
+                                    <Badge variant="secondary" className="text-xs">
+                                      Multi-Date
+                                    </Badge>
+                                  )}
+                                </div>
+                                <p className="text-sm text-gray-500">
+                                  {dateDisplay}
+                                </p>
+                              </div>
+                              <Button 
+                                variant="destructive" 
+                                size="sm"
+                                onClick={() => handleDeleteEvent(event.id)}
+                              >
+                                Delete
+                              </Button>
+                            </CardContent>
+                          </Card>
+                        );
+                      })
                   ) : (
                     <p className="text-center py-4 text-gray-500">
                       No events have been added yet.
