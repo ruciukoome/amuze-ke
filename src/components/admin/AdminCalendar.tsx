@@ -14,12 +14,13 @@ import EventCalendar from '@/components/calendar/EventCalendar';
 import EventManagement from '@/components/calendar/EventManagement';
 import { Event, saveEvent, loadEvents, deleteEvent } from '@/services/calendarService';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PlusCircle, CalendarDays } from 'lucide-react';
+import { PlusCircle, CalendarDays, Edit2 } from 'lucide-react';
 import { format } from 'date-fns';
 
 const AdminCalendar: React.FC = () => {
   const [events, setEvents] = useState<Event[]>([]);
   const [activeTab, setActiveTab] = useState("calendar");
+  const [editingEvent, setEditingEvent] = useState<Event | null>(null);
   
   useEffect(() => {
     const fetchEvents = async () => {
@@ -49,6 +50,26 @@ const AdminCalendar: React.FC = () => {
     });
     setActiveTab("calendar");
     console.log('Event added and saved:', newEvent.title);
+  };
+
+  const handleEventEdited = (updatedEvent: Event) => {
+    setEvents(events.map(e => e.id === updatedEvent.id ? updatedEvent : e));
+    setEditingEvent(null);
+    toast({
+      title: "Event Updated",
+      description: `"${updatedEvent.title}" has been updated successfully.`,
+      duration: 3000,
+    });
+    setActiveTab("calendar");
+  };
+
+  const handleEditClick = (event: Event) => {
+    setEditingEvent(event);
+    setActiveTab("add");
+  };
+
+  const handleCancelEdit = () => {
+    setEditingEvent(null);
   };
   
   const handleDeleteEvent = async (eventId: string) => {
@@ -148,13 +169,23 @@ const AdminCalendar: React.FC = () => {
                                   {dateDisplay}
                                 </p>
                               </div>
-                              <Button 
-                                variant="destructive" 
-                                size="sm"
-                                onClick={() => handleDeleteEvent(event.id)}
-                              >
-                                Delete
-                              </Button>
+                              <div className="flex gap-2">
+                                <Button 
+                                  variant="outline" 
+                                  size="sm"
+                                  onClick={() => handleEditClick(event)}
+                                >
+                                  <Edit2 className="h-4 w-4 mr-1" />
+                                  Edit
+                                </Button>
+                                <Button 
+                                  variant="destructive" 
+                                  size="sm"
+                                  onClick={() => handleDeleteEvent(event.id)}
+                                >
+                                  Delete
+                                </Button>
+                              </div>
                             </CardContent>
                           </Card>
                         );
@@ -171,7 +202,20 @@ const AdminCalendar: React.FC = () => {
         </TabsContent>
         
         <TabsContent value="add" className="mt-6">
-          <EventManagement onAddEvent={handleAddEvent} />
+          <EventManagement 
+            onAddEvent={handleAddEvent}
+            onEditComplete={handleEventEdited}
+            editingEvent={editingEvent}
+          />
+          {editingEvent && (
+            <Button 
+              variant="outline" 
+              onClick={handleCancelEdit}
+              className="w-full mt-4"
+            >
+              Cancel Editing
+            </Button>
+          )}
         </TabsContent>
       </Tabs>
     </div>

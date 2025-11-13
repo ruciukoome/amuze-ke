@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { format, differenceInDays } from "date-fns";
 import { CalendarIcon, Clock, Plus, Trash2, Upload, Calendar as CalendarDaysIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Event, saveEvent } from '@/services/calendarService';
+import { Event, saveEvent, updateEvent } from '@/services/calendarService';
 import { toast } from 'sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -20,11 +20,15 @@ import { MultiDatePicker } from '@/components/forms/MultiDatePicker';
 
 interface EventManagementProps {
   onAddEvent?: (event: Event) => void;
+  onEditComplete?: (event: Event) => void;
+  editingEvent?: Event | null;
   className?: string;
 }
 
 const EventManagement: React.FC<EventManagementProps> = ({ 
   onAddEvent,
+  onEditComplete,
+  editingEvent,
   className 
 }) => {
   const [eventStartDate, setEventStartDate] = useState<Date | undefined>(new Date());
@@ -43,6 +47,45 @@ const EventManagement: React.FC<EventManagementProps> = ({
   const [registrationUrl, setRegistrationUrl] = useState<string>("");
   const [dateSelectionMode, setDateSelectionMode] = useState<'range' | 'specific'>('range');
   const [selectedDates, setSelectedDates] = useState<string[]>([]);
+
+  // Load event data when editing
+  useEffect(() => {
+    if (editingEvent) {
+      setTitle(editingEvent.title);
+      setDescription(editingEvent.description || "");
+      setLocation(editingEvent.location || "");
+      setMaxAttendees(editingEvent.maxAttendees?.toString() || "20");
+      setColor(editingEvent.color || "bg-forest-500");
+      setEventType(editingEvent.eventType || 'program');
+      setProgramType(editingEvent.programType || "");
+      setRegistrationUrl(editingEvent.registrationUrl || "");
+      setProgramPdf(editingEvent.programPdf || "");
+      
+      // Set date mode based on event data
+      if (editingEvent.eventDates && editingEvent.eventDates.length > 0) {
+        setDateSelectionMode('specific');
+        setSelectedDates(editingEvent.eventDates);
+      } else {
+        setDateSelectionMode('range');
+        const startDate = editingEvent.start instanceof Date ? editingEvent.start : new Date(editingEvent.start);
+        const endDate = editingEvent.end instanceof Date ? editingEvent.end : new Date(editingEvent.end);
+        setEventStartDate(startDate);
+        setEventEndDate(endDate);
+      }
+      
+      // Set times from event
+      const startDate = editingEvent.start instanceof Date ? editingEvent.start : new Date(editingEvent.start);
+      const endDate = editingEvent.end instanceof Date ? editingEvent.end : new Date(editingEvent.end);
+      
+      const startHours = startDate.getHours().toString().padStart(2, '0');
+      const startMinutes = startDate.getMinutes().toString().padStart(2, '0');
+      setStartTime(`${startHours}:${startMinutes}`);
+      
+      const endHours = endDate.getHours().toString().padStart(2, '0');
+      const endMinutes = endDate.getMinutes().toString().padStart(2, '0');
+      setEndTime(`${endHours}:${endMinutes}`);
+    }
+  }, [editingEvent]);
 
   // Auto-populate registration URL when program type changes
   useEffect(() => {
@@ -108,8 +151,8 @@ const EventManagement: React.FC<EventManagementProps> = ({
     startDate.setHours(startHour, startMinute);
     endDate.setHours(endHour, endMinute);
     
-    const newEvent: Event = {
-      id: Date.now().toString(),
+    const eventData: Event = {
+      id: editingEvent?.id || Date.now().toString(),
       title,
       start: startDate,
       end: endDate,
@@ -124,30 +167,49 @@ const EventManagement: React.FC<EventManagementProps> = ({
       eventDates: eventDates,
     };
     
-    const savedEvent = await saveEvent(newEvent);
+    let savedEvent: Event | null;
     
-    if (savedEvent) {
-      toast.success('Event created successfully');
-      if (onAddEvent) {
-        onAddEvent(savedEvent);
+    if (editingEvent) {
+      // Update existing event
+      savedEvent = await updateEvent(eventData);
+      if (savedEvent) {
+        toast.success('Event updated successfully');
+        if (onEditComplete) {
+          onEditComplete(savedEvent);
+        }
+      } else {
+        toast.error('Failed to update event');
+        return;
       }
-      
-      // Reset form
-      setTitle("");
-      setDescription("");
-      setLocation("");
-      setMaxAttendees("20");
-      setStartTime("09:00");
-      setEndTime("17:00");
-      setEventType('program');
-      setProgramPdf("");
-      setProgramType("");
-      setRegistrationUrl("");
-      setSelectedDates([]);
-      setDateSelectionMode('range');
     } else {
-      toast.error('Failed to create event');
+      // Create new event
+      savedEvent = await saveEvent(eventData);
+      if (savedEvent) {
+        toast.success('Event created successfully');
+        if (onAddEvent) {
+          onAddEvent(savedEvent);
+        }
+      } else {
+        toast.error('Failed to create event');
+        return;
+      }
     }
+    
+    // Reset form
+    setTitle("");
+    setDescription("");
+    setLocation("");
+    setMaxAttendees("20");
+    setStartTime("09:00");
+    setEndTime("17:00");
+    setEventType('program');
+    setProgramPdf("");
+    setProgramType("");
+    setRegistrationUrl("");
+    setSelectedDates([]);
+    setDateSelectionMode('range');
+    setEventStartDate(new Date());
+    setEventEndDate(new Date());
   };
 
   const handlePdfUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -179,10 +241,12 @@ const EventManagement: React.FC<EventManagementProps> = ({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Plus className="h-5 w-5" />
-          Add New Program Event
+          {editingEvent ? 'Edit Program Event' : 'Add New Program Event'}
         </CardTitle>
         <CardDescription>
-          Create a new program event that will appear in the calendar.
+          {editingEvent 
+            ? 'Modify the program event details below.' 
+            : 'Create a new program event that will appear in the calendar.'}
         </CardDescription>
       </CardHeader>
       
@@ -463,7 +527,7 @@ const EventManagement: React.FC<EventManagementProps> = ({
       
       <CardFooter>
         <Button onClick={handleAddEvent} className="w-full">
-          Add Program Event
+          {editingEvent ? 'Update Program Event' : 'Add Program Event'}
         </Button>
       </CardFooter>
     </Card>
