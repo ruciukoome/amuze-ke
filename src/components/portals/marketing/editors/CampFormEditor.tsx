@@ -95,7 +95,29 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
 
     try {
       const formType = formSlug?.replace('-form', '') || '';
-      const result = await cmsService.updateCampFormConfig(formType, formData);
+      
+      // Generate availableDates array from sessionDates range
+      let availableDates: string[] = [];
+      if (formData.sessionDates?.startDate) {
+        const start = new Date(formData.sessionDates.startDate);
+        const end = formData.sessionDates?.endDate 
+          ? new Date(formData.sessionDates.endDate) 
+          : start;
+        
+        const current = new Date(start);
+        while (current <= end) {
+          availableDates.push(format(current, 'yyyy-MM-dd'));
+          current.setDate(current.getDate() + 1);
+        }
+      }
+      
+      // Include availableDates in the config
+      const configToSave = {
+        ...formData,
+        availableDates: availableDates.length > 0 ? availableDates : undefined
+      };
+      
+      const result = await cmsService.updateCampFormConfig(formType, configToSave);
       
       if (result) {
         toast.success('Camp form updated successfully');

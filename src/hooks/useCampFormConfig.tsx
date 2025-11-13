@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { format, addDays } from 'date-fns';
 import { cmsService } from '@/services/cmsService';
 import { defaultCampFormConfigs } from '@/utils/defaultCampConfigs';
 
@@ -66,12 +67,28 @@ export const useCampFormConfig = (formType: string) => {
         
         if (data?.metadata?.formConfig) {
           // Merge CMS config with default config to include sessionDates and other missing fields
+          let availableDates = data.metadata.formConfig.availableDates || defaultConfig?.availableDates;
+          
+          // Backward compatibility: Generate availableDates from sessionDates if not present
+          if (!availableDates && data.metadata.formConfig.sessionDates?.startDate) {
+            const start = new Date(data.metadata.formConfig.sessionDates.startDate);
+            const end = data.metadata.formConfig.sessionDates.endDate 
+              ? new Date(data.metadata.formConfig.sessionDates.endDate) 
+              : start;
+            
+            availableDates = [];
+            const current = new Date(start);
+            while (current <= end) {
+              availableDates.push(format(current, 'yyyy-MM-dd'));
+              current.setDate(current.getDate() + 1);
+            }
+          }
+          
           const mergedConfig = {
             ...defaultConfig,
             ...data.metadata.formConfig,
-            // Ensure sessionDates from default is used if not in CMS
+            availableDates,
             sessionDates: data.metadata.formConfig.sessionDates || defaultConfig?.sessionDates,
-            // Ensure ageGroups from default is used if not in CMS
             ageGroups: data.metadata.formConfig.ageGroups || defaultConfig?.ageGroups
           };
           setConfig(mergedConfig);
