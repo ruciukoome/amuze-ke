@@ -24,7 +24,7 @@ import { DateSelector } from './DateSelector';
 const childSchema = z.object({
   childName: z.string().min(1, 'Child name is required').max(100),
   dateOfBirth: z.date({ required_error: 'Date of birth is required' }),
-  ageRange: z.enum(['3-below', '4-6', '7-10', '11-13', '14-17'], { required_error: 'Age range is required' }),
+  ageRange: z.enum(['3-below', '4-6', '7-10', '11-15'], { required_error: 'Age range is required' }),
   specialNeeds: z.string().max(500).optional(),
   selectedDates: z.array(z.string()).min(1, 'At least one date is required'),
   sessionTypes: z.record(z.enum(['half', 'full'])), // { '2025-11-13': 'full' }
@@ -48,13 +48,12 @@ interface HolidayCampFormProps {
   campTitle: string;
 }
 
-const calculateAgeRange = (dateOfBirth: Date): '3-below' | '4-6' | '7-10' | '11-13' | '14-17' => {
+const calculateAgeRange = (dateOfBirth: Date): '3-below' | '4-6' | '7-10' | '11-15' => {
   const age = differenceInYears(new Date(), dateOfBirth);
   if (age <= 3) return '3-below';
   if (age <= 6) return '4-6';
   if (age <= 10) return '7-10';
-  if (age <= 13) return '11-13';
-  return '14-17';
+  return '11-15';
 };
 
 const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
@@ -332,11 +331,10 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
                           <SelectValue placeholder="Select date of birth first" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="3-below">3 & Below</SelectItem>
-                          <SelectItem value="4-6">4-6 years</SelectItem>
-                          <SelectItem value="7-10">7-10 years</SelectItem>
-                          <SelectItem value="11-13">11-13 years</SelectItem>
-                          <SelectItem value="14-17">14-17 years</SelectItem>
+                          <SelectItem value="3-below">3 & Below (Neem)</SelectItem>
+                          <SelectItem value="4-6">4-6 (Grevillea)</SelectItem>
+                          <SelectItem value="7-10">7-10 (Croton)</SelectItem>
+                          <SelectItem value="11-15">11-15 (Mighty Oaks)</SelectItem>
                         </SelectContent>
                       </Select>
                     )}
