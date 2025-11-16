@@ -29,6 +29,7 @@ const partiesSchema = z.object({
   children: z.array(childSchema).min(1, "At least one child is required"),
   guestsNumber: z.string().min(1, "Number of guests is required"),
   packageType: z.enum(["half-day", "full-day"]),
+  eventTiming: z.enum(["day", "night", "both"], { required_error: "Event timing is required" }),
   eventDate: z.date({ required_error: "Event date is required" }),
   location: z.enum(["karura-f", "tigoni"]),
   decor: z.boolean().default(false),
@@ -301,6 +302,21 @@ const PartiesProgram = () => {
                   </SelectContent>
                 </Select>
                 {errors.packageType && <p className="text-destructive text-sm mt-1">{errors.packageType.message}</p>}
+              </div>
+
+              <div>
+                <Label className="text-base font-medium">Event Timing *</Label>
+                <Select onValueChange={(value) => setValue("eventTiming", value as any)}>
+                  <SelectTrigger className="mt-2">
+                    <SelectValue placeholder="Select event timing" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="day">During the Day</SelectItem>
+                    <SelectItem value="night">During the Night</SelectItem>
+                    <SelectItem value="both">Both Day and Night</SelectItem>
+                  </SelectContent>
+                </Select>
+                {errors.eventTiming && <p className="text-destructive text-sm mt-1">{errors.eventTiming.message}</p>}
               </div>
 
               <Controller
