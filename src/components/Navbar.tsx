@@ -226,7 +226,7 @@ const Navbar = () => {
                 onMouseEnter={() => setActiveDropdown('camps')}
                 onMouseLeave={() => setActiveDropdown(null)}
               >
-                <div className="grid grid-cols-3 gap-4 p-4">
+                <div className="grid grid-cols-2 gap-4 p-4">
                   {Object.entries(programDropdowns.camps).map(([category, items]) => (
                     <div key={category}>
                       <h3 className="font-semibold text-gray-900 mb-2 px-2">{category}</h3>
