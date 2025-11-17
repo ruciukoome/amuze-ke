@@ -29,6 +29,7 @@ import AnnouncementsPage from "./pages/Announcements";
 import RegistrationScan from "./pages/scan/RegistrationScan";
 import EmailTestMonitor from "./pages/EmailTestMonitor";
 import SendGridTest from "./pages/SendGridTest";
+import FunctionStatus from "./pages/FunctionStatus";
 
 import { AuthProvider } from "./hooks/useAuth";
 import ProgramRegistration from "./components/ProgramRegistration";
@@ -81,6 +82,7 @@ function App() {
               {/* Testing & Monitoring */}
               <Route path="/test/email-monitor" element={<EmailTestMonitor />} />
               <Route path="/test/sendgrid" element={<SendGridTest />} />
+              <Route path="/test/functions" element={<FunctionStatus />} />
               
               <Route path="*" element={<NotFound />} />
             </Routes>
