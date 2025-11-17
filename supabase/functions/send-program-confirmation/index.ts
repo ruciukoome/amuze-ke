@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 
-const postmarkApiKey = Deno.env.get("POSTMARK_API_KEY");
+const sendGridApiKey = Deno.env.get("SENDGRID_API_KEY");
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -25,9 +25,9 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const postmarkApiKey = Deno.env.get('POSTMARK_API_KEY');
-    if (!postmarkApiKey) {
-      throw new Error('POSTMARK_API_KEY not configured');
+    const sendGridApiKey = Deno.env.get('SENDGRID_API_KEY');
+    if (!sendGridApiKey) {
+      throw new Error('SENDGRID_API_KEY not configured');
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -317,34 +317,37 @@ const handler = async (req: Request): Promise<Response> => {
       </html>
     `;
 
-    // Send email using Postmark
-    const emailResponse = await fetch('https://api.postmarkapp.com/email', {
+    // Send email using SendGrid
+    const emailResponse = await fetch('https://api.sendgrid.com/v3/mail/send', {
       method: 'POST',
       headers: {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-        'X-Postmark-Server-Token': postmarkApiKey || '',
+        'Authorization': `Bearer ${sendGridApiKey}`,
+        'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        From: 'info@amusebushcamp.com',
-        To: email,
-        Subject: `Registration Confirmed - ${programTitle}`,
-        HtmlBody: htmlContent,
-        TextBody: `Thank you for registering for ${programTitle}! We have received your registration and will be in touch soon. Invoice Number: ${invoiceNumber}`,
-        MessageStream: 'outbound',
-        TrackOpens: true,
-        TrackLinks: 'HtmlOnly'
+        personalizations: [{
+          to: [{ email: email }]
+        }],
+        from: {
+          email: 'info@amusekenya.co.ke',
+          name: 'Amuse Kenya'
+        },
+        subject: `Registration Confirmed - ${programTitle}`,
+        content: [{
+          type: 'text/html',
+          value: htmlContent
+        }]
       })
     });
 
     if (!emailResponse.ok) {
       const errorText = await emailResponse.text();
-      console.error('Postmark API error:', errorText);
+      console.error('SendGrid API error:', errorText);
       throw new Error(`Failed to send email: ${errorText}`);
     }
 
-    const result = await emailResponse.json();
-    console.log("Email sent successfully via Postmark:", result);
+    const messageId = emailResponse.headers.get('X-Message-Id') || `sendgrid-${Date.now()}`;
+    console.log("Email sent successfully via SendGrid:", messageId);
 
     // Track email delivery (non-blocking, don't fail if this fails)
     try {
@@ -352,20 +355,20 @@ const handler = async (req: Request): Promise<Response> => {
         .from('email_deliveries')
         .insert({
           email: email.toLowerCase(),
-          message_id: result.MessageID,
+          message_id: messageId,
           recipient_type: 'registration',
           recipient_id: registrationId,
           email_type: 'confirmation',
           subject: `Registration Confirmed - ${programTitle}`,
           status: 'sent',
-          postmark_data: result
+          postmark_data: { provider: 'sendgrid', message_id: messageId }
         });
     } catch (error) {
       console.error('Error tracking email delivery (non-critical):', error);
       // Continue - don't fail the request if tracking fails
     }
 
-    return new Response(JSON.stringify({ success: true, messageId: result.MessageID }), {
+    return new Response(JSON.stringify({ success: true, messageId: messageId }), {
       status: 200,
       headers: {
         "Content-Type": "application/json",
