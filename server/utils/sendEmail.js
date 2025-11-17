@@ -66,7 +66,7 @@ const sendEmail = async (options) => {
           to: [{ email: email }]
         }],
         from: {
-          email: process.env.EMAIL_FROM || 'noreply@amusekenya.co.ke',
+          email: 'peterokata47@gmail.com',
           name: 'Amuse Kenya'
         },
         subject: subject,
