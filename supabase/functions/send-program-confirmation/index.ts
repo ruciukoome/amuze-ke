@@ -329,7 +329,7 @@ const handler = async (req: Request): Promise<Response> => {
           to: [{ email: email }]
         }],
         from: {
-          email: 'info@amusekenya.co.ke',
+          email: 'peterokata47@gmail.com',
           name: 'Amuse Kenya'
         },
         subject: `Registration Confirmed - ${programTitle}`,
