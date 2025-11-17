@@ -318,6 +318,8 @@ const handler = async (req: Request): Promise<Response> => {
     `;
 
     // Send email using SendGrid
+    console.log('📧 Sending email via SendGrid to:', email);
+    
     const emailResponse = await fetch('https://api.sendgrid.com/v3/mail/send', {
       method: 'POST',
       headers: {
@@ -340,18 +342,26 @@ const handler = async (req: Request): Promise<Response> => {
       })
     });
 
+    console.log('📤 SendGrid response status:', emailResponse.status);
+
     if (!emailResponse.ok) {
       const errorText = await emailResponse.text();
-      console.error('SendGrid API error:', errorText);
+      console.error('❌ SendGrid API error:', errorText);
       throw new Error(`Failed to send email: ${errorText}`);
     }
 
     const messageId = emailResponse.headers.get('X-Message-Id') || `sendgrid-${Date.now()}`;
-    console.log("Email sent successfully via SendGrid:", messageId);
+    console.log("✅ Email sent successfully via SendGrid:", messageId);
 
     // Track email delivery (non-blocking, don't fail if this fails)
     try {
-      await supabase
+      console.log('📊 Tracking email delivery:', {
+        email: email.toLowerCase(),
+        message_id: messageId,
+        recipient_id: registrationId
+      });
+      
+      const { data: deliveryData, error: deliveryError } = await supabase
         .from('email_deliveries')
         .insert({
           email: email.toLowerCase(),
@@ -362,9 +372,16 @@ const handler = async (req: Request): Promise<Response> => {
           subject: `Registration Confirmed - ${programTitle}`,
           status: 'sent',
           postmark_data: { provider: 'sendgrid', message_id: messageId }
-        });
+        })
+        .select();
+      
+      if (deliveryError) {
+        console.error('❌ Error tracking email delivery:', deliveryError);
+      } else {
+        console.log('✅ Email delivery tracked successfully:', deliveryData);
+      }
     } catch (error) {
-      console.error('Error tracking email delivery (non-critical):', error);
+      console.error('❌ Exception tracking email delivery (non-critical):', error);
       // Continue - don't fail the request if tracking fails
     }
 
