@@ -27,6 +27,7 @@ import WhoWeAre from "./pages/about/WhoWeAre";
 import WhatWeDo from "./pages/about/WhatWeDo";
 import AnnouncementsPage from "./pages/Announcements";
 import RegistrationScan from "./pages/scan/RegistrationScan";
+import EmailTestMonitor from "./pages/EmailTestMonitor";
 
 import { AuthProvider } from "./hooks/useAuth";
 import ProgramRegistration from "./components/ProgramRegistration";
@@ -75,6 +76,10 @@ function App() {
               <Route path="/scan/:qrCode" element={<RegistrationScan />} />
               <Route path="/register/:programId" element={<ProgramRegistration />} />
               <Route path="/register" element={<ProgramRegistration />} />
+              
+              {/* Testing & Monitoring */}
+              <Route path="/test/email-monitor" element={<EmailTestMonitor />} />
+              
               <Route path="*" element={<NotFound />} />
             </Routes>
             <FloatingFAQ />
