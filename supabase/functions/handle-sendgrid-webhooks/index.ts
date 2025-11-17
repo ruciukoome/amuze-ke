@@ -77,10 +77,8 @@ async function handleBounce(supabase: any, event: SendGridEvent) {
   const email = event.email.toLowerCase();
   const isHardBounce = event.type === 'bounce' || event.event === 'dropped';
 
-  // Determine suppression type
   const suppressionType = isHardBounce ? 'bounce_hard' : 'bounce_soft';
 
-  // Add to suppression list for hard bounces
   if (isHardBounce) {
     await supabase
       .from('email_suppressions')
@@ -91,14 +89,12 @@ async function handleBounce(supabase: any, event: SendGridEvent) {
         bounce_date: new Date(event.timestamp * 1000).toISOString()
       }, { onConflict: 'email' });
 
-    // Mark email as invalid in leads table
     await supabase
       .from('leads')
       .update({ email_valid: false })
       .eq('email', email);
   }
 
-  // Update bounce count for soft bounces
   if (!isHardBounce) {
     const { data: lead } = await supabase
       .from('leads')
@@ -117,7 +113,6 @@ async function handleBounce(supabase: any, event: SendGridEvent) {
       })
       .eq('email', email);
 
-    // Suppress after 3 soft bounces
     if (bounceCount >= 3) {
       await supabase
         .from('email_suppressions')
@@ -130,17 +125,15 @@ async function handleBounce(supabase: any, event: SendGridEvent) {
     }
   }
 
-  // Update email delivery record
   await supabase
     .from('email_deliveries')
     .update({
       status: 'bounced',
-      bounced_at: new Date(event.timestamp * 1000).toISOString(),
-      bounce_reason: event.reason
+      bounce_type: isHardBounce ? 'hard' : 'soft',
+      bounce_reason: event.reason,
+      bounced_at: new Date(event.timestamp * 1000).toISOString()
     })
     .eq('message_id', event.sg_message_id);
-
-  console.log(`${isHardBounce ? 'Hard' : 'Soft'} bounce processed for ${email}`);
 }
 
 async function handleDelivery(supabase: any, event: SendGridEvent) {
@@ -151,8 +144,6 @@ async function handleDelivery(supabase: any, event: SendGridEvent) {
       delivered_at: new Date(event.timestamp * 1000).toISOString()
     })
     .eq('message_id', event.sg_message_id);
-
-  console.log(`Delivery recorded for ${event.email}`);
 }
 
 async function handleOpen(supabase: any, event: SendGridEvent) {
@@ -163,8 +154,6 @@ async function handleOpen(supabase: any, event: SendGridEvent) {
       opened_at: new Date(event.timestamp * 1000).toISOString()
     })
     .eq('message_id', event.sg_message_id);
-
-  console.log(`Open recorded for ${event.email}`);
 }
 
 async function handleClick(supabase: any, event: SendGridEvent) {
@@ -172,42 +161,36 @@ async function handleClick(supabase: any, event: SendGridEvent) {
     .from('email_deliveries')
     .update({
       status: 'clicked',
-      clicked_at: new Date(event.timestamp * 1000).toISOString()
+      clicked_at: new Date(event.timestamp * 1000).toISOString(),
+      click_url: event.url
     })
     .eq('message_id', event.sg_message_id);
-
-  console.log(`Click recorded for ${event.email} on ${event.url}`);
 }
 
 async function handleSpamReport(supabase: any, event: SendGridEvent) {
   const email = event.email.toLowerCase();
 
-  // Add to suppression list
   await supabase
     .from('email_suppressions')
     .upsert({
       email,
-      suppression_type: 'spam_complaint',
-      reason: 'Spam complaint reported',
+      suppression_type: 'complaint',
+      reason: 'Spam complaint',
       bounce_date: new Date(event.timestamp * 1000).toISOString()
     }, { onConflict: 'email' });
 
-  // Mark email as invalid in leads table
   await supabase
     .from('leads')
     .update({ email_valid: false })
     .eq('email', email);
 
-  // Update email delivery record
   await supabase
     .from('email_deliveries')
     .update({
       status: 'spam',
-      spam_at: new Date(event.timestamp * 1000).toISOString()
+      bounced_at: new Date(event.timestamp * 1000).toISOString()
     })
     .eq('message_id', event.sg_message_id);
-
-  console.log(`Spam complaint processed for ${email}`);
 }
 
 serve(handler);
