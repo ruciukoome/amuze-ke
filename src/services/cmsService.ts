@@ -8,7 +8,7 @@ export interface ContentItem {
   title: string;
   slug: string;
   content?: string;
-  content_type: 'page' | 'post' | 'announcement' | 'campaign' | 'hero_slide' | 'program' | 'site_settings' | 'testimonial' | 'team_member' | 'about_section' | 'service_item' | 'camp_page' | 'camp_form';
+  content_type: 'page' | 'post' | 'announcement' | 'campaign' | 'hero_slide' | 'program' | 'site_settings' | 'testimonial' | 'team_member' | 'about_section' | 'service_item' | 'camp_page' | 'camp_form' | 'activity_detail';
   status: 'draft' | 'published' | 'archived';
   author_id?: string;
   published_at?: string;
@@ -528,6 +528,41 @@ export const cmsService = {
     } catch (err) {
       console.error('Error updating program form config:', err);
       return null;
+    }
+  },
+
+  // Activity Detail Management
+  async getActivityDetail(slug: string): Promise<ContentItem | null> {
+    try {
+      const { data, error } = await supabaseAny
+        .from('content_items')
+        .select('*')
+        .eq('content_type', 'activity_detail')
+        .eq('slug', slug)
+        .eq('status', 'published')
+        .single();
+
+      if (error && error.code !== 'PGRST116') throw error;
+      return data || null;
+    } catch (err) {
+      console.error('Error fetching activity detail:', err);
+      return null;
+    }
+  },
+
+  async getAllActivityDetails(): Promise<ContentItem[]> {
+    try {
+      const { data, error } = await supabaseAny
+        .from('content_items')
+        .select('*')
+        .eq('content_type', 'activity_detail')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      return data || [];
+    } catch (err) {
+      console.error('Error fetching activity details:', err);
+      return [];
     }
   }
 };
