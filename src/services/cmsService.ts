@@ -113,12 +113,17 @@ export const cmsService = {
         .from('content_items')
         .select('*')
         .eq('slug', slug)
-        .single();
+        .maybeSingle();
 
       if (error) {
-        console.error('Supabase error:', error);
+        console.error('Supabase error fetching by slug:', error);
         return null;
       }
+      
+      if (!data) {
+        console.log('No content found for slug:', slug);
+      }
+      
       return data;
     } catch (error) {
       console.error('Error fetching content by slug:', error);
