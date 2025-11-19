@@ -213,7 +213,6 @@ export const ActivityDetailEditor: React.FC<ActivityDetailEditorProps> = ({
                 <SelectValue placeholder="Select a hero slide" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">None</SelectItem>
                 {heroSlides.map((slide) => (
                   <SelectItem key={slide.id} value={slide.id}>
                     {slide.title}
