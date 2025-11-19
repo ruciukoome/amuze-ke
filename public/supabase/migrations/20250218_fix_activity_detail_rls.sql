@@ -4,6 +4,9 @@
 -- Drop existing policies to recreate them properly
 DROP POLICY IF EXISTS "Published content is viewable by all" ON public.content_items;
 DROP POLICY IF EXISTS "Marketing can manage content" ON public.content_items;
+DROP POLICY IF EXISTS "Marketing can insert content" ON public.content_items;
+DROP POLICY IF EXISTS "Marketing can update content" ON public.content_items;
+DROP POLICY IF EXISTS "Marketing can delete content" ON public.content_items;
 
 -- Allow authenticated users to view published content or their own drafts
 CREATE POLICY "Published content is viewable by all"
