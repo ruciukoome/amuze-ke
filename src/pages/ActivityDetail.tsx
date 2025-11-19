@@ -22,10 +22,20 @@ const ActivityDetail = () => {
       setIsLoading(true);
       const data = await cmsService.getContentBySlug(slug);
       
-      if (data && data.content_type === 'activity_detail' && data.status === 'published') {
-        setActivity(data);
-      } else {
+      console.log('Activity data fetched:', data);
+      console.log('Slug:', slug);
+      
+      if (!data) {
+        console.error('No content found for slug:', slug);
         setNotFound(true);
+      } else if (data.content_type !== 'activity_detail') {
+        console.error('Content found but wrong type:', data.content_type);
+        setNotFound(true);
+      } else if (data.status !== 'published') {
+        console.error('Content found but not published. Status:', data.status);
+        setNotFound(true);
+      } else {
+        setActivity(data);
       }
       
       setIsLoading(false);
