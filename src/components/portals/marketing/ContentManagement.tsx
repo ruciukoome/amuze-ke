@@ -107,8 +107,9 @@ const ContentManagement = () => {
     setEditingItem(null);
   };
 
-  const handleSave = () => {
-    loadAllContent();
+  const handleSave = async () => {
+    await loadAllContent();
+    closeEditor();
     // Dispatch custom event to notify pages to refresh their content
     window.dispatchEvent(new CustomEvent('cms-content-updated'));
   };

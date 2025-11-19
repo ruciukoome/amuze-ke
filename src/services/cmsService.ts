@@ -29,6 +29,11 @@ export const cmsService = {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       
+      if (!user) {
+        console.error('No authenticated user found');
+        return null;
+      }
+
       const { data, error } = await supabaseAny
         .from('content_items')
         .insert([{
@@ -41,9 +46,17 @@ export const cmsService = {
         .single();
 
       if (error) {
-        console.error('Supabase error:', error);
+        console.error('Supabase error creating content:', error);
+        console.error('Error details:', {
+          code: error.code,
+          message: error.message,
+          details: error.details,
+          hint: error.hint
+        });
         return null;
       }
+      
+      console.log('Content created successfully:', data);
       return data;
     } catch (error) {
       console.error('Error creating content:', error);

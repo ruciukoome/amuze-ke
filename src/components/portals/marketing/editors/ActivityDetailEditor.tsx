@@ -15,7 +15,7 @@ interface ActivityDetailEditorProps {
   isOpen: boolean;
   onClose: () => void;
   activityDetail?: ContentItem;
-  onSave: () => void;
+  onSave: () => Promise<void>;
   heroSlides?: ContentItem[];
 }
 
@@ -137,27 +137,34 @@ export const ActivityDetailEditor: React.FC<ActivityDetailEditorProps> = ({
         }
       };
 
+      let result;
       if (activityDetail?.id) {
-        await cmsService.updateContent(activityDetail.id, contentData);
+        result = await cmsService.updateContent(activityDetail.id, contentData);
+        if (!result) {
+          throw new Error('Failed to update activity detail. Please check your permissions.');
+        }
         toast({
           title: 'Activity detail updated',
           description: 'Your changes have been saved successfully'
         });
       } else {
-        await cmsService.createContent(contentData);
+        result = await cmsService.createContent(contentData);
+        if (!result) {
+          throw new Error('Failed to create activity detail. This slug may already exist or you may not have permission.');
+        }
         toast({
           title: 'Activity detail created',
           description: 'Your activity detail page has been created'
         });
       }
 
-      onSave();
-      onClose();
-    } catch (error) {
+      // Call onSave which will refresh the list and close the dialog
+      await onSave();
+    } catch (error: any) {
       console.error('Error saving activity detail:', error);
       toast({
         title: 'Failed to save',
-        description: 'There was an error saving your activity detail',
+        description: error?.message || 'There was an error saving your activity detail. Please try a different slug or check your permissions.',
         variant: 'destructive'
       });
     } finally {
