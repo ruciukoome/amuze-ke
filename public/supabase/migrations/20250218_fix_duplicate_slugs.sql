@@ -1,15 +1,18 @@
 -- Fix duplicate activity detail slugs and enforce uniqueness
 -- This fixes the PGRST116 error where multiple rows are returned for the same slug
 
--- Step 1: Delete duplicate activity details, keeping only the most recent one
-DELETE FROM content_items a
-WHERE content_type = 'activity_detail'
-  AND id NOT IN (
-    SELECT MAX(id)
+-- Step 1: Delete duplicate activity details, keeping only the most recently updated one
+DELETE FROM content_items
+WHERE id IN (
+  SELECT id
+  FROM (
+    SELECT id,
+           ROW_NUMBER() OVER (PARTITION BY slug ORDER BY updated_at DESC NULLS LAST, created_at DESC) as rn
     FROM content_items
     WHERE content_type = 'activity_detail'
-    GROUP BY slug
-  );
+  ) t
+  WHERE rn > 1
+);
 
 -- Step 2: Create a unique index on slug for activity_detail content type
 -- This prevents future duplicates
