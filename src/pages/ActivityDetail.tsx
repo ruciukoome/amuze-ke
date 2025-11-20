@@ -20,7 +20,7 @@ const ActivityDetail = () => {
       if (!slug) return;
       
       setIsLoading(true);
-      const data = await cmsService.getContentBySlug(slug);
+      const data = await cmsService.getContentBySlug(slug, 'activity_detail');
       
       console.log('Activity data fetched:', data);
       console.log('Slug:', slug);

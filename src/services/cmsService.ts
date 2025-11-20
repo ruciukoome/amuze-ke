@@ -107,13 +107,18 @@ export const cmsService = {
     }
   },
 
-  async getContentBySlug(slug: string): Promise<ContentItem | null> {
+  async getContentBySlug(slug: string, contentType?: ContentItem['content_type']): Promise<ContentItem | null> {
     try {
-      const { data, error } = await supabaseAny
+      let query = supabaseAny
         .from('content_items')
         .select('*')
-        .eq('slug', slug)
-        .maybeSingle();
+        .eq('slug', slug);
+      
+      if (contentType) {
+        query = query.eq('content_type', contentType);
+      }
+      
+      const { data, error } = await query.maybeSingle();
 
       if (error) {
         console.error('Supabase error fetching by slug:', error);
