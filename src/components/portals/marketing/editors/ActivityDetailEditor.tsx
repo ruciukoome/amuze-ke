@@ -34,7 +34,7 @@ export const ActivityDetailEditor: React.FC<ActivityDetailEditorProps> = ({
     linkedHeroSlideId: activityDetail?.metadata?.linked_hero_slide_id || '',
     metaTitle: activityDetail?.metadata?.meta_title || '',
     metaDescription: activityDetail?.metadata?.meta_description || '',
-    status: (activityDetail?.status || 'draft') as 'draft' | 'published'
+    status: (activityDetail?.status || 'published') as 'draft' | 'published'
   });
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
