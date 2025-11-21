@@ -73,6 +73,18 @@ const defaultPrograms = [
   },
 ];
 
+const getProgramUrl = (programId: string): string => {
+  const urlMap: Record<string, string> = {
+    "kenyan-experiences": "/experiences/kenyan-experiences",
+    "day-camps": "/camps/day-camps",
+    "team-building": "/group-activities/team-building",
+    "homeschooling": "/programs/homeschooling",
+    "little-forest": "/programs/little-forest",
+    "school-experience": "/programs/school-experience",
+  };
+  return urlMap[programId] || `/programs/${programId}`;
+};
+
 const ProgramsOverview = () => {
   const [programs, setPrograms] = useState(defaultPrograms);
 
@@ -157,7 +169,7 @@ const ProgramsOverview = () => {
                     </div>
                   </div>
 
-                  <Link to={`/programs/${program.id}`}>
+                  <Link to={getProgramUrl(program.id)}>
                     <Button className="w-full group">
                       Learn More & Register
                       <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
