@@ -60,16 +60,16 @@ const ProgramHighlights = () => {
       duration: "5 days",
       highlights: ["Mt Kenya", "Coast", "Mara", "Cultural Immersion"],
     },
-    // {
-    //   id: "day-camps",
-    //   title: "Day Camps (Nairobi Circuit)",
-    //   description: "Structured daily experiences to build confidence, friendships, and life skills.",
-    //   image: dailyActivitiesImage,
-    //   icon: Users,
-    //   ageRange: "3-17 years",
-    //   duration: "Daily programs",
-    //   highlights: ["Karura Gate F", "Age-Appropriate", "Life Skills", "Nature Connection"],
-    // },
+    {
+      id: "day-camps",
+      title: "Day Camps (Nairobi Circuit)",
+      description: "Structured daily experiences to build confidence, friendships, and life skills.",
+      image: dailyActivitiesImage,
+      icon: Users,
+      ageRange: "3-17 years",
+      duration: "Daily programs",
+      highlights: ["Karura Gate F", "Age-Appropriate", "Life Skills", "Nature Connection"],
+    },
   ];
 
   return (
