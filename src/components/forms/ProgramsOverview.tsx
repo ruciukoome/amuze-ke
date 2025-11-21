@@ -61,48 +61,48 @@ const defaultPrograms = [
     duration: "5 days",
     highlights: ["Mt Kenya", "Coast", "Mara", "Cultural Immersion"],
   },
-  {
-    id: "day-camps",
-    title: "Day Camps (Nairobi Circuit)",
-    description: "Structured daily experiences to build confidence, friendships, and life skills.",
-    image: dailyActivitiesImage,
-    icon: Users,
-    ageRange: "3-17 years",
-    duration: "Daily programs",
-    highlights: ["Karura Gate F", "Age-Appropriate", "Life Skills", "Nature Connection"],
-  },
+  // {
+  //   id: "day-camps",
+  //   title: "Day Camps (Nairobi Circuit)",
+  //   description: "Structured daily experiences to build confidence, friendships, and life skills.",
+  //   image: dailyActivitiesImage,
+  //   icon: Users,
+  //   ageRange: "3-17 years",
+  //   duration: "Daily programs",
+  //   highlights: ["Karura Gate F", "Age-Appropriate", "Life Skills", "Nature Connection"],
+  // },
 ];
 
 const getProgramUrl = (programId: string, title: string): string => {
   // Normalize title for matching
   const normalizedTitle = title.toLowerCase();
-  
+
   // Map based on title keywords for robust matching
-  if (normalizedTitle.includes('kenyan') || normalizedTitle.includes('5-day')) {
-    return '/experiences/kenyan-experiences';
+  if (normalizedTitle.includes("kenyan") || normalizedTitle.includes("5-day")) {
+    return "/experiences/kenyan-experiences";
   }
-  if (normalizedTitle.includes('day camp') || normalizedTitle.includes('nairobi circuit')) {
-    return '/camps/day-camps';
+  if (normalizedTitle.includes("day camp") || normalizedTitle.includes("nairobi circuit")) {
+    return "/camps/day-camps";
   }
-  if (normalizedTitle.includes('team building')) {
-    return '/group-activities/team-building';
+  if (normalizedTitle.includes("team building")) {
+    return "/group-activities/team-building";
   }
-  if (normalizedTitle.includes('little forest') || normalizedTitle.includes('little explorer')) {
-    return '/programs/little-forest';
+  if (normalizedTitle.includes("little forest") || normalizedTitle.includes("little explorer")) {
+    return "/programs/little-forest";
   }
-  if (normalizedTitle.includes('school experience')) {
-    return '/programs/school-experience';
+  if (normalizedTitle.includes("school experience")) {
+    return "/programs/school-experience";
   }
-  if (normalizedTitle.includes('homeschool')) {
-    return '/programs/homeschooling';
+  if (normalizedTitle.includes("homeschool")) {
+    return "/programs/homeschooling";
   }
-  
+
   // Fallback to ID-based mapping
   const urlMap: Record<string, string> = {
     "kenyan-experiences": "/experiences/kenyan-experiences",
     "day-camps": "/camps/day-camps",
     "team-building": "/group-activities/team-building",
-    "homeschooling": "/programs/homeschooling",
+    homeschooling: "/programs/homeschooling",
     "little-forest": "/programs/little-forest",
     "school-experience": "/programs/school-experience",
   };
