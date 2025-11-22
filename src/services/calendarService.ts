@@ -155,21 +155,41 @@ export const loadEvents = async (): Promise<Event[]> => {
 
     if (error) throw error;
 
-    return data ? data.map((event: any) => ({
-      id: event.id,
-      title: event.title,
-      start: new Date(event.start_date),
-      end: new Date(event.end_date),
-      description: event.description || '',
-      color: event.color || 'bg-forest-500',
-      location: event.location,
-      maxAttendees: event.max_attendees,
-      programType: event.program_type,
-      registrationUrl: event.registration_url,
-      programPdf: event.program_pdf,
-      eventType: event.event_type as 'camp' | 'program' | 'workshop' | 'other',
-      eventDates: event.event_dates || undefined
-    })) : [];
+    return data ? data.map((event: any) => {
+      // Handle legacy JSON-stringified eventDates
+      let eventDates = event.event_dates;
+      if (eventDates) {
+        // If it's a string (legacy format), parse it
+        if (typeof eventDates === 'string') {
+          try {
+            eventDates = JSON.parse(eventDates);
+          } catch (e) {
+            console.error('Failed to parse legacy event_dates:', e);
+            eventDates = undefined;
+          }
+        }
+        // Ensure it's an array
+        if (!Array.isArray(eventDates)) {
+          eventDates = undefined;
+        }
+      }
+      
+      return {
+        id: event.id,
+        title: event.title,
+        start: new Date(event.start_date),
+        end: new Date(event.end_date),
+        description: event.description || '',
+        color: event.color || 'bg-forest-500',
+        location: event.location,
+        maxAttendees: event.max_attendees,
+        programType: event.program_type,
+        registrationUrl: event.registration_url,
+        programPdf: event.program_pdf,
+        eventType: event.event_type as 'camp' | 'program' | 'workshop' | 'other',
+        eventDates: eventDates || undefined
+      };
+    }) : [];
   } catch (error) {
     console.error('Failed to load events:', error);
     return [];
