@@ -117,7 +117,7 @@ export const saveEvent = async (event: Event): Promise<Event | null> => {
         registration_url: event.registrationUrl,
         program_pdf: event.programPdf,
         event_type: event.eventType,
-        event_dates: event.eventDates ? JSON.stringify(event.eventDates) : null,
+        event_dates: event.eventDates || null,
         created_by: user.id
       })
       .select()
@@ -137,7 +137,7 @@ export const saveEvent = async (event: Event): Promise<Event | null> => {
       registrationUrl: (data as any).registration_url,
       programPdf: (data as any).program_pdf,
       eventType: (data as any).event_type as 'camp' | 'program' | 'workshop' | 'other',
-      eventDates: (data as any).event_dates ? JSON.parse((data as any).event_dates) : undefined
+      eventDates: (data as any).event_dates || undefined
     } : null;
   } catch (error) {
     console.error('Failed to save event:', error);
@@ -168,7 +168,7 @@ export const loadEvents = async (): Promise<Event[]> => {
       registrationUrl: event.registration_url,
       programPdf: event.program_pdf,
       eventType: event.event_type as 'camp' | 'program' | 'workshop' | 'other',
-      eventDates: event.event_dates ? JSON.parse(event.event_dates) : undefined
+      eventDates: event.event_dates || undefined
     })) : [];
   } catch (error) {
     console.error('Failed to load events:', error);
@@ -193,7 +193,7 @@ export const updateEvent = async (event: Event): Promise<Event | null> => {
         registration_url: event.registrationUrl,
         program_pdf: event.programPdf,
         event_type: event.eventType,
-        event_dates: event.eventDates ? JSON.stringify(event.eventDates) : null
+        event_dates: event.eventDates || null
       })
       .eq('id', event.id)
       .select()
@@ -213,7 +213,7 @@ export const updateEvent = async (event: Event): Promise<Event | null> => {
       registrationUrl: (data as any).registration_url,
       programPdf: (data as any).program_pdf,
       eventType: (data as any).event_type as 'camp' | 'program' | 'workshop' | 'other',
-      eventDates: (data as any).event_dates ? JSON.parse((data as any).event_dates) : undefined
+      eventDates: (data as any).event_dates || undefined
     } : null;
   } catch (error) {
     console.error('Failed to update event:', error);
