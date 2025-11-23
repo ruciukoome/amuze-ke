@@ -146,7 +146,13 @@ const ProgramsOverview = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {programs
-            .filter((program) => program.id !== "day-camps") // Hide Camps program
+            .filter((program) => {
+              // Hide Camps/Day Camps program
+              const hideIds = ["day-camps", "camps"];
+              const hideTitles = ["camps", "day camps"];
+              return !hideIds.includes(program.id) && 
+                     !hideTitles.some(title => program.title.toLowerCase().includes(title));
+            })
             .map((program) => {
             const IconComponent = program.icon;
             return (
