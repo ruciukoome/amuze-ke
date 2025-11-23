@@ -116,8 +116,11 @@ const ProgramsOverview = () => {
     const loadPrograms = async () => {
       const cmsPrograms = await cmsService.getPrograms();
       if (cmsPrograms.length > 0) {
+        // Filter visible programs before mapping
+        const visiblePrograms = cmsPrograms.filter((item) => item.metadata?.visible !== false);
+        
         setPrograms(
-          cmsPrograms.map((item) => ({
+          visiblePrograms.map((item) => ({
             id: item.slug,
             title: item.title,
             description: item.content || "",
@@ -145,15 +148,7 @@ const ProgramsOverview = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {programs
-            .filter((program) => {
-              // Hide Camps/Day Camps program
-              const hideIds = ["day-camps", "camps"];
-              const hideTitles = ["camps", "day camps"];
-              return !hideIds.includes(program.id) && 
-                     !hideTitles.some(title => program.title.toLowerCase().includes(title));
-            })
-            .map((program) => {
+          {programs.map((program) => {
             const IconComponent = program.icon;
             return (
               <Card
