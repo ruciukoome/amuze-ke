@@ -145,7 +145,9 @@ const ProgramsOverview = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {programs.map((program) => {
+          {programs
+            .filter((program) => program.id !== "day-camps") // Hide Camps program
+            .map((program) => {
             const IconComponent = program.icon;
             return (
               <Card
