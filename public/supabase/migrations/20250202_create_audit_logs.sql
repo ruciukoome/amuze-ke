@@ -62,8 +62,8 @@ declare
   v_user_profile record;
 begin
   -- Get user profile info
-  select username, email into v_user_profile
-  from public.user_profiles
+  select full_name as username, id::text as email into v_user_profile
+  from public.profiles
   where id = auth.uid();
 
   -- Insert audit log
