@@ -44,8 +44,8 @@ class AuditLogService {
       
       // Get user profile
       const { data: profile } = await (supabase as any)
-        .from('user_profiles')
-        .select('username, email')
+        .from('profiles')
+        .select('full_name, id')
         .eq('id', userData?.user?.id)
         .single();
 
@@ -53,8 +53,8 @@ class AuditLogService {
         .from('audit_logs')
         .insert({
           user_id: userData?.user?.id,
-          username: profile?.username || 'unknown',
-          user_email: profile?.email || userData?.user?.email,
+          username: profile?.full_name || userData?.user?.email?.split('@')[0] || 'unknown',
+          user_email: userData?.user?.email || 'unknown',
           action,
           entity_type: entityType || null,
           entity_id: entityId || null,
