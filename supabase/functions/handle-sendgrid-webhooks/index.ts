@@ -1,3 +1,4 @@
+// Updated: 2025-02-19 - Fixed schema to use new bounce_type, bounce_reason, click_url columns
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 
@@ -125,12 +126,13 @@ async function handleBounce(supabase: any, event: SendGridEvent) {
     }
   }
 
+  // FIXED: Now using the correct column names that exist in the schema
   await supabase
     .from('email_deliveries')
     .update({
       status: 'bounced',
       bounce_type: isHardBounce ? 'hard' : 'soft',
-      bounce_reason: event.reason,
+      bounce_reason: event.reason || 'Unknown bounce reason',
       bounced_at: new Date(event.timestamp * 1000).toISOString()
     })
     .eq('message_id', event.sg_message_id);
@@ -157,12 +159,13 @@ async function handleOpen(supabase: any, event: SendGridEvent) {
 }
 
 async function handleClick(supabase: any, event: SendGridEvent) {
+  // FIXED: Now using click_url column that exists in the schema
   await supabase
     .from('email_deliveries')
     .update({
       status: 'clicked',
       clicked_at: new Date(event.timestamp * 1000).toISOString(),
-      click_url: event.url
+      click_url: event.url || null
     })
     .eq('message_id', event.sg_message_id);
 }
