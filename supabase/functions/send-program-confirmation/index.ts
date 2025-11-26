@@ -1,3 +1,4 @@
+// Updated: 2025-02-19 - Fixed schema column names for email_deliveries table
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 
@@ -26,6 +27,8 @@ const handler = async (req: Request): Promise<Response> => {
       console.error('❌ SENDGRID_API_KEY not configured');
       throw new Error('SENDGRID_API_KEY not configured');
     }
+
+    console.log('🔑 SendGrid API Key prefix:', sendGridApiKey.substring(0, 10) + '...');
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -237,17 +240,18 @@ const handler = async (req: Request): Promise<Response> => {
     const messageId = emailResponse.headers.get('X-Message-Id') || 'unknown';
     console.log('✅ Email sent! Message ID:', messageId);
 
-    // Track delivery (async, non-blocking)
+    // Track delivery (async, non-blocking) - FIXED: Use correct column names
     try {
       console.log('📊 Tracking email delivery in database...');
       const { error: trackError } = await supabase
         .from('email_deliveries')
         .insert({
-          recipient_email: email.toLowerCase(),
+          email: email.toLowerCase(), // FIXED: was recipient_email
           message_id: messageId,
           status: 'sent',
-          email_type: 'program_confirmation',
-          program_type: programType,
+          email_type: 'confirmation',
+          program_type: programType, // Now supported by schema
+          subject: `Registration Confirmed - ${programTitle}`,
           sent_at: new Date().toISOString()
         });
 
