@@ -1,6 +1,9 @@
-// Updated: 2025-02-19 - Fixed schema column names for email_deliveries table
+// Version: 1.0.0 - 2025-02-19T12:30:00Z
+// Send Program Confirmation Emails via SendGrid
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+
+const VERSION = "1.0.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -17,6 +20,9 @@ interface ProgramConfirmationRequest {
 }
 
 const handler = async (req: Request): Promise<Response> => {
+  console.log(`🚀 send-program-confirmation function started (v${VERSION})`);
+  console.log(`📍 Request method: ${req.method}`);
+  
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }

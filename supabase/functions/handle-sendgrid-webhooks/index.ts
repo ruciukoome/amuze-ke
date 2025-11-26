@@ -1,6 +1,9 @@
-// Updated: 2025-02-19 - Fixed schema to use new bounce_type, bounce_reason, click_url columns
+// Version: 1.0.0 - 2025-02-19T12:30:00Z
+// Handle SendGrid Webhook Events
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+
+const VERSION = "1.0.0";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -18,6 +21,9 @@ interface SendGridEvent {
 }
 
 const handler = async (req: Request): Promise<Response> => {
+  console.log(`🚀 handle-sendgrid-webhooks function started (v${VERSION})`);
+  console.log(`📍 Request method: ${req.method}`);
+  
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
