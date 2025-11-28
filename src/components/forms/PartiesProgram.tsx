@@ -89,24 +89,23 @@ const PartiesProgram = () => {
         source: 'website_registration'
       });
 
-      // Send confirmation email
+      // Send confirmation email via Resend
       const { supabase } = await import('@/integrations/supabase/client');
-      await supabase.functions.invoke('send-program-confirmation', {
+      await supabase.functions.invoke('send-confirmation-email', {
         body: {
           email: data.email,
-          name: data.parentName,
           programType: 'parties',
-          details: {
+          registrationDetails: {
+            parentName: data.parentName,
             occasion: data.occasion,
             packageType: data.packageType,
             eventTiming: data.eventTiming,
             guestsNumber: data.guestsNumber,
             eventDate: data.eventDate,
             startTime: data.startTime,
-            endTime: data.endTime
-          },
-          totalAmount: 0, // TBD - will be confirmed by team
-          registrationId: registration && 'id' in registration ? registration.id : undefined
+            endTime: data.endTime,
+            registrationId: registration && 'id' in registration ? registration.id : undefined
+          }
         }
       });
 
