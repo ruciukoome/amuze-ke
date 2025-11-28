@@ -180,20 +180,23 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
         source: 'website_registration'
       });
       
-      // Send confirmation email via Postmark
+      // Send confirmation email via Resend
       const { supabase } = await import('@/integrations/supabase/client');
-      await supabase.functions.invoke('send-program-confirmation', {
+      await supabase.functions.invoke('send-confirmation-email', {
         body: {
           email: data.email,
-          name: data.parentName,
           programType: 'holiday-camp',
-          details: {
+          registrationDetails: {
+            parentName: data.parentName,
             campTitle: campTitle,
             children: data.children,
-            campType: campType
+            campType: campType,
+            registrationId: registration.id
           },
-          totalAmount: totalAmount,
-          registrationId: registration.id
+          invoiceDetails: {
+            totalAmount: totalAmount,
+            paymentMethod: buttonType === 'pay' ? 'online_payment' : 'cash'
+          }
         }
       });
       

@@ -90,21 +90,19 @@ const SchoolExperienceProgram = () => {
         source: 'website_registration'
       });
 
-      // Send confirmation email
+      // Send confirmation email via Resend
       const { supabase } = await import('@/integrations/supabase/client');
-      await supabase.functions.invoke('send-program-confirmation', {
+      await supabase.functions.invoke('send-confirmation-email', {
         body: {
           email: data.email,
-          name: data.schoolName,
           programType: 'school-experience',
-          details: {
+          registrationDetails: {
             schoolName: data.schoolName,
             package: data.package,
             numberOfStudents: data.numberOfStudents,
-            location: data.location
-          },
-          totalAmount: 0, // TBD - will be confirmed by team
-          registrationId: registration && 'id' in registration ? registration.id : undefined
+            location: data.location,
+            registrationId: registration && 'id' in registration ? registration.id : undefined
+          }
         }
       });
 

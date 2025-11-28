@@ -88,20 +88,19 @@ const KenyanExperiencesProgram = () => {
         source: 'website_registration'
       });
 
-      // Send confirmation email
+      // Send confirmation email via Resend
       const { supabase } = await import('@/integrations/supabase/client');
-      await supabase.functions.invoke('send-program-confirmation', {
+      await supabase.functions.invoke('send-confirmation-email', {
         body: {
           email: data.email,
-          name: data.parentLeader,
           programType: 'kenyan-experiences',
-          details: {
+          registrationDetails: {
+            parentLeader: data.parentLeader,
             circuit: data.circuit,
             participants: data.participants,
-            transport: data.transport
-          },
-          totalAmount: 0, // TBD - will be confirmed by team
-          registrationId: registration && 'id' in registration ? registration.id : undefined
+            transport: data.transport,
+            registrationId: registration && 'id' in registration ? registration.id : undefined
+          }
         }
       });
 

@@ -80,20 +80,19 @@ const HomeschoolingProgram = () => {
         source: 'website_registration'
       });
 
-      // Send confirmation email
+      // Send confirmation email via Resend
       const { supabase } = await import('@/integrations/supabase/client');
-      await supabase.functions.invoke('send-program-confirmation', {
+      await supabase.functions.invoke('send-confirmation-email', {
         body: {
           email: data.email,
-          name: data.parentName,
           programType: 'homeschooling',
-          details: {
+          registrationDetails: {
+            parentName: data.parentName,
             package: data.package,
             children: data.children,
-            focus: data.focus
-          },
-          totalAmount: 0, // TBD - will be confirmed by team
-          registrationId: registration && 'id' in registration ? registration.id : undefined
+            focus: data.focus,
+            registrationId: registration && 'id' in registration ? registration.id : undefined
+          }
         }
       });
 
