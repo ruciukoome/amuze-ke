@@ -9,5 +9,5 @@ verify_jwt = false
 [functions."test-resend"]
 verify_jwt = false
 
-[functions."handle-postmark-webhooks"]
+[functions."handle-resend-webhooks"]
 verify_jwt = false
