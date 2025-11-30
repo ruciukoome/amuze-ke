@@ -32,17 +32,29 @@ const handler = async (req: Request): Promise<Response> => {
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 
+    console.log('🔑 Environment check:', {
+      hasResendKey: !!resendApiKey,
+      hasSupabaseUrl: !!supabaseUrl,
+      hasServiceKey: !!supabaseServiceKey
+    });
+
     if (!resendApiKey) {
+      console.error('❌ RESEND_API_KEY not configured');
       throw new Error('RESEND_API_KEY not configured');
     }
 
     if (!supabaseUrl || !supabaseServiceKey) {
+      console.error('❌ Supabase credentials not configured');
       throw new Error('Supabase credentials not configured');
     }
 
     // Parse request body
-    const { email, programType, registrationDetails, invoiceDetails }: ProgramConfirmationRequest = await req.json();
+    const requestBody = await req.text();
+    console.log('📦 Raw request body length:', requestBody.length);
+    
+    const { email, programType, registrationDetails, invoiceDetails }: ProgramConfirmationRequest = JSON.parse(requestBody);
     console.log('📧 Sending confirmation to:', email, 'for program:', programType);
+    console.log('📋 Registration details keys:', Object.keys(registrationDetails || {}));
 
     // Initialize Supabase client
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
@@ -214,6 +226,10 @@ const handler = async (req: Request): Promise<Response> => {
     const resend = new Resend(resendApiKey);
     
     console.log('📤 Sending email via Resend...');
+    console.log('📧 From: Amuse Kenya <amusekenya@gmail.com>');
+    console.log('📧 To:', email);
+    console.log('📧 Subject:', `Registration Confirmed - ${programTitle}`);
+    
     const emailResponse = await resend.emails.send({
       from: 'Amuse Kenya <amusekenya@gmail.com>',
       to: [email],
@@ -221,7 +237,7 @@ const handler = async (req: Request): Promise<Response> => {
       html: emailHtml,
     });
 
-    console.log('✅ Email sent successfully:', emailResponse);
+    console.log('✅ Email sent successfully:', JSON.stringify(emailResponse));
 
     // Track delivery in database
     const messageId = emailResponse.data?.id || `resend-${Date.now()}`;
@@ -259,8 +275,16 @@ const handler = async (req: Request): Promise<Response> => {
 
   } catch (error: any) {
     console.error('❌ Error in send-confirmation-email:', error);
+    console.error('❌ Error stack:', error.stack);
+    console.error('❌ Error name:', error.name);
+    console.error('❌ Error message:', error.message);
+    
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ 
+        error: error.message,
+        details: error.stack || 'No stack trace available',
+        errorType: error.name
+      }),
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" }
