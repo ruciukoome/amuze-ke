@@ -181,8 +181,9 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
       });
       
       // Send confirmation email via Resend
+      console.log('📧 Attempting to send confirmation email...');
       const { supabase } = await import('@/integrations/supabase/client');
-      await supabase.functions.invoke('send-confirmation-email', {
+      const emailResponse = await supabase.functions.invoke('send-confirmation-email', {
         body: {
           email: data.email,
           programType: 'holiday-camp',
@@ -199,6 +200,15 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
           }
         }
       });
+      
+      console.log('📧 Email response:', emailResponse);
+      
+      if (emailResponse.error) {
+        console.error('❌ Email sending failed:', emailResponse.error);
+        toast.warning('Registration successful, but confirmation email failed. We will contact you shortly.');
+      } else {
+        console.log('✅ Email sent successfully');
+      }
       
       // Set state for modal
       setRegistrationResult(registration);
