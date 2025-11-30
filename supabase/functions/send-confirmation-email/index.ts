@@ -215,7 +215,7 @@ const handler = async (req: Request): Promise<Response> => {
     
     console.log('📤 Sending email via Resend...');
     const emailResponse = await resend.emails.send({
-      from: 'Amuse Kenya <onboarding@resend.dev>',
+      from: 'Amuse Kenya <amusekenya@gmail.com>',
       to: [email],
       subject: `Registration Confirmed - ${programTitle}`,
       html: emailHtml,
