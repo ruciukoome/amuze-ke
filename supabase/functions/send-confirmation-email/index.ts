@@ -23,7 +23,10 @@ const handler = async (req: Request): Promise<Response> => {
   console.log(`📍 Request method: ${req.method}`);
   
   if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+    return new Response(null, { 
+      status: 200,
+      headers: corsHeaders 
+    });
   }
 
   try {
