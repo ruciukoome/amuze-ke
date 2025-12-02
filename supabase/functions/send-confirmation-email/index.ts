@@ -226,12 +226,12 @@ const handler = async (req: Request): Promise<Response> => {
     const resend = new Resend(resendApiKey);
     
     console.log('📤 Sending email via Resend...');
-    console.log('📧 From: Amuse Kenya <amusekenya@gmail.com>');
+    console.log('📧 From: Amuse Kenya <onboarding@resend.dev>');
     console.log('📧 To:', email);
     console.log('📧 Subject:', `Registration Confirmed - ${programTitle}`);
     
     const emailResponse = await resend.emails.send({
-      from: 'Amuse Kenya <amusekenya@gmail.com>',
+      from: 'Amuse Kenya <onboarding@resend.dev>',
       to: [email],
       subject: `Registration Confirmed - ${programTitle}`,
       html: emailHtml,
