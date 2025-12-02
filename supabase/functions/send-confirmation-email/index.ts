@@ -230,12 +230,28 @@ const handler = async (req: Request): Promise<Response> => {
     console.log('📧 To:', email);
     console.log('📧 Subject:', `Registration Confirmed - ${programTitle}`);
     
-    const emailResponse = await resend.emails.send({
-      from: 'Amuse Kenya <onboarding@resend.dev>',
-      to: [email],
-      subject: `Registration Confirmed - ${programTitle}`,
-      html: emailHtml,
-    });
+    let emailResponse;
+    try {
+      emailResponse = await resend.emails.send({
+        from: 'Amuse Kenya <onboarding@resend.dev>',
+        to: [email],
+        subject: `Registration Confirmed - ${programTitle}`,
+        html: emailHtml,
+      });
+      
+      console.log('📧 Resend response:', JSON.stringify(emailResponse));
+    } catch (resendError: any) {
+      console.error('❌ Resend API error:', resendError);
+      console.error('❌ Resend error message:', resendError?.message);
+      console.error('❌ Resend error name:', resendError?.name);
+      throw new Error(`Resend API error: ${resendError?.message || 'Unknown Resend error'}`);
+    }
+
+    // Check if Resend returned an error in the response
+    if (emailResponse.error) {
+      console.error('❌ Resend returned error:', JSON.stringify(emailResponse.error));
+      throw new Error(`Resend error: ${emailResponse.error.message || JSON.stringify(emailResponse.error)}`);
+    }
 
     console.log('✅ Email sent successfully:', JSON.stringify(emailResponse));
 
