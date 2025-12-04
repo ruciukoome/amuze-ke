@@ -334,14 +334,14 @@ const handler = async (req: Request): Promise<Response> => {
     const resend = new Resend(resendApiKey);
     
     console.log('📤 Sending email via Resend...');
-    console.log('📧 From: Amuse Kenya <onboarding@resend.dev>');
+    console.log('📧 From: Amuse Kenya <info@amusekenya.co.ke>');
     console.log('📧 To:', email);
     console.log('📧 Subject:', `Registration Confirmed - ${programTitle}`);
     
     let emailResponse;
     try {
       emailResponse = await resend.emails.send({
-        from: 'Amuse Kenya <onboarding@resend.dev>',
+        from: 'Amuse Kenya <info@amusekenya.co.ke>',
         to: [email],
         subject: `Registration Confirmed - ${programTitle}`,
         html: emailHtml,
