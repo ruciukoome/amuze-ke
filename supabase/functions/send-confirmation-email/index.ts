@@ -330,18 +330,19 @@ const handler = async (req: Request): Promise<Response> => {
       </html>
     `;
 
-    // Initialize Resend and send email
+    // Initialize Resend and send email - Updated 2025-06-04 to use verified domain
     const resend = new Resend(resendApiKey);
+    const senderEmail = 'Amuse Kenya <info@amusekenya.co.ke>';
     
     console.log('📤 Sending email via Resend...');
-    console.log('📧 From: Amuse Kenya <info@amusekenya.co.ke>');
+    console.log('📧 From:', senderEmail);
     console.log('📧 To:', email);
     console.log('📧 Subject:', `Registration Confirmed - ${programTitle}`);
     
     let emailResponse;
     try {
       emailResponse = await resend.emails.send({
-        from: 'Amuse Kenya <info@amusekenya.co.ke>',
+        from: senderEmail,
         to: [email],
         subject: `Registration Confirmed - ${programTitle}`,
         html: emailHtml,
