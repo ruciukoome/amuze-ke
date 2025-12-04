@@ -8,56 +8,53 @@ const corsHeaders = {
 };
 
 const handler = async (req: Request): Promise<Response> => {
-  console.log('🚀 test-resend function started');
+  console.log("🚀 test-resend function started");
   console.log(`📍 Request method: ${req.method}`);
-  
+
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
     // Check for API key
-    const resendApiKey = Deno.env.get('RESEND_API_KEY');
-    
+    const resendApiKey = Deno.env.get("RESEND_API_KEY");
+
     if (!resendApiKey) {
-      console.error('❌ RESEND_API_KEY not found');
+      console.error("❌ RESEND_API_KEY not found");
       return new Response(
-        JSON.stringify({ 
-          error: 'RESEND_API_KEY environment variable is not configured',
-          configured: false
+        JSON.stringify({
+          error: "RESEND_API_KEY environment variable is not configured",
+          configured: false,
         }),
         {
           status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" }
-        }
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        },
       );
     }
 
-    console.log('✅ RESEND_API_KEY is configured');
+    console.log("✅ RESEND_API_KEY is configured");
 
     // Parse request body
     const { email } = await req.json();
-    
+
     if (!email) {
-      return new Response(
-        JSON.stringify({ error: 'Email address is required' }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" }
-        }
-      );
+      return new Response(JSON.stringify({ error: "Email address is required" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
-    console.log('📧 Sending test email to:', email);
+    console.log("📧 Sending test email to:", email);
 
     // Initialize Resend
     const resend = new Resend(resendApiKey);
 
     // Send test email
     const emailResponse = await resend.emails.send({
-      from: 'Amuse Kenya <onboarding@resend.dev>',
+      from: "Amuse Kenya <info@amusekenya.com>",
       to: [email],
-      subject: 'Test Email from Amuse Kenya',
+      subject: "Test Email from Amuse Kenya",
       html: `
         <!DOCTYPE html>
         <html>
@@ -91,39 +88,38 @@ const handler = async (req: Request): Promise<Response> => {
       `,
     });
 
-    console.log('✅ Test email sent successfully:', emailResponse);
+    console.log("✅ Test email sent successfully:", emailResponse);
 
     return new Response(
-      JSON.stringify({ 
+      JSON.stringify({
         success: true,
-        message: 'Test email sent successfully!',
+        message: "Test email sent successfully!",
         messageId: emailResponse.data?.id,
-        provider: 'resend',
+        provider: "resend",
         details: {
           configured: true,
           recipient: email,
-          timestamp: new Date().toISOString()
-        }
+          timestamp: new Date().toISOString(),
+        },
       }),
       {
         status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" }
-      }
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      },
     );
-
   } catch (error: any) {
-    console.error('❌ Error in test-resend:', error);
-    
+    console.error("❌ Error in test-resend:", error);
+
     return new Response(
-      JSON.stringify({ 
+      JSON.stringify({
         error: error.message,
         details: error.toString(),
-        configured: !!Deno.env.get('RESEND_API_KEY')
+        configured: !!Deno.env.get("RESEND_API_KEY"),
       }),
       {
         status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" }
-      }
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      },
     );
   }
 };
