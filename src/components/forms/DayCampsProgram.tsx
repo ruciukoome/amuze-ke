@@ -72,6 +72,7 @@ const DayCampsProgram = ({ campTitle }: DayCampsProgramProps) => {
     setValue,
     watch,
     control,
+    reset,
     formState: { errors, isSubmitting }
   } = useForm<DayCampsFormData>({
     resolver: zodResolver(dayCampsSchema),
@@ -211,6 +212,7 @@ const DayCampsProgram = ({ campTitle }: DayCampsProgramProps) => {
       }
       
       toast.success(config.messages.registrationSuccess);
+      reset();
     } catch (error) {
       console.error('Registration error:', error);
       toast.error(config.messages.registrationError);

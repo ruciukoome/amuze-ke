@@ -52,6 +52,7 @@ const PartiesProgram = () => {
     setValue,
     control,
     watch,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<PartiesFormData>({
     resolver: zodResolver(partiesSchema),
@@ -110,6 +111,7 @@ const PartiesProgram = () => {
       });
 
       toast.success("Party booking submitted successfully! Check your email for confirmation.");
+      reset();
     } catch (error: any) {
       console.error('Registration error:', error);
       console.error('Error details:', error?.message, error?.details, error?.hint);

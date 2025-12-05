@@ -61,6 +61,7 @@ const LittleForestProgram = () => {
     setValue,
     watch,
     control,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<LittleForestFormData>({
     resolver: zodResolver(littleForestSchema),
@@ -146,6 +147,7 @@ const LittleForestProgram = () => {
       setShowQRModal(true);
 
       toast.success(config.messages.registrationSuccess);
+      reset();
       
       // Show payment integration message if user clicked "Register and Pay"
       if (submitType === 'pay') {
