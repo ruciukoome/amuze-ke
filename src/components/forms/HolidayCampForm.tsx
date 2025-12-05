@@ -74,6 +74,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
     setValue,
     watch,
     control,
+    reset,
     formState: { errors, isSubmitting }
   } = useForm<HolidayCampFormData>({
     resolver: zodResolver(holidayCampSchema),
@@ -232,6 +233,9 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
       // });
       
       toast.success(config.messages.registrationSuccess);
+      
+      // Reset form after successful submission
+      reset();
     } catch (error) {
       console.error('Registration error:', error);
       toast.error(config.messages.registrationError);
