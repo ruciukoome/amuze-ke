@@ -43,6 +43,7 @@ const TeamBuildingProgram = () => {
     setValue,
     control,
     watch,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<TeamBuildingFormData>({
     resolver: zodResolver(teamBuildingSchema),
@@ -89,6 +90,7 @@ const TeamBuildingProgram = () => {
       });
 
       toast.success("Registration submitted successfully! Check your email for confirmation.");
+      reset();
     } catch (error: any) {
       console.error('Registration error:', error);
       console.error('Error details:', error?.message, error?.details, error?.hint);
