@@ -20,22 +20,25 @@ export const CampRegistrationsManager: React.FC = () => {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="all" className="flex items-center gap-2">
-            <ClipboardList className="h-4 w-4" />
-            All Registrations
+        <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto gap-1">
+          <TabsTrigger value="all" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2">
+            <ClipboardList className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+            <span className="hidden xs:inline">All</span>
+            <span className="hidden sm:inline">Registrations</span>
+            <span className="xs:hidden">All</span>
           </TabsTrigger>
-          <TabsTrigger value="attendance" className="flex items-center gap-2">
-            <Users className="h-4 w-4" />
-            Attendance
+          <TabsTrigger value="attendance" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2">
+            <Users className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+            <span>Attendance</span>
           </TabsTrigger>
-          <TabsTrigger value="ground" className="flex items-center gap-2">
-            <UserPlus className="h-4 w-4" />
-            Ground Registration
+          <TabsTrigger value="ground" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2">
+            <UserPlus className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+            <span className="hidden sm:inline">Ground</span>
+            <span className="sm:hidden">Ground</span>
           </TabsTrigger>
-          <TabsTrigger value="reports" className="flex items-center gap-2">
-            <BarChart3 className="h-4 w-4" />
-            Reports
+          <TabsTrigger value="reports" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm px-2 py-2">
+            <BarChart3 className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
+            <span>Reports</span>
           </TabsTrigger>
         </TabsList>
 
