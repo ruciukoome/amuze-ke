@@ -1,0 +1,311 @@
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Plus, CreditCard, DollarSign, CheckCircle, XCircle } from "lucide-react";
+import { financialService, Payment, Invoice } from '@/services/financialService';
+import { toast } from "@/hooks/use-toast";
+import { supabase } from '@/integrations/supabase/client';
+
+const PaymentManagement = () => {
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const [formData, setFormData] = useState({
+    invoice_id: '',
+    amount: '',
+    payment_method: 'mpesa' as Payment['payment_method'],
+    payment_reference: '',
+    payment_date: new Date().toISOString().split('T')[0],
+    notes: ''
+  });
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    try {
+      const [paymentsData, invoicesData] = await Promise.all([
+        financialService.getPayments(),
+        financialService.getInvoices()
+      ]);
+      setPayments(paymentsData);
+      setInvoices(invoicesData.filter(inv => inv.status !== 'paid' && inv.status !== 'cancelled'));
+    } catch (error) {
+      console.error('Error loading data:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load payment data.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleCreatePayment = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      const newPayment = {
+        invoice_id: formData.invoice_id,
+        amount: parseFloat(formData.amount),
+        payment_method: formData.payment_method,
+        payment_reference: formData.payment_reference,
+        payment_date: formData.payment_date,
+        status: 'completed' as const,
+        notes: formData.notes,
+        created_by: user?.id
+      };
+
+      await financialService.createPayment(newPayment);
+      await loadData();
+      setIsCreateDialogOpen(false);
+      setFormData({
+        invoice_id: '',
+        amount: '',
+        payment_method: 'mpesa',
+        payment_reference: '',
+        payment_date: new Date().toISOString().split('T')[0],
+        notes: ''
+      });
+
+      toast({
+        title: "Success",
+        description: "Payment recorded successfully.",
+      });
+    } catch (error) {
+      console.error('Error creating payment:', error);
+      toast({
+        title: "Error",
+        description: "Failed to record payment.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const getStatusColor = (status: Payment['status']) => {
+    switch (status) {
+      case 'completed': return 'bg-green-100 text-green-800';
+      case 'pending': return 'bg-yellow-100 text-yellow-800';
+      case 'failed': return 'bg-red-100 text-red-800';
+      case 'refunded': return 'bg-gray-100 text-gray-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const getMethodLabel = (method: Payment['payment_method']) => {
+    const labels: Record<Payment['payment_method'], string> = {
+      cash: 'Cash',
+      card: 'Card',
+      bank_transfer: 'Bank Transfer',
+      mpesa: 'M-Pesa',
+      other: 'Other'
+    };
+    return labels[method];
+  };
+
+  if (isLoading) {
+    return <div className="flex items-center justify-center py-8">Loading payments...</div>;
+  }
+
+  const totalReceived = payments
+    .filter(p => p.status === 'completed')
+    .reduce((sum, p) => sum + Number(p.amount), 0);
+
+  const pendingPayments = payments.filter(p => p.status === 'pending').length;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-2xl font-bold">Payment Management</h2>
+          <p className="text-muted-foreground">Track and process payments</p>
+        </div>
+        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+          <DialogTrigger asChild>
+            <Button>
+              <Plus className="h-4 w-4 mr-2" />
+              Record Payment
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Record Payment</DialogTitle>
+              <DialogDescription>
+                Record a payment against an invoice
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="invoice">Invoice *</Label>
+                <Select value={formData.invoice_id} onValueChange={(value) => setFormData({...formData, invoice_id: value})}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select invoice" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {invoices.map(invoice => (
+                      <SelectItem key={invoice.id} value={invoice.id}>
+                        {invoice.invoice_number} - {invoice.customer_name} (KES {Number(invoice.total_amount).toLocaleString()})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="amount">Amount (KES) *</Label>
+                <Input
+                  id="amount"
+                  type="number"
+                  value={formData.amount}
+                  onChange={(e) => setFormData({...formData, amount: e.target.value})}
+                  placeholder="0.00"
+                />
+              </div>
+              <div>
+                <Label htmlFor="payment_method">Payment Method *</Label>
+                <Select 
+                  value={formData.payment_method} 
+                  onValueChange={(value: Payment['payment_method']) => setFormData({...formData, payment_method: value})}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="mpesa">M-Pesa</SelectItem>
+                    <SelectItem value="cash">Cash</SelectItem>
+                    <SelectItem value="card">Card</SelectItem>
+                    <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="payment_reference">Reference Number</Label>
+                <Input
+                  id="payment_reference"
+                  value={formData.payment_reference}
+                  onChange={(e) => setFormData({...formData, payment_reference: e.target.value})}
+                  placeholder="Transaction reference"
+                />
+              </div>
+              <div>
+                <Label htmlFor="payment_date">Payment Date *</Label>
+                <Input
+                  id="payment_date"
+                  type="date"
+                  value={formData.payment_date}
+                  onChange={(e) => setFormData({...formData, payment_date: e.target.value})}
+                />
+              </div>
+              <div>
+                <Label htmlFor="notes">Notes</Label>
+                <Textarea
+                  id="notes"
+                  value={formData.notes}
+                  onChange={(e) => setFormData({...formData, notes: e.target.value})}
+                  placeholder="Additional notes..."
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleCreatePayment}
+                disabled={!formData.invoice_id || !formData.amount || !formData.payment_date}
+              >
+                Record Payment
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Received</CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">KES {totalReceived.toLocaleString()}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Transactions</CardTitle>
+            <CreditCard className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{payments.length}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Pending</CardTitle>
+            <CheckCircle className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{pendingPayments}</div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent Payments</CardTitle>
+          <CardDescription>
+            All recorded payment transactions
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {payments.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              No payments recorded yet.
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Reference</TableHead>
+                  <TableHead>Method</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {payments.map((payment) => (
+                  <TableRow key={payment.id}>
+                    <TableCell>{new Date(payment.payment_date).toLocaleDateString()}</TableCell>
+                    <TableCell className="font-medium">{payment.payment_reference || '-'}</TableCell>
+                    <TableCell>{getMethodLabel(payment.payment_method)}</TableCell>
+                    <TableCell>KES {Number(payment.amount).toLocaleString()}</TableCell>
+                    <TableCell>
+                      <Badge className={getStatusColor(payment.status)}>
+                        {payment.status.toUpperCase()}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+export default PaymentManagement;
