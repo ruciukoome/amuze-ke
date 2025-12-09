@@ -1,10 +1,11 @@
-
 import React from 'react';
 import InvoiceManagement from './accounts/InvoiceManagement';
+import PaymentManagement from './accounts/PaymentManagement';
+import BudgetManagement from './accounts/BudgetManagement';
+import ExpenseManagement from './accounts/ExpenseManagement';
 import MessageCenter from '../communication/MessageCenter';
 import AnalyticsDashboard from '../analytics/AnalyticsDashboard';
 import AccountsDashboard from './accounts/AccountsDashboard';
-import { PaymentsTab, BudgetTab, ExpensesTab } from './accounts/AccountsPlaceholderTabs';
 
 interface AccountsPortalProps {
   activeTab: string;
@@ -17,16 +18,16 @@ const AccountsPortal: React.FC<AccountsPortalProps> = ({ activeTab }) => {
         return <AccountsDashboard />;
       case 'invoices':
         return <InvoiceManagement />;
+      case 'payments':
+        return <PaymentManagement />;
+      case 'budget':
+        return <BudgetManagement />;
+      case 'expenses':
+        return <ExpenseManagement />;
       case 'communication':
         return <MessageCenter />;
       case 'reports':
         return <AnalyticsDashboard />;
-      case 'payments':
-        return <PaymentsTab />;
-      case 'budget':
-        return <BudgetTab />;
-      case 'expenses':
-        return <ExpensesTab />;
       default:
         return (
           <div>
