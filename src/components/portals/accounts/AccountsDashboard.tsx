@@ -39,7 +39,7 @@ const AccountsDashboard: React.FC = () => {
             <Receipt className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">$12,543.20</div>
+            <div className="text-2xl font-bold">Ksh 12,543.20</div>
             <p className="text-xs text-muted-foreground">-5.2% from last month</p>
           </CardContent>
         </Card>
