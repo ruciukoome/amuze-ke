@@ -3,8 +3,8 @@ import InvoiceManagement from './accounts/InvoiceManagement';
 import PaymentManagement from './accounts/PaymentManagement';
 import BudgetManagement from './accounts/BudgetManagement';
 import ExpenseManagement from './accounts/ExpenseManagement';
+import FinancialReports from './accounts/FinancialReports';
 import MessageCenter from '../communication/MessageCenter';
-import AnalyticsDashboard from '../analytics/AnalyticsDashboard';
 import AccountsDashboard from './accounts/AccountsDashboard';
 
 interface AccountsPortalProps {
@@ -27,7 +27,7 @@ const AccountsPortal: React.FC<AccountsPortalProps> = ({ activeTab }) => {
       case 'communication':
         return <MessageCenter />;
       case 'reports':
-        return <AnalyticsDashboard />;
+        return <FinancialReports />;
       default:
         return (
           <div>
