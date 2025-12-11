@@ -6,6 +6,7 @@ import ExpenseManagement from './accounts/ExpenseManagement';
 import FinancialReports from './accounts/FinancialReports';
 import MessageCenter from '../communication/MessageCenter';
 import AccountsDashboard from './accounts/AccountsDashboard';
+import { CampReportsTab } from './admin/camp/CampReportsTab';
 
 interface AccountsPortalProps {
   activeTab: string;
@@ -28,6 +29,8 @@ const AccountsPortal: React.FC<AccountsPortalProps> = ({ activeTab }) => {
         return <MessageCenter />;
       case 'reports':
         return <FinancialReports />;
+      case 'camp-analytics':
+        return <CampReportsTab />;
       default:
         return (
           <div>
