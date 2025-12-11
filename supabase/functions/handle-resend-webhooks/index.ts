@@ -1,6 +1,7 @@
 // Resend webhook handler for email event tracking
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+import { Webhook } from 'https://esm.sh/svix@1.15.0';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -37,16 +38,53 @@ const handler = async (req: Request): Promise<Response> => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const webhookSecret = Deno.env.get('RESEND_WEBHOOK_SECRET');
 
     if (!supabaseUrl || !supabaseServiceKey) {
       throw new Error('Supabase credentials not configured');
+    }
+
+    // Get raw body for signature verification
+    const payload = await req.text();
+    
+    // Verify webhook signature if secret is configured
+    if (webhookSecret) {
+      const svixId = req.headers.get('svix-id');
+      const svixTimestamp = req.headers.get('svix-timestamp');
+      const svixSignature = req.headers.get('svix-signature');
+
+      if (!svixId || !svixTimestamp || !svixSignature) {
+        console.error('❌ Missing Svix headers');
+        return new Response(
+          JSON.stringify({ error: 'Missing webhook signature headers' }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      try {
+        const wh = new Webhook(webhookSecret);
+        wh.verify(payload, {
+          'svix-id': svixId,
+          'svix-timestamp': svixTimestamp,
+          'svix-signature': svixSignature,
+        });
+        console.log('✅ Webhook signature verified');
+      } catch (verifyError) {
+        console.error('❌ Webhook signature verification failed:', verifyError);
+        return new Response(
+          JSON.stringify({ error: 'Invalid webhook signature' }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+    } else {
+      console.warn('⚠️ RESEND_WEBHOOK_SECRET not configured - skipping signature verification');
     }
 
     // Initialize Supabase client with service role key
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     // Parse webhook payload
-    const event: ResendWebhookEvent = await req.json();
+    const event: ResendWebhookEvent = JSON.parse(payload);
     console.log(`📧 Event type: ${event.type}`);
     console.log(`📊 Event data:`, JSON.stringify(event.data, null, 2));
 
