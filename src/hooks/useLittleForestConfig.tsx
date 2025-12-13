@@ -4,8 +4,6 @@ import { cmsService } from '@/services/cmsService';
 export interface LittleForestFormConfig {
   pricing: {
     sessionRate: number;
-    halfDayRate?: number;
-    fullDayRate?: number;
     currency: string;
   };
   fields: {
@@ -29,18 +27,7 @@ export interface LittleForestFormConfig {
     chooseOption: string;
     paymentComingSoon: string;
   };
-  // NEW: Array of specific dates (preferred over sessionSchedule)
-  availableDates?: string[];
-  // Legacy fields for backward compatibility
-  sessionSchedule?: {
-    Monday?: string;
-    Friday?: string;
-  };
-  dayOptions: Array<{
-    value: string;
-    label: string;
-    date?: string;
-  }>;
+  availableDates: string[];
   ageOptions: Array<{
     value: string;
     label: string;
@@ -50,8 +37,6 @@ export interface LittleForestFormConfig {
 export const defaultLittleForestConfig: LittleForestFormConfig = {
   pricing: {
     sessionRate: 1500,
-    halfDayRate: 1000,
-    fullDayRate: 1500,
     currency: 'KES'
   },
   fields: {
@@ -83,14 +68,6 @@ export const defaultLittleForestConfig: LittleForestFormConfig = {
     '2025-06-16',
     '2025-06-20'
   ],
-  sessionSchedule: {
-    Monday: '2025-06-02',
-    Friday: '2025-06-06'
-  },
-  dayOptions: [
-    { value: 'Monday', label: 'Monday' },
-    { value: 'Friday', label: 'Friday' }
-  ],
   ageOptions: [
     { value: '1-2', label: '1-2 years' },
     { value: '2-3', label: '2-3 years' },
@@ -121,11 +98,7 @@ export const useLittleForestConfig = () => {
               ...defaultLittleForestConfig.pricing,
               ...cmsConfig.pricing
             },
-            // Use availableDates from CMS if present, otherwise fallback to default
             availableDates: cmsConfig.availableDates || defaultLittleForestConfig.availableDates,
-            // Keep sessionSchedule for backward compatibility
-            sessionSchedule: cmsConfig.sessionSchedule || defaultLittleForestConfig.sessionSchedule,
-            dayOptions: cmsConfig.dayOptions || defaultLittleForestConfig.dayOptions,
             ageOptions: cmsConfig.ageOptions || defaultLittleForestConfig.ageOptions
           };
           setConfig(mergedConfig);

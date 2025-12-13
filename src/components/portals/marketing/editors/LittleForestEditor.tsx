@@ -133,9 +133,9 @@ export const LittleForestEditor: React.FC<LittleForestEditorProps> = ({ isOpen, 
             </TabsContent>
 
             <TabsContent value="pricing" className="space-y-4 pt-4">
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="sessionRate">Default Session Rate</Label>
+                  <Label htmlFor="sessionRate">Session Rate (per date)</Label>
                   <Input
                     id="sessionRate"
                     type="number"
@@ -145,50 +145,25 @@ export const LittleForestEditor: React.FC<LittleForestEditorProps> = ({ isOpen, 
                       pricing: { ...formData.pricing, sessionRate: Number(e.target.value) }
                     })}
                   />
-                  <p className="text-xs text-muted-foreground mt-1">Fallback rate if half/full not set</p>
+                  <p className="text-xs text-muted-foreground mt-1">Price per session date selected</p>
                 </div>
                 <div>
-                  <Label htmlFor="halfDayRate">Half Day Rate</Label>
+                  <Label htmlFor="currency">Currency</Label>
                   <Input
-                    id="halfDayRate"
-                    type="number"
-                    value={formData.pricing.halfDayRate || formData.pricing.sessionRate}
+                    id="currency"
+                    value={formData.pricing.currency}
                     onChange={(e) => setFormData({
                       ...formData,
-                      pricing: { ...formData.pricing, halfDayRate: Number(e.target.value) }
+                      pricing: { ...formData.pricing, currency: e.target.value }
                     })}
                   />
                 </div>
-                <div>
-                  <Label htmlFor="fullDayRate">Full Day Rate</Label>
-                  <Input
-                    id="fullDayRate"
-                    type="number"
-                    value={formData.pricing.fullDayRate || formData.pricing.sessionRate}
-                    onChange={(e) => setFormData({
-                      ...formData,
-                      pricing: { ...formData.pricing, fullDayRate: Number(e.target.value) }
-                    })}
-                  />
-                </div>
-              </div>
-              <div>
-                <Label htmlFor="currency">Currency</Label>
-                <Input
-                  id="currency"
-                  value={formData.pricing.currency}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    pricing: { ...formData.pricing, currency: e.target.value }
-                  })}
-                />
               </div>
               <div className="bg-muted/50 rounded p-4">
                 <p className="text-sm font-medium mb-2">Pricing Summary</p>
-                <ul className="text-sm text-muted-foreground space-y-1">
-                  <li>• Half Day: {formData.pricing.currency} {(formData.pricing.halfDayRate || formData.pricing.sessionRate).toLocaleString()}</li>
-                  <li>• Full Day: {formData.pricing.currency} {(formData.pricing.fullDayRate || formData.pricing.sessionRate).toLocaleString()}</li>
-                </ul>
+                <p className="text-sm text-muted-foreground">
+                  Each session date costs: {formData.pricing.currency} {formData.pricing.sessionRate.toLocaleString()}
+                </p>
               </div>
             </TabsContent>
 
