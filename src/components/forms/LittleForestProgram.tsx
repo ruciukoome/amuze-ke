@@ -16,21 +16,20 @@ import { ConsentDialog } from './ConsentDialog';
 import { RefundPolicyDialog } from './RefundPolicyDialog';
 import { PaymentGatewayPlaceholder } from '@/components/camp/PaymentGatewayPlaceholder';
 import { QRCodeDownloadModal } from '@/components/camp/QRCodeDownloadModal';
-import { DateSelector } from './DateSelector';
+import SimpleDateSelector from './SimpleDateSelector';
 import { campRegistrationService } from '@/services/campRegistrationService';
 import { qrCodeService } from '@/services/qrCodeService';
 import { leadsService } from '@/services/leadsService';
 import type { CampRegistration } from '@/types/campRegistration';
 import { useLittleForestConfig } from '@/hooks/useLittleForestConfig';
 
-// Child schema for multiple children support with DateSelector fields
+// Child schema for multiple children support with simple date selection
 const childSchema = z.object({
   childName: z.string().min(2, 'Child name must be at least 2 characters'),
   childAge: z.enum(['1-2', '2-3', '3-below'], {
     required_error: 'Please select child age',
   }),
   selectedDates: z.array(z.string()).min(1, 'Select at least one date'),
-  sessionTypes: z.record(z.enum(['half', 'full'])).default({}),
   nannyRequired: z.boolean().default(false),
   price: z.number().default(0),
 });
@@ -71,7 +70,6 @@ const LittleForestProgram = () => {
         childName: '',
         childAge: undefined,
         selectedDates: [],
-        sessionTypes: {},
         nannyRequired: false,
         price: 0,
       }],
@@ -86,24 +84,16 @@ const LittleForestProgram = () => {
   const watchChildren = watch('children');
   const watchConsent = watch('consent');
 
-  // Get pricing from config
-  const halfDayRate = config.pricing.halfDayRate || config.pricing.sessionRate;
-  const fullDayRate = config.pricing.fullDayRate || config.pricing.sessionRate;
-
-  // Auto-calculate pricing based on selected dates and session types
+  // Auto-calculate pricing based on selected dates (single rate)
   useEffect(() => {
     let total = 0;
     watchChildren.forEach((child, index) => {
-      const childPrice = (child.selectedDates || []).reduce((sum, date) => {
-        const sessionType = child.sessionTypes?.[date] || 'full';
-        const rate = sessionType === 'half' ? halfDayRate : fullDayRate;
-        return sum + rate;
-      }, 0);
+      const childPrice = (child.selectedDates?.length || 0) * config.pricing.sessionRate;
       setValue(`children.${index}.price`, childPrice, { shouldValidate: false });
       total += childPrice;
     });
     setTotalAmount(total);
-  }, [watchChildren.map(c => `${c.childName}-${c.selectedDates?.join(',')}-${JSON.stringify(c.sessionTypes)}`).join('|'), setValue, halfDayRate, fullDayRate]);
+  }, [watchChildren.map(c => `${c.childName}-${c.selectedDates?.join(',')}`).join('|'), setValue, config.pricing.sessionRate]);
 
   const onSubmit = async (data: LittleForestFormData) => {
     try {
@@ -120,7 +110,7 @@ const LittleForestProgram = () => {
           specialNeeds: child.nannyRequired ? 'Accompanied by Nanny' : '',
           selectedDays: child.selectedDates.map((_, i) => `Day ${i + 1}`),
           selectedDates: child.selectedDates,
-          selectedSessions: child.sessionTypes,
+          selectedSessions: {},
           price: child.price,
         })),
         total_amount: totalAmount,
@@ -173,7 +163,6 @@ const LittleForestProgram = () => {
       childName: '',
       childAge: undefined,
       selectedDates: [],
-      sessionTypes: {},
       nannyRequired: false,
       price: 0,
     });
@@ -181,11 +170,6 @@ const LittleForestProgram = () => {
 
   const handleDatesChange = (childIndex: number, dates: string[]) => {
     setValue(`children.${childIndex}.selectedDates`, dates);
-  };
-
-  const handleSessionTypeChange = (childIndex: number, date: string, type: 'half' | 'full') => {
-    const currentTypes = watchChildren[childIndex]?.sessionTypes || {};
-    setValue(`children.${childIndex}.sessionTypes`, { ...currentTypes, [date]: type });
   };
 
   const schedule = [{
@@ -374,16 +358,13 @@ const LittleForestProgram = () => {
                       )}
                     </div>
 
-                    {/* DateSelector Component */}
+                    {/* SimpleDateSelector Component */}
                     <div>
-                      <DateSelector
+                      <SimpleDateSelector
                         availableDates={config.availableDates || []}
                         selectedDates={watchChildren[index]?.selectedDates || []}
-                        sessionTypes={watchChildren[index]?.sessionTypes || {}}
                         onDatesChange={(dates) => handleDatesChange(index, dates)}
-                        onSessionTypeChange={(date, type) => handleSessionTypeChange(index, date, type)}
-                        halfDayRate={halfDayRate}
-                        fullDayRate={fullDayRate}
+                        sessionRate={config.pricing.sessionRate}
                         currency={config.pricing.currency}
                       />
                       {errors.children?.[index]?.selectedDates && (
