@@ -20,6 +20,7 @@ import SimpleDateSelector from './SimpleDateSelector';
 import { campRegistrationService } from '@/services/campRegistrationService';
 import { qrCodeService } from '@/services/qrCodeService';
 import { leadsService } from '@/services/leadsService';
+import { invoiceService } from '@/services/invoiceService';
 import type { CampRegistration } from '@/types/campRegistration';
 import { useLittleForestConfig } from '@/hooks/useLittleForestConfig';
 
@@ -135,10 +136,30 @@ const LittleForestProgram = () => {
         email: data.email,
         phone: data.phone,
         program_type: 'little-forest',
-        program_name: 'Little Forest',
+        program_name: 'Little Forest Explorers',
         form_data: data,
         source: 'website'
       });
+
+      // Auto-create invoice for registration
+      try {
+        await invoiceService.createFromRegistration({
+          id: result.id,
+          type: 'camp',
+          parentName: data.parentName,
+          email: data.email,
+          programName: 'Little Forest Explorers',
+          totalAmount,
+          children: data.children.map(child => ({
+            childName: child.childName,
+            price: child.price,
+            selectedDates: child.selectedDates
+          }))
+        });
+        console.log('✅ Auto-invoice created for Little Forest registration');
+      } catch (invoiceError) {
+        console.error('⚠️ Failed to create auto-invoice:', invoiceError);
+      }
       
       setRegistrationResult(result);
       setQrCodeDataUrl(qrCodeUrl);

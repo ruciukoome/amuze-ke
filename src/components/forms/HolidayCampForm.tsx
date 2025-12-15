@@ -20,6 +20,7 @@ import { QRCodeDownloadModal } from '@/components/camp/QRCodeDownloadModal';
 import { PaymentGatewayPlaceholder } from '@/components/camp/PaymentGatewayPlaceholder';
 import { leadsService } from '@/services/leadsService';
 import { DateSelector } from './DateSelector';
+import { invoiceService } from '@/services/invoiceService';
 
 const childSchema = z.object({
   childName: z.string().min(1, 'Child name is required').max(100),
@@ -180,6 +181,27 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
         form_data: data,
         source: 'website_registration'
       });
+
+      // Auto-create invoice for registration
+      try {
+        await invoiceService.createFromRegistration({
+          id: registration.id,
+          type: 'camp',
+          parentName: data.parentName,
+          email: data.email,
+          programName: campTitle,
+          totalAmount: totalAmount,
+          children: data.children.map(child => ({
+            childName: child.childName,
+            price: child.totalPrice,
+            selectedDates: child.selectedDates
+          }))
+        });
+        console.log('✅ Auto-invoice created for registration');
+      } catch (invoiceError) {
+        console.error('⚠️ Failed to create auto-invoice:', invoiceError);
+        // Don't fail the registration if invoice creation fails
+      }
       
       // Send confirmation email via Resend
       console.log('📧 Attempting to send confirmation email...');
