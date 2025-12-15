@@ -17,6 +17,7 @@ import { ConsentDialog } from './ConsentDialog';
 import { RefundPolicyDialog } from './RefundPolicyDialog';
 import DatePickerField from './DatePickerField';
 import { leadsService } from '@/services/leadsService';
+import { invoiceService } from '@/services/invoiceService';
 
 const participantSchema = z.object({
   name: z.string().min(1, 'Participant name is required').max(100),
@@ -88,6 +89,36 @@ const KenyanExperiencesProgram = () => {
         form_data: data,
         source: 'website_registration'
       });
+
+      // Auto-create invoice for registration (estimated pricing)
+      const circuitPricing: Record<string, number> = {
+        'mt-kenya': 75000,
+        'coast': 85000,
+        'mara': 95000,
+        'chalbi': 70000,
+        'western': 65000
+      };
+      const basePrice = circuitPricing[data.circuit] || 75000;
+      const totalAmount = basePrice * data.participants.length;
+
+      try {
+        const registrationId = (registration as any)?.id || crypto.randomUUID();
+        await invoiceService.createFromRegistration({
+          id: String(registrationId),
+          type: 'kenyan-experiences',
+          parentName: data.parentLeader,
+          email: data.email,
+          programName: `Kenyan Experiences - ${data.circuit.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}`,
+          totalAmount,
+          children: data.participants.map(p => ({
+            childName: p.name,
+            price: basePrice
+          }))
+        });
+        console.log('✅ Auto-invoice created for Kenyan Experiences registration');
+      } catch (invoiceError) {
+        console.error('⚠️ Failed to create auto-invoice:', invoiceError);
+      }
 
       // Send confirmation email via Resend
       const { supabase } = await import('@/integrations/supabase/client');

@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions."handle-resend-webhooks"]
 verify_jwt = false
+
+[functions."send-invoice-email"]
+verify_jwt = false
