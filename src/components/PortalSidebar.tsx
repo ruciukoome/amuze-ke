@@ -105,6 +105,7 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
       case ROLES.ACCOUNTS:
         return [
           ...baseTabs,
+          { id: 'collections', label: 'Pending Collections', icon: Receipt },
           { id: 'invoices', label: 'Invoices', icon: FileText },
           { id: 'payments', label: 'Payments', icon: CreditCard },
           { id: 'budget', label: 'Budget', icon: DollarSign },
