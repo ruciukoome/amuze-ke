@@ -1,0 +1,129 @@
+import { supabase } from '@/integrations/supabase/client';
+
+export interface AccountsActionItem {
+  id: string;
+  registration_id: string;
+  registration_type: string;
+  child_name: string;
+  parent_name: string;
+  email?: string;
+  phone?: string;
+  action_type: 'invoice_needed' | 'receipt_needed' | 'payment_followup';
+  amount_due: number;
+  amount_paid: number;
+  camp_type?: string;
+  status: 'pending' | 'in_progress' | 'completed' | 'cancelled';
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+  completed_at?: string;
+  completed_by?: string;
+}
+
+// Helper to work with untyped table (table not in generated types yet)
+const fromTable = (tableName: string) => supabase.from(tableName as any);
+
+export const accountsActionService = {
+  async createActionItem(data: Omit<AccountsActionItem, 'id' | 'created_at' | 'updated_at'>) {
+    const { data: item, error } = await fromTable('accounts_action_items')
+      .insert(data)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return item as unknown as AccountsActionItem;
+  },
+
+  async getActionItems(filters?: {
+    status?: string;
+    actionType?: string;
+    startDate?: string;
+    endDate?: string;
+  }) {
+    let query = fromTable('accounts_action_items')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (filters?.status) {
+      query = query.eq('status', filters.status);
+    }
+    if (filters?.actionType) {
+      query = query.eq('action_type', filters.actionType);
+    }
+    if (filters?.startDate) {
+      query = query.gte('created_at', filters.startDate);
+    }
+    if (filters?.endDate) {
+      query = query.lte('created_at', filters.endDate);
+    }
+
+    const { data, error } = await query;
+    if (error) throw error;
+    return (data || []) as unknown as AccountsActionItem[];
+  },
+
+  async getPendingItems() {
+    return this.getActionItems({ status: 'pending' });
+  },
+
+  async updateActionItem(id: string, updates: Partial<AccountsActionItem>) {
+    const { data, error } = await fromTable('accounts_action_items')
+      .update(updates)
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data as unknown as AccountsActionItem;
+  },
+
+  async markCompleted(id: string, userId: string, notes?: string) {
+    return this.updateActionItem(id, {
+      status: 'completed',
+      completed_at: new Date().toISOString(),
+      completed_by: userId,
+      notes: notes || undefined,
+    });
+  },
+
+  async checkExistingItem(registrationId: string, childName: string) {
+    const { data, error } = await fromTable('accounts_action_items')
+      .select('*')
+      .eq('registration_id', registrationId)
+      .eq('child_name', childName)
+      .eq('status', 'pending')
+      .maybeSingle();
+
+    if (error) throw error;
+    return data as unknown as AccountsActionItem | null;
+  },
+
+  async createUnpaidCheckInItem(
+    registrationId: string,
+    childName: string,
+    parentName: string,
+    email: string,
+    phone: string,
+    amountDue: number,
+    amountPaid: number,
+    campType: string
+  ) {
+    // Check if item already exists
+    const existing = await this.checkExistingItem(registrationId, childName);
+    if (existing) return existing;
+
+    return this.createActionItem({
+      registration_id: registrationId,
+      registration_type: 'camp',
+      child_name: childName,
+      parent_name: parentName,
+      email,
+      phone,
+      action_type: 'invoice_needed',
+      amount_due: amountDue,
+      amount_paid: amountPaid,
+      camp_type: campType,
+      status: 'pending',
+    });
+  },
+};
