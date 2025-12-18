@@ -11,6 +11,7 @@ import { campRegistrationService } from '@/services/campRegistrationService';
 import { attendanceService } from '@/services/attendanceService';
 import { accountsActionService } from '@/services/accountsActionService';
 import { qrCodeService } from '@/services/qrCodeService';
+import { supabase } from '@/integrations/supabase/client';
 import { CampRegistration } from '@/types/campRegistration';
 import { toast } from 'sonner';
 import { useSupabaseAuth } from '@/hooks/useSupabaseAuth';
@@ -68,6 +69,32 @@ export const DailyOperationsView: React.FC = () => {
   useEffect(() => {
     loadTodaysRegistrations();
   }, [campTypeFilter]);
+
+  // Real-time subscription to sync payment status changes from Accounts Portal
+  useEffect(() => {
+    const channel = supabase
+      .channel('camp-registrations-payment-sync')
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'camp_registrations'
+        },
+        (payload) => {
+          // Update local state when payment status changes
+          const updated = payload.new as any;
+          setRegistrations(prev => prev.map(r => 
+            r.id === updated.id ? { ...r, payment_status: updated.payment_status } : r
+          ));
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   const handleCheckIn = async (reg: CampRegistration, childName: string) => {
     if (!user?.id) {
@@ -139,7 +166,22 @@ export const DailyOperationsView: React.FC = () => {
   const handleQuickPaymentUpdate = async (regId: string, newStatus: 'paid' | 'partial' | 'unpaid') => {
     try {
       await campRegistrationService.updatePaymentStatus(regId, newStatus);
-      toast.success('Payment status updated');
+      
+      // If marked as paid, auto-complete any pending accounts action items
+      if (newStatus === 'paid' && user?.id) {
+        const completedCount = await accountsActionService.markCompletedByRegistration(
+          regId, 
+          user.id, 
+          'Payment confirmed by admin'
+        );
+        if (completedCount > 0) {
+          toast.success(`Payment updated & ${completedCount} accounts item(s) resolved`);
+        } else {
+          toast.success('Payment status updated');
+        }
+      } else {
+        toast.success('Payment status updated');
+      }
       
       // Update local state
       setRegistrations(prev => prev.map(r => 
