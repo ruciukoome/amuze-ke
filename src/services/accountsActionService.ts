@@ -86,6 +86,23 @@ export const accountsActionService = {
     });
   },
 
+  async markCompletedByRegistration(registrationId: string, userId: string, notes?: string) {
+    // Find all pending items for this registration
+    const { data: items, error } = await fromTable('accounts_action_items')
+      .select('*')
+      .eq('registration_id', registrationId)
+      .eq('status', 'pending');
+
+    if (error) throw error;
+
+    // Mark each as completed
+    for (const item of (items || []) as unknown as AccountsActionItem[]) {
+      await this.markCompleted(item.id, userId, notes);
+    }
+
+    return (items || []).length;
+  },
+
   async checkExistingItem(registrationId: string, childName: string) {
     const { data, error } = await fromTable('accounts_action_items')
       .select('*')

@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Search, FileText, CheckCircle, RefreshCw, Send, DollarSign } from 'lucide-react';
 import { accountsActionService, AccountsActionItem } from '@/services/accountsActionService';
 import { campRegistrationService } from '@/services/campRegistrationService';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useSupabaseAuth } from '@/hooks/useSupabaseAuth';
 import { formatDistanceToNow } from 'date-fns';
@@ -42,6 +43,29 @@ export const PendingCollections: React.FC = () => {
 
   useEffect(() => {
     loadItems();
+  }, [statusFilter]);
+
+  // Real-time subscription for auto-refresh when data changes
+  useEffect(() => {
+    const channel = supabase
+      .channel('accounts-action-items-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'accounts_action_items'
+        },
+        () => {
+          // Reload items when any change happens
+          loadItems();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [statusFilter]);
 
   const handleSendInvoice = async () => {
