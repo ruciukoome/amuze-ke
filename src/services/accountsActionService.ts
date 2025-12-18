@@ -23,6 +23,30 @@ export interface AccountsActionItem {
 // Helper to work with untyped table (table not in generated types yet)
 const fromTable = (tableName: string) => supabase.from(tableName as any);
 
+// Send email notification to accountants
+const notifyAccountants = async (data: {
+  childName: string;
+  parentName: string;
+  email: string;
+  phone: string;
+  amountDue: number;
+  campType: string;
+  registrationId: string;
+}) => {
+  try {
+    const { error } = await supabase.functions.invoke('notify-accounts-pending', {
+      body: data,
+    });
+    if (error) {
+      console.error('Failed to send accountant notification:', error);
+    } else {
+      console.log('Accountant notification sent successfully');
+    }
+  } catch (err) {
+    console.error('Error invoking notify-accounts-pending:', err);
+  }
+};
+
 export const accountsActionService = {
   async createActionItem(data: Omit<AccountsActionItem, 'id' | 'created_at' | 'updated_at'>) {
     const { data: item, error } = await fromTable('accounts_action_items')
@@ -129,7 +153,7 @@ export const accountsActionService = {
     const existing = await this.checkExistingItem(registrationId, childName);
     if (existing) return existing;
 
-    return this.createActionItem({
+    const item = await this.createActionItem({
       registration_id: registrationId,
       registration_type: 'camp',
       child_name: childName,
@@ -142,5 +166,18 @@ export const accountsActionService = {
       camp_type: campType,
       status: 'pending',
     });
+
+    // Send email notification to accountants (don't await to avoid blocking)
+    notifyAccountants({
+      childName,
+      parentName,
+      email,
+      phone,
+      amountDue,
+      campType,
+      registrationId,
+    });
+
+    return item;
   },
 };
