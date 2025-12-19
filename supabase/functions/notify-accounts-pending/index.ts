@@ -1,6 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "npm:resend@2.0.0";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
@@ -8,6 +7,9 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+// Fixed accounts email for notifications
+const ACCOUNTS_EMAIL = "accounts@amusekenya.co.ke";
 
 interface PendingCollectionNotification {
   childName: string;
@@ -27,54 +29,7 @@ const handler = async (req: Request): Promise<Response> => {
 
   try {
     const data: PendingCollectionNotification = await req.json();
-    console.log("Sending pending collection notification:", data);
-
-    // Get accountant emails from user_roles table
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
-    // Get users with 'accounts' role
-    const { data: accountsUsers, error: rolesError } = await supabase
-      .from("user_roles")
-      .select("user_id")
-      .eq("role", "accounts");
-
-    if (rolesError) {
-      console.error("Error fetching accounts users:", rolesError);
-      throw rolesError;
-    }
-
-    if (!accountsUsers || accountsUsers.length === 0) {
-      console.log("No accountants found to notify");
-      return new Response(
-        JSON.stringify({ message: "No accountants to notify" }),
-        { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
-    }
-
-    // Get emails for these users
-    const userIds = accountsUsers.map((u) => u.user_id);
-    const { data: users, error: usersError } = await supabase.auth.admin.listUsers();
-
-    if (usersError) {
-      console.error("Error fetching user emails:", usersError);
-      throw usersError;
-    }
-
-    const accountantEmails = users.users
-      .filter((u) => userIds.includes(u.id) && u.email)
-      .map((u) => u.email!);
-
-    if (accountantEmails.length === 0) {
-      console.log("No accountant emails found");
-      return new Response(
-        JSON.stringify({ message: "No accountant emails found" }),
-        { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
-    }
-
-    console.log("Sending to accountants:", accountantEmails);
+    console.log("Sending pending collection notification to:", ACCOUNTS_EMAIL);
 
     const formattedAmount = new Intl.NumberFormat("en-KE", {
       style: "currency",
@@ -83,7 +38,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     const emailResponse = await resend.emails.send({
       from: "Amuse Kenya <info@amusekenya.co.ke>",
-      to: accountantEmails,
+      to: [ACCOUNTS_EMAIL],
       subject: `⚠️ Unpaid Check-in: ${data.childName} - ${formattedAmount}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
