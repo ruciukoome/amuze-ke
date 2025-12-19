@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Search, FileText, CheckCircle, RefreshCw, Send, DollarSign } from 'lucide-react';
+import { Search, FileText, CheckCircle, RefreshCw, Send, DollarSign, Mail } from 'lucide-react';
 import { accountsActionService, AccountsActionItem } from '@/services/accountsActionService';
 import { campRegistrationService } from '@/services/campRegistrationService';
 import { supabase } from '@/integrations/supabase/client';
@@ -25,6 +25,27 @@ export const PendingCollections: React.FC = () => {
   const [selectedItem, setSelectedItem] = useState<AccountsActionItem | null>(null);
   const [actionDialog, setActionDialog] = useState<'invoice' | 'payment' | null>(null);
   const [notes, setNotes] = useState('');
+  const [sendingDigest, setSendingDigest] = useState(false);
+
+  const handleSendTestDigest = async () => {
+    try {
+      setSendingDigest(true);
+      const { data, error } = await supabase.functions.invoke('daily-pending-digest');
+      
+      if (error) throw error;
+      
+      if (data?.pendingCount === 0) {
+        toast.info('No pending collections to report');
+      } else {
+        toast.success(`Digest email sent! ${data?.pendingCount || 0} pending items reported.`);
+      }
+    } catch (error: any) {
+      console.error('Error sending digest:', error);
+      toast.error('Failed to send digest email');
+    } finally {
+      setSendingDigest(false);
+    }
+  };
 
   const loadItems = async () => {
     try {
@@ -156,9 +177,20 @@ export const PendingCollections: React.FC = () => {
               <FileText className="h-5 w-5" />
               Pending Collections
             </CardTitle>
-            <Button variant="outline" size="sm" onClick={loadItems}>
-              <RefreshCw className="h-4 w-4" />
-            </Button>
+            <div className="flex gap-2">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={handleSendTestDigest}
+                disabled={sendingDigest}
+              >
+                <Mail className="h-4 w-4 mr-1" />
+                {sendingDigest ? 'Sending...' : 'Send Digest'}
+              </Button>
+              <Button variant="outline" size="sm" onClick={loadItems}>
+                <RefreshCw className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
