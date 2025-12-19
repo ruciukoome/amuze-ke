@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions."notify-accounts-pending"]
 verify_jwt = false
+
+[functions."daily-pending-digest"]
+verify_jwt = false
