@@ -2,8 +2,6 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "npm:resend@2.0.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
-
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -32,11 +30,27 @@ const handler = async (req: Request): Promise<Response> => {
   try {
     console.log("Starting daily pending collections digest...");
 
+    // Validate RESEND_API_KEY
+    const resendApiKey = Deno.env.get("RESEND_API_KEY");
+    if (!resendApiKey) {
+      console.error("RESEND_API_KEY is not configured");
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          error: "RESEND_API_KEY is not configured in Supabase secrets" 
+        }),
+        { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
+    const resend = new Resend(resendApiKey);
+
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     // Fetch all pending action items
+    console.log("Fetching pending items from accounts_action_items...");
     const { data: pendingItems, error: fetchError } = await supabase
       .from("accounts_action_items")
       .select("*")
@@ -45,13 +59,16 @@ const handler = async (req: Request): Promise<Response> => {
 
     if (fetchError) {
       console.error("Error fetching pending items:", fetchError);
-      throw fetchError;
+      return new Response(
+        JSON.stringify({ success: false, error: `Database error: ${fetchError.message}` }),
+        { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
     }
 
     if (!pendingItems || pendingItems.length === 0) {
       console.log("No pending collections found");
       return new Response(
-        JSON.stringify({ message: "No pending collections to report" }),
+        JSON.stringify({ success: true, message: "No pending collections to report", pendingCount: 0 }),
         { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     }
@@ -141,6 +158,8 @@ const handler = async (req: Request): Promise<Response> => {
       day: "numeric",
     });
 
+    console.log(`Sending email to ${ACCOUNTS_EMAIL}...`);
+    
     const emailResponse = await resend.emails.send({
       from: "Amuse Kenya <info@amusekenya.co.ke>",
       to: [ACCOUNTS_EMAIL],
@@ -153,7 +172,6 @@ const handler = async (req: Request): Promise<Response> => {
           </div>
           
           <div style="padding: 30px; background: #f9f9f9;">
-            <!-- Summary Cards -->
             <div style="display: flex; gap: 20px; margin-bottom: 30px;">
               <div style="flex: 1; background: white; border-radius: 8px; padding: 20px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
                 <p style="margin: 0; color: #666; font-size: 14px;">Total Pending</p>
@@ -169,7 +187,6 @@ const handler = async (req: Request): Promise<Response> => {
               </div>
             </div>
 
-            <!-- Pending Items by Camp Type -->
             ${campTypeSections}
             
             <div style="text-align: center; margin-top: 30px;">
@@ -190,21 +207,37 @@ const handler = async (req: Request): Promise<Response> => {
       `,
     });
 
-    console.log("Daily digest email sent successfully:", emailResponse);
+    console.log("Resend API response:", JSON.stringify(emailResponse));
+
+    // Check if Resend returned an error
+    if (emailResponse.error) {
+      console.error("Resend API error:", emailResponse.error);
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          error: `Email send failed: ${emailResponse.error.message}`,
+          resendError: emailResponse.error
+        }),
+        { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
+    console.log("Daily digest email sent successfully! Email ID:", emailResponse.data?.id);
 
     return new Response(
       JSON.stringify({ 
         success: true, 
         pendingCount: pendingItems.length,
         totalAmount,
-        emailResponse 
+        emailId: emailResponse.data?.id,
+        message: `Email sent to ${ACCOUNTS_EMAIL}`
       }),
       { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
     );
   } catch (error: any) {
     console.error("Error in daily-pending-digest function:", error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ success: false, error: error.message }),
       { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
     );
   }
