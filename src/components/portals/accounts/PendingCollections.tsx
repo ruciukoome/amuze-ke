@@ -30,18 +30,32 @@ export const PendingCollections: React.FC = () => {
   const handleSendTestDigest = async () => {
     try {
       setSendingDigest(true);
+      console.log('Invoking daily-pending-digest function...');
+      
       const { data, error } = await supabase.functions.invoke('daily-pending-digest');
       
-      if (error) throw error;
+      console.log('Function response:', { data, error });
+      
+      if (error) {
+        console.error('Function invocation error:', error);
+        throw error;
+      }
+      
+      // Check if the function itself returned an error
+      if (data?.success === false) {
+        console.error('Function returned error:', data.error);
+        toast.error(`Failed: ${data.error || 'Unknown error'}`);
+        return;
+      }
       
       if (data?.pendingCount === 0) {
         toast.info('No pending collections to report');
       } else {
-        toast.success(`Digest email sent! ${data?.pendingCount || 0} pending items reported.`);
+        toast.success(`Digest sent to accounts@amusekenya.co.ke! ${data?.pendingCount || 0} items, Email ID: ${data?.emailId || 'N/A'}`);
       }
     } catch (error: any) {
       console.error('Error sending digest:', error);
-      toast.error('Failed to send digest email');
+      toast.error(`Failed to send digest: ${error.message || 'Unknown error'}`);
     } finally {
       setSendingDigest(false);
     }
