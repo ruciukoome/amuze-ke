@@ -14,8 +14,8 @@ interface PendingItem {
   registration_id: string;
   child_name: string;
   parent_name: string;
-  parent_email: string;
-  parent_phone: string;
+  email: string;
+  phone: string;
   amount_due: number;
   camp_type: string;
   created_at: string;
@@ -113,11 +113,11 @@ const handler = async (req: Request): Promise<Response> => {
             });
             return `
               <tr>
-                <td style="padding: 10px; border-bottom: 1px solid #eee;">${item.child_name}</td>
-                <td style="padding: 10px; border-bottom: 1px solid #eee;">${item.parent_name}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">${item.child_name || 'N/A'}</td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;">${item.parent_name || 'N/A'}</td>
                 <td style="padding: 10px; border-bottom: 1px solid #eee;">
-                  <a href="mailto:${item.parent_email}" style="color: #2D5A3D;">${item.parent_email}</a><br>
-                  <a href="tel:${item.parent_phone}" style="color: #2D5A3D;">${item.parent_phone}</a>
+                  ${item.phone ? `<a href="tel:${item.phone}" style="color: #2D5A3D;">${item.phone}</a><br>` : ''}
+                  ${item.email ? `<a href="mailto:${item.email}" style="color: #2D5A3D;">${item.email}</a>` : 'No contact'}
                 </td>
                 <td style="padding: 10px; border-bottom: 1px solid #eee; font-weight: bold; color: #92400e;">${formattedAmount}</td>
                 <td style="padding: 10px; border-bottom: 1px solid #eee; color: #666;">${createdDate}</td>
