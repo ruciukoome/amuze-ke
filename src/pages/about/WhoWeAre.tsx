@@ -70,7 +70,7 @@ const WhoWeAre = () => {
                 <div className="prose prose-lg max-w-none mb-12">
                   <p className="text-lg text-muted-foreground leading-relaxed">
                     {introSection?.content ||
-                      "We are a company that champions learning through the great outdoors. By blending play, exploration, and hands-on discovery, we create memorable experiences that help children grow, thrive, and develop a lifelong love for learning."}
+                      "To shape the future of experiential education in Africa by creating world-class outdoor experiences that inspire children and teens to learn boldly, live responsibly, and champion the protection of our natural spaces."}
                   </p>
                 </div>
 
