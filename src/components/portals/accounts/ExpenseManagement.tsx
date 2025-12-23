@@ -199,25 +199,23 @@ const ExpenseManagement = () => {
   const pendingTotal = pendingExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold">Expense Management</h2>
-          <p className="text-muted-foreground">Track and approve expenses</p>
+          <h2 className="text-xl sm:text-2xl font-bold">Expense Management</h2>
+          <p className="text-sm text-muted-foreground">Track and approve expenses</p>
         </div>
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
           <DialogTrigger asChild>
-            <Button>
+            <Button className="w-full sm:w-auto">
               <Plus className="h-4 w-4 mr-2" />
               Submit Expense
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-md mx-4 sm:mx-auto">
             <DialogHeader>
               <DialogTitle>Submit Expense</DialogTitle>
-              <DialogDescription>
-                Submit an expense for approval
-              </DialogDescription>
+              <DialogDescription>Submit an expense for approval</DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
               <div>
@@ -229,15 +227,26 @@ const ExpenseManagement = () => {
                   placeholder="Expense description"
                 />
               </div>
-              <div>
-                <Label htmlFor="amount">Amount (KES) *</Label>
-                <Input
-                  id="amount"
-                  type="number"
-                  value={formData.amount}
-                  onChange={(e) => setFormData({...formData, amount: e.target.value})}
-                  placeholder="0.00"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="amount">Amount (KES) *</Label>
+                  <Input
+                    id="amount"
+                    type="number"
+                    value={formData.amount}
+                    onChange={(e) => setFormData({...formData, amount: e.target.value})}
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="expense_date">Date *</Label>
+                  <Input
+                    id="expense_date"
+                    type="date"
+                    value={formData.expense_date}
+                    onChange={(e) => setFormData({...formData, expense_date: e.target.value})}
+                  />
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -254,7 +263,7 @@ const ExpenseManagement = () => {
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="department">Department</Label>
+                  <Label htmlFor="department">Dept</Label>
                   <Select value={formData.department} onValueChange={(value) => setFormData({...formData, department: value})}>
                     <SelectTrigger>
                       <SelectValue placeholder="Select" />
@@ -277,25 +286,16 @@ const ExpenseManagement = () => {
                 />
               </div>
               <div>
-                <Label htmlFor="expense_date">Date *</Label>
-                <Input
-                  id="expense_date"
-                  type="date"
-                  value={formData.expense_date}
-                  onChange={(e) => setFormData({...formData, expense_date: e.target.value})}
-                />
-              </div>
-              <div>
                 <Label htmlFor="budget_id">Link to Budget</Label>
                 <Select value={formData.budget_id} onValueChange={(value) => setFormData({...formData, budget_id: value})}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select budget (optional)" />
+                    <SelectValue placeholder="Budget (optional)" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="">None</SelectItem>
                     {budgets.map(budget => (
                       <SelectItem key={budget.id} value={budget.id}>
-                        {budget.name} (KES {(Number(budget.allocated_amount) - Number(budget.spent_amount)).toLocaleString()} remaining)
+                        {budget.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -308,16 +308,18 @@ const ExpenseManagement = () => {
                   value={formData.notes}
                   onChange={(e) => setFormData({...formData, notes: e.target.value})}
                   placeholder="Additional notes..."
+                  rows={2}
                 />
               </div>
             </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
+            <DialogFooter className="flex-col sm:flex-row gap-2">
+              <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)} className="w-full sm:w-auto">
                 Cancel
               </Button>
               <Button 
                 onClick={handleCreateExpense}
                 disabled={!formData.description || !formData.amount || !formData.category || !formData.expense_date}
+                className="w-full sm:w-auto"
               >
                 Submit Expense
               </Button>
@@ -326,108 +328,134 @@ const ExpenseManagement = () => {
         </Dialog>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Approved</CardTitle>
             <Receipt className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">KES {totalExpenses.toLocaleString()}</div>
+            <div className="text-xl sm:text-2xl font-bold">KES {totalExpenses.toLocaleString()}</div>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending Approval</CardTitle>
+            <CardTitle className="text-sm font-medium">Pending</CardTitle>
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{pendingExpenses.length}</div>
+            <div className="text-xl sm:text-2xl font-bold">{pendingExpenses.length}</div>
             <p className="text-xs text-muted-foreground">KES {pendingTotal.toLocaleString()}</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Expenses</CardTitle>
+            <CardTitle className="text-sm font-medium">Total</CardTitle>
             <Receipt className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{expenses.length}</div>
+            <div className="text-xl sm:text-2xl font-bold">{expenses.length}</div>
           </CardContent>
         </Card>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>All Expenses</CardTitle>
-          <CardDescription>
-            Review and approve expense submissions
-          </CardDescription>
+          <CardTitle className="text-lg">All Expenses</CardTitle>
+          <CardDescription className="hidden sm:block">Review and approve submissions</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0 sm:p-6">
           {expenses.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               No expenses submitted yet.
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Vendor</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              {/* Mobile Card View */}
+              <div className="sm:hidden divide-y divide-border">
                 {expenses.map((expense) => (
-                  <TableRow key={expense.id}>
-                    <TableCell>{new Date(expense.expense_date).toLocaleDateString()}</TableCell>
-                    <TableCell className="font-medium">{expense.description}</TableCell>
-                    <TableCell>{expense.category}</TableCell>
-                    <TableCell>{expense.vendor || '-'}</TableCell>
-                    <TableCell>KES {Number(expense.amount).toLocaleString()}</TableCell>
-                    <TableCell>
+                  <div key={expense.id} className="p-4 space-y-2">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <div className="font-medium">{expense.description}</div>
+                        <div className="text-sm text-muted-foreground">{expense.category}</div>
+                      </div>
                       <Badge className={getStatusColor(expense.status)}>
                         {expense.status.toUpperCase()}
                       </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex gap-2">
-                        {expense.status === 'pending' && (
-                          <>
-                            <Button 
-                              variant="outline" 
-                              size="sm"
-                              onClick={() => handleApproveExpense(expense)}
-                            >
-                              <CheckCircle className="h-4 w-4 text-green-600" />
-                            </Button>
-                            <Button 
-                              variant="outline" 
-                              size="sm"
-                              onClick={() => handleRejectExpense(expense)}
-                            >
-                              <XCircle className="h-4 w-4 text-red-600" />
-                            </Button>
-                          </>
-                        )}
-                        <Button 
-                          variant="outline" 
-                          size="sm"
-                          onClick={() => handleDeleteExpense(expense)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="font-medium">KES {Number(expense.amount).toLocaleString()}</span>
+                      <span className="text-muted-foreground">{new Date(expense.expense_date).toLocaleDateString()}</span>
+                    </div>
+                    <div className="flex gap-2 pt-2">
+                      {expense.status === 'pending' && (
+                        <>
+                          <Button variant="outline" size="sm" onClick={() => handleApproveExpense(expense)}>
+                            <CheckCircle className="h-4 w-4 text-green-600" />
+                          </Button>
+                          <Button variant="outline" size="sm" onClick={() => handleRejectExpense(expense)}>
+                            <XCircle className="h-4 w-4 text-red-600" />
+                          </Button>
+                        </>
+                      )}
+                      <Button variant="outline" size="sm" onClick={() => handleDeleteExpense(expense)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
                 ))}
-              </TableBody>
-            </Table>
+              </div>
+              {/* Desktop Table */}
+              <div className="hidden sm:block overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Description</TableHead>
+                      <TableHead>Category</TableHead>
+                      <TableHead className="hidden md:table-cell">Vendor</TableHead>
+                      <TableHead>Amount</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {expenses.map((expense) => (
+                      <TableRow key={expense.id}>
+                        <TableCell>{new Date(expense.expense_date).toLocaleDateString()}</TableCell>
+                        <TableCell className="font-medium">{expense.description}</TableCell>
+                        <TableCell>{expense.category}</TableCell>
+                        <TableCell className="hidden md:table-cell">{expense.vendor || '-'}</TableCell>
+                        <TableCell>KES {Number(expense.amount).toLocaleString()}</TableCell>
+                        <TableCell>
+                          <Badge className={getStatusColor(expense.status)}>
+                            {expense.status.toUpperCase()}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-1">
+                            {expense.status === 'pending' && (
+                              <>
+                                <Button variant="outline" size="sm" onClick={() => handleApproveExpense(expense)}>
+                                  <CheckCircle className="h-4 w-4 text-green-600" />
+                                </Button>
+                                <Button variant="outline" size="sm" onClick={() => handleRejectExpense(expense)}>
+                                  <XCircle className="h-4 w-4 text-red-600" />
+                                </Button>
+                              </>
+                            )}
+                            <Button variant="outline" size="sm" onClick={() => handleDeleteExpense(expense)}>
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

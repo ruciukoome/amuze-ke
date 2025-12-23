@@ -35,36 +35,40 @@ const FinancialReports: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-foreground">Financial Reports</h2>
-          <p className="text-muted-foreground">Comprehensive financial analysis and reporting</p>
+          <h2 className="text-xl sm:text-2xl font-bold text-foreground">Financial Reports</h2>
+          <p className="text-sm text-muted-foreground">Financial analysis and reporting</p>
         </div>
         
         {/* Date Range Picker */}
         <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
           <PopoverTrigger asChild>
-            <Button variant="outline" className="min-w-[280px] justify-start text-left font-normal">
+            <Button variant="outline" className="w-full sm:w-auto sm:min-w-[280px] justify-start text-left font-normal">
               <CalendarIcon className="mr-2 h-4 w-4" />
-              {format(dateRange.startDate, 'dd MMM yyyy')} - {format(dateRange.endDate, 'dd MMM yyyy')}
+              <span className="truncate">
+                {format(dateRange.startDate, 'dd MMM')} - {format(dateRange.endDate, 'dd MMM yyyy')}
+              </span>
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="end">
-            <div className="flex">
-              <div className="border-r border-border p-3 space-y-1">
+            <div className="flex flex-col sm:flex-row">
+              <div className="border-b sm:border-b-0 sm:border-r border-border p-3 space-y-1">
                 <p className="text-sm font-medium text-muted-foreground mb-2">Quick Select</p>
-                {presetRanges.map((preset) => (
-                  <Button
-                    key={preset.label}
-                    variant="ghost"
-                    size="sm"
-                    className="w-full justify-start text-sm"
-                    onClick={() => handlePresetClick(preset)}
-                  >
-                    {preset.label}
-                  </Button>
-                ))}
+                <div className="grid grid-cols-2 sm:grid-cols-1 gap-1">
+                  {presetRanges.map((preset) => (
+                    <Button
+                      key={preset.label}
+                      variant="ghost"
+                      size="sm"
+                      className="w-full justify-start text-sm"
+                      onClick={() => handlePresetClick(preset)}
+                    >
+                      {preset.label}
+                    </Button>
+                  ))}
+                </div>
               </div>
               <div className="p-3">
                 <Calendar
@@ -77,7 +81,7 @@ const FinancialReports: React.FC = () => {
                       setDateRange({ startDate: range.from, endDate: range.from });
                     }
                   }}
-                  numberOfMonths={2}
+                  numberOfMonths={1}
                   className={cn("rounded-md pointer-events-auto")}
                 />
               </div>
@@ -87,26 +91,26 @@ const FinancialReports: React.FC = () => {
       </div>
 
       <Tabs defaultValue="profit-loss" className="space-y-4">
-        <TabsList className="grid grid-cols-5 w-full max-w-2xl">
-          <TabsTrigger value="profit-loss" className="flex items-center gap-2">
+        <TabsList className="grid grid-cols-5 w-full">
+          <TabsTrigger value="profit-loss" className="flex items-center justify-center gap-1 px-1 sm:px-3">
             <FileText className="h-4 w-4" />
-            <span className="hidden sm:inline">P&L</span>
+            <span className="hidden sm:inline text-xs sm:text-sm">P&L</span>
           </TabsTrigger>
-          <TabsTrigger value="ar-aging" className="flex items-center gap-2">
+          <TabsTrigger value="ar-aging" className="flex items-center justify-center gap-1 px-1 sm:px-3">
             <Clock className="h-4 w-4" />
-            <span className="hidden sm:inline">AR Aging</span>
+            <span className="hidden sm:inline text-xs sm:text-sm">AR Aging</span>
           </TabsTrigger>
-          <TabsTrigger value="daily-sales" className="flex items-center gap-2">
+          <TabsTrigger value="daily-sales" className="flex items-center justify-center gap-1 px-1 sm:px-3">
             <TrendingUp className="h-4 w-4" />
-            <span className="hidden sm:inline">Daily Sales</span>
+            <span className="hidden sm:inline text-xs sm:text-sm">Sales</span>
           </TabsTrigger>
-          <TabsTrigger value="revenue" className="flex items-center gap-2">
+          <TabsTrigger value="revenue" className="flex items-center justify-center gap-1 px-1 sm:px-3">
             <BarChart3 className="h-4 w-4" />
-            <span className="hidden sm:inline">Revenue</span>
+            <span className="hidden sm:inline text-xs sm:text-sm">Revenue</span>
           </TabsTrigger>
-          <TabsTrigger value="expenses" className="flex items-center gap-2">
+          <TabsTrigger value="expenses" className="flex items-center justify-center gap-1 px-1 sm:px-3">
             <PieChart className="h-4 w-4" />
-            <span className="hidden sm:inline">Expenses</span>
+            <span className="hidden sm:inline text-xs sm:text-sm">Expenses</span>
           </TabsTrigger>
         </TabsList>
 
