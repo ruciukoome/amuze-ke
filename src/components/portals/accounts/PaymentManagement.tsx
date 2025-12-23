@@ -125,20 +125,20 @@ const PaymentManagement = () => {
   const pendingPayments = payments.filter(p => p.status === 'pending').length;
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold">Payment Management</h2>
-          <p className="text-muted-foreground">Track and process payments</p>
+          <h2 className="text-xl sm:text-2xl font-bold">Payment Management</h2>
+          <p className="text-sm text-muted-foreground">Track and process payments</p>
         </div>
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
           <DialogTrigger asChild>
-            <Button>
+            <Button className="w-full sm:w-auto">
               <Plus className="h-4 w-4 mr-2" />
               Record Payment
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-md mx-4 sm:mx-auto">
             <DialogHeader>
               <DialogTitle>Record Payment</DialogTitle>
               <DialogDescription>
@@ -161,51 +161,55 @@ const PaymentManagement = () => {
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <Label htmlFor="amount">Amount (KES) *</Label>
-                <Input
-                  id="amount"
-                  type="number"
-                  value={formData.amount}
-                  onChange={(e) => setFormData({...formData, amount: e.target.value})}
-                  placeholder="0.00"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="amount">Amount (KES) *</Label>
+                  <Input
+                    id="amount"
+                    type="number"
+                    value={formData.amount}
+                    onChange={(e) => setFormData({...formData, amount: e.target.value})}
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="payment_method">Method *</Label>
+                  <Select 
+                    value={formData.payment_method} 
+                    onValueChange={(value: Payment['payment_method']) => setFormData({...formData, payment_method: value})}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="mpesa">M-Pesa</SelectItem>
+                      <SelectItem value="cash">Cash</SelectItem>
+                      <SelectItem value="card">Card</SelectItem>
+                      <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
-              <div>
-                <Label htmlFor="payment_method">Payment Method *</Label>
-                <Select 
-                  value={formData.payment_method} 
-                  onValueChange={(value: Payment['payment_method']) => setFormData({...formData, payment_method: value})}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="mpesa">M-Pesa</SelectItem>
-                    <SelectItem value="cash">Cash</SelectItem>
-                    <SelectItem value="card">Card</SelectItem>
-                    <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
-                    <SelectItem value="other">Other</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="payment_reference">Reference Number</Label>
-                <Input
-                  id="payment_reference"
-                  value={formData.payment_reference}
-                  onChange={(e) => setFormData({...formData, payment_reference: e.target.value})}
-                  placeholder="Transaction reference"
-                />
-              </div>
-              <div>
-                <Label htmlFor="payment_date">Payment Date *</Label>
-                <Input
-                  id="payment_date"
-                  type="date"
-                  value={formData.payment_date}
-                  onChange={(e) => setFormData({...formData, payment_date: e.target.value})}
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="payment_reference">Reference</Label>
+                  <Input
+                    id="payment_reference"
+                    value={formData.payment_reference}
+                    onChange={(e) => setFormData({...formData, payment_reference: e.target.value})}
+                    placeholder="Transaction ref"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="payment_date">Date *</Label>
+                  <Input
+                    id="payment_date"
+                    type="date"
+                    value={formData.payment_date}
+                    onChange={(e) => setFormData({...formData, payment_date: e.target.value})}
+                  />
+                </div>
               </div>
               <div>
                 <Label htmlFor="notes">Notes</Label>
@@ -214,16 +218,18 @@ const PaymentManagement = () => {
                   value={formData.notes}
                   onChange={(e) => setFormData({...formData, notes: e.target.value})}
                   placeholder="Additional notes..."
+                  rows={2}
                 />
               </div>
             </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
+            <DialogFooter className="flex-col sm:flex-row gap-2">
+              <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)} className="w-full sm:w-auto">
                 Cancel
               </Button>
               <Button 
                 onClick={handleCreatePayment}
                 disabled={!formData.invoice_id || !formData.amount || !formData.payment_date}
+                className="w-full sm:w-auto"
               >
                 Record Payment
               </Button>
@@ -232,23 +238,23 @@ const PaymentManagement = () => {
         </Dialog>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Received</CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">KES {totalReceived.toLocaleString()}</div>
+            <div className="text-xl sm:text-2xl font-bold">KES {totalReceived.toLocaleString()}</div>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Transactions</CardTitle>
+            <CardTitle className="text-sm font-medium">Transactions</CardTitle>
             <CreditCard className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{payments.length}</div>
+            <div className="text-xl sm:text-2xl font-bold">{payments.length}</div>
           </CardContent>
         </Card>
         <Card>
@@ -257,50 +263,73 @@ const PaymentManagement = () => {
             <CheckCircle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{pendingPayments}</div>
+            <div className="text-xl sm:text-2xl font-bold">{pendingPayments}</div>
           </CardContent>
         </Card>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Recent Payments</CardTitle>
-          <CardDescription>
-            All recorded payment transactions
-          </CardDescription>
+          <CardTitle className="text-lg">Recent Payments</CardTitle>
+          <CardDescription className="hidden sm:block">All recorded transactions</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0 sm:p-6">
           {payments.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               No payments recorded yet.
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Reference</TableHead>
-                  <TableHead>Method</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              {/* Mobile Card View */}
+              <div className="sm:hidden divide-y divide-border">
                 {payments.map((payment) => (
-                  <TableRow key={payment.id}>
-                    <TableCell>{new Date(payment.payment_date).toLocaleDateString()}</TableCell>
-                    <TableCell className="font-medium">{payment.payment_reference || '-'}</TableCell>
-                    <TableCell>{getMethodLabel(payment.payment_method)}</TableCell>
-                    <TableCell>KES {Number(payment.amount).toLocaleString()}</TableCell>
-                    <TableCell>
+                  <div key={payment.id} className="p-4 space-y-2">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <div className="font-medium">{getMethodLabel(payment.payment_method)}</div>
+                        <div className="text-sm text-muted-foreground">{payment.payment_reference || 'No ref'}</div>
+                      </div>
                       <Badge className={getStatusColor(payment.status)}>
                         {payment.status.toUpperCase()}
                       </Badge>
-                    </TableCell>
-                  </TableRow>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="font-medium">KES {Number(payment.amount).toLocaleString()}</span>
+                      <span className="text-muted-foreground">{new Date(payment.payment_date).toLocaleDateString()}</span>
+                    </div>
+                  </div>
                 ))}
-              </TableBody>
-            </Table>
+              </div>
+              {/* Desktop Table */}
+              <div className="hidden sm:block overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Reference</TableHead>
+                      <TableHead>Method</TableHead>
+                      <TableHead>Amount</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {payments.map((payment) => (
+                      <TableRow key={payment.id}>
+                        <TableCell>{new Date(payment.payment_date).toLocaleDateString()}</TableCell>
+                        <TableCell className="font-medium">{payment.payment_reference || '-'}</TableCell>
+                        <TableCell>{getMethodLabel(payment.payment_method)}</TableCell>
+                        <TableCell>KES {Number(payment.amount).toLocaleString()}</TableCell>
+                        <TableCell>
+                          <Badge className={getStatusColor(payment.status)}>
+                            {payment.status.toUpperCase()}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

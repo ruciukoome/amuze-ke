@@ -202,28 +202,28 @@ const InvoiceManagement = () => {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold">Invoice Management</h2>
-          <p className="text-muted-foreground">Create and manage customer invoices with line items and discounts</p>
+          <h2 className="text-xl sm:text-2xl font-bold">Invoice Management</h2>
+          <p className="text-sm text-muted-foreground">Create and manage invoices</p>
         </div>
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
           <DialogTrigger asChild>
-            <Button>
+            <Button className="w-full sm:w-auto">
               <Plus className="h-4 w-4 mr-2" />
               Create Invoice
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto mx-4 sm:mx-auto">
             <DialogHeader>
               <DialogTitle>Create New Invoice</DialogTitle>
-              <DialogDescription>Add line items, apply discounts, and generate professional invoices</DialogDescription>
+              <DialogDescription className="hidden sm:block">Add line items, apply discounts, and generate professional invoices</DialogDescription>
             </DialogHeader>
             
-            <div className="space-y-6">
+            <div className="space-y-4 sm:space-y-6">
               {/* Customer Info */}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="customer_name">Customer Name *</Label>
                   <Input
@@ -274,10 +274,59 @@ const InvoiceManagement = () => {
                 <div className="flex justify-between items-center mb-2">
                   <Label>Line Items</Label>
                   <Button type="button" variant="outline" size="sm" onClick={addLineItem}>
-                    <Plus className="h-4 w-4 mr-1" /> Add Item
+                    <Plus className="h-4 w-4 mr-1" /> Add
                   </Button>
                 </div>
-                <div className="border rounded-lg overflow-hidden">
+                <div className="space-y-3 sm:hidden">
+                  {lineItems.map((item, index) => (
+                    <div key={index} className="border rounded-lg p-3 space-y-2">
+                      <Input
+                        value={item.description}
+                        onChange={(e) => updateLineItem(index, 'description', e.target.value)}
+                        placeholder="Description"
+                      />
+                      <div className="grid grid-cols-3 gap-2">
+                        <div>
+                          <Label className="text-xs">Qty</Label>
+                          <Input
+                            type="number"
+                            min="1"
+                            value={item.quantity}
+                            onChange={(e) => updateLineItem(index, 'quantity', parseInt(e.target.value) || 1)}
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs">Price</Label>
+                          <Input
+                            type="number"
+                            min="0"
+                            value={item.unit_price || ''}
+                            onChange={(e) => updateLineItem(index, 'unit_price', parseFloat(e.target.value) || 0)}
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs">Disc %</Label>
+                          <Input
+                            type="number"
+                            min="0"
+                            max="100"
+                            value={item.discount_percent || ''}
+                            onChange={(e) => updateLineItem(index, 'discount_percent', parseFloat(e.target.value) || 0)}
+                          />
+                        </div>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="font-medium">Total: KES {item.line_total.toLocaleString()}</span>
+                        {lineItems.length > 1 && (
+                          <Button variant="ghost" size="sm" onClick={() => removeLineItem(index)}>
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="hidden sm:block border rounded-lg overflow-hidden">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -344,7 +393,7 @@ const InvoiceManagement = () => {
               </div>
 
               {/* Discounts and Tax */}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="discount_percent">Overall Discount %</Label>
                   <div className="relative">
@@ -477,75 +526,118 @@ const InvoiceManagement = () => {
       {/* Invoices Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Recent Invoices</CardTitle>
-          <CardDescription>Manage, download, and email invoices to customers</CardDescription>
+          <CardTitle className="text-lg">Recent Invoices</CardTitle>
+          <CardDescription className="hidden sm:block">Manage, download, and email invoices</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0 sm:p-6">
           {invoices.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              No invoices yet. Create your first invoice to get started.
+              No invoices yet. Create your first invoice.
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Invoice #</TableHead>
-                  <TableHead>Customer</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Due Date</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              {/* Mobile Card View */}
+              <div className="sm:hidden divide-y divide-border">
                 {invoices.map((invoice) => (
-                  <TableRow key={invoice.id}>
-                    <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
-                    <TableCell>{invoice.customer_name}</TableCell>
-                    <TableCell className="text-muted-foreground">{invoice.customer_email || '-'}</TableCell>
-                    <TableCell>KES {Number(invoice.total_amount).toLocaleString()}</TableCell>
-                    <TableCell>{new Date(invoice.due_date).toLocaleDateString()}</TableCell>
-                    <TableCell>
+                  <div key={invoice.id} className="p-4 space-y-2">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <div className="font-medium">{invoice.invoice_number}</div>
+                        <div className="text-sm text-muted-foreground">{invoice.customer_name}</div>
+                      </div>
                       <Badge className={getStatusColor(invoice.status)}>
                         {invoice.status.toUpperCase()}
                       </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex gap-1">
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="font-medium">KES {Number(invoice.total_amount).toLocaleString()}</span>
+                      <span className="text-muted-foreground">Due: {new Date(invoice.due_date).toLocaleDateString()}</span>
+                    </div>
+                    <div className="flex gap-2 pt-2">
+                      <Button variant="outline" size="sm" onClick={() => handleDownloadPDF(invoice)}>
+                        <Download className="h-4 w-4" />
+                      </Button>
+                      {invoice.customer_email && (
                         <Button 
                           variant="outline" 
-                          size="icon"
-                          title="Download PDF"
-                          onClick={() => handleDownloadPDF(invoice)}
+                          size="sm"
+                          disabled={sendingEmail === invoice.id}
+                          onClick={() => handleSendEmail(invoice)}
                         >
-                          <Download className="h-4 w-4" />
+                          <Mail className={`h-4 w-4 ${sendingEmail === invoice.id ? 'animate-pulse' : ''}`} />
                         </Button>
-                        {invoice.customer_email && (
-                          <Button 
-                            variant="outline" 
-                            size="icon"
-                            title="Send Email"
-                            disabled={sendingEmail === invoice.id}
-                            onClick={() => handleSendEmail(invoice)}
-                          >
-                            <Mail className={`h-4 w-4 ${sendingEmail === invoice.id ? 'animate-pulse' : ''}`} />
-                          </Button>
-                        )}
-                        <Button 
-                          variant="outline" 
-                          size="icon"
-                          title="Delete"
-                          onClick={() => handleDeleteInvoice(invoice)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                      )}
+                      <Button variant="outline" size="sm" onClick={() => handleDeleteInvoice(invoice)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
                 ))}
-              </TableBody>
-            </Table>
+              </div>
+              {/* Desktop Table View */}
+              <div className="hidden sm:block overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Invoice #</TableHead>
+                      <TableHead>Customer</TableHead>
+                      <TableHead className="hidden md:table-cell">Email</TableHead>
+                      <TableHead>Amount</TableHead>
+                      <TableHead className="hidden md:table-cell">Due Date</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {invoices.map((invoice) => (
+                      <TableRow key={invoice.id}>
+                        <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
+                        <TableCell>{invoice.customer_name}</TableCell>
+                        <TableCell className="hidden md:table-cell text-muted-foreground">{invoice.customer_email || '-'}</TableCell>
+                        <TableCell>KES {Number(invoice.total_amount).toLocaleString()}</TableCell>
+                        <TableCell className="hidden md:table-cell">{new Date(invoice.due_date).toLocaleDateString()}</TableCell>
+                        <TableCell>
+                          <Badge className={getStatusColor(invoice.status)}>
+                            {invoice.status.toUpperCase()}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-1">
+                            <Button 
+                              variant="outline" 
+                              size="icon"
+                              title="Download PDF"
+                              onClick={() => handleDownloadPDF(invoice)}
+                            >
+                              <Download className="h-4 w-4" />
+                            </Button>
+                            {invoice.customer_email && (
+                              <Button 
+                                variant="outline" 
+                                size="icon"
+                                title="Send Email"
+                                disabled={sendingEmail === invoice.id}
+                                onClick={() => handleSendEmail(invoice)}
+                              >
+                                <Mail className={`h-4 w-4 ${sendingEmail === invoice.id ? 'animate-pulse' : ''}`} />
+                              </Button>
+                            )}
+                            <Button 
+                              variant="outline" 
+                              size="icon"
+                              title="Delete"
+                              onClick={() => handleDeleteInvoice(invoice)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

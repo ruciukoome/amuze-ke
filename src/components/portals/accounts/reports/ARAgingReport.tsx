@@ -119,29 +119,29 @@ const ARAgingReport: React.FC = () => {
     : '0';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Header with export buttons */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 className="text-lg font-semibold text-foreground">Accounts Receivable Aging</h3>
-          <p className="text-sm text-muted-foreground">
-            Outstanding invoices by age • {overduePercentage}% overdue
+          <h3 className="text-base sm:text-lg font-semibold text-foreground">AR Aging Report</h3>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Outstanding invoices • {overduePercentage}% overdue
           </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={handleExportCSV}>
-            <Download className="h-4 w-4 mr-2" />
-            CSV
+            <Download className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">CSV</span>
           </Button>
           <Button variant="outline" size="sm" onClick={handleExportPDF}>
-            <Download className="h-4 w-4 mr-2" />
-            PDF
+            <Download className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">PDF</span>
           </Button>
         </div>
       </div>
 
       {/* Aging Buckets Summary */}
-      <div className="grid gap-4 md:grid-cols-5">
+      <div className="grid gap-2 sm:gap-4 grid-cols-2 sm:grid-cols-5">
         <Card className="border-primary/30">
           <CardHeader className="pb-2">
             <CardTitle className="text-xs font-medium text-muted-foreground flex items-center gap-1">
