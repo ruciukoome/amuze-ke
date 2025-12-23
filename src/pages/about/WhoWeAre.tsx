@@ -70,7 +70,7 @@ const WhoWeAre = () => {
                 <div className="prose prose-lg max-w-none mb-12">
                   <p className="text-lg text-muted-foreground leading-relaxed">
                     {introSection?.content ||
-                      "To shape the future of experiential education in Africa by creating world-class outdoor experiences that inspire children and teens to learn boldly, live responsibly, and champion the protection of our natural spaces."}
+                      "At Amuse, we believe that the best way for children to learn is by exploring, experiencing, and engaging with the world around them. We specialize in creating outdoor programs that inspire curiosity, foster independence, and build lasting skills—all while having fun in nature."}
                   </p>
                 </div>
 
@@ -110,24 +110,26 @@ const WhoWeAre = () => {
                   <div>
                     <h2 className="text-3xl font-bold text-foreground mb-4">Our Purpose</h2>
                     <p className="text-lg text-muted-foreground leading-relaxed">
-                      To make outdoor learning meaningful, accessible, and unforgettable for children in Kenya by
-                      creating programs that connect them with nature, culture, and their own potential.
+                      Our purpose is to empower children and teens to discover their full potential through engaging and
+                      educational programs that foster creativity, curiosity, and a deep connection to the natural
+                      world.
                     </p>
                   </div>
 
                   <div>
                     <h2 className="text-3xl font-bold text-foreground mb-4">Our Mission</h2>
                     <p className="text-lg text-muted-foreground leading-relaxed">
-                      We design and deliver outdoor programs that inspire children to explore, learn, and grow through
-                      hands-on experiences rooted in Kenya's natural and cultural heritage.
+                      To inspire and empower children and teens through safe, fun, and transformative outdoor
+                      experiences that spark creativity, build character, and nurture a lifelong love for nature.
                     </p>
                   </div>
 
                   <div>
                     <h2 className="text-3xl font-bold text-foreground mb-4">Our Vision</h2>
                     <p className="text-lg text-muted-foreground leading-relaxed">
-                      A future where every child in Kenya has the opportunity to learn through nature, building skills
-                      and connections that empower them to thrive and care for their environment.
+                      To shape the future of experiential education in Africa by creating world-class outdoor
+                      experiences that inspire children and teens to learn boldly, live responsibly, and champion the
+                      protection of our natural spaces.
                     </p>
                   </div>
                 </div>
