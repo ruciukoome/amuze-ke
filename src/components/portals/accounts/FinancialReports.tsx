@@ -78,7 +78,7 @@ const FinancialReports: React.FC = () => {
                     }
                   }}
                   numberOfMonths={2}
-                  className="rounded-md"
+                  className={cn("rounded-md pointer-events-auto")}
                 />
               </div>
             </div>
