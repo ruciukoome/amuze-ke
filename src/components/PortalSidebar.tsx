@@ -107,6 +107,8 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
           ...baseTabs,
           { id: 'collections', label: 'Pending Collections', icon: Receipt },
           { id: 'invoices', label: 'Invoices', icon: FileText },
+          { id: 'bills', label: 'Bills (AP)', icon: FileText },
+          { id: 'vendors', label: 'Vendors', icon: Building },
           { id: 'payments', label: 'Payments', icon: CreditCard },
           { id: 'budget', label: 'Budget', icon: DollarSign },
           { id: 'expenses', label: 'Expenses', icon: Receipt },

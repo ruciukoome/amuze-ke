@@ -8,6 +8,8 @@ import MessageCenter from '../communication/MessageCenter';
 import AccountsDashboard from './accounts/AccountsDashboard';
 import { CampReportsTab } from './admin/camp/CampReportsTab';
 import { PendingCollections } from './accounts/PendingCollections';
+import VendorManagement from './accounts/VendorManagement';
+import BillsManagement from './accounts/BillsManagement';
 
 interface AccountsPortalProps {
   activeTab: string;
@@ -22,6 +24,10 @@ const AccountsPortal: React.FC<AccountsPortalProps> = ({ activeTab }) => {
         return <PendingCollections />;
       case 'invoices':
         return <InvoiceManagement />;
+      case 'bills':
+        return <BillsManagement />;
+      case 'vendors':
+        return <VendorManagement />;
       case 'payments':
         return <PaymentManagement />;
       case 'budget':
