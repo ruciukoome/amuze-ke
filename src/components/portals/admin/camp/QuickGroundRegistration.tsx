@@ -10,9 +10,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { campRegistrationService } from '@/services/campRegistrationService';
+import { financialService } from '@/services/financialService';
 import { qrCodeService } from '@/services/qrCodeService';
 import { leadsService } from '@/services/leadsService';
 import { CampRegistration } from '@/types/campRegistration';
+import { useSupabaseAuth } from '@/hooks/useSupabaseAuth';
 
 const childSchema = z.object({
   childName: z.string().min(2, 'Name required'),
@@ -59,6 +61,7 @@ interface QuickGroundRegistrationProps {
 }
 
 export const QuickGroundRegistration: React.FC<QuickGroundRegistrationProps> = ({ onComplete }) => {
+  const { user } = useSupabaseAuth();
   const [submitting, setSubmitting] = useState(false);
 
   const { register, control, handleSubmit, watch, setValue, reset, formState: { errors } } = useForm<QuickRegForm>({
@@ -121,6 +124,22 @@ export const QuickGroundRegistration: React.FC<QuickGroundRegistrationProps> = (
       const registration = await campRegistrationService.createRegistration(registrationData);
 
       if (registration) {
+        // Create unified payment record if amount was paid
+        if (data.amountPaid > 0) {
+          await financialService.createPaymentFromRegistration({
+            registrationId: registration.id,
+            registrationType: 'camp',
+            source: 'ground_registration',
+            customerName: data.parentName,
+            programName: `${data.campType} (Walk-in)`,
+            amount: data.amountPaid,
+            paymentMethod: 'cash_ground',
+            paymentReference: `WALK-${Date.now()}`,
+            notes: `Walk-in registration. Paid: KES ${data.amountPaid}/${totalAmount}`,
+            createdBy: user?.id
+          });
+        }
+
         await leadsService.createLead({
           full_name: data.parentName,
           email: data.email,

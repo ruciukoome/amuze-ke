@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Search, FileText, CheckCircle, RefreshCw, Send, DollarSign, Mail } from 'lucide-react';
 import { accountsActionService, AccountsActionItem } from '@/services/accountsActionService';
 import { campRegistrationService } from '@/services/campRegistrationService';
+import { financialService } from '@/services/financialService';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useSupabaseAuth } from '@/hooks/useSupabaseAuth';
@@ -136,6 +137,21 @@ export const PendingCollections: React.FC = () => {
           undefined,
           `ACCOUNTS-${Date.now()}`
         );
+
+        // Create unified payment record
+        const amountPaid = selectedItem.amount_due - selectedItem.amount_paid;
+        await financialService.createPaymentFromRegistration({
+          registrationId: selectedItem.registration_id,
+          registrationType: (selectedItem.registration_type || 'camp') as 'camp' | 'program',
+          source: 'pending_collections',
+          customerName: selectedItem.parent_name,
+          programName: selectedItem.camp_type || 'Camp',
+          amount: amountPaid,
+          paymentMethod: 'mpesa', // Default, can be enhanced with payment method selection
+          paymentReference: `ACCOUNTS-${Date.now()}`,
+          notes: notes || 'Payment recorded from Pending Collections',
+          createdBy: user.id
+        });
       }
 
       // Mark action item as completed
