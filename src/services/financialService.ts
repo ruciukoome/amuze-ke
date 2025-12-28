@@ -20,9 +20,14 @@ export interface Invoice {
 
 export interface Payment {
   id: string;
-  invoice_id: string;
+  invoice_id?: string | null;
+  registration_id?: string | null;
+  registration_type?: 'camp' | 'program' | null;
+  source?: 'pending_collections' | 'ground_registration' | 'invoice' | 'camp_registration' | 'manual';
+  customer_name?: string | null;
+  program_name?: string | null;
   amount: number;
-  payment_method: 'cash' | 'card' | 'bank_transfer' | 'mpesa' | 'other';
+  payment_method: 'cash' | 'card' | 'bank_transfer' | 'mpesa' | 'cash_ground' | 'other';
   payment_reference?: string;
   payment_date: string;
   status: 'pending' | 'completed' | 'failed' | 'refunded';
@@ -266,15 +271,87 @@ export class FinancialService {
       throw error;
     }
 
-    // Update invoice status if fully paid
-    if (payment.status === 'completed') {
+    // Update invoice status if fully paid (only if invoice_id exists)
+    if (payment.status === 'completed' && payment.invoice_id) {
       await this.updateInvoicePaymentStatus(payment.invoice_id);
     }
 
     return data as Payment;
   }
 
+  // Create payment from registration (camp or program)
+  async createPaymentFromRegistration(data: {
+    registrationId: string;
+    registrationType: 'camp' | 'program';
+    source: Payment['source'];
+    customerName: string;
+    programName: string;
+    amount: number;
+    paymentMethod: Payment['payment_method'];
+    paymentReference?: string;
+    notes?: string;
+    createdBy?: string;
+  }): Promise<Payment | null> {
+    if (!isSupabaseAvailable()) {
+      throw new Error('Supabase not available');
+    }
+
+    // Check for existing payment to prevent duplicates
+    const existing = await this.checkExistingRegistrationPayment(data.registrationId, data.source);
+    if (existing) {
+      console.log('Payment already exists for this registration and source');
+      return existing;
+    }
+
+    const payment: Omit<Payment, 'id' | 'created_at' | 'invoice'> = {
+      registration_id: data.registrationId,
+      registration_type: data.registrationType,
+      source: data.source,
+      customer_name: data.customerName,
+      program_name: data.programName,
+      amount: data.amount,
+      payment_method: data.paymentMethod,
+      payment_reference: data.paymentReference,
+      payment_date: new Date().toISOString().split('T')[0],
+      status: 'completed',
+      notes: data.notes,
+      created_by: data.createdBy
+    };
+
+    return this.createPayment(payment);
+  }
+
+  // Check if payment already exists for registration
+  async checkExistingRegistrationPayment(registrationId: string, source?: string): Promise<Payment | null> {
+    if (!isSupabaseAvailable()) return null;
+
+    try {
+      let query = getSupabaseClient()
+        .from('payments')
+        .select('*')
+        .eq('registration_id', registrationId);
+
+      if (source) {
+        query = query.eq('source', source);
+      }
+
+      const { data, error } = await query.maybeSingle();
+
+      if (error) {
+        console.error('Error checking existing payment:', error);
+        return null;
+      }
+
+      return data as Payment | null;
+    } catch (error) {
+      console.error('Error checking existing payment:', error);
+      return null;
+    }
+  }
+
   private async updateInvoicePaymentStatus(invoiceId: string): Promise<void> {
+    if (!invoiceId) return;
+    
     const invoice = await this.getInvoiceById(invoiceId);
     if (!invoice) return;
 
