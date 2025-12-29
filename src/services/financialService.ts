@@ -291,6 +291,7 @@ export class FinancialService {
     paymentReference?: string;
     notes?: string;
     createdBy?: string;
+    invoiceId?: string; // Link to invoice if one exists
   }): Promise<Payment | null> {
     if (!isSupabaseAvailable()) {
       throw new Error('Supabase not available');
@@ -304,6 +305,7 @@ export class FinancialService {
     }
 
     const payment: Omit<Payment, 'id' | 'created_at' | 'invoice'> = {
+      invoice_id: data.invoiceId || null,
       registration_id: data.registrationId,
       registration_type: data.registrationType,
       source: data.source,
