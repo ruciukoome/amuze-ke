@@ -8,10 +8,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Search, FileText, CheckCircle, RefreshCw, Send, DollarSign, Mail } from 'lucide-react';
+import { Search, FileText, CheckCircle, RefreshCw, Send, DollarSign, Mail, Receipt } from 'lucide-react';
 import { accountsActionService, AccountsActionItem } from '@/services/accountsActionService';
 import { campRegistrationService } from '@/services/campRegistrationService';
 import { financialService } from '@/services/financialService';
+import { invoiceService } from '@/services/invoiceService';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useSupabaseAuth } from '@/hooks/useSupabaseAuth';
@@ -108,20 +109,47 @@ export const PendingCollections: React.FC = () => {
     if (!selectedItem || !user?.id) return;
 
     try {
-      // Mark item as in-progress or completed
+      // Create actual invoice from registration data
+      const amountDue = selectedItem.amount_due - selectedItem.amount_paid;
+      
+      const invoice = await invoiceService.createFromRegistration({
+        id: selectedItem.registration_id,
+        type: (selectedItem.registration_type as any) || 'camp',
+        parentName: selectedItem.parent_name,
+        email: selectedItem.email || '',
+        programName: selectedItem.camp_type || 'Camp Program',
+        totalAmount: amountDue,
+        children: [{
+          childName: selectedItem.child_name,
+          price: amountDue
+        }]
+      }, user.id);
+
+      // Send invoice email if email exists
+      if (selectedItem.email) {
+        const emailResult = await invoiceService.sendInvoiceEmail(invoice);
+        if (!emailResult.success) {
+          console.error('Failed to send invoice email:', emailResult.error);
+          toast.warning(`Invoice created but email failed: ${emailResult.error}`);
+        }
+      }
+
+      // Update action item with invoice reference - keep as pending but mark invoice sent
       await accountsActionService.updateActionItem(selectedItem.id, {
-        status: 'in_progress',
-        notes: notes || 'Invoice sent'
+        invoice_id: invoice.id,
+        invoice_sent: true,
+        invoice_sent_at: new Date().toISOString(),
+        notes: notes || `Invoice ${invoice.invoice_number} sent`
       });
 
-      toast.success(`Invoice action recorded for ${selectedItem.child_name}`);
+      toast.success(`Invoice ${invoice.invoice_number} created and sent for ${selectedItem.child_name}`);
       setActionDialog(null);
       setSelectedItem(null);
       setNotes('');
       loadItems();
     } catch (error) {
-      console.error('Error updating item:', error);
-      toast.error('Failed to update');
+      console.error('Error creating/sending invoice:', error);
+      toast.error('Failed to create invoice');
     }
   };
 
@@ -129,29 +157,37 @@ export const PendingCollections: React.FC = () => {
     if (!selectedItem || !user?.id) return;
 
     try {
+      const amountPaid = selectedItem.amount_due - selectedItem.amount_paid;
+      const paymentRef = `ACCOUNTS-${Date.now()}`;
+
       // Update registration payment status
       if (selectedItem.registration_id) {
         await campRegistrationService.updatePaymentStatus(
           selectedItem.registration_id,
           'paid',
           undefined,
-          `ACCOUNTS-${Date.now()}`
+          paymentRef
         );
+      }
 
-        // Create unified payment record
-        const amountPaid = selectedItem.amount_due - selectedItem.amount_paid;
-        await financialService.createPaymentFromRegistration({
-          registrationId: selectedItem.registration_id,
-          registrationType: (selectedItem.registration_type || 'camp') as 'camp' | 'program',
-          source: 'pending_collections',
-          customerName: selectedItem.parent_name,
-          programName: selectedItem.camp_type || 'Camp',
-          amount: amountPaid,
-          paymentMethod: 'mpesa', // Default, can be enhanced with payment method selection
-          paymentReference: `ACCOUNTS-${Date.now()}`,
-          notes: notes || 'Payment recorded from Pending Collections',
-          createdBy: user.id
-        });
+      // Create unified payment record (linked to invoice if exists)
+      await financialService.createPaymentFromRegistration({
+        registrationId: selectedItem.registration_id,
+        registrationType: (selectedItem.registration_type || 'camp') as 'camp' | 'program',
+        source: 'pending_collections',
+        customerName: selectedItem.parent_name,
+        programName: selectedItem.camp_type || 'Camp',
+        amount: amountPaid,
+        paymentMethod: 'mpesa',
+        paymentReference: paymentRef,
+        notes: notes || 'Payment recorded from Pending Collections',
+        createdBy: user.id,
+        invoiceId: selectedItem.invoice_id // Link to invoice if one was created
+      });
+
+      // If there was an invoice, update its status to paid
+      if (selectedItem.invoice_id) {
+        await financialService.updateInvoice(selectedItem.invoice_id, { status: 'paid' });
       }
 
       // Mark action item as completed
@@ -315,16 +351,24 @@ export const PendingCollections: React.FC = () => {
                         )}
                       </TableCell>
                       <TableCell>
-                        <Badge
-                          variant={
-                            item.status === 'completed' ? 'default' :
-                            item.status === 'in_progress' ? 'secondary' :
-                            'outline'
-                          }
-                          className="text-xs"
-                        >
-                          {item.status}
-                        </Badge>
+                        <div className="flex flex-col gap-1">
+                          <Badge
+                            variant={
+                              item.status === 'completed' ? 'default' :
+                              item.status === 'in_progress' ? 'secondary' :
+                              'outline'
+                            }
+                            className="text-xs w-fit"
+                          >
+                            {item.status}
+                          </Badge>
+                          {item.invoice_sent && (
+                            <Badge variant="outline" className="text-xs w-fit bg-blue-50 text-blue-700 border-blue-200">
+                              <Receipt className="h-3 w-3 mr-1" />
+                              Invoice Sent
+                            </Badge>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell className="hidden md:table-cell text-xs text-muted-foreground">
                         {formatDistanceToNow(new Date(item.created_at), { addSuffix: true })}
@@ -332,17 +376,19 @@ export const PendingCollections: React.FC = () => {
                       <TableCell className="text-right">
                         {item.status === 'pending' && (
                           <div className="flex gap-1 justify-end">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => {
-                                setSelectedItem(item);
-                                setActionDialog('invoice');
-                              }}
-                            >
-                              <Send className="h-3 w-3 mr-1" />
-                              <span className="hidden sm:inline">Invoice</span>
-                            </Button>
+                            {!item.invoice_sent && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  setSelectedItem(item);
+                                  setActionDialog('invoice');
+                                }}
+                              >
+                                <Send className="h-3 w-3 mr-1" />
+                                <span className="hidden sm:inline">Invoice</span>
+                              </Button>
+                            )}
                             <Button
                               size="sm"
                               onClick={() => {

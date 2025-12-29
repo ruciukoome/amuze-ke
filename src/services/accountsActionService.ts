@@ -18,6 +18,10 @@ export interface AccountsActionItem {
   updated_at: string;
   completed_at?: string;
   completed_by?: string;
+  // Invoice tracking
+  invoice_id?: string;
+  invoice_sent?: boolean;
+  invoice_sent_at?: string;
 }
 
 // Helper to work with untyped table (table not in generated types yet)
