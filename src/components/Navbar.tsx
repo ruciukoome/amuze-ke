@@ -125,7 +125,7 @@ const Navbar = () => {
     }]
   };
   return <nav className={cn("fixed top-0 w-full z-50 transition-all duration-300 px-4 md:px-8", isScrolled || !isHomePage ? "py-2 glass-card bg-white/90 shadow-sm" : "py-4 bg-transparent")}>
-      <div className="container mx-auto max-w-[1400px] opacity-100 bg-white">
+      <div className="container mx-auto max-w-[1400px]">
         <div className="flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2 flex-shrink-0">
             <img src={amuseLogo} alt="Amuse Kenya Logo" className="h-10 md:h-12 w-auto object-contain" />
