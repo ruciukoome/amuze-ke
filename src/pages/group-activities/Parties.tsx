@@ -64,7 +64,7 @@ const Parties = () => {
                     <Calendar className="text-forest-600 mt-1" size={20} />
                     <div>
                       <h3 className="font-semibold text-gray-900">Duration</h3>
-                      <p className="text-gray-600">Half-day or full-day packages available</p>
+                      <p className="text-gray-600">Half-day/ Full-day/ Overnight packages available</p>
                     </div>
                   </div>
 
@@ -72,7 +72,7 @@ const Parties = () => {
                     <MapPin className="text-forest-600 mt-1" size={20} />
                     <div>
                       <h3 className="font-semibold text-gray-900">Location</h3>
-                      <p className="text-gray-600">Amuse Kenya Outdoor Center</p>
+                      <p className="text-gray-600">Amuse Kenya Outdoor Center/ Location of your choice</p>
                     </div>
                   </div>
                 </div>
