@@ -85,7 +85,7 @@ const WhoWeAre = () => {
                   </div>
 
                   {/* Pillars Container */}
-                  <div className="flex justify-center gap-3 md:gap-4 lg:gap-5 max-w-6xl mx-auto">
+                  <div className="flex justify-center gap-1 sm:gap-2 md:gap-4 lg:gap-5 max-w-6xl mx-auto px-2">
                     {sections.map((section, index) => (
                       <PillarColumn
                         key={section.id || index}
