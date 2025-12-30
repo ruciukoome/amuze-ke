@@ -195,28 +195,24 @@ const LittleForestProgram = () => {
 
   const schedule = [{
     time: '10:00',
-    activity: 'Welcome Song & Nature Walk',
-    skills: 'Language, Motor'
+    activity: 'Welcome Circle & Warm-Up Songs',
+    skills: 'Social Skills, Language'
   }, {
-    time: '10:30',
-    activity: 'Mud Kitchen & Sensory Play',
-    skills: 'Sensory Exploration'
+    time: '10:20',
+    activity: 'Sensory Nature Exploration',
+    skills: 'Sensory Development, Motor Skills'
   }, {
-    time: '11:00',
-    activity: 'Swahili Story Circle',
-    skills: 'Listening'
+    time: '10:45',
+    activity: 'Swahili Story & Rhymes',
+    skills: 'Language, Listening'
   }, {
-    time: '11:30',
-    activity: 'Nature Craft & Drumming',
-    skills: 'Rhythm'
+    time: '11:10',
+    activity: 'Creative Play & Movement',
+    skills: 'Motor Skills, Creativity'
   }, {
-    time: '12:15',
-    activity: 'Snack & Free Play',
-    skills: 'Social Skills'
-  }, {
-    time: '12:45',
-    activity: 'Closing Song',
-    skills: 'Routine & Transition'
+    time: '11:40',
+    activity: 'Snack Time & Goodbye Songs',
+    skills: 'Routine, Transition'
   }];
 
   if (configLoading) {
