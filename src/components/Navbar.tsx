@@ -233,7 +233,7 @@ const Navbar = () => {
           </div>
         </div>
 
-        <div className={cn("lg:hidden absolute left-0 right-0 top-full px-4 py-2 transition-all duration-300 ease-in-out transform origin-top", mobileMenuOpen ? "opacity-100 scale-y-100" : "opacity-0 scale-y-0 pointer-events-none", "glass-card mt-2 rounded-lg")}>
+        <div className={cn("lg:hidden absolute left-0 right-0 top-full px-4 py-2 transition-all duration-300 ease-in-out transform origin-top", mobileMenuOpen ? "opacity-100 scale-y-100" : "opacity-0 scale-y-0 pointer-events-none", "bg-white shadow-lg mt-2 rounded-lg")}>
           <ul className="py-2 space-y-1">
             {navSettings.home !== false && <li>
                 <Link to="/" className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md" onClick={() => setMobileMenuOpen(false)}>
