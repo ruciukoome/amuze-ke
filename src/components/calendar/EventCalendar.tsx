@@ -498,45 +498,104 @@ const EventCalendar: React.FC<EventCalendarProps> = ({
         )}
         
         {view === 'week' && (
-          <div className="grid grid-cols-7 divide-x">
-            {days.map((day, i) => (
-              <div key={i} className={cn(
-                "min-h-[500px] p-2",
-                isToday(day) && "bg-blue-50"
-              )}>
-                <div className="text-center mb-2 font-medium">
-                  <div>{format(day, 'EEE')}</div>
-                  <div className={cn(
-                    "text-lg inline-flex items-center justify-center h-8 w-8 rounded-full",
-                    isToday(day) && "bg-blue-600 text-white"
+          <>
+            {/* Mobile: Stacked vertical layout */}
+            <div className="sm:hidden divide-y">
+              {days.map((day, i) => {
+                const dayEvents = getEventsByDay(day);
+                return (
+                  <div key={i} className={cn(
+                    "p-3",
+                    isToday(day) && "bg-blue-50"
                   )}>
-                    {format(day, 'd')}
+                    <div className="flex items-center gap-3 mb-2">
+                      <div className={cn(
+                        "text-lg font-bold w-10 h-10 flex items-center justify-center rounded-full",
+                        isToday(day) && "bg-blue-600 text-white"
+                      )}>
+                        {format(day, 'd')}
+                      </div>
+                      <div>
+                        <div className="font-medium text-sm">{format(day, 'EEEE')}</div>
+                        <div className="text-xs text-muted-foreground">{format(day, 'MMM yyyy')}</div>
+                      </div>
+                      {dayEvents.length > 0 && (
+                        <Badge variant="secondary" className="ml-auto text-xs">
+                          {dayEvents.length} event{dayEvents.length > 1 ? 's' : ''}
+                        </Badge>
+                      )}
+                    </div>
+                    {dayEvents.length > 0 ? (
+                      <div className="space-y-2 ml-13">
+                        {dayEvents.map((event) => (
+                          <div
+                            key={event.id}
+                            className={cn(
+                              "p-2 rounded text-white cursor-pointer text-sm",
+                              event.color
+                            )}
+                            onClick={() => {
+                              setSelectedEvent(event);
+                              setIsEventDialogOpen(true);
+                            }}
+                          >
+                            <div className="font-medium">{event.title}</div>
+                            <div className="text-xs flex items-center mt-1 opacity-90">
+                              <Clock className="h-3 w-3 mr-1" />
+                              {getEventTimeDisplay(event)}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-xs text-muted-foreground ml-13">No events</div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            
+            {/* Desktop: Grid layout */}
+            <div className="hidden sm:grid grid-cols-7 divide-x">
+              {days.map((day, i) => (
+                <div key={i} className={cn(
+                  "min-h-[500px] p-2",
+                  isToday(day) && "bg-blue-50"
+                )}>
+                  <div className="text-center mb-2 font-medium">
+                    <div>{format(day, 'EEE')}</div>
+                    <div className={cn(
+                      "text-lg inline-flex items-center justify-center h-8 w-8 rounded-full",
+                      isToday(day) && "bg-blue-600 text-white"
+                    )}>
+                      {format(day, 'd')}
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    {getEventsByDay(day).map((event) => (
+                      <div
+                        key={event.id}
+                        className={cn(
+                          "p-2 rounded text-white cursor-pointer",
+                          event.color
+                        )}
+                        onClick={() => {
+                          setSelectedEvent(event);
+                          setIsEventDialogOpen(true);
+                        }}
+                      >
+                        <div className="font-medium">{event.title}</div>
+                        <div className="text-xs flex items-center mt-1">
+                          <Clock className="h-3 w-3 mr-1" />
+                          {getEventTimeDisplay(event)}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
-                <div className="space-y-2">
-                  {getEventsByDay(day).map((event) => (
-                    <div
-                      key={event.id}
-                      className={cn(
-                        "p-2 rounded text-white cursor-pointer",
-                        event.color
-                      )}
-                      onClick={() => {
-                        setSelectedEvent(event);
-                        setIsEventDialogOpen(true);
-                      }}
-                    >
-                      <div className="font-medium">{event.title}</div>
-                      <div className="text-xs flex items-center mt-1">
-                        <Clock className="h-3 w-3 mr-1" />
-                        {getEventTimeDisplay(event)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </>
         )}
         
         {view === 'day' && (
