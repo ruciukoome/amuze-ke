@@ -124,12 +124,17 @@ const Footer = () => {
             <p className="text-gray-400 text-sm mb-4 md:mb-0">
               &copy; {new Date().getFullYear()} Amuse Kenya. All rights reserved.
             </p>
-            <a 
-              href="/test/email-monitor" 
-              className="text-gray-500 hover:text-gray-300 text-xs transition-colors"
-            >
-              Email Test Monitor
-            </a>
+            <p className="text-gray-500 text-xs">
+              Created by{' '}
+              <a 
+                href="https://nafarrosolutions.com" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="hover:text-gray-300 transition-colors underline"
+              >
+                Nafarro Solutions
+              </a>
+            </p>
           </div>
           <button 
             onClick={scrollToTop}
