@@ -91,11 +91,19 @@ const Footer = () => {
           </div>
         </div>
         
-        <div className="border-t border-gray-800 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center">
-          <div className="flex flex-col items-center gap-2 md:flex md:items-end md:justify-end">
-            <p className="text-gray-400 text-sm mb-4 md:mb-0">
+        <div className="border-t border-gray-800 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+          <div className="flex flex-col items-center md:items-start gap-2">
+            <p className="text-gray-400 text-sm">
               &copy; {new Date().getFullYear()} Amuse Kenya. All rights reserved.
             </p>
+            <div className="flex gap-4 text-sm">
+              <Link to="/terms-and-conditions" className="text-gray-400 hover:text-white transition-colors">
+                Terms & Conditions
+              </Link>
+              <Link to="/privacy-policy" className="text-gray-400 hover:text-white transition-colors">
+                Privacy Policy
+              </Link>
+            </div>
             <p className="text-gray-500 text-xs">
               Created by{' '}
               <a href="https://nafarrosolutions.com" target="_blank" rel="noopener noreferrer" className="hover:text-gray-300 transition-colors underline">
