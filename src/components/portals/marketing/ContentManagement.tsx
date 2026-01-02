@@ -25,8 +25,9 @@ import { CampFormEditor } from './editors/CampFormEditor';
 import { LittleForestEditor } from './editors/LittleForestEditor';
 import { ProgramFormEditor } from './editors/ProgramFormEditor';
 import { ActivityDetailEditor } from './editors/ActivityDetailEditor';
+import { LegalPageEditor } from './editors/LegalPageEditor';
 
-type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | 'about' | 'service' | 'camp-page' | 'camp-form' | 'little-forest' | 'program-form' | 'activity-detail' | null;
+type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | 'about' | 'service' | 'camp-page' | 'camp-form' | 'little-forest' | 'program-form' | 'activity-detail' | 'legal-terms' | 'legal-privacy' | null;
 
 const ContentManagement = () => {
   const isMobile = useIsMobile();
@@ -201,6 +202,7 @@ const ContentManagement = () => {
               <SelectItem value="calendar">Calendar</SelectItem>
               <SelectItem value="navigation">Navigation</SelectItem>
               <SelectItem value="camps">Camp Management</SelectItem>
+              <SelectItem value="legal">Legal Pages</SelectItem>
               <SelectItem value="settings">Settings</SelectItem>
             </SelectContent>
           </Select>
@@ -219,6 +221,7 @@ const ContentManagement = () => {
             <TabsTrigger value="calendar">Calendar</TabsTrigger>
             <TabsTrigger value="navigation">Navigation</TabsTrigger>
             <TabsTrigger value="camps">Camps</TabsTrigger>
+            <TabsTrigger value="legal">Legal</TabsTrigger>
             <TabsTrigger value="settings">Settings</TabsTrigger>
           </TabsList>
         )}
@@ -488,6 +491,53 @@ const ContentManagement = () => {
           </Card>
         </TabsContent>
 
+        <TabsContent value="legal" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Legal Pages</CardTitle>
+              <CardDescription>Manage Terms and Conditions and Privacy Policy content</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid md:grid-cols-2 gap-4">
+                <Card className="hover:shadow-md transition-shadow">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base">Terms and Conditions</CardTitle>
+                    <p className="text-xs text-muted-foreground">/terms-and-conditions</p>
+                  </CardHeader>
+                  <CardContent>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => openEditor('legal-terms')}
+                    >
+                      <Edit className="h-4 w-4 mr-2" />
+                      Edit Terms
+                    </Button>
+                  </CardContent>
+                </Card>
+                <Card className="hover:shadow-md transition-shadow">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base">Privacy Policy</CardTitle>
+                    <p className="text-xs text-muted-foreground">/privacy-policy</p>
+                  </CardHeader>
+                  <CardContent>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => openEditor('legal-privacy')}
+                    >
+                      <Edit className="h-4 w-4 mr-2" />
+                      Edit Privacy Policy
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
         <TabsContent value="settings" className="space-y-4">
           <Card>
             <CardHeader>
@@ -619,6 +669,24 @@ const ContentManagement = () => {
           activityDetail={editingItem}
           onSave={handleSave}
           heroSlides={heroSlides}
+        />
+      )}
+
+      {activeEditor === 'legal-terms' && (
+        <LegalPageEditor
+          pageType="terms"
+          isOpen={true}
+          onClose={closeEditor}
+          onSave={handleSave}
+        />
+      )}
+
+      {activeEditor === 'legal-privacy' && (
+        <LegalPageEditor
+          pageType="privacy"
+          isOpen={true}
+          onClose={closeEditor}
+          onSave={handleSave}
         />
       )}
     </div>
