@@ -26,8 +26,9 @@ import { LittleForestEditor } from './editors/LittleForestEditor';
 import { ProgramFormEditor } from './editors/ProgramFormEditor';
 import { ActivityDetailEditor } from './editors/ActivityDetailEditor';
 import { LegalPageEditor } from './editors/LegalPageEditor';
+import { PartiesPageEditor } from './editors/PartiesPageEditor';
 
-type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | 'about' | 'service' | 'camp-page' | 'camp-form' | 'little-forest' | 'program-form' | 'activity-detail' | 'legal-terms' | 'legal-privacy' | null;
+type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | 'about' | 'service' | 'camp-page' | 'camp-form' | 'little-forest' | 'program-form' | 'activity-detail' | 'legal-terms' | 'legal-privacy' | 'parties-page' | null;
 
 const ContentManagement = () => {
   const isMobile = useIsMobile();
@@ -440,6 +441,30 @@ const ContentManagement = () => {
               </CardContent>
             </Card>
           </div>
+
+          {/* Group Activities Section */}
+          <div className="mt-6">
+            <h3 className="text-lg font-semibold mb-4">Group Activities</h3>
+            <div className="grid md:grid-cols-2 gap-4">
+              <Card className="hover:shadow-md transition-shadow">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Parties & Celebrations</CardTitle>
+                  <p className="text-xs text-muted-foreground">/group-activities/parties</p>
+                </CardHeader>
+                <CardContent>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => setActiveEditor('parties-page')}
+                  >
+                    <Edit className="h-4 w-4 mr-2" />
+                    Edit Parties Page
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
         </TabsContent>
 
         <TabsContent value="program-forms" className="space-y-4">
@@ -684,6 +709,14 @@ const ContentManagement = () => {
       {activeEditor === 'legal-privacy' && (
         <LegalPageEditor
           pageType="privacy"
+          isOpen={true}
+          onClose={closeEditor}
+          onSave={handleSave}
+        />
+      )}
+
+      {activeEditor === 'parties-page' && (
+        <PartiesPageEditor
           isOpen={true}
           onClose={closeEditor}
           onSave={handleSave}
