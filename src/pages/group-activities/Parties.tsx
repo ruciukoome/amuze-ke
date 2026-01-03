@@ -1,19 +1,104 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SEOHead from "@/components/SEOHead";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Calendar, MapPin, Users, Gift, PartyPopper, Cake, Camera, Star } from "lucide-react";
+import { ArrowLeft, Calendar, MapPin, Users, Gift, PartyPopper, Cake, Camera, Star, Music, Sparkles } from "lucide-react";
+import { cmsService } from "@/services/cmsService";
 import birthdayImage from "@/assets/birthday.jpg";
 
+interface PartiesConfig {
+  title: string;
+  subtitle: string;
+  description: string;
+  featuredImage: string;
+  details: {
+    partyTypes: string;
+    groupSize: string;
+    duration: string;
+    location: string;
+  };
+  whatsIncluded: string[];
+  addOns: Array<{ icon: string; text: string }>;
+  ctaText: string;
+  ctaLink: string;
+  metaTitle: string;
+  metaDescription: string;
+}
+
+const defaultConfig: PartiesConfig = {
+  title: 'Parties & Celebrations',
+  subtitle: 'Customised parties and team-building events with a focus on fun and tangible outcomes.',
+  description: 'Make your special occasion extraordinary! Our outdoor party packages combine nature, adventure, and celebration for birthday parties, family gatherings, and group events.',
+  featuredImage: '',
+  details: {
+    partyTypes: 'Birthdays, anniversaries, reunions',
+    groupSize: '10-50 guests',
+    duration: 'Half-day / Full-day / Overnight',
+    location: 'Our center or your choice'
+  },
+  whatsIncluded: [
+    'Customized party themes',
+    'Outdoor adventure activities',
+    'Party games and entertainment',
+    'Dedicated party area',
+    'Basic decorations and setup',
+    'Professional event coordination',
+    'Photography opportunities',
+    'Age-appropriate activities',
+    'Safety equipment and supervision',
+    'Flexible catering options'
+  ],
+  addOns: [
+    { icon: 'Cake', text: 'Custom cake and catering services' },
+    { icon: 'Camera', text: 'Professional photography package' },
+    { icon: 'Star', text: 'Special activity sessions (rock climbing, kayaking)' },
+    { icon: 'Gift', text: 'Party favors and gift bags' }
+  ],
+  ctaText: 'Book Your Party',
+  ctaLink: '/group-activities/parties/booking',
+  metaTitle: 'Parties & Celebrations | Amuse Kenya Outdoor Events',
+  metaDescription: 'Host unforgettable outdoor birthday parties and celebrations at Karura Forest.'
+};
+
+const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+  Cake,
+  Camera,
+  Star,
+  Gift,
+  Music,
+  Sparkles
+};
+
 const Parties = () => {
+  const [config, setConfig] = useState<PartiesConfig>(defaultConfig);
+
+  useEffect(() => {
+    const loadConfig = async () => {
+      try {
+        const content = await cmsService.getContentBySlug('parties-page', 'camp_page');
+        if (content?.metadata?.pageConfig) {
+          setConfig({ ...defaultConfig, ...content.metadata.pageConfig });
+        }
+      } catch (error) {
+        console.error('Error loading parties config:', error);
+      }
+    };
+    
+    loadConfig();
+
+    const handleCmsUpdate = () => loadConfig();
+    window.addEventListener('cms-content-updated', handleCmsUpdate);
+    return () => window.removeEventListener('cms-content-updated', handleCmsUpdate);
+  }, []);
+
   return (
     <>
       <SEOHead
-        title="Parties & Celebrations | Amuse Kenya Outdoor Events"
-        description="Host unforgettable outdoor birthday parties and celebrations at Karura Forest. Customized party packages with nature activities, games, catering, and decorations for groups of 10-50 guests."
+        title={config.metaTitle}
+        description={config.metaDescription}
         keywords="birthday parties Kenya, outdoor celebrations, children's party venue, forest parties, group events, party packages Karura, outdoor party venue Nairobi"
         canonical="https://amusekenya.co.ke/group-activities/parties"
       />
@@ -37,10 +122,8 @@ const Parties = () => {
                 <PartyPopper className="h-8 w-8 text-primary" />
               </div>
               <div>
-                <h1 className="text-3xl md:text-4xl font-bold text-primary">Parties & Celebrations</h1>
-                <p className="text-muted-foreground mt-1">
-                  Customised parties and team-building events with a focus on fun and tangible outcomes.
-                </p>
+                <h1 className="text-3xl md:text-4xl font-bold text-primary">{config.title}</h1>
+                <p className="text-muted-foreground mt-1">{config.subtitle}</p>
               </div>
             </div>
 
@@ -51,8 +134,8 @@ const Parties = () => {
                 {/* Image */}
                 <div className="relative rounded-2xl overflow-hidden">
                   <img 
-                    src={birthdayImage} 
-                    alt="Parties & Celebrations" 
+                    src={config.featuredImage || birthdayImage} 
+                    alt={config.title} 
                     className="w-full h-[300px] object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-primary/20 to-transparent" />
@@ -61,10 +144,7 @@ const Parties = () => {
                 {/* Description */}
                 <div>
                   <h2 className="text-2xl font-bold text-primary mb-4">Celebrate Outdoors</h2>
-                  <p className="text-muted-foreground leading-relaxed">
-                    Make your special occasion extraordinary! Our outdoor party packages combine nature, adventure, and
-                    celebration for birthday parties, family gatherings, and group events.
-                  </p>
+                  <p className="text-muted-foreground leading-relaxed">{config.description}</p>
                 </div>
 
                 {/* Details */}
@@ -75,7 +155,7 @@ const Parties = () => {
                     </div>
                     <div>
                       <h3 className="font-semibold text-foreground">Party Types</h3>
-                      <p className="text-sm text-muted-foreground">Birthdays, anniversaries, reunions</p>
+                      <p className="text-sm text-muted-foreground">{config.details.partyTypes}</p>
                     </div>
                   </div>
 
@@ -85,7 +165,7 @@ const Parties = () => {
                     </div>
                     <div>
                       <h3 className="font-semibold text-foreground">Group Size</h3>
-                      <p className="text-sm text-muted-foreground">10-50 guests</p>
+                      <p className="text-sm text-muted-foreground">{config.details.groupSize}</p>
                     </div>
                   </div>
 
@@ -95,7 +175,7 @@ const Parties = () => {
                     </div>
                     <div>
                       <h3 className="font-semibold text-foreground">Duration</h3>
-                      <p className="text-sm text-muted-foreground">Half-day / Full-day / Overnight</p>
+                      <p className="text-sm text-muted-foreground">{config.details.duration}</p>
                     </div>
                   </div>
 
@@ -105,15 +185,15 @@ const Parties = () => {
                     </div>
                     <div>
                       <h3 className="font-semibold text-foreground">Location</h3>
-                      <p className="text-sm text-muted-foreground">Our center or your choice</p>
+                      <p className="text-sm text-muted-foreground">{config.details.location}</p>
                     </div>
                   </div>
                 </div>
 
                 {/* CTA Button */}
-                <Link to="/group-activities/parties/booking">
+                <Link to={config.ctaLink}>
                   <Button size="lg" className="w-full md:w-auto">
-                    Book Your Party
+                    {config.ctaText}
                   </Button>
                 </Link>
               </div>
@@ -130,18 +210,7 @@ const Parties = () => {
                   </CardHeader>
                   <CardContent>
                     <ul className="space-y-3">
-                      {[
-                        "Customized party themes",
-                        "Outdoor adventure activities",
-                        "Party games and entertainment",
-                        "Dedicated party area",
-                        "Basic decorations and setup",
-                        "Professional event coordination",
-                        "Photography opportunities",
-                        "Age-appropriate activities",
-                        "Safety equipment and supervision",
-                        "Flexible catering options",
-                      ].map((item, index) => (
+                      {config.whatsIncluded.map((item, index) => (
                         <li key={index} className="flex items-start gap-2">
                           <span className="text-primary font-bold">•</span>
                           <span className="text-muted-foreground">{item}</span>
@@ -161,17 +230,15 @@ const Parties = () => {
                   </CardHeader>
                   <CardContent>
                     <ul className="space-y-2">
-                      {[
-                        { icon: Cake, text: "Custom cake and catering services" },
-                        { icon: Camera, text: "Professional photography package" },
-                        { icon: Star, text: "Special activity sessions (rock climbing, kayaking)" },
-                        { icon: Gift, text: "Party favors and gift bags" },
-                      ].map((item, index) => (
-                        <li key={index} className="flex items-start gap-2">
-                          <item.icon className="h-4 w-4 text-primary mt-0.5" />
-                          <span className="text-sm text-muted-foreground">{item.text}</span>
-                        </li>
-                      ))}
+                      {config.addOns.map((addon, index) => {
+                        const IconComponent = iconMap[addon.icon] || Star;
+                        return (
+                          <li key={index} className="flex items-start gap-2">
+                            <IconComponent className="h-4 w-4 text-primary mt-0.5" />
+                            <span className="text-sm text-muted-foreground">{addon.text}</span>
+                          </li>
+                        );
+                      })}
                     </ul>
                   </CardContent>
                 </Card>
