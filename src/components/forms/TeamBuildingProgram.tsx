@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -18,6 +18,7 @@ import DatePickerField from "./DatePickerField";
 import { ConsentDialog } from "./ConsentDialog";
 import { RefundPolicyDialog } from "./RefundPolicyDialog";
 import { leadsService } from '@/services/leadsService';
+import { cmsService } from '@/services/cmsService';
 
 const teamBuildingSchema = z.object({
   occasion: z.enum(["birthday", "family", "corporate"]),
@@ -36,7 +37,52 @@ const teamBuildingSchema = z.object({
 
 type TeamBuildingFormData = z.infer<typeof teamBuildingSchema>;
 
+interface CMSConfig {
+  title: string;
+  subtitle: string;
+  description: string;
+  featuredImage: string;
+  packages: Array<{
+    id: string;
+    title: string;
+    description: string;
+    features: string[];
+    image?: string;
+  }>;
+  sampleFlow: Array<{
+    title: string;
+    description: string;
+  }>;
+  formTitle: string;
+  ctaText: string;
+  seo: {
+    metaTitle: string;
+    metaDescription: string;
+    keywords: string;
+  };
+}
+
 const TeamBuildingProgram = () => {
+  const [cmsConfig, setCmsConfig] = useState<CMSConfig | null>(null);
+
+  useEffect(() => {
+    const loadCMSContent = async () => {
+      try {
+        const content = await cmsService.getContentBySlug('team-building-page', 'camp_page');
+        if (content?.metadata) {
+          setCmsConfig(content.metadata as CMSConfig);
+        }
+      } catch (error) {
+        console.error('Error loading CMS content:', error);
+      }
+    };
+    loadCMSContent();
+
+    const handleCMSUpdate = () => loadCMSContent();
+    window.addEventListener('cms-content-updated', handleCMSUpdate);
+    return () => window.removeEventListener('cms-content-updated', handleCMSUpdate);
+  }, []);
+
   const {
     register,
     handleSubmit,
@@ -98,7 +144,7 @@ const TeamBuildingProgram = () => {
     }
   };
 
-  const packages = [
+  const defaultPackages = [
     {
       id: "adventure",
       title: "Adventure Party",
@@ -130,6 +176,24 @@ const TeamBuildingProgram = () => {
     },
   ];
 
+  const defaultSampleFlow = [
+    { title: 'Arrival Icebreaker', description: 'Welcome activities and team formation' },
+    { title: 'Obstacle Challenge', description: 'Physical and mental challenges' },
+    { title: 'Water Game', description: 'Fun water-based team activities' },
+    { title: 'Treasure Hunt', description: 'Problem-solving adventure' },
+    { title: 'Cake & Awards', description: 'Celebration and recognition' },
+    { title: 'Closing Circle', description: 'Reflection and key takeaways' }
+  ];
+
+  const pageTitle = cmsConfig?.title || 'Team Building';
+  const pageSubtitle = cmsConfig?.subtitle || '(All Ages)';
+  const pageDescription = cmsConfig?.description || 'Create safe, fun, memory-filled experiences with measurable outcomes. Each package is 90% fun + 10% reflection, focusing on team communication and problem-solving.';
+  const featuredImage = cmsConfig?.featuredImage || birthdayImage;
+  const packages = cmsConfig?.packages?.length ? cmsConfig.packages : defaultPackages;
+  const sampleFlow = cmsConfig?.sampleFlow?.length ? cmsConfig.sampleFlow : defaultSampleFlow;
+  const formTitle = cmsConfig?.formTitle || 'Book Your Experience';
+  const ctaText = cmsConfig?.ctaText || 'Book Experience';
+
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8">
@@ -149,18 +213,17 @@ const TeamBuildingProgram = () => {
                   <PartyPopper className="w-8 h-8 text-primary" />
                 </div>
                 <div>
-                  <h1 className="text-4xl md:text-5xl font-bold text-primary">Team Building</h1>
-                  <p className="text-lg text-muted-foreground">(All Ages)</p>
+                  <h1 className="text-4xl md:text-5xl font-bold text-primary">{pageTitle}</h1>
+                  <p className="text-lg text-muted-foreground">{pageSubtitle}</p>
                 </div>
               </div>
               <p className="text-xl text-muted-foreground leading-relaxed">
-                Create safe, fun, memory-filled experiences with measurable outcomes. Each package is 90% fun + 10%
-                reflection, focusing on team communication and problem-solving.
+                {pageDescription}
               </p>
             </div>
 
             <div className="relative h-80 rounded-2xl overflow-hidden">
-              <img src={birthdayImage} alt="Team building activities" className="w-full h-full object-cover" />
+              <img src={featuredImage} alt="Team building activities" className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
             </div>
 
@@ -168,27 +231,36 @@ const TeamBuildingProgram = () => {
             <div className="space-y-6">
               <h3 className="text-2xl font-bold text-primary">Available Packages</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {packages.map((pkg) => (
-                  <Card key={pkg.id} className="overflow-hidden">
-                    <div className="relative h-48">
-                      <img src={pkg.image} alt={pkg.title} className="w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-                      <div className="absolute bottom-4 left-4 right-4">
-                        <h4 className="text-lg font-bold text-white">{pkg.title}</h4>
-                      </div>
-                    </div>
-                    <div className="p-4">
-                      <p className="text-muted-foreground mb-3 text-sm">{pkg.description}</p>
-                      <div className="flex flex-wrap gap-1">
-                        {pkg.features.map((feature) => (
-                          <span key={feature} className="bg-primary/10 text-primary text-xs px-2 py-1 rounded-full">
-                            {feature}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </Card>
-                ))}
+                  {packages.map((pkg, index) => {
+                    const imageMap: Record<string, string> = {
+                      adventure: birthdayImage,
+                      bushcraft: campingImage,
+                      'nature-carnival': adventureImage,
+                      'family-corporate': adventureImage
+                    };
+                    const pkgImage = pkg.image || imageMap[pkg.id] || birthdayImage;
+                    return (
+                      <Card key={pkg.id || index} className="overflow-hidden">
+                        <div className="relative h-48">
+                          <img src={pkgImage} alt={pkg.title} className="w-full h-full object-cover" />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
+                          <div className="absolute bottom-4 left-4 right-4">
+                            <h4 className="text-lg font-bold text-white">{pkg.title}</h4>
+                          </div>
+                        </div>
+                        <div className="p-4">
+                          <p className="text-muted-foreground mb-3 text-sm">{pkg.description}</p>
+                          <div className="flex flex-wrap gap-1">
+                            {pkg.features.map((feature) => (
+                              <span key={feature} className="bg-primary/10 text-primary text-xs px-2 py-1 rounded-full">
+                                {feature}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </Card>
+                    );
+                  })}
               </div>
             </div>
 
@@ -199,31 +271,18 @@ const TeamBuildingProgram = () => {
                 Sample Adventure Party Flow
               </h4>
               <div className="space-y-2 text-muted-foreground">
-                <p>
-                  <strong>Arrival Icebreaker</strong> - Welcome activities and team formation
-                </p>
-                <p>
-                  <strong>Obstacle Challenge</strong> - Physical and mental challenges
-                </p>
-                <p>
-                  <strong>Water Game</strong> - Fun water-based team activities
-                </p>
-                <p>
-                  <strong>Treasure Hunt</strong> - Problem-solving adventure
-                </p>
-                <p>
-                  <strong>Cake & Awards</strong> - Celebration and recognition
-                </p>
-                <p>
-                  <strong>Closing Circle</strong> - Reflection and key takeaways
-                </p>
+                {sampleFlow.map((item, index) => (
+                  <p key={index}>
+                    <strong>{item.title}</strong> - {item.description}
+                  </p>
+                ))}
               </div>
             </Card>
           </div>
 
           {/* Registration Form */}
           <Card className="p-8 sticky top-8">
-            <h3 className="text-2xl font-bold text-primary mb-6">Book Your Experience</h3>
+            <h3 className="text-2xl font-bold text-primary mb-6">{formTitle}</h3>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               <div>
@@ -377,7 +436,7 @@ const TeamBuildingProgram = () => {
               <RefundPolicyDialog />
 
               <Button type="submit" className="w-full h-12 text-base" disabled={isSubmitting}>
-                {isSubmitting ? "Submitting..." : "Book Experience"}
+                {isSubmitting ? "Submitting..." : ctaText}
               </Button>
             </form>
           </Card>
