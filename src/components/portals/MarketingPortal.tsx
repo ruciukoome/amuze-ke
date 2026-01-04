@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Badge } from "@/components/ui/badge";
 import MessageCenter from '../communication/MessageCenter';
@@ -13,6 +12,7 @@ import EmailHealthDashboard from './marketing/EmailHealthDashboard';
 import EmailDeliveriesTab from './marketing/EmailDeliveriesTab';
 import EmailSegmentsTab from './marketing/EmailSegmentsTab';
 import EmailSuppressionsTab from './marketing/EmailSuppressionsTab';
+import UserEngagementTab from './marketing/UserEngagementTab';
 
 interface MarketingPortalProps {
   activeTab: string;
@@ -45,6 +45,8 @@ const MarketingPortal: React.FC<MarketingPortalProps> = ({ activeTab }) => {
         return <EmailSegmentsTab />;
       case 'email-suppressions':
         return <EmailSuppressionsTab />;
+      case 'user-engagement':
+        return <UserEngagementTab />;
       default:
         return <MarketingDashboard />;
     }
