@@ -27,8 +27,9 @@ import { ProgramFormEditor } from './editors/ProgramFormEditor';
 import { ActivityDetailEditor } from './editors/ActivityDetailEditor';
 import { LegalPageEditor } from './editors/LegalPageEditor';
 import { PartiesPageEditor } from './editors/PartiesPageEditor';
+import { TeamBuildingEditor } from './editors/TeamBuildingEditor';
 
-type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | 'about' | 'service' | 'camp-page' | 'camp-form' | 'little-forest' | 'program-form' | 'activity-detail' | 'legal-terms' | 'legal-privacy' | 'parties-page' | null;
+type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | 'about' | 'service' | 'camp-page' | 'camp-form' | 'little-forest' | 'program-form' | 'activity-detail' | 'legal-terms' | 'legal-privacy' | 'parties-page' | 'team-building-page' | null;
 
 const ContentManagement = () => {
   const isMobile = useIsMobile();
@@ -463,6 +464,23 @@ const ContentManagement = () => {
                   </Button>
                 </CardContent>
               </Card>
+              <Card className="hover:shadow-md transition-shadow">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Team Building</CardTitle>
+                  <p className="text-xs text-muted-foreground">/group-activities/team-building</p>
+                </CardHeader>
+                <CardContent>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => setActiveEditor('team-building-page')}
+                  >
+                    <Edit className="h-4 w-4 mr-2" />
+                    Edit Team Building Page
+                  </Button>
+                </CardContent>
+              </Card>
             </div>
           </div>
         </TabsContent>
@@ -717,6 +735,14 @@ const ContentManagement = () => {
 
       {activeEditor === 'parties-page' && (
         <PartiesPageEditor
+          isOpen={true}
+          onClose={closeEditor}
+          onSave={handleSave}
+        />
+      )}
+
+      {activeEditor === 'team-building-page' && (
+        <TeamBuildingEditor
           isOpen={true}
           onClose={closeEditor}
           onSave={handleSave}
