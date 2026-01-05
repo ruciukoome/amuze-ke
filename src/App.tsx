@@ -38,6 +38,7 @@ import { AuthProvider } from "./hooks/useAuth";
 import ProgramRegistration from "./components/ProgramRegistration";
 import FloatingFAQ from "./components/FloatingFAQ";
 import CookieConsentBanner from "./components/CookieConsentBanner";
+import { PageTracker } from "./hooks/usePageTracking";
 import { useState } from "react";
 
 function App() {
@@ -98,6 +99,7 @@ function App() {
               
               <Route path="*" element={<NotFound />} />
             </Routes>
+            <PageTracker />
             <FloatingFAQ />
             <CookieConsentBanner />
           </AuthProvider>
