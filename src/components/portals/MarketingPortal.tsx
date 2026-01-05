@@ -13,6 +13,7 @@ import EmailDeliveriesTab from './marketing/EmailDeliveriesTab';
 import EmailSegmentsTab from './marketing/EmailSegmentsTab';
 import EmailSuppressionsTab from './marketing/EmailSuppressionsTab';
 import UserEngagementTab from './marketing/UserEngagementTab';
+import SiteAnalyticsTab from './marketing/SiteAnalyticsTab';
 
 interface MarketingPortalProps {
   activeTab: string;
@@ -47,6 +48,8 @@ const MarketingPortal: React.FC<MarketingPortalProps> = ({ activeTab }) => {
         return <EmailSuppressionsTab />;
       case 'user-engagement':
         return <UserEngagementTab />;
+      case 'site-analytics':
+        return <SiteAnalyticsTab />;
       default:
         return <MarketingDashboard />;
     }
