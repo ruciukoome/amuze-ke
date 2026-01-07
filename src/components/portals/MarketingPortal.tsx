@@ -14,6 +14,7 @@ import EmailSegmentsTab from './marketing/EmailSegmentsTab';
 import EmailSuppressionsTab from './marketing/EmailSuppressionsTab';
 import UserEngagementTab from './marketing/UserEngagementTab';
 import SiteAnalyticsTab from './marketing/SiteAnalyticsTab';
+import RealTimeAnalytics from './marketing/RealTimeAnalytics';
 
 interface MarketingPortalProps {
   activeTab: string;
@@ -50,6 +51,8 @@ const MarketingPortal: React.FC<MarketingPortalProps> = ({ activeTab }) => {
         return <UserEngagementTab />;
       case 'site-analytics':
         return <SiteAnalyticsTab />;
+      case 'realtime':
+        return <RealTimeAnalytics />;
       default:
         return <MarketingDashboard />;
     }
