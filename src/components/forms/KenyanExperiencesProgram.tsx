@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -18,6 +18,8 @@ import { RefundPolicyDialog } from "./RefundPolicyDialog";
 import DatePickerField from "./DatePickerField";
 import { leadsService } from "@/services/leadsService";
 import { invoiceService } from "@/services/invoiceService";
+import { useExperiencePageConfig } from "@/hooks/useExperiencePageConfig";
+import DynamicMedia from "@/components/content/DynamicMedia";
 
 const participantSchema = z.object({
   name: z.string().min(1, "Participant name is required").max(100),
@@ -43,6 +45,17 @@ const kenyanExperiencesSchema = z.object({
 type KenyanExperiencesFormData = z.infer<typeof kenyanExperiencesSchema>;
 
 const KenyanExperiencesProgram = () => {
+  const { config: mediaConfig, refresh: refreshMedia } = useExperiencePageConfig('kenyan-experiences');
+
+  // Listen for CMS updates and refresh config
+  useEffect(() => {
+    const handleCMSUpdate = () => {
+      refreshMedia?.();
+    };
+    
+    window.addEventListener('cms-content-updated', handleCMSUpdate);
+    return () => window.removeEventListener('cms-content-updated', handleCMSUpdate);
+  }, [refreshMedia]);
   const {
     register,
     handleSubmit,
@@ -238,7 +251,14 @@ const KenyanExperiencesProgram = () => {
             </div>
 
             <div className="relative h-80 rounded-2xl overflow-hidden">
-              <img src={adventureImage} alt="Kenyan landscape adventures" className="w-full h-full object-cover" />
+              <DynamicMedia
+                mediaType={mediaConfig?.mediaType || 'photo'}
+                mediaUrl={mediaConfig?.mediaUrl || adventureImage}
+                fallbackImage={adventureImage}
+                thumbnailUrl={mediaConfig?.videoThumbnail}
+                altText={mediaConfig?.mediaAltText || "Kenyan landscape adventures"}
+                className="w-full h-full object-cover"
+              />
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
             </div>
 
