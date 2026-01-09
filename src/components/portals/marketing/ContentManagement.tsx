@@ -28,8 +28,9 @@ import { ActivityDetailEditor } from './editors/ActivityDetailEditor';
 import { LegalPageEditor } from './editors/LegalPageEditor';
 import { PartiesPageEditor } from './editors/PartiesPageEditor';
 import { TeamBuildingEditor } from './editors/TeamBuildingEditor';
+import { ExperiencePageEditor } from './editors/ExperiencePageEditor';
 
-type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | 'about' | 'service' | 'camp-page' | 'camp-form' | 'little-forest' | 'program-form' | 'activity-detail' | 'legal-terms' | 'legal-privacy' | 'parties-page' | 'team-building-page' | null;
+type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | 'about' | 'service' | 'camp-page' | 'camp-form' | 'little-forest' | 'program-form' | 'activity-detail' | 'legal-terms' | 'legal-privacy' | 'parties-page' | 'team-building-page' | 'experience-page' | null;
 
 const ContentManagement = () => {
   const isMobile = useIsMobile();
@@ -45,6 +46,7 @@ const ContentManagement = () => {
   const [campForms, setCampForms] = useState<ContentItem[]>([]);
   const [programForms, setProgramForms] = useState<ContentItem[]>([]);
   const [activityDetails, setActivityDetails] = useState<ContentItem[]>([]);
+  const [experiencePages, setExperiencePages] = useState<ContentItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activeEditor, setActiveEditor] = useState<EditorType>(null);
   const [editingItem, setEditingItem] = useState<any>(null);
@@ -55,7 +57,7 @@ const ContentManagement = () => {
 
   const loadAllContent = async () => {
     setIsLoading(true);
-    const [heroData, programData, announcementData, testimonialData, teamData, aboutData, serviceData, campPageData, campFormData, programFormData, activityDetailData] = await Promise.all([
+    const [heroData, programData, announcementData, testimonialData, teamData, aboutData, serviceData, campPageData, campFormData, programFormData, activityDetailData, experiencePageData] = await Promise.all([
       cmsService.getAllContent('hero_slide'),
       cmsService.getAllContent('program'),
       cmsService.getAllContent('announcement'),
@@ -66,7 +68,8 @@ const ContentManagement = () => {
       cmsService.getAllContent('camp_page'),
       cmsService.getAllContent('camp_form'),
       cmsService.getAllProgramForms(),
-      cmsService.getAllActivityDetails()
+      cmsService.getAllActivityDetails(),
+      cmsService.getAllExperiencePages()
     ]);
     setHeroSlides(heroData);
     setPrograms(programData);
@@ -79,6 +82,7 @@ const ContentManagement = () => {
     setCampForms(campFormData);
     setProgramForms(programFormData);
     setActivityDetails(activityDetailData);
+    setExperiencePages(experiencePageData);
     setIsLoading(false);
   };
 
@@ -204,6 +208,7 @@ const ContentManagement = () => {
               <SelectItem value="calendar">Calendar</SelectItem>
               <SelectItem value="navigation">Navigation</SelectItem>
               <SelectItem value="camps">Camp Management</SelectItem>
+              <SelectItem value="experiences">Experiences</SelectItem>
               <SelectItem value="legal">Legal Pages</SelectItem>
               <SelectItem value="settings">Settings</SelectItem>
             </SelectContent>
@@ -223,6 +228,7 @@ const ContentManagement = () => {
             <TabsTrigger value="calendar">Calendar</TabsTrigger>
             <TabsTrigger value="navigation">Navigation</TabsTrigger>
             <TabsTrigger value="camps">Camps</TabsTrigger>
+            <TabsTrigger value="experiences">Experiences</TabsTrigger>
             <TabsTrigger value="legal">Legal</TabsTrigger>
             <TabsTrigger value="settings">Settings</TabsTrigger>
           </TabsList>
@@ -534,6 +540,73 @@ const ContentManagement = () => {
           </Card>
         </TabsContent>
 
+        <TabsContent value="experiences" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Experience Pages</CardTitle>
+              <CardDescription>Manage experience page media (photos or videos)</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isLoading ? (
+                <div className="text-center py-4">Loading...</div>
+              ) : (
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {experiencePages.length > 0 ? (
+                    experiencePages.map((page) => (
+                      <Card key={page.id} className="hover:shadow-md transition-shadow">
+                        <CardHeader className="pb-3">
+                          <CardTitle className="text-base">{page.title}</CardTitle>
+                          <p className="text-xs text-muted-foreground">{page.slug}</p>
+                          {page.metadata?.mediaType && (
+                            <Badge variant="outline" className="w-fit mt-1">
+                              {page.metadata.mediaType === 'video' ? '🎬 Video' : '📷 Photo'}
+                            </Badge>
+                          )}
+                        </CardHeader>
+                        <CardContent>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="w-full"
+                            onClick={() => {
+                              setActiveEditor('experience-page');
+                              setEditingItem(page.slug);
+                            }}
+                          >
+                            <Edit className="h-4 w-4 mr-2" />
+                            Edit Media
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    ))
+                  ) : (
+                    <Card className="hover:shadow-md transition-shadow">
+                      <CardHeader className="pb-3">
+                        <CardTitle className="text-base">Kenyan Experiences</CardTitle>
+                        <p className="text-xs text-muted-foreground">kenyan-experiences</p>
+                      </CardHeader>
+                      <CardContent>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="w-full"
+                          onClick={() => {
+                            setActiveEditor('experience-page');
+                            setEditingItem('kenyan-experiences');
+                          }}
+                        >
+                          <Edit className="h-4 w-4 mr-2" />
+                          Edit Media
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
         <TabsContent value="legal" className="space-y-4">
           <Card>
             <CardHeader>
@@ -745,6 +818,15 @@ const ContentManagement = () => {
         <TeamBuildingEditor
           isOpen={true}
           onClose={closeEditor}
+          onSave={handleSave}
+        />
+      )}
+
+      {activeEditor === 'experience-page' && (
+        <ExperiencePageEditor
+          isOpen={true}
+          onClose={closeEditor}
+          experienceSlug={editingItem}
           onSave={handleSave}
         />
       )}
