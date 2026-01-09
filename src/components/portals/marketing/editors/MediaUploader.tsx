@@ -5,7 +5,8 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { Upload, Image, Video, X, Loader2 } from 'lucide-react';
+import { Upload, Image, Video, X, Loader2, FolderOpen } from 'lucide-react';
+import MediaLibrary from '../MediaLibrary';
 
 interface MediaUploaderProps {
   mediaType: 'photo' | 'video';
@@ -28,6 +29,8 @@ const MediaUploader: React.FC<MediaUploaderProps> = ({
 }) => {
   const [isUploading, setIsUploading] = useState(false);
   const [isUploadingThumbnail, setIsUploadingThumbnail] = useState(false);
+  const [showLibrary, setShowLibrary] = useState(false);
+  const [libraryMode, setLibraryMode] = useState<'media' | 'thumbnail'>('media');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
 
@@ -127,6 +130,30 @@ const MediaUploader: React.FC<MediaUploaderProps> = ({
     if (thumbnailInputRef.current) thumbnailInputRef.current.value = '';
   };
 
+  const handleLibrarySelect = (url: string, type: 'photo' | 'video') => {
+    if (libraryMode === 'thumbnail') {
+      onThumbnailUrlChange?.(url);
+      toast.success('Thumbnail selected from library');
+    } else {
+      if (type !== mediaType) {
+        onMediaTypeChange(type);
+      }
+      onMediaUrlChange(url);
+      toast.success(`${type === 'video' ? 'Video' : 'Image'} selected from library`);
+    }
+    setShowLibrary(false);
+  };
+
+  const openLibraryForMedia = () => {
+    setLibraryMode('media');
+    setShowLibrary(true);
+  };
+
+  const openLibraryForThumbnail = () => {
+    setLibraryMode('thumbnail');
+    setShowLibrary(true);
+  };
+
   return (
     <div className="space-y-4">
       {/* Media Type Toggle */}
@@ -170,8 +197,17 @@ const MediaUploader: React.FC<MediaUploaderProps> = ({
             <Button
               type="button"
               variant="outline"
+              onClick={openLibraryForMedia}
+              title="Browse Library"
+            >
+              <FolderOpen className="w-4 h-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
+              title="Upload New"
             >
               {isUploading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -231,7 +267,7 @@ const MediaUploader: React.FC<MediaUploaderProps> = ({
         <div>
           <Label className="text-sm font-medium mb-2 block">Video Thumbnail (optional)</Label>
           <div className="space-y-3">
-            <div className="flex gap-2">
+          <div className="flex gap-2">
               <Input
                 value={thumbnailUrl || ''}
                 onChange={(e) => onThumbnailUrlChange?.(e.target.value)}
@@ -241,8 +277,17 @@ const MediaUploader: React.FC<MediaUploaderProps> = ({
               <Button
                 type="button"
                 variant="outline"
+                onClick={openLibraryForThumbnail}
+                title="Browse Library"
+              >
+                <FolderOpen className="w-4 h-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
                 onClick={() => thumbnailInputRef.current?.click()}
                 disabled={isUploadingThumbnail}
+                title="Upload New"
               >
                 {isUploadingThumbnail ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -285,6 +330,14 @@ const MediaUploader: React.FC<MediaUploaderProps> = ({
           </div>
         </div>
       )}
+
+      {/* Media Library Dialog */}
+      <MediaLibrary
+        isOpen={showLibrary}
+        onClose={() => setShowLibrary(false)}
+        onSelect={handleLibrarySelect}
+        filterType={libraryMode === 'thumbnail' ? 'image' : 'all'}
+      />
     </div>
   );
 };
