@@ -62,8 +62,8 @@ const MediaUploader: React.FC<MediaUploaderProps> = ({
       return;
     }
 
-    // Validate file size
-    const maxSize = mediaType === 'video' && !isThumbnail ? 100 * 1024 * 1024 : 10 * 1024 * 1024;
+    // Validate file size - 250MB for videos, 25MB for images
+    const maxSize = mediaType === 'video' && !isThumbnail ? 250 * 1024 * 1024 : 25 * 1024 * 1024;
     if (file.size > maxSize) {
       toast.error(`File too large. Maximum size is ${maxSize / 1024 / 1024}MB`);
       return;
@@ -256,8 +256,8 @@ const MediaUploader: React.FC<MediaUploaderProps> = ({
 
           <p className="text-xs text-muted-foreground">
             {mediaType === 'video' 
-              ? 'Supported: MP4, WebM (max 100MB)' 
-              : 'Supported: JPG, PNG, WebP, GIF (max 10MB)'}
+              ? 'Supported: MP4, WebM (max 250MB)' 
+              : 'Supported: JPG, PNG, WebP, GIF (max 25MB)'}
           </p>
         </div>
       </div>
