@@ -29,6 +29,7 @@ import { LegalPageEditor } from './editors/LegalPageEditor';
 import { PartiesPageEditor } from './editors/PartiesPageEditor';
 import { TeamBuildingEditor } from './editors/TeamBuildingEditor';
 import { ExperiencePageEditor } from './editors/ExperiencePageEditor';
+import MediaLibrary from './MediaLibrary';
 
 type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | 'about' | 'service' | 'camp-page' | 'camp-form' | 'little-forest' | 'program-form' | 'activity-detail' | 'legal-terms' | 'legal-privacy' | 'parties-page' | 'team-building-page' | 'experience-page' | null;
 
@@ -209,6 +210,7 @@ const ContentManagement = () => {
               <SelectItem value="navigation">Navigation</SelectItem>
               <SelectItem value="camps">Camp Management</SelectItem>
               <SelectItem value="experiences">Experiences</SelectItem>
+              <SelectItem value="media">Media Library</SelectItem>
               <SelectItem value="legal">Legal Pages</SelectItem>
               <SelectItem value="settings">Settings</SelectItem>
             </SelectContent>
@@ -229,6 +231,7 @@ const ContentManagement = () => {
             <TabsTrigger value="navigation">Navigation</TabsTrigger>
             <TabsTrigger value="camps">Camps</TabsTrigger>
             <TabsTrigger value="experiences">Experiences</TabsTrigger>
+            <TabsTrigger value="media">Media</TabsTrigger>
             <TabsTrigger value="legal">Legal</TabsTrigger>
             <TabsTrigger value="settings">Settings</TabsTrigger>
           </TabsList>
@@ -603,6 +606,18 @@ const ContentManagement = () => {
                   )}
                 </div>
               )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="media" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Media Library</CardTitle>
+              <CardDescription>Browse and manage all uploaded photos and videos</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <MediaLibrary embedded />
             </CardContent>
           </Card>
         </TabsContent>
