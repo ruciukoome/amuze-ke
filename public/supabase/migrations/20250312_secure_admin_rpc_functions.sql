@@ -1,22 +1,30 @@
 -- Security fix: Add role validation to admin RPC functions
 -- This prevents any authenticated user from accessing admin-only data
 
--- Drop ALL existing versions of these functions (with any argument signatures)
-DROP FUNCTION IF EXISTS public.get_user_email(UUID);
-DROP FUNCTION IF EXISTS public.get_all_users_for_admin();
-
--- Drop ALL versions of approve_user_with_role (different argument combinations)
-DROP FUNCTION IF EXISTS public.approve_user_with_role(UUID, TEXT, UUID);
-DROP FUNCTION IF EXISTS public.approve_user_with_role(UUID, app_role, UUID);
-DROP FUNCTION IF EXISTS public.approve_user_with_role(UUID, TEXT);
-DROP FUNCTION IF EXISTS public.approve_user_with_role(UUID, app_role);
-
--- Drop ALL versions of reject_user
-DROP FUNCTION IF EXISTS public.reject_user(UUID);
-
--- Drop ALL versions of change_user_role
-DROP FUNCTION IF EXISTS public.change_user_role(UUID, TEXT, TEXT);
-DROP FUNCTION IF EXISTS public.change_user_role(UUID, app_role, app_role);
+-- Drop ALL existing overloads of these functions safely
+DO $$
+DECLARE
+  r record;
+BEGIN
+  FOR r IN
+    SELECT
+      n.nspname,
+      p.proname,
+      pg_get_function_identity_arguments(p.oid) AS args
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.proname IN (
+        'get_user_email',
+        'get_all_users_for_admin',
+        'approve_user_with_role',
+        'reject_user',
+        'change_user_role'
+      )
+  LOOP
+    EXECUTE format('DROP FUNCTION IF EXISTS %I.%I(%s) CASCADE', r.nspname, r.proname, r.args);
+  END LOOP;
+END $$;
 
 -- Recreate get_user_email with admin role check
 CREATE OR REPLACE FUNCTION public.get_user_email(_user_id UUID)
