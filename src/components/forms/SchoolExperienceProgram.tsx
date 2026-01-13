@@ -130,41 +130,34 @@ const SchoolExperienceProgram = () => {
     }
   };
 
-  const globalPrograms = [
+  const schoolPrograms = [
     {
-      title: "Forest-Based Curriculum Days",
-      description: "Ecology, conservation, and citizen science activities",
-      features: ["Curriculum Integration", "Reflection Journals", "Scientific Method"],
+      title: "Forest Days",
+      description: "Nature becomes the teacher with curriculum-aligned outdoor learning experiences",
+      features: ["Curriculum Aligned", "Hands-on Learning", "Environmental Stewardship"],
     },
     {
-      title: "Adventure Sleep-Aways (3–5 Days)",
-      description: "Mount Kenya, Coast, Mara, Chalbi, Western circuits",
-      features: ["Multi-day Experience", "Cultural Immersion", "Team Building"],
+      title: "School Field Trips",
+      description: "Extend classroom lessons outdoors with engaging educational excursions",
+      features: ["Educational Focus", "Flexible Duration", "Group Activities"],
     },
     {
-      title: "After-School Clubs",
-      description: "Creative Arts, Leadership Games",
-      features: ["Skill Development", "Leadership", "Creative Expression"],
+      title: "Industrial Visits",
+      description: "Bridge classroom learning to real-world applications and careers",
+      features: ["Career Exposure", "Practical Learning", "Industry Connections"],
     },
     {
-      title: "PE & Well-being Consulting",
-      description: "Design of outdoor term plans for physical education",
-      features: ["Curriculum Design", "Physical Fitness", "Well-being Focus"],
+      title: "Sleep-Away Camps",
+      description: "Multi-day immersive experiences building independence and resilience",
+      features: ["Multi-day Experience", "Team Building", "Character Development"],
     },
   ];
 
-  const communityPrograms = [
-    {
-      title: "Affordable Day Trips",
-      description: "Forest ecology walks, tree planting, group games, excursions & bushcraft days",
-      features: ["Accessible Pricing", "Environmental Education", "Group Activities"],
-    },
-    {
-      title: "Life Skills Immersion Days",
-      description: "Fireless cooking, navigation, ropes & survival challenges",
-      features: ["Practical Skills", "Problem Solving", "Confidence Building"],
-    },
-  ];
+  const littleExplorersProgram = {
+    title: "Little Explorers (Ages 0-3)",
+    description: "Safe, playful discovery for our youngest adventurers with nature play, sensory exploration, and simple challenges",
+    features: ["Sensory Play", "Movement Activities", "Early Development"],
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -190,10 +183,9 @@ const SchoolExperienceProgram = () => {
                 </div>
               </div>
               <p className="text-xl text-muted-foreground leading-relaxed">
-                School Adventures brings learning to life beyond the classroom through immersive outdoor experiences and
-                expertly designed programs. From team-building sessions, Field trips, to holiday camps, sleep-away
-                adventures, after-school clubs, and PE consultancy, we provide students with opportunities to explore,
-                play, and grow while developing confidence, resilience, teamwork, and problem-solving skills.
+                Learning comes alive beyond the classroom. From forest days and field trips to sleep-away adventures, 
+                we provide curriculum-aligned outdoor experiences that build confidence, resilience, and teamwork 
+                while fostering environmental stewardship.
               </p>
             </div>
 
@@ -202,31 +194,24 @@ const SchoolExperienceProgram = () => {
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
             </div>
 
-            {/* Global Learning Adventures */}
-            <div className="space-y-6">
-              <h3 className="text-2xl font-bold text-primary">A. Global Learning Adventures</h3>
-              <div className="space-y-4">
-                {globalPrograms.map((program, index) => (
-                  <Card key={index} className="p-6">
-                    <h4 className="text-xl font-semibold mb-3">{program.title}</h4>
-                    <p className="text-muted-foreground mb-4">{program.description}</p>
-                    <div className="flex flex-wrap gap-2">
-                      {program.features.map((feature) => (
-                        <span key={feature} className="bg-primary/10 text-primary text-sm px-3 py-1 rounded-full">
-                          {feature}
-                        </span>
-                      ))}
-                    </div>
-                  </Card>
+            {/* Little Explorers Section */}
+            <Card className="p-6 bg-accent/30">
+              <h3 className="text-2xl font-bold text-primary mb-4">{littleExplorersProgram.title}</h3>
+              <p className="text-muted-foreground mb-4">{littleExplorersProgram.description}</p>
+              <div className="flex flex-wrap gap-2">
+                {littleExplorersProgram.features.map((feature) => (
+                  <span key={feature} className="bg-primary/10 text-primary text-sm px-3 py-1 rounded-full">
+                    {feature}
+                  </span>
                 ))}
               </div>
-            </div>
+            </Card>
 
-            {/* Community School Programs */}
+            {/* School Adventures */}
             <div className="space-y-6">
-              <h3 className="text-2xl font-bold text-primary">B. Community School Programs</h3>
+              <h3 className="text-2xl font-bold text-primary">School Adventures</h3>
               <div className="space-y-4">
-                {communityPrograms.map((program, index) => (
+                {schoolPrograms.map((program, index) => (
                   <Card key={index} className="p-6">
                     <h4 className="text-xl font-semibold mb-3">{program.title}</h4>
                     <p className="text-muted-foreground mb-4">{program.description}</p>
