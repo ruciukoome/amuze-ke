@@ -30,37 +30,35 @@ interface PartiesConfig {
 
 const defaultConfig: PartiesConfig = {
   title: 'Parties & Celebrations',
-  subtitle: 'Customised parties and team-building events with a focus on fun and tangible outcomes.',
-  description: 'Make your special occasion extraordinary! Our outdoor party packages combine nature, adventure, and celebration for birthday parties, family gatherings, and group events.',
+  subtitle: 'Celebrate in the forest, at your home, or under the stars',
+  description: 'Unforgettable celebrations that combine adventure, nature, and fun. Choose your party style: come to Karura Forest, we come to you, or plan an overnight camping experience.',
   featuredImage: '',
   details: {
-    partyTypes: 'Birthdays, anniversaries, reunions',
+    partyTypes: 'Birthdays, family reunions, group celebrations',
     groupSize: '10-50 guests',
     duration: 'Half-day / Full-day / Overnight',
-    location: 'Our center or your choice'
+    location: 'Karura Forest, your venue, or camping site'
   },
   whatsIncluded: [
-    'Customized party themes',
-    'Outdoor adventure activities',
-    'Party games and entertainment',
-    'Dedicated party area',
-    'Basic decorations and setup',
-    'Professional event coordination',
-    'Photography opportunities',
+    'Come to Karura: Obstacle courses, rope course, scavenger hunts, bushcraft',
+    'We Come to You: Adventure brought to your home, school, or community space',
+    'Overnight Camping: Spacious tents, archery, orienteering, campfire stories',
+    'Custom themes with trained facilitators',
+    'Full facilitation and equipment provided',
     'Age-appropriate activities',
     'Safety equipment and supervision',
-    'Flexible catering options'
+    'Note: No single-use plastics at Karura (forest guidelines)'
   ],
   addOns: [
-    { icon: 'Cake', text: 'Custom cake and catering services' },
-    { icon: 'Camera', text: 'Professional photography package' },
-    { icon: 'Star', text: 'Special activity sessions (rock climbing, kayaking)' },
+    { icon: 'Cake', text: 'Custom catering services' },
+    { icon: 'Camera', text: 'Professional photography' },
+    { icon: 'Star', text: 'Special activities (archery, bushcraft)' },
     { icon: 'Gift', text: 'Party favors and gift bags' }
   ],
   ctaText: 'Book Your Party',
   ctaLink: '/group-activities/parties/booking',
   metaTitle: 'Parties & Celebrations | Amuse Kenya Outdoor Events',
-  metaDescription: 'Host unforgettable outdoor birthday parties and celebrations at Karura Forest.'
+  metaDescription: 'Host unforgettable outdoor birthday parties and celebrations at Karura Forest or your venue.'
 };
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {

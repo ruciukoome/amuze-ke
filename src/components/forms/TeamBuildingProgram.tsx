@@ -147,47 +147,45 @@ const TeamBuildingProgram = () => {
   const defaultPackages = [
     {
       id: "adventure",
-      title: "Adventure Party",
+      title: "Outdoor Challenges",
       image: birthdayImage,
-      description:
-        "Arrival Icebreaker • Obstacle Challenge • Water Game • Treasure Hunt • Cake & Awards • Closing Circle",
-      features: ["Team Communication", "Problem-Solving", "90% Fun + 10% Reflection"],
+      description: "Problem-solving activities and teamwork challenges that build collaboration and communication.",
+      features: ["Communication", "Collaboration", "Problem-Solving"],
     },
     {
       id: "bushcraft",
-      title: "Bushcraft Bash",
+      title: "Bushcraft & Survival",
       image: campingImage,
-      description: "Fire-making challenges, shelter building, navigation skills, and outdoor cooking activities.",
-      features: ["Survival Skills", "Leadership", "Outdoor Confidence"],
+      description: "Resourcefulness and adaptability through shelter building, fire safety, and nature awareness.",
+      features: ["Resilience", "Adaptability", "Outdoor Confidence"],
     },
     {
       id: "nature-carnival",
-      title: "Nature Carnival",
+      title: "Leadership Programs",
       image: adventureImage,
-      description: "Nature games, eco-friendly activities, wildlife exploration, and environmental challenges.",
-      features: ["Environmental Awareness", "Teamwork", "Creative Problem-Solving"],
+      description: "Adventure scenarios that bring out natural leaders and develop decision-making skills.",
+      features: ["Leadership", "Decision-Making", "Team Culture"],
     },
     {
       id: "family-corporate",
-      title: "Family/Corporate Build",
+      title: "Mountain Biking & Orienteering",
       image: adventureImage,
-      description: "Customized team building experiences for families and corporate groups with measurable outcomes.",
-      features: ["Custom Activities", "Team Bonding", "Measurable Results"],
+      description: "Trust and resilience on trails, plus map-reading and navigation challenges.",
+      features: ["Trust Building", "Focus", "Precision"],
     },
   ];
 
   const defaultSampleFlow = [
-    { title: 'Arrival Icebreaker', description: 'Welcome activities and team formation' },
-    { title: 'Obstacle Challenge', description: 'Physical and mental challenges' },
-    { title: 'Water Game', description: 'Fun water-based team activities' },
-    { title: 'Treasure Hunt', description: 'Problem-solving adventure' },
-    { title: 'Cake & Awards', description: 'Celebration and recognition' },
-    { title: 'Closing Circle', description: 'Reflection and key takeaways' }
+    { title: 'Communication', description: 'Real-time challenges for clear messaging' },
+    { title: 'Collaboration', description: 'Trust, cooperation, and shared responsibility' },
+    { title: 'Leadership', description: 'Adventure scenarios for natural leaders' },
+    { title: 'Problem-Solving', description: 'Strategies and creative thinking under pressure' },
+    { title: 'Resilience', description: 'Confidence and positive team culture' }
   ];
 
   const pageTitle = cmsConfig?.title || 'Team Building';
-  const pageSubtitle = cmsConfig?.subtitle || '(All Ages)';
-  const pageDescription = cmsConfig?.description || 'Create safe, fun, memory-filled experiences with measurable outcomes. Each package is 90% fun + 10% reflection, focusing on team communication and problem-solving.';
+  const pageSubtitle = cmsConfig?.subtitle || 'Corporates • Schools • Community Groups';
+  const pageDescription = cmsConfig?.description || 'Strengthen teams through shared experiences, challenges, and outdoor adventure. Programs designed to help organizations connect, collaborate, and perform better.';
   const featuredImage = cmsConfig?.featuredImage || birthdayImage;
   const packages = cmsConfig?.packages?.length ? cmsConfig.packages : defaultPackages;
   const sampleFlow = cmsConfig?.sampleFlow?.length ? cmsConfig.sampleFlow : defaultSampleFlow;
@@ -264,16 +262,16 @@ const TeamBuildingProgram = () => {
               </div>
             </div>
 
-            {/* Sample Flow */}
+            {/* Translating Adventure into Workplace Success */}
             <Card className="p-6 bg-accent/50">
               <h4 className="text-lg font-semibold mb-3 flex items-center gap-2">
                 <Target className="w-5 h-5 text-primary" />
-                Sample Adventure Party Flow
+                Translating Adventure into Workplace Success
               </h4>
               <div className="space-y-2 text-muted-foreground">
                 {sampleFlow.map((item, index) => (
                   <p key={index}>
-                    <strong>{item.title}</strong> - {item.description}
+                    <strong>{item.title}:</strong> {item.description}
                   </p>
                 ))}
               </div>
