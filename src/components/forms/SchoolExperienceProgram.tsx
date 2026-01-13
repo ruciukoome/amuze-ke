@@ -17,26 +17,17 @@ import DatePickerField from "./DatePickerField";
 import { ConsentDialog } from "./ConsentDialog";
 import { RefundPolicyDialog } from "./RefundPolicyDialog";
 import { leadsService } from "@/services/leadsService";
-
 const schoolExperienceSchema = z.object({
   schoolName: z.string().min(1, "School name is required").max(200),
   numberOfKids: z.string().min(1, "Number of kids is required"),
   numberOfAdults: z.string().min(1, "Number of adults is required"),
-  ageRanges: z
-    .array(
-      z.object({
-        range: z.enum(["6-8", "9-11", "12-14", "15-17"]),
-      }),
-    )
-    .min(1, "Please add at least one age range"),
+  ageRanges: z.array(z.object({
+    range: z.enum(["6-8", "9-11", "12-14", "15-17"])
+  })).min(1, "Please add at least one age range"),
   package: z.enum(["day-trip", "sleep-away", "after-school-club", "physical-education"]),
-  preferredDates: z
-    .array(
-      z.object({
-        date: z.date(),
-      }),
-    )
-    .min(1, "Please add at least one preferred date"),
+  preferredDates: z.array(z.object({
+    date: z.date()
+  })).min(1, "Please add at least one preferred date"),
   location: z.enum(["karura-gate-f", "karura-gate-a", "tigoni", "ngong"]),
   numberOfStudents: z.string().min(1, "Number of students is required"),
   numberOfTeachers: z.string().min(1, "Number of teachers is required"),
@@ -45,11 +36,9 @@ const schoolExperienceSchema = z.object({
   specialNeeds: z.string().max(500),
   email: z.string().email("Invalid email address"),
   phone: z.string().min(1, "Phone number is required").max(20),
-  consent: z.boolean().refine((val) => val === true, "Consent is required"),
+  consent: z.boolean().refine(val => val === true, "Consent is required")
 });
-
 type SchoolExperienceFormData = z.infer<typeof schoolExperienceSchema>;
-
 const SchoolExperienceProgram = () => {
   const {
     register,
@@ -57,42 +46,47 @@ const SchoolExperienceProgram = () => {
     setValue,
     control,
     watch,
-    formState: { errors, isSubmitting },
+    formState: {
+      errors,
+      isSubmitting
+    }
   } = useForm<SchoolExperienceFormData>({
     resolver: zodResolver(schoolExperienceSchema),
     defaultValues: {
-      ageRanges: [{ range: undefined as any }],
-      preferredDates: [{ date: undefined as any }],
+      ageRanges: [{
+        range: undefined as any
+      }],
+      preferredDates: [{
+        date: undefined as any
+      }],
       transport: false,
       catering: false,
-      consent: false,
-    },
+      consent: false
+    }
   });
-
   const {
     fields: ageRangeFields,
     append: appendAgeRange,
-    remove: removeAgeRange,
+    remove: removeAgeRange
   } = useFieldArray({
     control,
-    name: "ageRanges",
+    name: "ageRanges"
   });
-
   const {
     fields: dateFields,
     append: appendDate,
-    remove: removeDate,
+    remove: removeDate
   } = useFieldArray({
     control,
-    name: "preferredDates",
+    name: "preferredDates"
   });
-
   const consent = watch("consent");
-
   const onSubmit = async (data: SchoolExperienceFormData) => {
     try {
       // Save to database
-      const { schoolExperienceService } = await import("@/services/programRegistrationService");
+      const {
+        schoolExperienceService
+      } = await import("@/services/programRegistrationService");
       const registration = await schoolExperienceService.create(data);
 
       // Capture lead
@@ -103,11 +97,13 @@ const SchoolExperienceProgram = () => {
         program_type: "school-experience",
         program_name: data.package,
         form_data: data,
-        source: "website_registration",
+        source: "website_registration"
       });
 
       // Send confirmation email via Resend
-      const { supabase } = await import("@/integrations/supabase/client");
+      const {
+        supabase
+      } = await import("@/integrations/supabase/client");
       await supabase.functions.invoke("send-confirmation-email", {
         body: {
           email: data.email,
@@ -117,11 +113,10 @@ const SchoolExperienceProgram = () => {
             package: data.package,
             numberOfStudents: data.numberOfStudents,
             location: data.location,
-            registrationId: registration && "id" in registration ? registration.id : undefined,
-          },
-        },
+            registrationId: registration && "id" in registration ? registration.id : undefined
+          }
+        }
       });
-
       toast.success("Registration submitted successfully! Check your email for confirmation.");
     } catch (error: any) {
       console.error("Registration error:", error);
@@ -129,38 +124,29 @@ const SchoolExperienceProgram = () => {
       toast.error(error?.message || "Failed to submit registration. Please try again.");
     }
   };
-
-  const schoolPrograms = [
-    {
-      title: "Forest Days",
-      description: "Nature becomes the teacher with curriculum-aligned outdoor learning experiences",
-      features: ["Curriculum Aligned", "Hands-on Learning", "Environmental Stewardship"],
-    },
-    {
-      title: "School Field Trips",
-      description: "Extend classroom lessons outdoors with engaging educational excursions",
-      features: ["Educational Focus", "Flexible Duration", "Group Activities"],
-    },
-    {
-      title: "Industrial Visits",
-      description: "Bridge classroom learning to real-world applications and careers",
-      features: ["Career Exposure", "Practical Learning", "Industry Connections"],
-    },
-    {
-      title: "Sleep-Away Camps",
-      description: "Multi-day immersive experiences building independence and resilience",
-      features: ["Multi-day Experience", "Team Building", "Character Development"],
-    },
-  ];
-
+  const schoolPrograms = [{
+    title: "Forest Days",
+    description: "Nature becomes the teacher with curriculum-aligned outdoor learning experiences",
+    features: ["Curriculum Aligned", "Hands-on Learning", "Environmental Stewardship"]
+  }, {
+    title: "School Field Trips",
+    description: "Extend classroom lessons outdoors with engaging educational excursions",
+    features: ["Educational Focus", "Flexible Duration", "Group Activities"]
+  }, {
+    title: "Industrial Visits",
+    description: "Bridge classroom learning to real-world applications and careers",
+    features: ["Career Exposure", "Practical Learning", "Industry Connections"]
+  }, {
+    title: "Sleep-Away Camps",
+    description: "Multi-day immersive experiences building independence and resilience",
+    features: ["Multi-day Experience", "Team Building", "Character Development"]
+  }];
   const littleExplorersProgram = {
     title: "Little Explorers (Ages 0-3)",
     description: "Safe, playful discovery for our youngest adventurers with nature play, sensory exploration, and simple challenges",
-    features: ["Sensory Play", "Movement Activities", "Early Development"],
+    features: ["Sensory Play", "Movement Activities", "Early Development"]
   };
-
-  return (
-    <div className="min-h-screen bg-background">
+  return <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8">
         <div className="mb-8">
           <Link to="/" className="inline-flex items-center gap-2 text-primary hover:text-primary/80 font-medium">
@@ -178,7 +164,7 @@ const SchoolExperienceProgram = () => {
                   <GraduationCap className="w-8 h-8 text-primary" />
                 </div>
                 <div>
-                  <h1 className="text-4xl md:text-5xl font-bold text-primary">School Experience Packages</h1>
+                  <h1 className="text-4xl md:text-5xl font-bold text-primary">School Adventures</h1>
                   <p className="text-lg text-muted-foreground">(Ages 6-17 years)</p>
                 </div>
               </div>
@@ -199,11 +185,9 @@ const SchoolExperienceProgram = () => {
               <h3 className="text-2xl font-bold text-primary mb-4">{littleExplorersProgram.title}</h3>
               <p className="text-muted-foreground mb-4">{littleExplorersProgram.description}</p>
               <div className="flex flex-wrap gap-2">
-                {littleExplorersProgram.features.map((feature) => (
-                  <span key={feature} className="bg-primary/10 text-primary text-sm px-3 py-1 rounded-full">
+                {littleExplorersProgram.features.map(feature => <span key={feature} className="bg-primary/10 text-primary text-sm px-3 py-1 rounded-full">
                     {feature}
-                  </span>
-                ))}
+                  </span>)}
               </div>
             </Card>
 
@@ -211,19 +195,15 @@ const SchoolExperienceProgram = () => {
             <div className="space-y-6">
               <h3 className="text-2xl font-bold text-primary">School Adventures</h3>
               <div className="space-y-4">
-                {schoolPrograms.map((program, index) => (
-                  <Card key={index} className="p-6">
+                {schoolPrograms.map((program, index) => <Card key={index} className="p-6">
                     <h4 className="text-xl font-semibold mb-3">{program.title}</h4>
                     <p className="text-muted-foreground mb-4">{program.description}</p>
                     <div className="flex flex-wrap gap-2">
-                      {program.features.map((feature) => (
-                        <span key={feature} className="bg-primary/10 text-primary text-sm px-3 py-1 rounded-full">
+                      {program.features.map(feature => <span key={feature} className="bg-primary/10 text-primary text-sm px-3 py-1 rounded-full">
                           {feature}
-                        </span>
-                      ))}
+                        </span>)}
                     </div>
-                  </Card>
-                ))}
+                  </Card>)}
               </div>
             </div>
 
@@ -259,32 +239,25 @@ const SchoolExperienceProgram = () => {
                     Number of Kids *
                   </Label>
                   <Input id="numberOfKids" {...register("numberOfKids")} className="mt-2" placeholder="e.g., 25" />
-                  {errors.numberOfKids && (
-                    <p className="text-destructive text-sm mt-1">{errors.numberOfKids.message}</p>
-                  )}
+                  {errors.numberOfKids && <p className="text-destructive text-sm mt-1">{errors.numberOfKids.message}</p>}
                 </div>
                 <div>
                   <Label htmlFor="numberOfAdults" className="text-base font-medium">
                     Number of Adults *
                   </Label>
                   <Input id="numberOfAdults" {...register("numberOfAdults")} className="mt-2" placeholder="e.g., 3" />
-                  {errors.numberOfAdults && (
-                    <p className="text-destructive text-sm mt-1">{errors.numberOfAdults.message}</p>
-                  )}
+                  {errors.numberOfAdults && <p className="text-destructive text-sm mt-1">{errors.numberOfAdults.message}</p>}
                 </div>
               </div>
 
               <div>
                 <Label className="text-base font-medium mb-2 block">Age Ranges *</Label>
                 <div className="space-y-3">
-                  {ageRangeFields.map((field, index) => (
-                    <div key={field.id} className="flex gap-3 items-start">
+                  {ageRangeFields.map((field, index) => <div key={field.id} className="flex gap-3 items-start">
                       <div className="flex-1">
-                        <Controller
-                          name={`ageRanges.${index}.range`}
-                          control={control}
-                          render={({ field }) => (
-                            <Select onValueChange={field.onChange} value={field.value}>
+                        <Controller name={`ageRanges.${index}.range`} control={control} render={({
+                      field
+                    }) => <Select onValueChange={field.onChange} value={field.value}>
                               <SelectTrigger>
                                 <SelectValue placeholder="Select age range" />
                               </SelectTrigger>
@@ -294,44 +267,26 @@ const SchoolExperienceProgram = () => {
                                 <SelectItem value="12-14">12-14 years</SelectItem>
                                 <SelectItem value="15-17">15-17 years</SelectItem>
                               </SelectContent>
-                            </Select>
-                          )}
-                        />
-                        {errors.ageRanges?.[index]?.range && (
-                          <p className="text-destructive text-sm mt-1">{errors.ageRanges[index]?.range?.message}</p>
-                        )}
+                            </Select>} />
+                        {errors.ageRanges?.[index]?.range && <p className="text-destructive text-sm mt-1">{errors.ageRanges[index]?.range?.message}</p>}
                       </div>
-                      {ageRangeFields.length > 1 && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon"
-                          onClick={() => removeAgeRange(index)}
-                          className="shrink-0"
-                        >
+                      {ageRangeFields.length > 1 && <Button type="button" variant="outline" size="icon" onClick={() => removeAgeRange(index)} className="shrink-0">
                           <X className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
-                  ))}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => appendAgeRange({ range: undefined as any })}
-                    className="w-full"
-                  >
+                        </Button>}
+                    </div>)}
+                  <Button type="button" variant="outline" onClick={() => appendAgeRange({
+                  range: undefined as any
+                })} className="w-full">
                     <Plus className="h-4 w-4 mr-2" />
                     Add Another Age Range
                   </Button>
-                  {errors.ageRanges && typeof errors.ageRanges.message === "string" && (
-                    <p className="text-destructive text-sm mt-1">{errors.ageRanges.message}</p>
-                  )}
+                  {errors.ageRanges && typeof errors.ageRanges.message === "string" && <p className="text-destructive text-sm mt-1">{errors.ageRanges.message}</p>}
                 </div>
               </div>
 
               <div>
                 <Label className="text-base font-medium">Package *</Label>
-                <Select onValueChange={(value) => setValue("package", value as any)}>
+                <Select onValueChange={value => setValue("package", value as any)}>
                   <SelectTrigger className="mt-2">
                     <SelectValue placeholder="Select a package" />
                   </SelectTrigger>
@@ -347,54 +302,29 @@ const SchoolExperienceProgram = () => {
               <div>
                 <Label className="text-base font-medium mb-2 block">Preferred Dates *</Label>
                 <div className="space-y-3">
-                  {dateFields.map((field, index) => (
-                    <div key={field.id} className="flex gap-3 items-start">
+                  {dateFields.map((field, index) => <div key={field.id} className="flex gap-3 items-start">
                       <div className="flex-1">
-                        <Controller
-                          name={`preferredDates.${index}.date`}
-                          control={control}
-                          render={({ field }) => (
-                            <DatePickerField
-                              label=""
-                              placeholder="Select date"
-                              value={field.value}
-                              onChange={field.onChange}
-                              error={errors.preferredDates?.[index]?.date?.message}
-                            />
-                          )}
-                        />
+                        <Controller name={`preferredDates.${index}.date`} control={control} render={({
+                      field
+                    }) => <DatePickerField label="" placeholder="Select date" value={field.value} onChange={field.onChange} error={errors.preferredDates?.[index]?.date?.message} />} />
                       </div>
-                      {dateFields.length > 1 && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon"
-                          onClick={() => removeDate(index)}
-                          className="shrink-0 mt-2"
-                        >
+                      {dateFields.length > 1 && <Button type="button" variant="outline" size="icon" onClick={() => removeDate(index)} className="shrink-0 mt-2">
                           <X className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
-                  ))}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => appendDate({ date: undefined as any })}
-                    className="w-full"
-                  >
+                        </Button>}
+                    </div>)}
+                  <Button type="button" variant="outline" onClick={() => appendDate({
+                  date: undefined as any
+                })} className="w-full">
                     <Plus className="h-4 w-4 mr-2" />
                     Add Another Date
                   </Button>
-                  {errors.preferredDates && typeof errors.preferredDates.message === "string" && (
-                    <p className="text-destructive text-sm mt-1">{errors.preferredDates.message}</p>
-                  )}
+                  {errors.preferredDates && typeof errors.preferredDates.message === "string" && <p className="text-destructive text-sm mt-1">{errors.preferredDates.message}</p>}
                 </div>
               </div>
 
               <div>
                 <Label className="text-base font-medium">Location *</Label>
-                <Select onValueChange={(value) => setValue("location", value as any)}>
+                <Select onValueChange={value => setValue("location", value as any)}>
                   <SelectTrigger className="mt-2">
                     <SelectValue placeholder="Select location" />
                   </SelectTrigger>
@@ -413,29 +343,15 @@ const SchoolExperienceProgram = () => {
                   <Label htmlFor="numberOfStudents" className="text-base font-medium">
                     No. of Students *
                   </Label>
-                  <Input
-                    id="numberOfStudents"
-                    {...register("numberOfStudents")}
-                    className="mt-2"
-                    placeholder="Total students"
-                  />
-                  {errors.numberOfStudents && (
-                    <p className="text-destructive text-sm mt-1">{errors.numberOfStudents.message}</p>
-                  )}
+                  <Input id="numberOfStudents" {...register("numberOfStudents")} className="mt-2" placeholder="Total students" />
+                  {errors.numberOfStudents && <p className="text-destructive text-sm mt-1">{errors.numberOfStudents.message}</p>}
                 </div>
                 <div>
                   <Label htmlFor="numberOfTeachers" className="text-base font-medium">
                     No. of Teachers *
                   </Label>
-                  <Input
-                    id="numberOfTeachers"
-                    {...register("numberOfTeachers")}
-                    className="mt-2"
-                    placeholder="Total teachers"
-                  />
-                  {errors.numberOfTeachers && (
-                    <p className="text-destructive text-sm mt-1">{errors.numberOfTeachers.message}</p>
-                  )}
+                  <Input id="numberOfTeachers" {...register("numberOfTeachers")} className="mt-2" placeholder="Total teachers" />
+                  {errors.numberOfTeachers && <p className="text-destructive text-sm mt-1">{errors.numberOfTeachers.message}</p>}
                 </div>
               </div>
 
@@ -457,13 +373,7 @@ const SchoolExperienceProgram = () => {
                 <Label htmlFor="specialNeeds" className="text-base font-medium">
                   Special Needs (Optional)
                 </Label>
-                <Textarea
-                  id="specialNeeds"
-                  {...register("specialNeeds")}
-                  className="mt-2"
-                  placeholder="Describe any special needs or requirements"
-                  rows={3}
-                />
+                <Textarea id="specialNeeds" {...register("specialNeeds")} className="mt-2" placeholder="Describe any special needs or requirements" rows={3} />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -471,13 +381,7 @@ const SchoolExperienceProgram = () => {
                   <Label htmlFor="email" className="text-base font-medium">
                     Email *
                   </Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    {...register("email")}
-                    className="mt-2"
-                    placeholder="school@email.com"
-                  />
+                  <Input id="email" type="email" {...register("email")} className="mt-2" placeholder="school@email.com" />
                   {errors.email && <p className="text-destructive text-sm mt-1">{errors.email.message}</p>}
                 </div>
                 <div>
@@ -489,11 +393,7 @@ const SchoolExperienceProgram = () => {
                 </div>
               </div>
 
-              <ConsentDialog
-                checked={consent}
-                onCheckedChange={(checked) => setValue("consent", checked)}
-                error={errors.consent?.message}
-              />
+              <ConsentDialog checked={consent} onCheckedChange={checked => setValue("consent", checked)} error={errors.consent?.message} />
 
               <RefundPolicyDialog />
 
@@ -504,8 +404,6 @@ const SchoolExperienceProgram = () => {
           </Card>
         </div>
       </div>
-    </div>
-  );
+    </div>;
 };
-
 export default SchoolExperienceProgram;
