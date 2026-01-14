@@ -20,24 +20,23 @@ import { ConsentDialog } from "./ConsentDialog";
 import { RefundPolicyDialog } from "./RefundPolicyDialog";
 import { leadsService } from '@/services/leadsService';
 import { cmsService } from '@/services/cmsService';
-
 const teamBuildingSchema = z.object({
   occasion: z.enum(["birthday", "family", "corporate"]),
   adultsNumber: z.string().min(1, "Number of adults is required"),
   childrenNumber: z.string().min(1, "Number of children is required"),
   ageRange: z.enum(["3-below", "4-6", "7-10", "11-13", "14-17", "18+"]),
   package: z.enum(["adventure", "bushcraft", "nature-carnival", "family-corporate"]),
-  eventDate: z.date({ required_error: "Event date is required" }),
+  eventDate: z.date({
+    required_error: "Event date is required"
+  }),
   location: z.enum(["karura-gate-f", "karura-gate-a", "tigoni", "ngong"]),
   decor: z.boolean().default(false),
   catering: z.boolean().default(false),
   email: z.string().email("Invalid email address"),
   phone: z.string().min(1, "Phone number is required").max(20),
-  consent: z.boolean().refine((val) => val === true, "Consent is required"),
+  consent: z.boolean().refine(val => val === true, "Consent is required")
 });
-
 type TeamBuildingFormData = z.infer<typeof teamBuildingSchema>;
-
 interface CMSConfig {
   title: string;
   subtitle: string;
@@ -62,7 +61,6 @@ interface CMSConfig {
     keywords: string;
   };
 }
-
 interface ActivityDetail {
   id: string;
   title: string;
@@ -71,83 +69,68 @@ interface ActivityDetail {
   fullDescription: string;
   benefits: string[];
 }
-
-const teamBuildingActivities: ActivityDetail[] = [
-  {
-    id: 'outdoor-challenges',
-    title: 'Outdoor Challenges',
-    icon: <Target className="w-6 h-6" />,
-    shortDescription: 'Collaborative problem-solving and adventure-based tasks.',
-    fullDescription: 'Collaborative problem-solving and adventure-based tasks that foster teamwork and creative thinking. Teams work together to overcome obstacles, communicate effectively, and achieve shared goals.',
-    benefits: ['Teamwork', 'Creative Thinking', 'Communication', 'Shared Achievement']
-  },
-  {
-    id: 'leadership-programs',
-    title: 'Leadership Programs',
-    icon: <Users className="w-6 h-6" />,
-    shortDescription: 'Scenario-based challenges for decision-making and leadership.',
-    fullDescription: 'Scenario-based challenges designed to develop decision-making, communication, and leadership skills. Participants take on leadership roles in dynamic outdoor scenarios that mirror workplace challenges.',
-    benefits: ['Decision-Making', 'Communication', 'Leadership Skills', 'Strategic Thinking']
-  },
-  {
-    id: 'bushcraft-survival',
-    title: 'Bushcraft & Survival Skills',
-    icon: <Flame className="w-6 h-6" />,
-    shortDescription: 'Hands-on learning for resourcefulness and adaptability.',
-    fullDescription: 'Hands-on learning that encourages resourcefulness, teamwork, and adaptability. Teams learn practical outdoor skills including shelter building, fire safety, and navigation while building trust and cooperation.',
-    benefits: ['Resourcefulness', 'Teamwork', 'Adaptability', 'Trust Building']
-  },
-  {
-    id: 'orienteering',
-    title: 'Orienteering & Navigation',
-    icon: <Compass className="w-6 h-6" />,
-    shortDescription: 'Map-reading and navigation skills through team challenges.',
-    fullDescription: 'Build map-reading and navigation skills while working together to overcome challenges. Teams navigate through natural terrain using maps and compasses, developing spatial awareness and collaborative problem-solving.',
-    benefits: ['Map Reading', 'Navigation', 'Spatial Awareness', 'Collaborative Problem-Solving']
-  },
-  {
-    id: 'mountain-biking',
-    title: 'Mountain Biking & Adventure Trails',
-    icon: <Mountain className="w-6 h-6" />,
-    shortDescription: 'Promote trust and resilience through thrilling courses.',
-    fullDescription: 'Promote trust, resilience, and encouragement as teams tackle thrilling courses together. Participants support each other through challenging terrain, building confidence and team morale.',
-    benefits: ['Trust', 'Resilience', 'Encouragement', 'Team Morale']
-  },
-  {
-    id: 'archery',
-    title: 'Archery Challenges',
-    icon: <Focus className="w-6 h-6" />,
-    shortDescription: 'Focus, precision, and encouragement in a competitive environment.',
-    fullDescription: 'Focus, precision, and encouragement in a fun, competitive environment. Team archery challenges build concentration while fostering friendly competition and mutual support.',
-    benefits: ['Focus', 'Precision', 'Friendly Competition', 'Mutual Support']
-  }
-];
-
-const audienceTypes = [
-  {
-    id: 'corporates',
-    title: 'Corporates',
-    icon: <Building className="w-6 h-6" />,
-    description: 'Enhance collaboration, leadership, and morale through outdoor challenges.'
-  },
-  {
-    id: 'schools',
-    title: 'Schools',
-    icon: <School className="w-6 h-6" />,
-    description: 'Teach teamwork, leadership, and resilience to students/teachers in a safe, experiential setting.'
-  },
-  {
-    id: 'community',
-    title: 'Community & Youth Groups',
-    icon: <Heart className="w-6 h-6" />,
-    description: 'Build confidence, cooperation, and problem-solving skills through active, hands-on learning.'
-  }
-];
-
+const teamBuildingActivities: ActivityDetail[] = [{
+  id: 'outdoor-challenges',
+  title: 'Outdoor Challenges',
+  icon: <Target className="w-6 h-6" />,
+  shortDescription: 'Collaborative problem-solving and adventure-based tasks.',
+  fullDescription: 'Collaborative problem-solving and adventure-based tasks that foster teamwork and creative thinking. Teams work together to overcome obstacles, communicate effectively, and achieve shared goals.',
+  benefits: ['Teamwork', 'Creative Thinking', 'Communication', 'Shared Achievement']
+}, {
+  id: 'leadership-programs',
+  title: 'Leadership Programs',
+  icon: <Users className="w-6 h-6" />,
+  shortDescription: 'Scenario-based challenges for decision-making and leadership.',
+  fullDescription: 'Scenario-based challenges designed to develop decision-making, communication, and leadership skills. Participants take on leadership roles in dynamic outdoor scenarios that mirror workplace challenges.',
+  benefits: ['Decision-Making', 'Communication', 'Leadership Skills', 'Strategic Thinking']
+}, {
+  id: 'bushcraft-survival',
+  title: 'Bushcraft & Survival Skills',
+  icon: <Flame className="w-6 h-6" />,
+  shortDescription: 'Hands-on learning for resourcefulness and adaptability.',
+  fullDescription: 'Hands-on learning that encourages resourcefulness, teamwork, and adaptability. Teams learn practical outdoor skills including shelter building, fire safety, and navigation while building trust and cooperation.',
+  benefits: ['Resourcefulness', 'Teamwork', 'Adaptability', 'Trust Building']
+}, {
+  id: 'orienteering',
+  title: 'Orienteering & Navigation',
+  icon: <Compass className="w-6 h-6" />,
+  shortDescription: 'Map-reading and navigation skills through team challenges.',
+  fullDescription: 'Build map-reading and navigation skills while working together to overcome challenges. Teams navigate through natural terrain using maps and compasses, developing spatial awareness and collaborative problem-solving.',
+  benefits: ['Map Reading', 'Navigation', 'Spatial Awareness', 'Collaborative Problem-Solving']
+}, {
+  id: 'mountain-biking',
+  title: 'Mountain Biking & Adventure Trails',
+  icon: <Mountain className="w-6 h-6" />,
+  shortDescription: 'Promote trust and resilience through thrilling courses.',
+  fullDescription: 'Promote trust, resilience, and encouragement as teams tackle thrilling courses together. Participants support each other through challenging terrain, building confidence and team morale.',
+  benefits: ['Trust', 'Resilience', 'Encouragement', 'Team Morale']
+}, {
+  id: 'archery',
+  title: 'Archery Challenges',
+  icon: <Focus className="w-6 h-6" />,
+  shortDescription: 'Focus, precision, and encouragement in a competitive environment.',
+  fullDescription: 'Focus, precision, and encouragement in a fun, competitive environment. Team archery challenges build concentration while fostering friendly competition and mutual support.',
+  benefits: ['Focus', 'Precision', 'Friendly Competition', 'Mutual Support']
+}];
+const audienceTypes = [{
+  id: 'corporates',
+  title: 'Corporates',
+  icon: <Building className="w-6 h-6" />,
+  description: 'Enhance collaboration, leadership, and morale through outdoor challenges.'
+}, {
+  id: 'schools',
+  title: 'Schools',
+  icon: <School className="w-6 h-6" />,
+  description: 'Teach teamwork, leadership, and resilience to students/teachers in a safe, experiential setting.'
+}, {
+  id: 'community',
+  title: 'Community & Youth Groups',
+  icon: <Heart className="w-6 h-6" />,
+  description: 'Build confidence, cooperation, and problem-solving skills through active, hands-on learning.'
+}];
 const TeamBuildingProgram = () => {
   const [cmsConfig, setCmsConfig] = useState<CMSConfig | null>(null);
   const [selectedActivity, setSelectedActivity] = useState<ActivityDetail | null>(null);
-
   useEffect(() => {
     const loadCMSContent = async () => {
       try {
@@ -160,12 +143,10 @@ const TeamBuildingProgram = () => {
       }
     };
     loadCMSContent();
-
     const handleCMSUpdate = () => loadCMSContent();
     window.addEventListener('cms-content-updated', handleCMSUpdate);
     return () => window.removeEventListener('cms-content-updated', handleCMSUpdate);
   }, []);
-
   const {
     register,
     handleSubmit,
@@ -173,22 +154,25 @@ const TeamBuildingProgram = () => {
     control,
     watch,
     reset,
-    formState: { errors, isSubmitting },
+    formState: {
+      errors,
+      isSubmitting
+    }
   } = useForm<TeamBuildingFormData>({
     resolver: zodResolver(teamBuildingSchema),
     defaultValues: {
       decor: false,
       catering: false,
-      consent: false,
-    },
+      consent: false
+    }
   });
-
   const consent = watch("consent");
-
   const onSubmit = async (data: TeamBuildingFormData) => {
     try {
       // Save to database
-      const { teamBuildingService } = await import('@/services/programRegistrationService');
+      const {
+        teamBuildingService
+      } = await import('@/services/programRegistrationService');
       const registration = await teamBuildingService.create(data);
 
       // Capture lead
@@ -203,7 +187,9 @@ const TeamBuildingProgram = () => {
       });
 
       // Send confirmation email via Resend
-      const { supabase } = await import('@/integrations/supabase/client');
+      const {
+        supabase
+      } = await import('@/integrations/supabase/client');
       await supabase.functions.invoke('send-confirmation-email', {
         body: {
           email: data.email,
@@ -217,7 +203,6 @@ const TeamBuildingProgram = () => {
           }
         }
       });
-
       toast.success("Registration submitted successfully! Check your email for confirmation.");
       reset();
     } catch (error: any) {
@@ -226,9 +211,7 @@ const TeamBuildingProgram = () => {
       toast.error(error?.message || "Failed to submit registration. Please try again.");
     }
   };
-
-  return (
-    <div className="min-h-screen bg-background">
+  return <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8">
         <div className="mb-8">
           <Link to="/" className="inline-flex items-center gap-2 text-primary hover:text-primary/80 font-medium">
@@ -320,40 +303,13 @@ const TeamBuildingProgram = () => {
         </Card>
 
         {/* Activities We Offer - Clickable Cards */}
-        <div className="mb-12">
-          <h2 className="text-2xl font-bold text-primary mb-6">Team-Building Activities We Offer</h2>
-          <p className="text-muted-foreground mb-6">Click on any activity to learn more about what's included and the benefits for your team.</p>
-          
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {teamBuildingActivities.map((activity) => (
-              <Card 
-                key={activity.id} 
-                className="cursor-pointer hover:shadow-lg transition-all hover:border-primary/50"
-                onClick={() => setSelectedActivity(activity)}
-              >
-                <div className="p-4">
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className="bg-primary/10 rounded-full p-2 text-primary">
-                      {activity.icon}
-                    </div>
-                    <h4 className="font-semibold">{activity.title}</h4>
-                  </div>
-                  <p className="text-sm text-muted-foreground mb-3">{activity.shortDescription}</p>
-                  <Button variant="link" className="p-0 h-auto text-primary">
-                    Learn More →
-                  </Button>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </div>
+        
 
         {/* Who We Work With */}
         <div className="mb-12">
           <h2 className="text-2xl font-bold text-primary mb-6">Who We Work With</h2>
           <div className="grid md:grid-cols-3 gap-6">
-            {audienceTypes.map((audience) => (
-              <Card key={audience.id} className="p-6">
+            {audienceTypes.map(audience => <Card key={audience.id} className="p-6">
                 <div className="flex items-center gap-3 mb-3">
                   <div className="bg-primary/10 rounded-full p-2 text-primary">
                     {audience.icon}
@@ -361,8 +317,7 @@ const TeamBuildingProgram = () => {
                   <h4 className="font-semibold text-lg">{audience.title}</h4>
                 </div>
                 <p className="text-muted-foreground">{audience.description}</p>
-              </Card>
-            ))}
+              </Card>)}
           </div>
         </div>
 
@@ -381,7 +336,7 @@ const TeamBuildingProgram = () => {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
             <div>
               <Label className="text-base font-medium">Occasion *</Label>
-              <Select onValueChange={(value) => setValue("occasion", value as any)}>
+              <Select onValueChange={value => setValue("occasion", value as any)}>
                 <SelectTrigger className="mt-2">
                   <SelectValue placeholder="Select occasion" />
                 </SelectTrigger>
@@ -398,37 +353,21 @@ const TeamBuildingProgram = () => {
                 <Label htmlFor="adultsNumber" className="text-base font-medium">
                   Adults *
                 </Label>
-                <Input
-                  id="adultsNumber"
-                  {...register("adultsNumber")}
-                  type="number"
-                  className="mt-2"
-                  placeholder="Number of adults"
-                />
-                {errors.adultsNumber && (
-                  <p className="text-destructive text-sm mt-1">{errors.adultsNumber.message}</p>
-                )}
+                <Input id="adultsNumber" {...register("adultsNumber")} type="number" className="mt-2" placeholder="Number of adults" />
+                {errors.adultsNumber && <p className="text-destructive text-sm mt-1">{errors.adultsNumber.message}</p>}
               </div>
               <div>
                 <Label htmlFor="childrenNumber" className="text-base font-medium">
                   Children *
                 </Label>
-                <Input
-                  id="childrenNumber"
-                  {...register("childrenNumber")}
-                  type="number"
-                  className="mt-2"
-                  placeholder="Number of children"
-                />
-                {errors.childrenNumber && (
-                  <p className="text-destructive text-sm mt-1">{errors.childrenNumber.message}</p>
-                )}
+                <Input id="childrenNumber" {...register("childrenNumber")} type="number" className="mt-2" placeholder="Number of children" />
+                {errors.childrenNumber && <p className="text-destructive text-sm mt-1">{errors.childrenNumber.message}</p>}
               </div>
             </div>
 
             <div>
               <Label className="text-base font-medium">Age Range *</Label>
-              <Select onValueChange={(value) => setValue("ageRange", value as any)}>
+              <Select onValueChange={value => setValue("ageRange", value as any)}>
                 <SelectTrigger className="mt-2">
                   <SelectValue placeholder="Select age range" />
                 </SelectTrigger>
@@ -446,7 +385,7 @@ const TeamBuildingProgram = () => {
 
             <div>
               <Label className="text-base font-medium">Package *</Label>
-              <Select onValueChange={(value) => setValue("package", value as any)}>
+              <Select onValueChange={value => setValue("package", value as any)}>
                 <SelectTrigger className="mt-2">
                   <SelectValue placeholder="Select a package" />
                 </SelectTrigger>
@@ -459,24 +398,13 @@ const TeamBuildingProgram = () => {
               </Select>
             </div>
 
-            <Controller
-              name="eventDate"
-              control={control}
-              render={({ field }) => (
-                <DatePickerField
-                  label="Event Date"
-                  placeholder="Select event date"
-                  value={field.value}
-                  onChange={field.onChange}
-                  error={errors.eventDate?.message}
-                  required
-                />
-              )}
-            />
+            <Controller name="eventDate" control={control} render={({
+            field
+          }) => <DatePickerField label="Event Date" placeholder="Select event date" value={field.value} onChange={field.onChange} error={errors.eventDate?.message} required />} />
 
             <div>
               <Label className="text-base font-medium">Location *</Label>
-              <Select onValueChange={(value) => setValue("location", value as any)}>
+              <Select onValueChange={value => setValue("location", value as any)}>
                 <SelectTrigger className="mt-2">
                   <SelectValue placeholder="Select location" />
                 </SelectTrigger>
@@ -522,17 +450,9 @@ const TeamBuildingProgram = () => {
             </div>
 
             <div className="flex items-start space-x-3 pt-4">
-              <Controller
-                name="consent"
-                control={control}
-                render={({ field }) => (
-                  <Checkbox
-                    id="consent"
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                )}
-              />
+              <Controller name="consent" control={control} render={({
+              field
+            }) => <Checkbox id="consent" checked={field.value} onCheckedChange={field.onChange} />} />
               <Label htmlFor="consent" className="text-sm leading-relaxed">
                 I agree to the terms and conditions and consent to participate in the team-building activities. *
               </Label>
@@ -567,20 +487,13 @@ const TeamBuildingProgram = () => {
           <div className="mt-4">
             <h4 className="font-semibold mb-3">Key Benefits:</h4>
             <div className="flex flex-wrap gap-2">
-              {selectedActivity?.benefits.map((benefit, index) => (
-                <span 
-                  key={index} 
-                  className="bg-primary/10 text-primary text-sm px-3 py-1 rounded-full"
-                >
+              {selectedActivity?.benefits.map((benefit, index) => <span key={index} className="bg-primary/10 text-primary text-sm px-3 py-1 rounded-full">
                   {benefit}
-                </span>
-              ))}
+                </span>)}
             </div>
           </div>
         </DialogContent>
       </Dialog>
-    </div>
-  );
+    </div>;
 };
-
 export default TeamBuildingProgram;
