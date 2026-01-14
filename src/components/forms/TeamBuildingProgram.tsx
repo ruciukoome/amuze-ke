@@ -8,8 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { PartyPopper, Users, Target, ArrowLeft } from "lucide-react";
+import { PartyPopper, Users, Target, ArrowLeft, CheckCircle, Mountain, Compass, Flame, Focus, Building, School, Heart } from "lucide-react";
 import { Link } from "react-router-dom";
 import birthdayImage from "@/assets/birthday.jpg";
 import adventureImage from "@/assets/adventure.jpg";
@@ -62,8 +63,90 @@ interface CMSConfig {
   };
 }
 
+interface ActivityDetail {
+  id: string;
+  title: string;
+  icon: React.ReactNode;
+  shortDescription: string;
+  fullDescription: string;
+  benefits: string[];
+}
+
+const teamBuildingActivities: ActivityDetail[] = [
+  {
+    id: 'outdoor-challenges',
+    title: 'Outdoor Challenges',
+    icon: <Target className="w-6 h-6" />,
+    shortDescription: 'Collaborative problem-solving and adventure-based tasks.',
+    fullDescription: 'Collaborative problem-solving and adventure-based tasks that foster teamwork and creative thinking. Teams work together to overcome obstacles, communicate effectively, and achieve shared goals.',
+    benefits: ['Teamwork', 'Creative Thinking', 'Communication', 'Shared Achievement']
+  },
+  {
+    id: 'leadership-programs',
+    title: 'Leadership Programs',
+    icon: <Users className="w-6 h-6" />,
+    shortDescription: 'Scenario-based challenges for decision-making and leadership.',
+    fullDescription: 'Scenario-based challenges designed to develop decision-making, communication, and leadership skills. Participants take on leadership roles in dynamic outdoor scenarios that mirror workplace challenges.',
+    benefits: ['Decision-Making', 'Communication', 'Leadership Skills', 'Strategic Thinking']
+  },
+  {
+    id: 'bushcraft-survival',
+    title: 'Bushcraft & Survival Skills',
+    icon: <Flame className="w-6 h-6" />,
+    shortDescription: 'Hands-on learning for resourcefulness and adaptability.',
+    fullDescription: 'Hands-on learning that encourages resourcefulness, teamwork, and adaptability. Teams learn practical outdoor skills including shelter building, fire safety, and navigation while building trust and cooperation.',
+    benefits: ['Resourcefulness', 'Teamwork', 'Adaptability', 'Trust Building']
+  },
+  {
+    id: 'orienteering',
+    title: 'Orienteering & Navigation',
+    icon: <Compass className="w-6 h-6" />,
+    shortDescription: 'Map-reading and navigation skills through team challenges.',
+    fullDescription: 'Build map-reading and navigation skills while working together to overcome challenges. Teams navigate through natural terrain using maps and compasses, developing spatial awareness and collaborative problem-solving.',
+    benefits: ['Map Reading', 'Navigation', 'Spatial Awareness', 'Collaborative Problem-Solving']
+  },
+  {
+    id: 'mountain-biking',
+    title: 'Mountain Biking & Adventure Trails',
+    icon: <Mountain className="w-6 h-6" />,
+    shortDescription: 'Promote trust and resilience through thrilling courses.',
+    fullDescription: 'Promote trust, resilience, and encouragement as teams tackle thrilling courses together. Participants support each other through challenging terrain, building confidence and team morale.',
+    benefits: ['Trust', 'Resilience', 'Encouragement', 'Team Morale']
+  },
+  {
+    id: 'archery',
+    title: 'Archery Challenges',
+    icon: <Focus className="w-6 h-6" />,
+    shortDescription: 'Focus, precision, and encouragement in a competitive environment.',
+    fullDescription: 'Focus, precision, and encouragement in a fun, competitive environment. Team archery challenges build concentration while fostering friendly competition and mutual support.',
+    benefits: ['Focus', 'Precision', 'Friendly Competition', 'Mutual Support']
+  }
+];
+
+const audienceTypes = [
+  {
+    id: 'corporates',
+    title: 'Corporates',
+    icon: <Building className="w-6 h-6" />,
+    description: 'Enhance collaboration, leadership, and morale through outdoor challenges.'
+  },
+  {
+    id: 'schools',
+    title: 'Schools',
+    icon: <School className="w-6 h-6" />,
+    description: 'Teach teamwork, leadership, and resilience to students/teachers in a safe, experiential setting.'
+  },
+  {
+    id: 'community',
+    title: 'Community & Youth Groups',
+    icon: <Heart className="w-6 h-6" />,
+    description: 'Build confidence, cooperation, and problem-solving skills through active, hands-on learning.'
+  }
+];
+
 const TeamBuildingProgram = () => {
   const [cmsConfig, setCmsConfig] = useState<CMSConfig | null>(null);
+  const [selectedActivity, setSelectedActivity] = useState<ActivityDetail | null>(null);
 
   useEffect(() => {
     const loadCMSContent = async () => {
@@ -144,54 +227,6 @@ const TeamBuildingProgram = () => {
     }
   };
 
-  const defaultPackages = [
-    {
-      id: "adventure",
-      title: "Outdoor Challenges",
-      image: birthdayImage,
-      description: "Problem-solving activities and teamwork challenges that build collaboration and communication.",
-      features: ["Communication", "Collaboration", "Problem-Solving"],
-    },
-    {
-      id: "bushcraft",
-      title: "Bushcraft & Survival",
-      image: campingImage,
-      description: "Resourcefulness and adaptability through shelter building, fire safety, and nature awareness.",
-      features: ["Resilience", "Adaptability", "Outdoor Confidence"],
-    },
-    {
-      id: "nature-carnival",
-      title: "Leadership Programs",
-      image: adventureImage,
-      description: "Adventure scenarios that bring out natural leaders and develop decision-making skills.",
-      features: ["Leadership", "Decision-Making", "Team Culture"],
-    },
-    {
-      id: "family-corporate",
-      title: "Mountain Biking & Orienteering",
-      image: adventureImage,
-      description: "Trust and resilience on trails, plus map-reading and navigation challenges.",
-      features: ["Trust Building", "Focus", "Precision"],
-    },
-  ];
-
-  const defaultSampleFlow = [
-    { title: 'Communication', description: 'Real-time challenges for clear messaging' },
-    { title: 'Collaboration', description: 'Trust, cooperation, and shared responsibility' },
-    { title: 'Leadership', description: 'Adventure scenarios for natural leaders' },
-    { title: 'Problem-Solving', description: 'Strategies and creative thinking under pressure' },
-    { title: 'Resilience', description: 'Confidence and positive team culture' }
-  ];
-
-  const pageTitle = cmsConfig?.title || 'Team Building';
-  const pageSubtitle = cmsConfig?.subtitle || 'Corporates • Schools • Community Groups';
-  const pageDescription = cmsConfig?.description || 'Strengthen teams through shared experiences, challenges, and outdoor adventure. Programs designed to help organizations connect, collaborate, and perform better.';
-  const featuredImage = cmsConfig?.featuredImage || birthdayImage;
-  const packages = cmsConfig?.packages?.length ? cmsConfig.packages : defaultPackages;
-  const sampleFlow = cmsConfig?.sampleFlow?.length ? cmsConfig.sampleFlow : defaultSampleFlow;
-  const formTitle = cmsConfig?.formTitle || 'Book Your Experience';
-  const ctaText = cmsConfig?.ctaText || 'Book Experience';
-
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8">
@@ -202,244 +237,348 @@ const TeamBuildingProgram = () => {
           </Link>
         </div>
 
-        <div className="grid lg:grid-cols-2 gap-12 items-start">
-          {/* Program Information */}
-          <div className="space-y-8">
+        {/* Hero Section */}
+        <div className="mb-12">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="bg-primary/10 rounded-full p-3">
+              <PartyPopper className="w-8 h-8 text-primary" />
+            </div>
             <div>
-              <div className="flex items-center gap-3 mb-4">
-                <div className="bg-primary/10 rounded-full p-3">
-                  <PartyPopper className="w-8 h-8 text-primary" />
-                </div>
-                <div>
-                  <h1 className="text-4xl md:text-5xl font-bold text-primary">{pageTitle}</h1>
-                  <p className="text-lg text-muted-foreground">{pageSubtitle}</p>
-                </div>
-              </div>
-              <p className="text-xl text-muted-foreground leading-relaxed">
-                {pageDescription}
-              </p>
+              <h1 className="text-4xl md:text-5xl font-bold text-primary">Team Building</h1>
+              <p className="text-lg text-muted-foreground">Strengthen Teams Through Adventure</p>
             </div>
-
-            <div className="relative h-80 rounded-2xl overflow-hidden">
-              <img src={featuredImage} alt="Team building activities" className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
-            </div>
-
-            {/* Package Details */}
-            <div className="space-y-6">
-              <h3 className="text-2xl font-bold text-primary">Available Packages</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {packages.map((pkg, index) => {
-                    const imageMap: Record<string, string> = {
-                      adventure: birthdayImage,
-                      bushcraft: campingImage,
-                      'nature-carnival': adventureImage,
-                      'family-corporate': adventureImage
-                    };
-                    const pkgImage = pkg.image || imageMap[pkg.id] || birthdayImage;
-                    return (
-                      <Card key={pkg.id || index} className="overflow-hidden">
-                        <div className="relative h-48">
-                          <img src={pkgImage} alt={pkg.title} className="w-full h-full object-cover" />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-                          <div className="absolute bottom-4 left-4 right-4">
-                            <h4 className="text-lg font-bold text-white">{pkg.title}</h4>
-                          </div>
-                        </div>
-                        <div className="p-4">
-                          <p className="text-muted-foreground mb-3 text-sm">{pkg.description}</p>
-                          <div className="flex flex-wrap gap-1">
-                            {pkg.features.map((feature) => (
-                              <span key={feature} className="bg-primary/10 text-primary text-xs px-2 py-1 rounded-full">
-                                {feature}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      </Card>
-                    );
-                  })}
-              </div>
-            </div>
-
-            {/* Translating Adventure into Workplace Success */}
-            <Card className="p-6 bg-accent/50">
-              <h4 className="text-lg font-semibold mb-3 flex items-center gap-2">
-                <Target className="w-5 h-5 text-primary" />
-                Translating Adventure into Workplace Success
-              </h4>
-              <div className="space-y-2 text-muted-foreground">
-                {sampleFlow.map((item, index) => (
-                  <p key={index}>
-                    <strong>{item.title}:</strong> {item.description}
-                  </p>
-                ))}
-              </div>
-            </Card>
           </div>
+          <p className="text-xl text-muted-foreground leading-relaxed max-w-4xl">
+            We believe the best teams are built through shared experiences, challenges, and outdoor adventure. Our team-building programs are designed to help organizations, schools, and groups connect, collaborate, and perform better together—all while enjoying the great outdoors.
+          </p>
+        </div>
 
-          {/* Registration Form */}
-          <Card className="p-8 sticky top-8">
-            <h3 className="text-2xl font-bold text-primary mb-6">{formTitle}</h3>
-
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-              <div>
-                <Label className="text-base font-medium">Occasion *</Label>
-                <Select onValueChange={(value) => setValue("occasion", value as any)}>
-                  <SelectTrigger className="mt-2">
-                    <SelectValue placeholder="Select occasion" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="birthday">Birthday</SelectItem>
-                    <SelectItem value="family">Family</SelectItem>
-                    <SelectItem value="corporate">Corporate</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Why Choose Us */}
+        <div className="bg-accent/30 rounded-2xl p-8 mb-12">
+          <h2 className="text-2xl font-bold text-primary mb-6">Why Choose Amuse Kenya for Team-Building?</h2>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="space-y-4">
+              <div className="flex items-start gap-3">
+                <CheckCircle className="w-5 h-5 text-primary shrink-0 mt-1" />
                 <div>
-                  <Label htmlFor="adultsNumber" className="text-base font-medium">
-                    Adults *
-                  </Label>
-                  <Input
-                    id="adultsNumber"
-                    {...register("adultsNumber")}
-                    type="number"
-                    className="mt-2"
-                    placeholder="Number of adults"
-                  />
-                  {errors.adultsNumber && (
-                    <p className="text-destructive text-sm mt-1">{errors.adultsNumber.message}</p>
-                  )}
-                </div>
-                <div>
-                  <Label htmlFor="childrenNumber" className="text-base font-medium">
-                    Children *
-                  </Label>
-                  <Input
-                    id="childrenNumber"
-                    {...register("childrenNumber")}
-                    type="number"
-                    className="mt-2"
-                    placeholder="Number of children"
-                  />
-                  {errors.childrenNumber && (
-                    <p className="text-destructive text-sm mt-1">{errors.childrenNumber.message}</p>
-                  )}
+                  <strong>Adventure-Focused Learning:</strong> Engaging activities like orienteering, archery, obstacle courses, mountain biking, and bushcraft build problem-solving, communication, and leadership skills.
                 </div>
               </div>
-
-              <div>
-                <Label className="text-base font-medium">Age Range *</Label>
-                <Select onValueChange={(value) => setValue("ageRange", value as any)}>
-                  <SelectTrigger className="mt-2">
-                    <SelectValue placeholder="Select age range" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="3-below">3 & Below</SelectItem>
-                    <SelectItem value="4-6">4-6 years</SelectItem>
-                    <SelectItem value="7-10">7-10 years</SelectItem>
-                    <SelectItem value="11-13">11-13 years</SelectItem>
-                    <SelectItem value="14-17">14-17 years</SelectItem>
-                    <SelectItem value="18+">18+ years</SelectItem>
-                  </SelectContent>
-                </Select>
-                {errors.ageRange && <p className="text-destructive text-sm mt-1">{errors.ageRange.message}</p>}
+              <div className="flex items-start gap-3">
+                <CheckCircle className="w-5 h-5 text-primary shrink-0 mt-1" />
+                <div>
+                  <strong>Tailored Programs:</strong> Each session is customized to your team's size, objectives, and skill levels, ensuring maximum impact.
+                </div>
               </div>
-
-              <div>
-                <Label className="text-base font-medium">Package *</Label>
-                <Select onValueChange={(value) => setValue("package", value as any)}>
-                  <SelectTrigger className="mt-2">
-                    <SelectValue placeholder="Select a package" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="adventure">Adventure Party</SelectItem>
-                    <SelectItem value="bushcraft">Bushcraft Bash</SelectItem>
-                    <SelectItem value="nature-carnival">Nature Carnival</SelectItem>
-                    <SelectItem value="family-corporate">Family/Corporate Build</SelectItem>
-                  </SelectContent>
-                </Select>
+            </div>
+            <div className="space-y-4">
+              <div className="flex items-start gap-3">
+                <CheckCircle className="w-5 h-5 text-primary shrink-0 mt-1" />
+                <div>
+                  <strong>Safe & Professional:</strong> All activities are guided by trained facilitators with a focus on safety, inclusivity, and structured fun.
+                </div>
               </div>
+              <div className="flex items-start gap-3">
+                <CheckCircle className="w-5 h-5 text-primary shrink-0 mt-1" />
+                <div>
+                  <strong>Measurable Outcomes:</strong> Our programs are designed to improve teamwork, morale, resilience, and strategic thinking.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
 
+        {/* Translating Adventure Section */}
+        <Card className="p-6 bg-primary/5 mb-12">
+          <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
+            <Target className="w-5 h-5 text-primary" />
+            Translating Adventure into Workplace Success
+          </h3>
+          <p className="text-muted-foreground mb-4">Our approach ensures that the skills your team develops outdoors carry over to the team environment:</p>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="bg-background rounded-lg p-4">
+              <strong className="text-primary">Communication:</strong>
+              <p className="text-sm text-muted-foreground">Participants practice listening, clear messaging, and feedback in real-time challenges.</p>
+            </div>
+            <div className="bg-background rounded-lg p-4">
+              <strong className="text-primary">Collaboration:</strong>
+              <p className="text-sm text-muted-foreground">Team tasks reinforce trust, cooperation, and shared responsibility.</p>
+            </div>
+            <div className="bg-background rounded-lg p-4">
+              <strong className="text-primary">Leadership:</strong>
+              <p className="text-sm text-muted-foreground">Adventure scenarios allow natural leaders to emerge and inspire their peers.</p>
+            </div>
+            <div className="bg-background rounded-lg p-4">
+              <strong className="text-primary">Problem-Solving:</strong>
+              <p className="text-sm text-muted-foreground">Teams develop strategies, adapt to change, and think creatively under pressure.</p>
+            </div>
+            <div className="bg-background rounded-lg p-4">
+              <strong className="text-primary">Resilience & Morale:</strong>
+              <p className="text-sm text-muted-foreground">Overcoming outdoor challenges fosters confidence, motivation, and a positive team culture.</p>
+            </div>
+          </div>
+        </Card>
+
+        {/* Activities We Offer - Clickable Cards */}
+        <div className="mb-12">
+          <h2 className="text-2xl font-bold text-primary mb-6">Team-Building Activities We Offer</h2>
+          <p className="text-muted-foreground mb-6">Click on any activity to learn more about what's included and the benefits for your team.</p>
+          
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {teamBuildingActivities.map((activity) => (
+              <Card 
+                key={activity.id} 
+                className="cursor-pointer hover:shadow-lg transition-all hover:border-primary/50"
+                onClick={() => setSelectedActivity(activity)}
+              >
+                <div className="p-4">
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className="bg-primary/10 rounded-full p-2 text-primary">
+                      {activity.icon}
+                    </div>
+                    <h4 className="font-semibold">{activity.title}</h4>
+                  </div>
+                  <p className="text-sm text-muted-foreground mb-3">{activity.shortDescription}</p>
+                  <Button variant="link" className="p-0 h-auto text-primary">
+                    Learn More →
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+
+        {/* Who We Work With */}
+        <div className="mb-12">
+          <h2 className="text-2xl font-bold text-primary mb-6">Who We Work With</h2>
+          <div className="grid md:grid-cols-3 gap-6">
+            {audienceTypes.map((audience) => (
+              <Card key={audience.id} className="p-6">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="bg-primary/10 rounded-full p-2 text-primary">
+                    {audience.icon}
+                  </div>
+                  <h4 className="font-semibold text-lg">{audience.title}</h4>
+                </div>
+                <p className="text-muted-foreground">{audience.description}</p>
+              </Card>
+            ))}
+          </div>
+        </div>
+
+        {/* CTA Section */}
+        <div className="bg-primary/10 rounded-2xl p-8 mb-12 text-center">
+          <h2 className="text-2xl font-bold text-primary mb-4">Ready to Build a Stronger Team?</h2>
+          <p className="text-muted-foreground mb-6 max-w-2xl mx-auto">
+            Bring your team to Amuse Kenya and watch them bond, grow, and thrive through adventure and experiential learning. Customized programs and flexible dates available to suit your group!
+          </p>
+        </div>
+
+        {/* Registration Form */}
+        <Card className="p-8 max-w-2xl mx-auto">
+          <h3 className="text-2xl font-bold text-primary mb-6">Book Your Team-Building Experience</h3>
+
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+            <div>
+              <Label className="text-base font-medium">Occasion *</Label>
+              <Select onValueChange={(value) => setValue("occasion", value as any)}>
+                <SelectTrigger className="mt-2">
+                  <SelectValue placeholder="Select occasion" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="birthday">Birthday</SelectItem>
+                  <SelectItem value="family">Family</SelectItem>
+                  <SelectItem value="corporate">Corporate</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="adultsNumber" className="text-base font-medium">
+                  Adults *
+                </Label>
+                <Input
+                  id="adultsNumber"
+                  {...register("adultsNumber")}
+                  type="number"
+                  className="mt-2"
+                  placeholder="Number of adults"
+                />
+                {errors.adultsNumber && (
+                  <p className="text-destructive text-sm mt-1">{errors.adultsNumber.message}</p>
+                )}
+              </div>
+              <div>
+                <Label htmlFor="childrenNumber" className="text-base font-medium">
+                  Children *
+                </Label>
+                <Input
+                  id="childrenNumber"
+                  {...register("childrenNumber")}
+                  type="number"
+                  className="mt-2"
+                  placeholder="Number of children"
+                />
+                {errors.childrenNumber && (
+                  <p className="text-destructive text-sm mt-1">{errors.childrenNumber.message}</p>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <Label className="text-base font-medium">Age Range *</Label>
+              <Select onValueChange={(value) => setValue("ageRange", value as any)}>
+                <SelectTrigger className="mt-2">
+                  <SelectValue placeholder="Select age range" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="3-below">3 & Below</SelectItem>
+                  <SelectItem value="4-6">4-6 years</SelectItem>
+                  <SelectItem value="7-10">7-10 years</SelectItem>
+                  <SelectItem value="11-13">11-13 years</SelectItem>
+                  <SelectItem value="14-17">14-17 years</SelectItem>
+                  <SelectItem value="18+">18+ years</SelectItem>
+                </SelectContent>
+              </Select>
+              {errors.ageRange && <p className="text-destructive text-sm mt-1">{errors.ageRange.message}</p>}
+            </div>
+
+            <div>
+              <Label className="text-base font-medium">Package *</Label>
+              <Select onValueChange={(value) => setValue("package", value as any)}>
+                <SelectTrigger className="mt-2">
+                  <SelectValue placeholder="Select a package" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="adventure">Outdoor Challenges</SelectItem>
+                  <SelectItem value="bushcraft">Bushcraft & Survival</SelectItem>
+                  <SelectItem value="nature-carnival">Leadership Programs</SelectItem>
+                  <SelectItem value="family-corporate">Mountain Biking & Orienteering</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <Controller
+              name="eventDate"
+              control={control}
+              render={({ field }) => (
+                <DatePickerField
+                  label="Event Date"
+                  placeholder="Select event date"
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={errors.eventDate?.message}
+                  required
+                />
+              )}
+            />
+
+            <div>
+              <Label className="text-base font-medium">Location *</Label>
+              <Select onValueChange={(value) => setValue("location", value as any)}>
+                <SelectTrigger className="mt-2">
+                  <SelectValue placeholder="Select location" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="karura-gate-f">Karura Gate F</SelectItem>
+                  <SelectItem value="karura-gate-a">Karura Gate A</SelectItem>
+                  <SelectItem value="tigoni">Tigoni</SelectItem>
+                  <SelectItem value="ngong">Ngong</SelectItem>
+                </SelectContent>
+              </Select>
+              {errors.location && <p className="text-destructive text-sm mt-1">{errors.location.message}</p>}
+            </div>
+
+            <div>
+              <Label className="text-base font-medium">Add-Ons</Label>
+              <div className="mt-3 space-y-3">
+                <div className="flex items-center space-x-3">
+                  <Checkbox id="decor" {...register("decor")} />
+                  <Label htmlFor="decor">Decoration</Label>
+                </div>
+                <div className="flex items-center space-x-3">
+                  <Checkbox id="catering" {...register("catering")} />
+                  <Label htmlFor="catering">Catering</Label>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="email" className="text-base font-medium">
+                  Email *
+                </Label>
+                <Input id="email" type="email" {...register("email")} className="mt-2" placeholder="your@email.com" />
+                {errors.email && <p className="text-destructive text-sm mt-1">{errors.email.message}</p>}
+              </div>
+              <div>
+                <Label htmlFor="phone" className="text-base font-medium">
+                  Phone *
+                </Label>
+                <Input id="phone" {...register("phone")} className="mt-2" placeholder="+254 700 000 000" />
+                {errors.phone && <p className="text-destructive text-sm mt-1">{errors.phone.message}</p>}
+              </div>
+            </div>
+
+            <div className="flex items-start space-x-3 pt-4">
               <Controller
-                name="eventDate"
+                name="consent"
                 control={control}
                 render={({ field }) => (
-                  <DatePickerField
-                    label="Event Date"
-                    placeholder="Select event date"
-                    value={field.value}
-                    onChange={field.onChange}
-                    error={errors.eventDate?.message}
-                    required
+                  <Checkbox
+                    id="consent"
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
                   />
                 )}
               />
+              <Label htmlFor="consent" className="text-sm leading-relaxed">
+                I agree to the terms and conditions and consent to participate in the team-building activities. *
+              </Label>
+            </div>
+            {errors.consent && <p className="text-destructive text-sm">{errors.consent.message}</p>}
 
-              <div>
-                <Label className="text-base font-medium">Location *</Label>
-                <Select onValueChange={(value) => setValue("location", value as any)}>
-                  <SelectTrigger className="mt-2">
-                    <SelectValue placeholder="Select location" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="karura-gate-f">Karura Gate F</SelectItem>
-                    <SelectItem value="karura-gate-a">Karura Gate A</SelectItem>
-                    <SelectItem value="tigoni">Tigoni</SelectItem>
-                    <SelectItem value="ngong">Ngong</SelectItem>
-                  </SelectContent>
-                </Select>
-                {errors.location && <p className="text-destructive text-sm mt-1">{errors.location.message}</p>}
-              </div>
-
-              <div>
-                <Label className="text-base font-medium">Add-Ons</Label>
-                <div className="mt-3 space-y-3">
-                  <div className="flex items-center space-x-3">
-                    <Checkbox id="decor" {...register("decor")} />
-                    <Label htmlFor="decor">Decoration</Label>
-                  </div>
-                  <div className="flex items-center space-x-3">
-                    <Checkbox id="catering" {...register("catering")} />
-                    <Label htmlFor="catering">Catering</Label>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="email" className="text-base font-medium">
-                    Email *
-                  </Label>
-                  <Input id="email" type="email" {...register("email")} className="mt-2" placeholder="your@email.com" />
-                  {errors.email && <p className="text-destructive text-sm mt-1">{errors.email.message}</p>}
-                </div>
-                <div>
-                  <Label htmlFor="phone" className="text-base font-medium">
-                    Phone Number *
-                  </Label>
-                  <Input id="phone" {...register("phone")} className="mt-2" placeholder="+254 700 000 000" />
-                  {errors.phone && <p className="text-destructive text-sm mt-1">{errors.phone.message}</p>}
-                </div>
-              </div>
-
-              <ConsentDialog
-                checked={consent}
-                onCheckedChange={(checked) => setValue("consent", checked)}
-                error={errors.consent?.message}
-              />
-
+            <div className="flex flex-wrap gap-4 pt-4">
               <RefundPolicyDialog />
+            </div>
 
-              <Button type="submit" className="w-full h-12 text-base" disabled={isSubmitting}>
-                {isSubmitting ? "Submitting..." : ctaText}
-              </Button>
-            </form>
-          </Card>
-        </div>
+            <Button type="submit" className="w-full" disabled={isSubmitting}>
+              {isSubmitting ? "Submitting..." : "Book Experience"}
+            </Button>
+          </form>
+        </Card>
       </div>
+
+      {/* Activity Detail Dialog */}
+      <Dialog open={!!selectedActivity} onOpenChange={() => setSelectedActivity(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <div className="flex items-center gap-3 mb-2">
+              <div className="bg-primary/10 rounded-full p-3 text-primary">
+                {selectedActivity?.icon}
+              </div>
+              <DialogTitle className="text-2xl">{selectedActivity?.title}</DialogTitle>
+            </div>
+            <DialogDescription className="text-base text-foreground">
+              {selectedActivity?.fullDescription}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="mt-4">
+            <h4 className="font-semibold mb-3">Key Benefits:</h4>
+            <div className="flex flex-wrap gap-2">
+              {selectedActivity?.benefits.map((benefit, index) => (
+                <span 
+                  key={index} 
+                  className="bg-primary/10 text-primary text-sm px-3 py-1 rounded-full"
+                >
+                  {benefit}
+                </span>
+              ))}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
