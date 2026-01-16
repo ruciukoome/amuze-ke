@@ -147,54 +147,132 @@ Amuse Ke is a comprehensive full-stack platform for a children's nature camp loc
 - Real-time data synchronization
 - Optimistic UI updates for better UX
 
-## Getting Started
+---
+
+## Local Development Setup
 
 ### Prerequisites
-- Node.js (v18 or higher)
-- npm or bun package manager
-- Lovable Cloud enabled (automatically provisions Supabase backend)
 
-### Installation
+Before running this project locally, ensure you have the following installed:
 
-1. Clone the repository:
-```sh
-git clone <YOUR_GIT_URL>
-cd <YOUR_PROJECT_NAME>
-```
+| Tool | Version | Download Link |
+|------|---------|---------------|
+| **Node.js** | v18.0.0 or higher | [nodejs.org](https://nodejs.org/) |
+| **npm** | v9.0.0 or higher (comes with Node.js) | Included with Node.js |
+| **Git** | Latest | [git-scm.com](https://git-scm.com/) |
 
-2. Install dependencies:
-```sh
-npm install
-```
+Optional but recommended:
+- **VS Code** - [code.visualstudio.com](https://code.visualstudio.com/)
+- **Bun** (alternative package manager) - [bun.sh](https://bun.sh/)
 
-3. Start the development server:
-```sh
+### Installation Steps
+
+1. **Clone the repository**
+   ```bash
+   git clone <YOUR_GIT_URL>
+   cd <YOUR_PROJECT_NAME>
+   ```
+
+2. **Install dependencies**
+   ```bash
+   npm install
+   ```
+   
+   Or if using Bun:
+   ```bash
+   bun install
+   ```
+
+3. **Environment Configuration**
+   
+   Create a `.env.local` file in the root directory with the following variables:
+   ```env
+   VITE_SUPABASE_URL=your_supabase_project_url
+   VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+   ```
+   
+   > **Note**: Contact the project administrator to obtain the Supabase credentials.
+
+4. **Start the development server**
+   ```bash
+   npm run dev
+   ```
+   
+   Or with Bun:
+   ```bash
+   bun run dev
+   ```
+
+5. **Access the application**
+   
+   Open your browser and navigate to:
+   ```
+   http://localhost:8080
+   ```
+
+### Available Scripts
+
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Start development server with hot reload |
+| `npm run build` | Build production-ready bundle |
+| `npm run preview` | Preview production build locally |
+| `npm run lint` | Run ESLint for code quality checks |
+
+### IDE Setup (VS Code Recommended)
+
+For the best development experience, install these VS Code extensions:
+
+1. **Essential Extensions**
+   - ESLint (`dbaeumer.vscode-eslint`)
+   - Prettier (`esbenp.prettier-vscode`)
+   - Tailwind CSS IntelliSense (`bradlc.vscode-tailwindcss`)
+   - TypeScript Vue Plugin (Volar) - for `.tsx` files
+
+2. **Recommended Extensions**
+   - Auto Rename Tag (`formulahendry.auto-rename-tag`)
+   - Path Intellisense (`christian-kohler.path-intellisense`)
+   - Error Lens (`usernamehw.errorlens`)
+
+3. **VS Code Settings** (`.vscode/settings.json`)
+   ```json
+   {
+     "editor.formatOnSave": true,
+     "editor.defaultFormatter": "esbenp.prettier-vscode",
+     "editor.codeActionsOnSave": {
+       "source.fixAll.eslint": true
+     },
+     "tailwindCSS.includeLanguages": {
+       "typescript": "javascript",
+       "typescriptreact": "javascript"
+     }
+   }
+   ```
+
+### Troubleshooting
+
+**Port already in use?**
+```bash
+# Kill process on port 8080
+npx kill-port 8080
+# Then restart
 npm run dev
 ```
 
-The app will be available at `http://localhost:8080`
+**Dependencies not installing?**
+```bash
+# Clear npm cache and reinstall
+rm -rf node_modules package-lock.json
+npm install
+```
 
-### Database Setup
+**TypeScript errors?**
+```bash
+# Restart TypeScript server in VS Code
+# Press Cmd/Ctrl + Shift + P → "TypeScript: Restart TS Server"
+```
 
-All database migrations are located in `public/supabase/migrations/` and include:
-- Authentication system setup
-- User roles and permissions
-- Content management tables
-- Program registration tables
-- Marketing and CMS tables
-- Email management system
-- Calendar and events
-
-Migrations are automatically applied when deploying or can be run manually through the Supabase dashboard.
-
-### Deployment
-
-This application is optimized for deployment on Lovable:
-- **Frontend**: Automatically deployed via Lovable's publish feature
-- **Backend**: Supabase with automatic scaling
-- **Database**: PostgreSQL managed by Supabase
-- **Edge Functions**: Automatically deployed with code changes
-
+---
 
 ## File Structure Overview
 
@@ -227,7 +305,32 @@ This application is optimized for deployment on Lovable:
 
 - `/public/supabase/migrations` - Database migration files
 - `/supabase/functions` - Edge functions for serverless backend logic
-- `/server` - Legacy Express backend (deprecated, kept for reference)
+
+---
+
+## Database Setup
+
+All database migrations are located in `public/supabase/migrations/` and include:
+- Authentication system setup
+- User roles and permissions
+- Content management tables
+- Program registration tables
+- Marketing and CMS tables
+- Email management system
+- Calendar and events
+
+Migrations are applied through the Supabase dashboard or CLI.
+
+---
+
+## Contributing
+
+1. Create a feature branch from `main`
+2. Make your changes following the existing code style
+3. Test thoroughly in development
+4. Submit a pull request with a clear description
+
+---
 
 ## License
 
