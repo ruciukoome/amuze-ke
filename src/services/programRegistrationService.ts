@@ -3,8 +3,16 @@ import { supabase } from '@/integrations/supabase/client';
 const CREATE_FN = 'create-program-registration';
 
 function isFailedToFetchError(err: unknown): boolean {
-  const msg = (err as any)?.message ?? '';
-  return typeof msg === 'string' && msg.toLowerCase().includes('failed to fetch');
+  const name = (err as any)?.name;
+  const msg = String((err as any)?.message ?? '').toLowerCase();
+  const nestedMsg = String((err as any)?.context?.value?.message ?? '').toLowerCase();
+
+  return (
+    name === 'FunctionsFetchError' ||
+    msg.includes('failed to fetch') ||
+    msg.includes('failed to send a request') ||
+    nestedMsg.includes('failed to fetch')
+  );
 }
 
 async function createRegistrationWithFallback(params: {
