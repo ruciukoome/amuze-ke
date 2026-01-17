@@ -50,18 +50,19 @@ const KenyanExperiencesForm = () => {
   const onSubmit = async (data: KenyanExperiencesFormData) => {
     try {
       await kenyanExperiencesService.create({
-        parent_leader: data.parentLeader,
+        parentLeader: data.parentLeader,
         participants: data.participantNames,
-        age_range: data.ageRange,
+        ageRange: data.ageRange,
         circuit: data.circuit,
-        preferred_dates: [data.startDate.toISOString(), data.endDate.toISOString()],
+        preferredDates: [data.startDate.toISOString(), data.endDate.toISOString()],
         location: data.location,
         transport: data.transport,
-        special_medical_needs: data.specialNeeds || '',
+        specialMedicalNeeds: data.specialNeeds || null,
         email: data.email,
         phone: data.phone,
-        consent: data.consent
+        consent: data.consent,
       });
+
       toast.success('Registration submitted successfully! We will contact you soon.');
     } catch (error) {
       console.error('Registration error:', error);
