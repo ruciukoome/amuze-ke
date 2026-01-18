@@ -23,6 +23,3 @@ verify_jwt = false
 
 [functions."send-attendance-notification"]
 verify_jwt = false
-
-[functions."create-program-registration"]
-verify_jwt = false
