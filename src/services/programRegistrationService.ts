@@ -1,47 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
 
-const CREATE_FN = 'create-program-registration';
-
-function isFailedToFetchError(err: unknown): boolean {
-  const name = (err as any)?.name;
-  const msg = String((err as any)?.message ?? '').toLowerCase();
-  const nestedMsg = String((err as any)?.context?.value?.message ?? '').toLowerCase();
-
-  return (
-    name === 'FunctionsFetchError' ||
-    msg.includes('failed to fetch') ||
-    msg.includes('failed to send a request') ||
-    nestedMsg.includes('failed to fetch')
-  );
-}
-
-async function createRegistrationWithFallback(params: {
-  type: string;
-  table: string;
-  row: Record<string, any>;
-}) {
-  // Preferred path: Edge Function (when deployed)
-  const { data: fnData, error: fnError } = await supabase.functions.invoke(CREATE_FN, {
-    body: { type: params.type, row: params.row },
-  });
-
-  if (!fnError) return fnData?.data;
-
-  // If the function isn't deployed / CORS blocks / network error, fall back to direct insert.
-  if (isFailedToFetchError(fnError)) {
-    const { data, error } = await supabase
-      .from(params.table as any)
-      .insert([params.row] as any)
-      .select('*')
-      .single();
-
-    if (error) throw error;
-    return data;
-  }
-
-  throw fnError;
-}
-
 // Kenyan Experiences Service
 export const kenyanExperiencesService = {
   async create(data: any) {
@@ -57,11 +15,14 @@ export const kenyanExperiencesService = {
       consent_given: data.consent,
     };
 
-    return createRegistrationWithFallback({
-      type: 'kenyan-experiences',
-      table: 'kenyan_experiences_registrations',
-      row,
-    });
+    const { data: result, error } = await supabase
+      .from('kenyan_experiences_registrations' as any)
+      .insert([row] as any)
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    return result;
   },
 
   async getAll(filters?: { status?: string }) {
@@ -119,11 +80,14 @@ export const homeschoolingService = {
       consent_given: data.consent,
     };
 
-    return createRegistrationWithFallback({
-      type: 'homeschooling',
-      table: 'homeschooling_registrations',
-      row,
-    });
+    const { data: result, error } = await supabase
+      .from('homeschooling_registrations' as any)
+      .insert([row] as any)
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    return result;
   },
 
   async getAll(filters?: { status?: string }) {
@@ -186,11 +150,14 @@ export const schoolExperienceService = {
       consent_given: data.consent,
     };
 
-    return createRegistrationWithFallback({
-      type: 'school-experience',
-      table: 'school_experience_registrations',
-      row,
-    });
+    const { data: result, error } = await supabase
+      .from('school_experience_registrations' as any)
+      .insert([row] as any)
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    return result;
   },
 
   async getAll(filters?: { status?: string }) {
@@ -250,11 +217,14 @@ export const teamBuildingService = {
       consent_given: data.consent,
     };
 
-    return createRegistrationWithFallback({
-      type: 'team-building',
-      table: 'team_building_registrations',
-      row,
-    });
+    const { data: result, error } = await supabase
+      .from('team_building_registrations' as any)
+      .insert([row] as any)
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    return result;
   },
 
   async getAll(filters?: { status?: string }) {
@@ -316,11 +286,14 @@ export const partiesService = {
       consent_given: data.consent,
     };
 
-    return createRegistrationWithFallback({
-      type: 'parties',
-      table: 'parties_registrations',
-      row,
-    });
+    const { data: result, error } = await supabase
+      .from('parties_registrations' as any)
+      .insert([row] as any)
+      .select('*')
+      .single();
+
+    if (error) throw error;
+    return result;
   },
 
   async getAll(filters?: { status?: string }) {
