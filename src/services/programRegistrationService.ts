@@ -15,14 +15,14 @@ export const kenyanExperiencesService = {
       consent_given: data.consent,
     };
 
-    const { data: result, error } = await supabase
+    const { error } = await supabase
       .from('kenyan_experiences_registrations' as any)
-      .insert([row] as any)
-      .select('*')
-      .single();
+      .insert([row] as any);
 
+    // IMPORTANT: anonymous users do not have SELECT access, so we must not request
+    // returned rows here (no .select(), no .single()).
     if (error) throw error;
-    return result;
+    return row;
   },
 
   async getAll(filters?: { status?: string }) {
@@ -80,14 +80,13 @@ export const homeschoolingService = {
       consent_given: data.consent,
     };
 
-    const { data: result, error } = await supabase
+    const { error } = await supabase
       .from('homeschooling_registrations' as any)
-      .insert([row] as any)
-      .select('*')
-      .single();
+      .insert([row] as any);
 
+    // IMPORTANT: avoid .select() for anon submissions (RLS blocks SELECT)
     if (error) throw error;
-    return result;
+    return row;
   },
 
   async getAll(filters?: { status?: string }) {
@@ -150,14 +149,13 @@ export const schoolExperienceService = {
       consent_given: data.consent,
     };
 
-    const { data: result, error } = await supabase
+    const { error } = await supabase
       .from('school_experience_registrations' as any)
-      .insert([row] as any)
-      .select('*')
-      .single();
+      .insert([row] as any);
 
+    // IMPORTANT: avoid .select() for anon submissions (RLS blocks SELECT)
     if (error) throw error;
-    return result;
+    return row;
   },
 
   async getAll(filters?: { status?: string }) {
@@ -217,14 +215,13 @@ export const teamBuildingService = {
       consent_given: data.consent,
     };
 
-    const { data: result, error } = await supabase
+    const { error } = await supabase
       .from('team_building_registrations' as any)
-      .insert([row] as any)
-      .select('*')
-      .single();
+      .insert([row] as any);
 
+    // IMPORTANT: avoid .select() for anon submissions (RLS blocks SELECT)
     if (error) throw error;
-    return result;
+    return row;
   },
 
   async getAll(filters?: { status?: string }) {
@@ -286,14 +283,13 @@ export const partiesService = {
       consent_given: data.consent,
     };
 
-    const { data: result, error } = await supabase
+    const { error } = await supabase
       .from('parties_registrations' as any)
-      .insert([row] as any)
-      .select('*')
-      .single();
+      .insert([row] as any);
 
+    // IMPORTANT: avoid .select() for anon submissions (RLS blocks SELECT)
     if (error) throw error;
-    return result;
+    return row;
   },
 
   async getAll(filters?: { status?: string }) {
