@@ -222,7 +222,7 @@ export const seedPrograms = async () => {
       },
     },
     {
-      title: "School Adventures",
+      title: "School Experience Packages",
       slug: "school-experience",
       content: "Complement curriculum with immersive experiential learning for schools.",
       content_type: "program" as const,
