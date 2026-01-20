@@ -81,7 +81,7 @@ const seedServiceItems = async () => {
       metadata: { icon: "Baby", order: 2 },
     },
     {
-      title: "School Adventures",
+      title: "School Experience Packages",
       slug: "service-school-experience",
       content: "Tailored trips and clubs to complement school curriculum.",
       content_type: "service_item" as const,
