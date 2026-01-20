@@ -189,7 +189,7 @@ const Navbar = () => {
                   <ChevronDown size={16} />
                 </button>
                 <div className={cn("absolute top-full left-0 mt-2 w-56 bg-white rounded-lg shadow-lg border opacity-0 invisible transition-all duration-200 z-50", activeDropdown === "schools" && "opacity-100 visible")} onMouseEnter={() => setActiveDropdown("schools")} onMouseLeave={() => setActiveDropdown(null)}>
-                  {programDropdowns.schools.map(item => <Link key={item.path} to={item.path} className="block px-4 py-3 text-gray-700 hover:bg-forest-50 hover:text-forest-600 first:rounded-t-lg last:rounded-b-lg">School Adventures{item.name}
+                  {programDropdowns.schools.map(item => <Link key={item.path} to={item.path} className="block px-4 py-3 text-gray-700 hover:bg-forest-50 hover:text-forest-600 first:rounded-t-lg last:rounded-b-lg">{item.name}
                     </Link>)}
                 </div>
               </li>}
