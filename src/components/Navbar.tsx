@@ -103,7 +103,7 @@ const Navbar = () => {
       name: "Little Forest Explorers",
       path: "/programs/little-forest"
     }, {
-      name: "School Adventure",
+      name: "School Adventures",
       path: "/programs/school-experience"
     }],
     groups: [{
