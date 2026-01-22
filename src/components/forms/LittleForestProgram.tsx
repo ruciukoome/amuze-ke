@@ -362,7 +362,9 @@ const LittleForestProgram = () => {
                         name={`children.${index}.childAge`}
                         control={control}
                         render={({ field }) => (
-                          <Select onValueChange={field.onChange} value={field.value ?? ""}>
+                          // NOTE: Radix Select can misbehave when forced into a controlled empty-string value.
+                          // Keep it uncontrolled (defaultValue) until the user makes a selection.
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
                             <SelectTrigger className="mt-2">
                               <SelectValue placeholder={config.fields.childAge.placeholder} />
                             </SelectTrigger>
