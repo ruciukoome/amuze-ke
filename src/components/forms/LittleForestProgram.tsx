@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -32,7 +32,6 @@ const childSchema = z.object({
   }),
   selectedDates: z.array(z.string()).min(1, 'Select at least one date'),
   nannyRequired: z.boolean().default(false),
-  price: z.number().default(0),
 });
 
 const littleForestSchema = z.object({
@@ -53,7 +52,6 @@ const LittleForestProgram = () => {
   const [showQRModal, setShowQRModal] = useState(false);
   const [registrationResult, setRegistrationResult] = useState<CampRegistration | null>(null);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
-  const [totalAmount, setTotalAmount] = useState(0);
 
   const {
     register,
@@ -72,7 +70,6 @@ const LittleForestProgram = () => {
         childAge: undefined,
         selectedDates: [],
         nannyRequired: false,
-        price: 0,
       }],
     },
   });
@@ -85,16 +82,18 @@ const LittleForestProgram = () => {
   const watchChildren = watch('children');
   const watchConsent = watch('consent');
 
-  // Auto-calculate pricing based on selected dates (single rate)
-  useEffect(() => {
-    let total = 0;
-    watchChildren.forEach((child, index) => {
-      const childPrice = (child.selectedDates?.length || 0) * config.pricing.sessionRate;
-      setValue(`children.${index}.price`, childPrice, { shouldValidate: false });
-      total += childPrice;
-    });
-    setTotalAmount(total);
-  }, [watchChildren, setValue, config.pricing.sessionRate]);
+  // Calculate total amount using useMemo to avoid infinite loops
+  const totalAmount = useMemo(() => {
+    return watchChildren.reduce((total, child) => {
+      return total + (child.selectedDates?.length || 0) * config.pricing.sessionRate;
+    }, 0);
+  }, [watchChildren, config.pricing.sessionRate]);
+
+  // Calculate price per child for display
+  const getChildPrice = (childIndex: number) => {
+    const child = watchChildren[childIndex];
+    return (child?.selectedDates?.length || 0) * config.pricing.sessionRate;
+  };
 
   const onSubmit = async (data: LittleForestFormData) => {
     try {
@@ -104,7 +103,7 @@ const LittleForestProgram = () => {
         email: data.email,
         phone: data.phone,
         emergency_contact: data.emergencyContact,
-        children: data.children.map(child => ({
+        children: data.children.map((child, index) => ({
           childName: child.childName,
           dateOfBirth: '',
           ageRange: child.childAge,
@@ -112,7 +111,7 @@ const LittleForestProgram = () => {
           selectedDays: child.selectedDates.map((_, i) => `Day ${i + 1}`),
           selectedDates: child.selectedDates,
           selectedSessions: {},
-          price: child.price,
+          price: getChildPrice(index),
         })),
         total_amount: totalAmount,
         payment_status: 'unpaid' as const,
@@ -150,9 +149,9 @@ const LittleForestProgram = () => {
           email: data.email,
           programName: 'Little Forest Explorers',
           totalAmount,
-          children: data.children.map(child => ({
+          children: data.children.map((child, index) => ({
             childName: child.childName,
-            price: child.price,
+            price: getChildPrice(index),
             selectedDates: child.selectedDates
           }))
         });
@@ -185,7 +184,6 @@ const LittleForestProgram = () => {
       childAge: undefined,
       selectedDates: [],
       nannyRequired: false,
-      price: 0,
     });
   };
 
