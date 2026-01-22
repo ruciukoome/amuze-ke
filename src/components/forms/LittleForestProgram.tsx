@@ -94,7 +94,7 @@ const LittleForestProgram = () => {
       total += childPrice;
     });
     setTotalAmount(total);
-  }, [watchChildren.map(c => `${c.childName}-${c.selectedDates?.join(',')}`).join('|'), setValue, config.pricing.sessionRate]);
+  }, [watchChildren, setValue, config.pricing.sessionRate]);
 
   const onSubmit = async (data: LittleForestFormData) => {
     try {
