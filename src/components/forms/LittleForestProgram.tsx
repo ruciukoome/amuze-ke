@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -81,6 +81,20 @@ const LittleForestProgram = () => {
 
   const watchChildren = watch('children');
   const watchConsent = watch('consent');
+
+  const handleDatesChange = useCallback(
+    (childIndex: number, dates: string[]) => {
+      setValue(`children.${childIndex}.selectedDates`, dates, { shouldDirty: true });
+    },
+    [setValue]
+  );
+
+  const handleConsentChange = useCallback(
+    (checked: boolean) => {
+      setValue('consent', checked, { shouldDirty: true });
+    },
+    [setValue]
+  );
 
   // Calculate total amount using useMemo to avoid infinite loops
   const totalAmount = useMemo(() => {
@@ -185,10 +199,6 @@ const LittleForestProgram = () => {
       selectedDates: [],
       nannyRequired: false,
     });
-  };
-
-  const handleDatesChange = (childIndex: number, dates: string[]) => {
-    setValue(`children.${childIndex}.selectedDates`, dates);
   };
 
   const schedule = [{
@@ -352,7 +362,7 @@ const LittleForestProgram = () => {
                         name={`children.${index}.childAge`}
                         control={control}
                         render={({ field }) => (
-                          <Select onValueChange={field.onChange} value={field.value}>
+                          <Select onValueChange={field.onChange} value={field.value ?? ""}>
                             <SelectTrigger className="mt-2">
                               <SelectValue placeholder={config.fields.childAge.placeholder} />
                             </SelectTrigger>
@@ -397,8 +407,8 @@ const LittleForestProgram = () => {
                           render={({ field }) => (
                             <Checkbox
                               id={`nanny-${index}`}
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
+                              checked={!!field.value}
+                              onCheckedChange={(v) => field.onChange(v === true)}
                             />
                           )}
                         />
@@ -439,7 +449,7 @@ const LittleForestProgram = () => {
 
               <ConsentDialog
                 checked={watchConsent}
-                onCheckedChange={(checked) => setValue('consent', checked)}
+                onCheckedChange={handleConsentChange}
                 error={errors.consent?.message}
               />
 
