@@ -96,12 +96,13 @@ const LittleForestProgram = () => {
     [setValue]
   );
 
-  // Calculate total amount using useMemo to avoid infinite loops
-  const totalAmount = useMemo(() => {
-    return watchChildren.reduce((total, child) => {
-      return total + (child.selectedDates?.length || 0) * config.pricing.sessionRate;
-    }, 0);
-  }, [watchChildren, config.pricing.sessionRate]);
+  // Calculate total amount.
+  // NOTE: react-hook-form may mutate the `children` array in-place for nested updates.
+  // Avoid memoizing directly on `watchChildren` reference (can become stale) so the
+  // bottom Total Amount always reflects the latest selectedDates.
+  const totalAmount = watchChildren.reduce((total, child) => {
+    return total + (child.selectedDates?.length || 0) * config.pricing.sessionRate;
+  }, 0);
 
   // Calculate price per child for display
   const getChildPrice = (childIndex: number) => {
