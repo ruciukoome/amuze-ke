@@ -32,7 +32,7 @@ const Gallery = () => {
       const { data: files, error } = await supabase.storage
         .from('marketing-assets')
         .list('gallery-images', {
-          limit: 500,
+          limit: 100, // Reduced for faster initial load
           offset: 0,
           sortBy: { column: 'created_at', order: 'desc' }
         });
@@ -131,16 +131,23 @@ const Gallery = () => {
           transitionDelay: `${0.15 * (index % 3)}s`
         }}>
               <div className="relative aspect-[4/3] overflow-hidden">
-                <div className={cn("w-full h-full bg-gray-200 animate-pulse-subtle absolute top-0 left-0", loadedImages.includes(index) ? "opacity-0" : "opacity-100")}></div>
-                <img src={image.src} alt={image.alt} className={cn("w-full h-full object-cover transition-all duration-500 hover:scale-105", loadedImages.includes(index) ? "opacity-100" : "opacity-0")} onLoad={() => handleImageLoad(index)} onError={e => {
-              // Fallback for broken images
-              const target = e.target as HTMLImageElement;
-              target.src = 'https://images.unsplash.com/photo-1472396961693-142e6e269027';
-              handleImageLoad(index);
-            }} />
+                <div className={cn("w-full h-full bg-muted animate-pulse-subtle absolute top-0 left-0", loadedImages.includes(index) ? "opacity-0" : "opacity-100")}></div>
+                <img 
+                  src={image.src} 
+                  alt={image.alt} 
+                  loading="lazy"
+                  decoding="async"
+                  className={cn("w-full h-full object-cover transition-all duration-500 hover:scale-105", loadedImages.includes(index) ? "opacity-100" : "opacity-0")} 
+                  onLoad={() => handleImageLoad(index)} 
+                  onError={e => {
+                    const target = e.target as HTMLImageElement;
+                    target.src = 'https://images.unsplash.com/photo-1472396961693-142e6e269027';
+                    handleImageLoad(index);
+                  }} 
+                />
               </div>
-              <div className="p-4 bg-white">
-                <p className="text-gray-700 text-sm">{image.caption}</p>
+              <div className="p-4 bg-card">
+                <p className="text-muted-foreground text-sm">{image.caption}</p>
               </div>
             </div>)}
         </div>
