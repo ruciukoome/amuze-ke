@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { cn } from "@/lib/utils";
-import { X } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useInView } from "@/hooks/useInView";
 import { supabase } from '@/integrations/supabase/client';
+import SocialShareButtons from './gallery/SocialShareButtons';
 
 interface GalleryImage {
   src: string;
@@ -146,13 +147,38 @@ const Gallery = () => {
       </div>
       
       {activeImage !== null && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4">
-          <button className="absolute top-4 right-4 bg-white/10 hover:bg-white/20 rounded-full p-2 text-white" onClick={closeLightbox}>
+          <button className="absolute top-4 right-4 bg-white/10 hover:bg-white/20 rounded-full p-2 text-white z-10" onClick={closeLightbox}>
             <X size={24} />
           </button>
+          
+          {/* Navigation arrows */}
+          {activeImage > 0 && (
+            <button 
+              className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/10 hover:bg-white/20 rounded-full p-2 text-white z-10"
+              onClick={(e) => { e.stopPropagation(); setActiveImage(activeImage - 1); }}
+            >
+              <ChevronLeft size={24} />
+            </button>
+          )}
+          {activeImage < images.length - 1 && (
+            <button 
+              className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/10 hover:bg-white/20 rounded-full p-2 text-white z-10"
+              onClick={(e) => { e.stopPropagation(); setActiveImage(activeImage + 1); }}
+            >
+              <ChevronRight size={24} />
+            </button>
+          )}
+          
           <div className="relative max-w-6xl w-full max-h-[90vh]">
             <img src={images[activeImage].src} alt={images[activeImage].alt} className="w-full h-full object-contain" />
-            <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white p-4 text-center">
-              {images[activeImage].caption}
+            <div className="absolute bottom-0 left-0 right-0 bg-black/70 text-white p-4">
+              <p className="text-center mb-3">{images[activeImage].caption}</p>
+              <div className="flex justify-center">
+                <SocialShareButtons 
+                  imageUrl={images[activeImage].src} 
+                  caption={images[activeImage].caption} 
+                />
+              </div>
             </div>
           </div>
         </div>}
