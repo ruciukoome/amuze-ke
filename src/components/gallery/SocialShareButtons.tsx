@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Facebook, Twitter, Linkedin, Link, Check } from 'lucide-react';
+import { Facebook, Twitter, Linkedin, Link, Check, Download } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface SocialShareButtonsProps {
@@ -12,6 +12,7 @@ const MARKETING_CAPTION = "✨ Discover the magic of outdoor learning with Amuse
 
 const SocialShareButtons: React.FC<SocialShareButtonsProps> = ({ imageUrl, caption }) => {
   const [copied, setCopied] = React.useState(false);
+  const [downloading, setDownloading] = React.useState(false);
   
   const pageUrl = 'https://amusekenya.co.ke/gallery';
   const shareText = `${caption} - ${MARKETING_CAPTION}`;
@@ -40,9 +41,45 @@ const SocialShareButtons: React.FC<SocialShareButtonsProps> = ({ imageUrl, capti
     }
   };
 
+  const handleDownload = async () => {
+    setDownloading(true);
+    try {
+      const response = await fetch(imageUrl);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      // Extract filename from URL or use caption
+      const filename = caption.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase() + '.jpg';
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      toast.success('Image downloaded successfully!');
+    } catch (err) {
+      toast.error('Failed to download image');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-sm text-white/70 mr-2">Share:</span>
+    <div className="flex items-center gap-2 flex-wrap justify-center">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-9 bg-white/10 hover:bg-white/30 text-white rounded-full transition-colors gap-2 px-4"
+        onClick={handleDownload}
+        disabled={downloading}
+        title="Download image"
+      >
+        <Download className="h-4 w-4" />
+        <span className="text-sm">{downloading ? 'Downloading...' : 'Download'}</span>
+      </Button>
+      
+      <div className="flex items-center gap-1">
+        <span className="text-sm text-white/70 mr-1">Share:</span>
       
       <Button
         variant="ghost"
@@ -95,6 +132,7 @@ const SocialShareButtons: React.FC<SocialShareButtonsProps> = ({ imageUrl, capti
       >
         {copied ? <Check className="h-4 w-4" /> : <Link className="h-4 w-4" />}
       </Button>
+      </div>
     </div>
   );
 };
