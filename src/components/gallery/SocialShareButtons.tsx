@@ -13,7 +13,7 @@ const MARKETING_CAPTION = "✨ Discover the magic of outdoor learning with Amuse
 const SocialShareButtons: React.FC<SocialShareButtonsProps> = ({ imageUrl, caption }) => {
   const [copied, setCopied] = React.useState(false);
   
-  const pageUrl = window.location.origin + '/gallery';
+  const pageUrl = 'https://amusekenya.co.ke/gallery';
   const shareText = `${caption} - ${MARKETING_CAPTION}`;
   const encodedText = encodeURIComponent(shareText);
   const encodedUrl = encodeURIComponent(pageUrl);
