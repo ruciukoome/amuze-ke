@@ -1,146 +1,156 @@
 
-# Security Enhancement Plan for Registration Forms
+# Plan: Fix Page Loading Flash Issues
 
-## Overview
-This plan adds two layers of security to all registration forms without modifying existing functionality:
-1. **Rate Limiting** - Prevents Denial of Service (DoS) attacks via an Edge Function middleware
-2. **Duplicate Submission Prevention** - Stops users from submitting the same form multiple times
+## Problem Summary
+When registration pages load, users see a brief flash of:
+1. Navigation items that should be hidden (based on CMS settings)
+2. Default/fallback images before actual CMS content loads
 
----
+This creates an unprofessional, jarring user experience.
 
-## Current State Analysis
-- Forms use `isSubmitting` to disable buttons during processing (basic UI protection)
-- No server-side rate limiting exists
-- No fingerprinting or hash-based duplicate detection
-- The `express-rate-limit` package is installed but unused
-- Existing visitor/session ID infrastructure in `siteAnalyticsService.ts` can be leveraged
+## Root Causes
 
----
+### Navigation Flash
+- `navSettings` starts as empty object `{}`
+- Visibility checks like `navSettings.home !== false` return `true` when value is `undefined`
+- Hidden navigation items appear until settings load from database
 
-## Implementation Architecture
+### Image/Content Flash  
+- Registration pages either show minimal loading UI or no loading state at all
+- `DynamicMedia` component immediately shows fallback image when `mediaUrl` is undefined
+- CMS content loads asynchronously after initial render
+
+## Solution Architecture
 
 ```text
-+------------------+     +---------------------+     +------------------+
-|  Registration    |---->|  Rate-Limit Edge    |---->|  Supabase        |
-|  Form (Client)   |     |  Function           |     |  Database        |
-+------------------+     +---------------------+     +------------------+
-       |                         |
-       |  Submission Hash        |  IP + Window Check
-       v                         v
-+------------------+     +---------------------+
-|  localStorage    |     |  rate_limits table  |
-|  Recent Subs     |     |  (server-side)      |
-+------------------+     +---------------------+
+                      CURRENT STATE                              FIXED STATE
+┌────────────────────────────────────────────┐     ┌────────────────────────────────────────────┐
+│  Page Load                                 │     │  Page Load                                 │
+│  ├── Navbar renders with all items visible │     │  ├── Navbar shows nothing (settingsLoaded  │
+│  ├── Default images render immediately     │     │  │   = false)                              │
+│  ├── CMS fetch starts                      │     │  ├── Skeleton placeholders for images      │
+│  ├── Flash! Items hide once settings load  │     │  ├── CMS fetch completes                   │
+│  └── Flash! Images swap to CMS content     │     │  └── Smooth transition to actual content   │
+└────────────────────────────────────────────┘     └────────────────────────────────────────────┘
 ```
 
----
+## Implementation Plan
 
-## Part 1: Client-Side Duplicate Prevention
+### Task 1: Fix Navigation Settings Loading State
+**File:** `src/components/Navbar.tsx`
 
-### New Service: `src/services/formSecurityService.ts`
-Creates a utility service that:
-- Generates a SHA-256 hash of form data (email + phone + children/participants)
-- Stores recent submission hashes in localStorage with timestamps
-- Blocks submissions if identical data was sent within a configurable window (default: 5 minutes)
-- Provides a `canSubmit(formData)` check that returns `true/false`
-- Provides `recordSubmission(formData)` to store after success
+**Changes:**
+- Add a `settingsLoaded` state (boolean, initially `false`)
+- Set `settingsLoaded = true` after `loadNavigationSettings()` completes
+- Modify visibility checks to hide navigation items until settings are loaded:
+  - Change `navSettings.home !== false` to `settingsLoaded && navSettings.home !== false`
+- This ensures hidden items never flash - they remain hidden until we explicitly know they should be visible
 
-### Form Updates
-Each registration form will:
-1. Import `formSecurityService`
-2. Call `canSubmit()` before starting submission
-3. Show a user-friendly message if duplicate detected
-4. Call `recordSubmission()` after successful submission
+### Task 2: Create Reusable Registration Page Skeleton
+**New File:** `src/components/skeletons/RegistrationPageSkeleton.tsx`
 
-**Forms to update:**
-- `HolidayCampForm.tsx`
-- `DayCampsProgram.tsx`
-- `LittleForestProgram.tsx`
-- `KenyanExperiencesProgram.tsx`
-- `HomeschoolingProgram.tsx`
-- `SchoolExperienceProgram.tsx`
-- `TeamBuildingProgram.tsx`
-- `PartiesProgram.tsx`
-- `QuickGroundRegistration.tsx`
-- `GroundRegistrationTab.tsx`
+**Features:**
+- Mirrors the two-column layout of registration pages
+- Left column: Skeleton for title, subtitle, image placeholder, content cards
+- Right column: Skeleton for form card
+- Uses existing `Skeleton` component from UI library
+- Provides smooth loading experience matching the final layout
 
----
+### Task 3: Update DynamicMedia Component
+**File:** `src/components/content/DynamicMedia.tsx`
 
-## Part 2: Server-Side Rate Limiting
+**Changes:**
+- Add optional `isLoading` prop
+- When `isLoading` is true, render a skeleton placeholder instead of fallback image
+- This prevents default images from flashing during initial page load
 
-### New Edge Function: `supabase/functions/rate-limit-check/index.ts`
-A lightweight function that:
-- Receives the visitor ID and form type
-- Checks a `rate_limits` table for recent submissions from this visitor
-- Returns `{ allowed: true/false, retryAfter: seconds }`
-- Uses a sliding window algorithm (e.g., max 3 submissions per 5 minutes per visitor)
+### Task 4: Update Registration Page Components
 
-### Database Migration: `public/supabase/migrations/20250325_rate_limiting.sql`
-Creates:
-- `rate_limits` table with columns: `id`, `visitor_id`, `form_type`, `ip_address`, `submitted_at`
-- Index on `(visitor_id, form_type, submitted_at)`
-- Auto-cleanup job or TTL policy to remove records older than 1 hour
-- RLS policy allowing anonymous inserts
+**Files to update:**
+- `src/components/forms/SchoolExperienceProgram.tsx`
+- `src/components/forms/HomeschoolingProgram.tsx`
+- `src/components/forms/KenyanExperiencesProgram.tsx`
+- `src/components/forms/LittleForestProgram.tsx`
+- `src/components/forms/TeamBuildingProgram.tsx`
+- `src/components/forms/PartiesProgram.tsx`
 
-### Service Update: `src/services/formSecurityService.ts`
-Add method `checkServerRateLimit(visitorId, formType)` that:
-- Calls the edge function before each submission
-- Returns rate limit status
-- Gracefully fails open (allows submission if edge function is unreachable)
+**Changes:**
+- Replace simple spinner/text loading states with `RegistrationPageSkeleton`
+- For pages without loading states (Parties, Team Building), add CMS loading detection
+- Pass `isLoading` prop to `DynamicMedia` components
 
----
+### Task 5: Update Camp Page Components
 
-## Part 3: Optional Server-Side Duplicate Prevention
+**Files to update:**
+- `src/pages/camps/EasterCamp.tsx`
+- `src/pages/camps/SummerCamp.tsx`
+- `src/pages/camps/EndYearCamp.tsx`
+- `src/pages/camps/MidTermCamp.tsx`
+- (and other camp pages)
 
-### Add submission hash to database
-- Store a hash of key form fields (email + timestamp rounded to minute) in the registration tables
-- Add a unique partial index to catch near-simultaneous identical submissions
-- This catches network-retry edge cases where the same request is sent twice
-
----
+**Changes:**
+- Replace "Loading..." text with proper skeleton layout
+- Use `RegistrationPageSkeleton` for consistent loading experience
 
 ## Technical Details
 
-### Submission Hash Generation
-```typescript
-// Example hash generation
-async function generateSubmissionHash(data: FormData): Promise<string> {
-  const key = `${data.email}|${data.phone}|${JSON.stringify(data.children || data.participants)}`;
-  const encoder = new TextEncoder();
-  const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(key));
-  return Array.from(new Uint8Array(hashBuffer))
-    .map(b => b.toString(16).padStart(2, '0'))
-    .join('');
-}
+### Skeleton Component Structure
+```
+RegistrationPageSkeleton
+├── Container (matches page layout)
+│   ├── Left Column
+│   │   ├── Skeleton for page title
+│   │   ├── Skeleton for subtitle/description
+│   │   ├── Skeleton for featured image (h-80)
+│   │   └── Skeleton for content cards
+│   └── Right Column
+│       └── Skeleton for form card (sticky)
 ```
 
-### Rate Limit Configuration
-- Window: 5 minutes
-- Max submissions per window: 3
-- Configurable per form type (camps may allow more than parties)
+### Navigation Loading Logic
+```
+// Before
+navSettings.home !== false  // Shows when undefined (flash)
 
----
+// After  
+settingsLoaded && navSettings.home !== false  // Hidden until loaded
+```
+
+### DynamicMedia Enhancement
+```
+// New signature
+interface DynamicMediaProps {
+  mediaType?: 'photo' | 'video';
+  mediaUrl?: string;
+  fallbackImage: string;
+  thumbnailUrl?: string;
+  altText?: string;
+  className?: string;
+  isLoading?: boolean;  // NEW PROP
+}
+
+// When isLoading=true, show skeleton instead of fallback
+```
 
 ## Files to Create
-1. `src/services/formSecurityService.ts` - Client-side security utilities
-2. `supabase/functions/rate-limit-check/index.ts` - Server-side rate limiting
-3. `public/supabase/migrations/20250325_rate_limiting.sql` - Database table for rate limits
+1. `src/components/skeletons/RegistrationPageSkeleton.tsx`
 
 ## Files to Modify
-1. `supabase/config.toml` - Register new edge function
-2. All 10 registration form components (minimal changes to call security checks)
+1. `src/components/Navbar.tsx` - Add settingsLoaded state
+2. `src/components/content/DynamicMedia.tsx` - Add isLoading prop with skeleton
+3. `src/components/forms/SchoolExperienceProgram.tsx` - Use skeleton loading
+4. `src/components/forms/HomeschoolingProgram.tsx` - Use skeleton loading
+5. `src/components/forms/KenyanExperiencesProgram.tsx` - Use skeleton loading
+6. `src/components/forms/LittleForestProgram.tsx` - Use skeleton loading
+7. `src/components/forms/TeamBuildingProgram.tsx` - Add loading state
+8. `src/components/forms/PartiesProgram.tsx` - Add loading state
+9. `src/pages/camps/EasterCamp.tsx` - Use skeleton loading
+10. `src/pages/camps/SummerCamp.tsx` - Use skeleton loading
+11. `src/pages/camps/EndYearCamp.tsx` - Use skeleton loading
+12. Other camp pages as needed
 
----
-
-## User Experience
-- If duplicate detected: "You've already submitted this registration. Please wait a few minutes or contact us if you need to make changes."
-- If rate limited: "Too many submission attempts. Please wait X seconds before trying again."
-- All checks happen before the form submission starts, so the user gets immediate feedback
-
----
-
-## Security Notes
-- Client-side checks are convenience only; they can be bypassed
-- Server-side rate limiting is the authoritative protection layer
-- Rate limits fail open to prevent blocking legitimate users if the edge function is down
-- Hash-based duplicate detection does not store sensitive data (only the hash)
+## Expected Outcome
+- Navigation items that should be hidden will never flash during page load
+- Registration pages will show structured skeleton loaders matching the final layout
+- No flash of default/fallback images before CMS content loads
+- Smooth, professional loading experience across all registration pages
