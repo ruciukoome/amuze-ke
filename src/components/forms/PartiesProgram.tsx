@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useForm, Controller, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -19,6 +19,8 @@ import DatePickerField from "./DatePickerField";
 import { RefundPolicyDialog } from "./RefundPolicyDialog";
 import { leadsService } from '@/services/leadsService';
 import { performSecurityChecks, recordSubmission } from '@/services/formSecurityService';
+import { cmsService } from '@/services/cmsService';
+import { usePartiesPageConfig, PartiesPageConfig } from '@/hooks/usePartiesPageConfig';
 
 const childSchema = z.object({
   childName: z.string().min(1, "Child name is required").max(100),
@@ -110,6 +112,7 @@ const partyOptions: PartyOption[] = [
 
 const PartiesProgram = () => {
   const [selectedPartyOption, setSelectedPartyOption] = useState<PartyOption | null>(null);
+  const { config: cmsConfig, isLoading: isCmsLoading } = usePartiesPageConfig();
 
   const {
     register,
