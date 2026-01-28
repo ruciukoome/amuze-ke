@@ -140,9 +140,16 @@ const TeamBuildingProgram = () => {
   useEffect(() => {
     const loadCMSContent = async () => {
       try {
-        const content = await cmsService.getContentBySlug('team-building-page', 'camp_page');
-        if (content?.metadata) {
-          setCmsConfig(content.metadata as CMSConfig);
+        // Try experience_page first (new unified format)
+        let content = await cmsService.getContentBySlug('team-building-page', 'experience_page');
+        if (content?.metadata?.pageConfig) {
+          setCmsConfig(content.metadata.pageConfig as CMSConfig);
+        } else {
+          // Fallback to camp_page for backwards compatibility
+          content = await cmsService.getContentBySlug('team-building-page', 'camp_page');
+          if (content?.metadata) {
+            setCmsConfig(content.metadata as CMSConfig);
+          }
         }
       } catch (error) {
         console.error('Error loading CMS content:', error);
