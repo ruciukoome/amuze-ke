@@ -55,44 +55,9 @@ const handler = async (req: Request): Promise<Response> => {
     });
   }
 
-  // Validate authentication
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader?.startsWith('Bearer ')) {
-    console.error('❌ No valid authorization header');
-    return new Response(
-      JSON.stringify({ error: 'Unauthorized' }),
-      { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
-
-  const supabaseUrl = Deno.env.get('SUPABASE_URL');
-  const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  
-  if (!supabaseUrl || !supabaseAnonKey) {
-    console.error('❌ Supabase credentials not configured');
-    return new Response(
-      JSON.stringify({ error: 'Server configuration error' }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
-
-  // Verify the JWT token
-  const authSupabase = createClient(supabaseUrl, supabaseAnonKey, {
-    global: { headers: { Authorization: authHeader } }
-  });
-
-  const token = authHeader.replace('Bearer ', '');
-  const { data: claimsData, error: claimsError } = await authSupabase.auth.getClaims(token);
-  
-  if (claimsError || !claimsData?.claims) {
-    console.error('❌ Invalid token:', claimsError?.message);
-    return new Response(
-      JSON.stringify({ error: 'Unauthorized' }),
-      { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
-
-  console.log('✅ User authenticated:', claimsData.claims.sub);
+  // NOTE: This endpoint is intentionally public (no JWT required) because it's
+  // called after anonymous form submissions. We validate input data instead.
+  console.log('📥 Processing confirmation email request (public endpoint)');
 
   try {
     // Get environment variables
