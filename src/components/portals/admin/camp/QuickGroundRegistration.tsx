@@ -4,7 +4,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, X, Loader2 } from 'lucide-react';
+import { Plus, X, Loader2, Mail } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -65,6 +66,7 @@ interface QuickGroundRegistrationProps {
 export const QuickGroundRegistration: React.FC<QuickGroundRegistrationProps> = ({ onComplete }) => {
   const { user } = useSupabaseAuth();
   const [submitting, setSubmitting] = useState(false);
+  const [sendEmail, setSendEmail] = useState(true);
 
   const { register, control, handleSubmit, watch, setValue, reset, formState: { errors } } = useForm<QuickRegForm>({
     resolver: zodResolver(quickRegSchema),
@@ -161,7 +163,8 @@ export const QuickGroundRegistration: React.FC<QuickGroundRegistrationProps> = (
 
         toast.success(`Registered! #${registration.registration_number}`);
 
-        // Send confirmation + admin notification emails
+        // Send confirmation + admin notification emails (if enabled)
+        if (sendEmail) {
         try {
           const campLabel = CAMP_TYPES.find(c => c.value === data.campType)?.label || data.campType;
           await supabase.functions.invoke('send-confirmation-email', {
@@ -189,6 +192,7 @@ export const QuickGroundRegistration: React.FC<QuickGroundRegistrationProps> = (
           });
         } catch (emailError) {
           console.error('Email notification failed:', emailError);
+        }
         }
 
         // Record successful submission for duplicate prevention
@@ -314,6 +318,19 @@ export const QuickGroundRegistration: React.FC<QuickGroundRegistrationProps> = (
             placeholder="0"
           />
         </div>
+      </div>
+
+      {/* Email Toggle */}
+      <div className="flex items-center space-x-2">
+        <Checkbox
+          id="sendEmail"
+          checked={sendEmail}
+          onCheckedChange={(checked) => setSendEmail(checked === true)}
+        />
+        <Label htmlFor="sendEmail" className="flex items-center gap-1.5 text-sm cursor-pointer">
+          <Mail className="h-3.5 w-3.5" />
+          Send confirmation email to client
+        </Label>
       </div>
 
       {/* Notes */}
