@@ -16,6 +16,7 @@ import { leadsService } from '@/services/leadsService';
 import { CampRegistration } from '@/types/campRegistration';
 import { useSupabaseAuth } from '@/hooks/useSupabaseAuth';
 import { performSecurityChecks, recordSubmission } from '@/services/formSecurityService';
+import { supabase } from '@/integrations/supabase/client';
 
 const childSchema = z.object({
   childName: z.string().min(2, 'Name required'),
@@ -159,7 +160,37 @@ export const QuickGroundRegistration: React.FC<QuickGroundRegistrationProps> = (
         });
 
         toast.success(`Registered! #${registration.registration_number}`);
-        
+
+        // Send confirmation + admin notification emails
+        try {
+          const campLabel = CAMP_TYPES.find(c => c.value === data.campType)?.label || data.campType;
+          await supabase.functions.invoke('send-confirmation-email', {
+            body: {
+              email: data.email,
+              programType: data.campType,
+              registrationDetails: {
+                parentName: data.parentName,
+                campTitle: `${campLabel} (Walk-in)`,
+                registrationId: registration.id,
+                registrationNumber: registration.registration_number,
+                children: data.children.map(child => ({
+                  childName: child.childName,
+                  ageRange: child.ageRange,
+                  selectedDates: [new Date().toISOString().split('T')[0]],
+                  selectedSessions: { [new Date().toISOString().split('T')[0]]: data.sessionType },
+                  price: sessionPrice,
+                })),
+              },
+              invoiceDetails: {
+                totalAmount,
+                paymentMethod: 'cash_ground',
+              },
+            },
+          });
+        } catch (emailError) {
+          console.error('Email notification failed:', emailError);
+        }
+
         // Record successful submission for duplicate prevention
         await recordSubmission(data, 'ground-registration');
         
