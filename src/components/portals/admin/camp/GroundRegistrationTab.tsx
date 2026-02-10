@@ -5,7 +5,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { UserPlus, Plus, X, Loader2 } from 'lucide-react';
+import { UserPlus, Plus, X, Loader2, Mail } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { supabase } from '@/integrations/supabase/client';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -63,6 +65,7 @@ const SESSIONS = [
 export const GroundRegistrationTab: React.FC = () => {
   const { user } = useSupabaseAuth();
   const [submitting, setSubmitting] = useState(false);
+  const [sendEmail, setSendEmail] = useState(true);
   const [showQRModal, setShowQRModal] = useState(false);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
   const [completedRegistration, setCompletedRegistration] = useState<any>(null);
@@ -214,10 +217,42 @@ export const GroundRegistrationTab: React.FC = () => {
         setCompletedRegistration(registration);
         setShowQRModal(true);
 
+        toast.success('Ground registration completed successfully!');
+
+        // Send confirmation + admin notification emails (if enabled)
+        if (sendEmail) {
+          try {
+            const campLabel = CAMP_TYPES.find(c => c.value === data.campType)?.label || data.campType;
+            await supabase.functions.invoke('send-confirmation-email', {
+              body: {
+                email: data.email,
+                programType: data.campType,
+                registrationDetails: {
+                  parentName: data.parentName,
+                  campTitle: `${campLabel} (Walk-in)`,
+                  registrationId: registration.id,
+                  registrationNumber: registration.registration_number,
+                  children: data.children.map(child => ({
+                    childName: child.childName,
+                    ageRange: child.ageRange,
+                    selectedDates: child.selectedDates || child.selectedDays,
+                    selectedSessions: child.selectedSessions,
+                    price: child.price,
+                  })),
+                },
+                invoiceDetails: {
+                  totalAmount,
+                  paymentMethod: 'cash_ground',
+                },
+              },
+            });
+          } catch (emailError) {
+            console.error('Email notification failed:', emailError);
+          }
+        }
+
         // Record successful submission for duplicate prevention
         await recordSubmission(data, 'ground-registration');
-
-        toast.success('Ground registration completed successfully!');
       }
     } catch (error) {
       console.error('Ground registration error:', error);
@@ -511,6 +546,19 @@ export const GroundRegistrationTab: React.FC = () => {
                   />
                 </div>
               </div>
+            </div>
+
+            {/* Email Toggle */}
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="sendEmailFull"
+                checked={sendEmail}
+                onCheckedChange={(checked) => setSendEmail(checked === true)}
+              />
+              <Label htmlFor="sendEmailFull" className="flex items-center gap-1.5 text-sm cursor-pointer">
+                <Mail className="h-3.5 w-3.5" />
+                Send confirmation email to client
+              </Label>
             </div>
 
             {/* Submit Button */}
