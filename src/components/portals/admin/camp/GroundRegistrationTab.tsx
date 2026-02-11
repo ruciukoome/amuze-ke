@@ -168,16 +168,35 @@ export const GroundRegistrationTab: React.FC = () => {
         email: data.email,
         phone: data.phone,
         emergency_contact: `${data.emergencyContact} (${data.emergencyPhone})`,
-        children: data.children.map(child => ({
-          childName: child.childName || '',
-          dateOfBirth: child.dateOfBirth || '',
-          ageRange: child.ageRange || '',
-          specialNeeds: child.specialNeeds || '',
-          selectedDays: child.selectedDays || [],
-          selectedDates: child.selectedDates || [],
-          selectedSessions: child.selectedSessions || [],
-          price: child.price || 0
-        })),
+        children: data.children.map(child => {
+          // Determine actual dates for attendance tracking
+          const today = new Date().toISOString().split('T')[0];
+          let actualDates: string[] = child.selectedDates || [];
+          
+          if (registrationMode === 'walkin_today') {
+            // Ensure today's date is in selectedDates for attendance tracking
+            if (!actualDates.includes(today)) {
+              actualDates = [...actualDates, today];
+            }
+          } else if (registrationMode === 'book_future' && bookingDate) {
+            // Add the future booking date to selectedDates
+            const futureDate = bookingDate.toISOString().split('T')[0];
+            if (!actualDates.includes(futureDate)) {
+              actualDates = [...actualDates, futureDate];
+            }
+          }
+
+          return {
+            childName: child.childName || '',
+            dateOfBirth: child.dateOfBirth || '',
+            ageRange: child.ageRange || '',
+            specialNeeds: child.specialNeeds || '',
+            selectedDays: child.selectedDays || [],
+            selectedDates: actualDates,
+            selectedSessions: child.selectedSessions || [],
+            price: child.price || 0
+          };
+        }),
         total_amount: totalAmount,
         payment_status: paymentStatus,
         payment_method: 'cash_ground',
