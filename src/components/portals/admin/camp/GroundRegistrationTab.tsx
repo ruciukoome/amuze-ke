@@ -5,7 +5,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { UserPlus, Plus, X, Loader2, Mail, CalendarCheck, CalendarPlus } from 'lucide-react';
+import { UserPlus, Plus, X, Loader2, Mail, CalendarCheck, CalendarPlus, CalendarIcon } from 'lucide-react';
+import { format } from 'date-fns';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
 import { Checkbox } from '@/components/ui/checkbox';
 import { supabase } from '@/integrations/supabase/client';
 import { attendanceService } from '@/services/attendanceService';
@@ -68,6 +72,7 @@ export const GroundRegistrationTab: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [sendEmail, setSendEmail] = useState(true);
   const [registrationMode, setRegistrationMode] = useState<'walkin_today' | 'book_future'>('walkin_today');
+  const [bookingDate, setBookingDate] = useState<Date | undefined>(undefined);
   const [showQRModal, setShowQRModal] = useState(false);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
   const [completedRegistration, setCompletedRegistration] = useState<any>(null);
@@ -138,6 +143,12 @@ export const GroundRegistrationTab: React.FC = () => {
   };
 
   const onSubmit = async (data: GroundRegistrationForm) => {
+    // Validate booking date for future bookings
+    if (registrationMode === 'book_future' && !bookingDate) {
+      toast.error('Please select a booking date for the future reservation.');
+      return;
+    }
+
     // Security checks: prevent duplicates and rate limiting
     const securityCheck = await performSecurityChecks(data, 'ground-registration');
     if (!securityCheck.allowed) {
@@ -237,7 +248,8 @@ export const GroundRegistrationTab: React.FC = () => {
             toast.success('Registration completed! (Attendance marking failed - please mark manually)');
           }
         } else {
-          toast.success('Future booking registration completed successfully!');
+          const formattedDate = bookingDate ? format(bookingDate, 'PPP') : '';
+          toast.success(`Booking registered for ${formattedDate}!`);
         }
 
         // Send confirmation + admin notification emails (if enabled)
@@ -332,6 +344,41 @@ export const GroundRegistrationTab: React.FC = () => {
                   </div>
                 </button>
               </div>
+
+              {/* Future date picker */}
+              {registrationMode === 'book_future' && (
+                <div className="mt-3">
+                  <Label className="text-sm font-medium">Booking Date *</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className={cn(
+                          "w-full sm:w-[280px] justify-start text-left font-normal mt-1",
+                          !bookingDate && "text-muted-foreground"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {bookingDate ? format(bookingDate, "PPP") : <span>Select booking date</span>}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={bookingDate}
+                        onSelect={setBookingDate}
+                        disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
+                        initialFocus
+                        className={cn("p-3 pointer-events-auto")}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  {registrationMode === 'book_future' && !bookingDate && (
+                    <p className="text-xs text-muted-foreground mt-1">Please select the date the child will attend</p>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Parent/Guardian Information */}
