@@ -63,7 +63,7 @@ const CAMP_TYPES = [
 const AGE_RANGES = ['3-5', '6-9', '10-13', '14-17'];
 const DAYS = ['Day 1', 'Day 2', 'Day 3', 'Day 4', 'Day 5'];
 const SESSIONS = [
-  { value: 'full', label: 'Full Day (8AM-5PM)', price: 2500 },
+  { value: 'full', label: 'Full Day (9 AM-3 PM)', price: 2500 },
   { value: 'half', label: 'Half Day (8AM-12PM)', price: 1500 }
 ];
 
