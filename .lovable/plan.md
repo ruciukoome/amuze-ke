@@ -1,65 +1,126 @@
 
 
-# Add Email Notifications to Ground Registration Form
+## Fix: System Settings and Company Settings RLS Policies + Add Maintenance Banner
 
-## Overview
-Add confirmation email sending (both client and admin notification) to the Quick Ground Registration form used by admins for walk-in clients. This follows the exact same pattern already used by all other registration forms.
+### Problem
 
-## What Changes
+Two issues exist:
 
-**Single file edit**: `src/components/portals/admin/camp/QuickGroundRegistration.tsx`
+1. **RLS policy problem**: The policies on `system_settings` and `company_settings` use `FOR ALL` without a `WITH CHECK` clause, and the role values are not cast to `::app_role`. Other working tables in this project all use explicit `::app_role` casts (e.g., `'admin'::app_role`). This causes writes (INSERT/UPDATE via upsert) to silently fail or return empty results.
 
-After the successful registration (line ~161, after the `toast.success` call), add a call to `supabase.functions.invoke('send-confirmation-email', ...)` with the walk-in registration details. This will trigger:
-1. A confirmation email to the client's email address
-2. A parallel admin notification email to amusekenya@gmail.com
+2. **No maintenance banner on public site**: The maintenance mode toggle saves to the database but nothing on the public-facing site reads or displays it.
 
-## Technical Details
+---
 
-### Code Changes
+### Step 1: Fix RLS Policies (Run in Supabase SQL Editor)
 
-1. **Add Supabase import** at the top of the file:
-   ```typescript
-   import { supabase } from '@/integrations/supabase/client';
-   ```
+You need to run this SQL in your Supabase SQL Editor to drop and recreate the policies with proper casting and WITH CHECK clauses:
 
-2. **Add email invocation** inside the `onSubmit` handler, after the successful registration block (after `toast.success` on line 161), before `recordSubmission`:
-   ```typescript
-   // Send confirmation + admin notification emails
-   try {
-     const campLabel = CAMP_TYPES.find(c => c.value === data.campType)?.label || data.campType;
-     await supabase.functions.invoke('send-confirmation-email', {
-       body: {
-         email: data.email,
-         programType: data.campType,
-         registrationDetails: {
-           parentName: data.parentName,
-           campTitle: `${campLabel} (Walk-in)`,
-           registrationId: registration.id,
-           registrationNumber: registration.registration_number,
-           children: data.children.map(child => ({
-             childName: child.childName,
-             ageRange: child.ageRange,
-             selectedDates: [new Date().toISOString().split('T')[0]],
-             selectedSessions: { [new Date().toISOString().split('T')[0]]: data.sessionType },
-             price: sessionPrice,
-           })),
-         },
-         invoiceDetails: {
-           totalAmount,
-           paymentMethod: 'cash_ground',
-         },
-       },
-     });
-   } catch (emailError) {
-     console.error('Email notification failed:', emailError);
-     // Don't block registration success if email fails
-   }
-   ```
+```sql
+-- Fix system_settings policies
+DROP POLICY IF EXISTS "Admins can manage system_settings" ON public.system_settings;
 
-### Why this is safe
-- The email call is wrapped in a try/catch so email failures won't break the registration flow
-- The `send-confirmation-email` function already handles both client and admin emails
-- The Edge Function is already a public endpoint (no JWT required), and is already deployed
-- No changes needed to other forms or the Edge Function itself
-- Ground registration already has a higher rate limit (10/5min) configured in the rate-limit-check function
+CREATE POLICY "system_settings_select"
+  ON public.system_settings FOR SELECT TO authenticated
+  USING (
+    public.has_role(auth.uid(), 'admin'::app_role) OR
+    public.has_role(auth.uid(), 'ceo'::app_role)
+  );
+
+CREATE POLICY "system_settings_insert"
+  ON public.system_settings FOR INSERT TO authenticated
+  WITH CHECK (
+    public.has_role(auth.uid(), 'admin'::app_role) OR
+    public.has_role(auth.uid(), 'ceo'::app_role)
+  );
+
+CREATE POLICY "system_settings_update"
+  ON public.system_settings FOR UPDATE TO authenticated
+  USING (
+    public.has_role(auth.uid(), 'admin'::app_role) OR
+    public.has_role(auth.uid(), 'ceo'::app_role)
+  )
+  WITH CHECK (
+    public.has_role(auth.uid(), 'admin'::app_role) OR
+    public.has_role(auth.uid(), 'ceo'::app_role)
+  );
+
+CREATE POLICY "system_settings_delete"
+  ON public.system_settings FOR DELETE TO authenticated
+  USING (
+    public.has_role(auth.uid(), 'admin'::app_role) OR
+    public.has_role(auth.uid(), 'ceo'::app_role)
+  );
+
+-- Fix company_settings policies
+DROP POLICY IF EXISTS "Admins can manage company_settings" ON public.company_settings;
+
+CREATE POLICY "company_settings_select"
+  ON public.company_settings FOR SELECT TO authenticated
+  USING (
+    public.has_role(auth.uid(), 'admin'::app_role) OR
+    public.has_role(auth.uid(), 'ceo'::app_role)
+  );
+
+CREATE POLICY "company_settings_insert"
+  ON public.company_settings FOR INSERT TO authenticated
+  WITH CHECK (
+    public.has_role(auth.uid(), 'admin'::app_role) OR
+    public.has_role(auth.uid(), 'ceo'::app_role)
+  );
+
+CREATE POLICY "company_settings_update"
+  ON public.company_settings FOR UPDATE TO authenticated
+  USING (
+    public.has_role(auth.uid(), 'admin'::app_role) OR
+    public.has_role(auth.uid(), 'ceo'::app_role)
+  )
+  WITH CHECK (
+    public.has_role(auth.uid(), 'admin'::app_role) OR
+    public.has_role(auth.uid(), 'ceo'::app_role)
+  );
+
+CREATE POLICY "company_settings_delete"
+  ON public.company_settings FOR DELETE TO authenticated
+  USING (
+    public.has_role(auth.uid(), 'admin'::app_role) OR
+    public.has_role(auth.uid(), 'ceo'::app_role)
+  );
+```
+
+This matches the exact pattern used by all other working tables in the project.
+
+---
+
+### Step 2: Add Maintenance Banner to Public Site
+
+Create a new `MaintenanceBanner` component and add it to `Index.tsx`.
+
+**New file: `src/components/MaintenanceBanner.tsx`**
+- On mount, queries `system_settings` for `maintenance_mode` and `maintenance_message` using the Supabase anon key
+- Since the current RLS only allows authenticated admin/ceo users to read, the banner query needs a workaround: use a **public read policy** specifically for the two maintenance keys, OR use an edge function
+- Simplest approach: add one more SELECT policy allowing anon users to read only the `maintenance_mode` and `maintenance_message` keys:
+
+```sql
+CREATE POLICY "Public can read maintenance settings"
+  ON public.system_settings FOR SELECT TO anon
+  USING (key IN ('maintenance_mode', 'maintenance_message'));
+```
+
+- The component displays a warning banner at the top of the page with the custom message when `maintenance_mode = 'true'`
+- Uses existing design tokens (warning/amber styling with existing border-radius and font)
+
+**Modified file: `src/pages/Index.tsx`**
+- Import and render `MaintenanceBanner` right after the `Navbar`, before the hero section
+
+---
+
+### Summary of Changes
+
+| Action | Target |
+|--------|--------|
+| **You run SQL** | Fix RLS policies with `::app_role` casts and proper WITH CHECK clauses |
+| **You run SQL** | Add anon SELECT policy for maintenance keys |
+| **Create file** | `src/components/MaintenanceBanner.tsx` — reads maintenance settings, shows banner |
+| **Edit file** | `src/pages/Index.tsx` — add MaintenanceBanner component |
 
