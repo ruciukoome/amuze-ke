@@ -85,13 +85,23 @@ const SystemSettingsPanel: React.FC = () => {
   const saveSettings = async () => {
     setSaving(true);
     try {
-      const upserts = Object.entries(settings).map(([key, value]) => ({ key, value }));
+      const { data: userData } = await supabase.auth.getUser();
+      const userId = userData?.user?.id;
 
-      const { error } = await (supabase as any)
-        .from('system_settings')
-        .upsert(upserts, { onConflict: 'key' });
+      // Save each setting individually to handle both insert and update
+      for (const [key, value] of Object.entries(settings)) {
+        const { error } = await (supabase as any)
+          .from('system_settings')
+          .upsert(
+            { key, value, updated_by: userId, updated_at: new Date().toISOString() },
+            { onConflict: 'key' }
+          );
 
-      if (error) throw error;
+        if (error) {
+          console.error(`Failed to save setting "${key}":`, error);
+          throw error;
+        }
+      }
 
       await auditLogService.logEvent({
         action: 'system_settings_updated',
@@ -101,9 +111,9 @@ const SystemSettingsPanel: React.FC = () => {
       });
 
       toast({ title: 'Settings Saved', description: 'System settings have been updated successfully.' });
-    } catch (e) {
+    } catch (e: any) {
       console.error('Failed to save settings:', e);
-      toast({ title: 'Error', description: 'Failed to save settings. Please try again.', variant: 'destructive' });
+      toast({ title: 'Error', description: e?.message || 'Failed to save settings. Please try again.', variant: 'destructive' });
     } finally {
       setSaving(false);
     }
