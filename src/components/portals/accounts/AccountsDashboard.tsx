@@ -211,12 +211,12 @@ const AccountsDashboard: React.FC = () => {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending Collections</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Due Amount</CardTitle>
+            <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{data.pendingCollections}</div>
-            <p className="text-xs text-muted-foreground">{formatCurrency(data.pendingCollectionsAmount)} to collect</p>
+            <div className="text-2xl font-bold">{formatCurrency(data.outstandingAmount)}</div>
+            <p className="text-xs text-muted-foreground">{data.outstandingInvoices} unpaid invoice{data.outstandingInvoices !== 1 ? 's' : ''}</p>
           </CardContent>
         </Card>
       </div>
