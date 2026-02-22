@@ -159,8 +159,7 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
           { id: 'audit-logs', label: 'Audit Logs', icon: FileText },
           { id: 'company', label: 'Company Config', icon: Building },
           { id: 'security', label: 'Security', icon: Shield },
-          { id: 'communication', label: 'Messages', icon: MessageSquare },
-          { id: 'analytics', label: 'Analytics', icon: BarChart3 }
+          { id: 'communication', label: 'Messages', icon: MessageSquare }
         ];
       
       default:
