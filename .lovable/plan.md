@@ -1,126 +1,53 @@
 
 
-## Fix: System Settings and Company Settings RLS Policies + Add Maintenance Banner
+# Surface Record Portal to Coaches with Admin Controls
 
-### Problem
+## Overview
+Make the Camp Registrations Manager (Daily Operations, attendance marking, QR check-in, ground registration) available to coaches -- but only when an admin explicitly grants access on a per-coach basis.
 
-Two issues exist:
+## How It Works
 
-1. **RLS policy problem**: The policies on `system_settings` and `company_settings` use `FOR ALL` without a `WITH CHECK` clause, and the role values are not cast to `::app_role`. Other working tables in this project all use explicit `::app_role` casts (e.g., `'admin'::app_role`). This causes writes (INSERT/UPDATE via upsert) to silently fail or return empty results.
+**For Admins:**
+- A new "Coach Access" toggle appears in the User Management panel next to each user with the Coach role
+- Toggling it on grants that coach access to the Record Portal tab in their sidebar
+- Toggling it off revokes access immediately
+- Access state is stored in a new database table (`coach_record_access`)
 
-2. **No maintenance banner on public site**: The maintenance mode toggle saves to the database but nothing on the public-facing site reads or displays it.
+**For Coaches:**
+- If granted access, a new "Record Portal" tab appears in their sidebar (between existing tabs)
+- Clicking it loads the same CampRegistrationsManager component used by admins (Daily Operations, attendance, QR scanning, ground registration, reports)
+- If access is revoked, the tab disappears on next load
 
----
+## Technical Plan
 
-### Step 1: Fix RLS Policies (Run in Supabase SQL Editor)
+### 1. Database: New `coach_record_access` table
+- Migration creates a table with columns: `id`, `user_id` (references auth.users), `granted_by` (references auth.users), `granted_at`, `revoked_at` (nullable)
+- RLS policies: admins can insert/update; coaches can select their own row
+- A helper function `has_record_portal_access(user_id)` for efficient checks
 
-You need to run this SQL in your Supabase SQL Editor to drop and recreate the policies with proper casting and WITH CHECK clauses:
+### 2. Service: `coachAccessService.ts`
+- `checkAccess(userId)`: returns boolean
+- `grantAccess(userId, grantedBy)`: inserts/updates row
+- `revokeAccess(userId)`: sets `revoked_at`
+- `listCoachAccess()`: returns all coaches with their access status (for admin view)
 
-```sql
--- Fix system_settings policies
-DROP POLICY IF EXISTS "Admins can manage system_settings" ON public.system_settings;
+### 3. Admin Portal: Add toggle to User Management
+- In the approved users table, add a "Record Portal" column visible only for Coach-role users
+- Render a Switch toggle that calls `grantAccess` or `revokeAccess`
+- Changes are reflected immediately with optimistic UI updates
 
-CREATE POLICY "system_settings_select"
-  ON public.system_settings FOR SELECT TO authenticated
-  USING (
-    public.has_role(auth.uid(), 'admin'::app_role) OR
-    public.has_role(auth.uid(), 'ceo'::app_role)
-  );
+### 4. Coach Portal: Conditionally show Record Portal tab
+- On Coach Portal load, call `checkAccess(userId)` to determine if the tab should show
+- If granted, add a "Record Portal" tab to the Coach sidebar in `PortalSidebar.tsx`
+- The tab renders `CampRegistrationsManager` inside `CoachPortal.tsx`
 
-CREATE POLICY "system_settings_insert"
-  ON public.system_settings FOR INSERT TO authenticated
-  WITH CHECK (
-    public.has_role(auth.uid(), 'admin'::app_role) OR
-    public.has_role(auth.uid(), 'ceo'::app_role)
-  );
+### 5. Files to create/modify
 
-CREATE POLICY "system_settings_update"
-  ON public.system_settings FOR UPDATE TO authenticated
-  USING (
-    public.has_role(auth.uid(), 'admin'::app_role) OR
-    public.has_role(auth.uid(), 'ceo'::app_role)
-  )
-  WITH CHECK (
-    public.has_role(auth.uid(), 'admin'::app_role) OR
-    public.has_role(auth.uid(), 'ceo'::app_role)
-  );
-
-CREATE POLICY "system_settings_delete"
-  ON public.system_settings FOR DELETE TO authenticated
-  USING (
-    public.has_role(auth.uid(), 'admin'::app_role) OR
-    public.has_role(auth.uid(), 'ceo'::app_role)
-  );
-
--- Fix company_settings policies
-DROP POLICY IF EXISTS "Admins can manage company_settings" ON public.company_settings;
-
-CREATE POLICY "company_settings_select"
-  ON public.company_settings FOR SELECT TO authenticated
-  USING (
-    public.has_role(auth.uid(), 'admin'::app_role) OR
-    public.has_role(auth.uid(), 'ceo'::app_role)
-  );
-
-CREATE POLICY "company_settings_insert"
-  ON public.company_settings FOR INSERT TO authenticated
-  WITH CHECK (
-    public.has_role(auth.uid(), 'admin'::app_role) OR
-    public.has_role(auth.uid(), 'ceo'::app_role)
-  );
-
-CREATE POLICY "company_settings_update"
-  ON public.company_settings FOR UPDATE TO authenticated
-  USING (
-    public.has_role(auth.uid(), 'admin'::app_role) OR
-    public.has_role(auth.uid(), 'ceo'::app_role)
-  )
-  WITH CHECK (
-    public.has_role(auth.uid(), 'admin'::app_role) OR
-    public.has_role(auth.uid(), 'ceo'::app_role)
-  );
-
-CREATE POLICY "company_settings_delete"
-  ON public.company_settings FOR DELETE TO authenticated
-  USING (
-    public.has_role(auth.uid(), 'admin'::app_role) OR
-    public.has_role(auth.uid(), 'ceo'::app_role)
-  );
-```
-
-This matches the exact pattern used by all other working tables in the project.
-
----
-
-### Step 2: Add Maintenance Banner to Public Site
-
-Create a new `MaintenanceBanner` component and add it to `Index.tsx`.
-
-**New file: `src/components/MaintenanceBanner.tsx`**
-- On mount, queries `system_settings` for `maintenance_mode` and `maintenance_message` using the Supabase anon key
-- Since the current RLS only allows authenticated admin/ceo users to read, the banner query needs a workaround: use a **public read policy** specifically for the two maintenance keys, OR use an edge function
-- Simplest approach: add one more SELECT policy allowing anon users to read only the `maintenance_mode` and `maintenance_message` keys:
-
-```sql
-CREATE POLICY "Public can read maintenance settings"
-  ON public.system_settings FOR SELECT TO anon
-  USING (key IN ('maintenance_mode', 'maintenance_message'));
-```
-
-- The component displays a warning banner at the top of the page with the custom message when `maintenance_mode = 'true'`
-- Uses existing design tokens (warning/amber styling with existing border-radius and font)
-
-**Modified file: `src/pages/Index.tsx`**
-- Import and render `MaintenanceBanner` right after the `Navbar`, before the hero section
-
----
-
-### Summary of Changes
-
-| Action | Target |
-|--------|--------|
-| **You run SQL** | Fix RLS policies with `::app_role` casts and proper WITH CHECK clauses |
-| **You run SQL** | Add anon SELECT policy for maintenance keys |
-| **Create file** | `src/components/MaintenanceBanner.tsx` — reads maintenance settings, shows banner |
-| **Edit file** | `src/pages/Index.tsx` — add MaintenanceBanner component |
+| File | Action |
+|------|--------|
+| `supabase/migrations/[timestamp]_coach_record_access.sql` | Create table, RLS, helper function |
+| `src/services/coachAccessService.ts` | Create -- CRUD for access management |
+| `src/components/admin/UserManagement.tsx` | Modify -- add Record Portal toggle column for coaches |
+| `src/components/PortalSidebar.tsx` | Modify -- conditionally add Record Portal tab for coaches with access |
+| `src/components/portals/CoachPortal.tsx` | Modify -- add `record-portal` case rendering CampRegistrationsManager |
 
