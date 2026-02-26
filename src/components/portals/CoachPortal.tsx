@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import MessageCenter from '../communication/MessageCenter';
 import CoachDashboard from './coach/CoachDashboard';
 import { ProgramsTab, ScheduleTab, StudentsTab, ResourcesTab, ReportsTab } from './coach/CoachTabs';
+import { CampRegistrationsManager } from './admin/CampRegistrationsManager';
 
 interface CoachPortalProps {
   activeTab: string;
@@ -24,6 +25,8 @@ const CoachPortal: React.FC<CoachPortalProps> = ({ activeTab }) => {
         return <ReportsTab />;
       case 'communication':
         return <MessageCenter />;
+      case 'record-portal':
+        return <CampRegistrationsManager />;
       default:
         return <CoachDashboard />;
     }
