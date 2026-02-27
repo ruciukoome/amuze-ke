@@ -9,10 +9,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
 import { Switch } from "@/components/ui/switch";
-import { CheckCircle, XCircle, Clock, Users, UserCheck, UserX, Edit } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { CheckCircle, XCircle, Clock, Users, UserCheck, UserX, Edit, Settings2 } from "lucide-react";
 import { ROLES } from '@/services/roleService';
 import { auditLogService } from '@/services/auditLogService';
-import { coachAccessService } from '@/services/coachAccessService';
+import { coachAccessService, CAMP_TABS, CampTabId, ALL_TAB_IDS } from '@/services/coachAccessService';
 
 interface PendingUser {
   id: string;
@@ -43,7 +45,7 @@ const UserManagement: React.FC = () => {
   const [showRejectionDialog, setShowRejectionDialog] = useState(false);
   const [showChangeRoleDialog, setShowChangeRoleDialog] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
-  const [coachAccessMap, setCoachAccessMap] = useState<Record<string, boolean>>({});
+  const [coachAccessMap, setCoachAccessMap] = useState<Record<string, { granted: boolean; visibleTabs: CampTabId[] }>>({});
   const [togglingAccess, setTogglingAccess] = useState<string | null>(null);
 
   const fetchUsers = async () => {
@@ -231,7 +233,7 @@ const UserManagement: React.FC = () => {
 
       if (!success) throw new Error('Operation failed');
 
-      setCoachAccessMap(prev => ({ ...prev, [user.id]: granted }));
+      setCoachAccessMap(prev => ({ ...prev, [user.id]: { granted, visibleTabs: prev[user.id]?.visibleTabs || ALL_TAB_IDS } }));
 
       await auditLogService.logEvent({
         action: granted ? 'coach_access_granted' : 'coach_access_revoked',
@@ -448,11 +450,50 @@ const UserManagement: React.FC = () => {
                   </TableCell>
                   <TableCell>
                     {user.role === 'coach' ? (
-                      <Switch
-                        checked={!!coachAccessMap[user.id]}
-                        onCheckedChange={(checked) => handleToggleCoachAccess(user, checked)}
-                        disabled={togglingAccess === user.id}
-                      />
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          checked={!!coachAccessMap[user.id]?.granted}
+                          onCheckedChange={(checked) => handleToggleCoachAccess(user, checked)}
+                          disabled={togglingAccess === user.id}
+                        />
+                        {coachAccessMap[user.id]?.granted && (
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-7 w-7">
+                                <Settings2 className="h-4 w-4" />
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-56" align="start">
+                              <div className="space-y-3">
+                                <p className="text-sm font-medium">Visible Tabs</p>
+                                {CAMP_TABS.map(tab => {
+                                  const currentTabs = coachAccessMap[user.id]?.visibleTabs || ALL_TAB_IDS;
+                                  const isChecked = currentTabs.includes(tab.id);
+                                  return (
+                                    <label key={tab.id} className="flex items-center gap-2 text-sm cursor-pointer">
+                                      <Checkbox
+                                        checked={isChecked}
+                                        onCheckedChange={(checked) => {
+                                          const newTabs = checked
+                                            ? [...currentTabs, tab.id]
+                                            : currentTabs.filter(t => t !== tab.id);
+                                          if (newTabs.length === 0) return; // prevent empty
+                                          setCoachAccessMap(prev => ({
+                                            ...prev,
+                                            [user.id]: { ...prev[user.id], visibleTabs: newTabs as CampTabId[] }
+                                          }));
+                                          coachAccessService.updateVisibleTabs(user.id, newTabs as CampTabId[]);
+                                        }}
+                                      />
+                                      {tab.label}
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            </PopoverContent>
+                          </Popover>
+                        )}
+                      </div>
                     ) : (
                       <span className="text-muted-foreground text-xs">N/A</span>
                     )}
