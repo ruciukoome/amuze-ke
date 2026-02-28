@@ -14,6 +14,7 @@ import SystemAdminPanel from './admin/SystemAdminPanel';
 import SystemSettingsPanel from './admin/SystemSettingsPanel';
 import SecurityPanel from './admin/SecurityPanel';
 import CompanyConfigPanel from './admin/CompanyConfigPanel';
+import ProfileEditor from './profile/ProfileEditor';
 
 interface AdminDashboardProps {
   activeTab: string;
@@ -46,6 +47,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ activeTab }) => {
         return <CampReportsTab />;
       case 'audit-logs':
         return <AuditLogsViewer />;
+      case 'my-profile':
+        return <ProfileEditor />;
       default:
         return renderDashboard();
     }
