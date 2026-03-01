@@ -176,6 +176,7 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
           { id: 'audit-logs', label: 'Audit Logs', icon: FileText },
           { id: 'company', label: 'Company Config', icon: Building },
           { id: 'security', label: 'Security', icon: Shield },
+          { id: 'coach-availability', label: 'Coach Availability', icon: CalendarOff },
           { id: 'my-profile', label: 'My Profile', icon: UserCircle },
           { id: 'communication', label: 'Messages', icon: MessageSquare }
         ];
