@@ -7,7 +7,7 @@ import { BookOpen, Calendar, Users, FileText, BarChart3, Tent, X, MapPin, Clock 
 import { useAuth } from '@/hooks/useAuth';
 import { coachAccessService } from '@/services/coachAccessService';
 import { loadEvents, Event } from '@/services/calendarService';
-import { format, isAfter, isBefore, startOfWeek, endOfMonth } from 'date-fns';
+import { format, startOfWeek, endOfMonth } from 'date-fns';
 
 const CoachDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -29,7 +29,9 @@ const CoachDashboard: React.FC = () => {
       const upcoming = events
         .filter(e => {
           const start = e.start instanceof Date ? e.start : new Date(e.start);
-          return isAfter(start, weekStart) && isBefore(start, monthEnd);
+          const end = e.end instanceof Date ? e.end : new Date(e.end);
+          // Include any event that overlaps with [weekStart, monthEnd]
+          return end >= weekStart && start <= monthEnd;
         })
         .sort((a, b) => {
           const aStart = a.start instanceof Date ? a.start : new Date(a.start);
