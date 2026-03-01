@@ -7,7 +7,7 @@ import { BookOpen, Calendar, Users, FileText, BarChart3, Tent, X, MapPin, Clock 
 import { useAuth } from '@/hooks/useAuth';
 import { coachAccessService } from '@/services/coachAccessService';
 import { loadEvents, Event } from '@/services/calendarService';
-import { format, isAfter, isBefore, addDays } from 'date-fns';
+import { format, isAfter, isBefore, startOfWeek, endOfMonth } from 'date-fns';
 
 const CoachDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -24,18 +24,18 @@ const CoachDashboard: React.FC = () => {
   useEffect(() => {
     loadEvents().then(events => {
       const now = new Date();
-      const twoWeeksOut = addDays(now, 14);
+      const weekStart = startOfWeek(now, { weekStartsOn: 1 });
+      const monthEnd = endOfMonth(now);
       const upcoming = events
         .filter(e => {
           const start = e.start instanceof Date ? e.start : new Date(e.start);
-          return isAfter(start, now) && isBefore(start, twoWeeksOut);
+          return isAfter(start, weekStart) && isBefore(start, monthEnd);
         })
         .sort((a, b) => {
           const aStart = a.start instanceof Date ? a.start : new Date(a.start);
           const bStart = b.start instanceof Date ? b.start : new Date(b.start);
           return aStart.getTime() - bStart.getTime();
-        })
-        .slice(0, 5);
+        });
       setUpcomingEvents(upcoming);
     });
   }, []);
@@ -106,11 +106,11 @@ const CoachDashboard: React.FC = () => {
             <Calendar className="h-5 w-5 text-primary" />
             Upcoming Events
           </CardTitle>
-          <CardDescription>Next 2 weeks from the program calendar</CardDescription>
+          <CardDescription>This week through end of month</CardDescription>
         </CardHeader>
         <CardContent>
           {upcomingEvents.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">No upcoming events in the next 2 weeks.</p>
+            <p className="text-sm text-muted-foreground text-center py-4">No events for the rest of this month.</p>
           ) : (
             <div className="space-y-3">
               {upcomingEvents.map(event => {
