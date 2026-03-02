@@ -1,53 +1,70 @@
 
 
-# Surface Record Portal to Coaches with Admin Controls
+# Multi-Location Support with Archery Option
 
 ## Overview
-Make the Camp Registrations Manager (Daily Operations, attendance marking, QR check-in, ground registration) available to coaches -- but only when an admin explicitly grants access on a per-coach basis.
+Add a "Location" dropdown to all registration forms (public-facing and admin ground registration) with CMS-configurable location options. The Ngong Sanctuary location introduces a standalone "Archery" activity at KES 1,000 per 45-min session.
 
-## How It Works
+## What Changes
 
-**For Admins:**
-- A new "Coach Access" toggle appears in the User Management panel next to each user with the Coach role
-- Toggling it on grants that coach access to the Record Portal tab in their sidebar
-- Toggling it off revokes access immediately
-- Access state is stored in a new database table (`coach_record_access`)
+### 1. Database: Add `location` column to `camp_registrations`
+- Add a nullable `location` text column to the `camp_registrations` table via migration
+- Default value: `'Kurura Gate F'` (the current/original location)
 
-**For Coaches:**
-- If granted access, a new "Record Portal" tab appears in their sidebar (between existing tabs)
-- Clicking it loads the same CampRegistrationsManager component used by admins (Daily Operations, attendance, QR scanning, ground registration, reports)
-- If access is revoked, the tab disappears on next load
+### 2. CMS: Add location options to CampFormEditor
+- Add a new "Locations" section in the CampFormEditor where admins can manage the list of available locations (default: `["Kurura Gate F", "Ngong Sanctuary"]`)
+- Store location options in the existing CMS `formConfig` metadata alongside pricing, fields, etc.
+- The `useCampFormConfig` hook and `defaultCampConfigs` will include default locations
 
-## Technical Plan
+### 3. Public Registration Forms: Add location dropdown
+- **HolidayCampForm**: Add a location `Select` dropdown above the children section. When "Ngong Sanctuary" is selected, show an additional "Archery Only" option per child (KES 1,000/session, 45 mins)
+- **DayCampsProgram**: Same location dropdown and archery option
+- **LittleForestProgram**: Same location dropdown and archery option
+- The selected location is saved into the registration record
 
-### 1. Database: New `coach_record_access` table
-- Migration creates a table with columns: `id`, `user_id` (references auth.users), `granted_by` (references auth.users), `granted_at`, `revoked_at` (nullable)
-- RLS policies: admins can insert/update; coaches can select their own row
-- A helper function `has_record_portal_access(user_id)` for efficient checks
+### 4. Archery-Only Option (Ngong Sanctuary)
+- When location is "Ngong Sanctuary", each child gets an additional activity toggle: "Archery Only (45 mins) - KES 1,000"
+- If archery-only is selected for a child, the date selection remains the same but the session type is replaced with a fixed "Archery Session" at KES 1,000
+- This is stored in the child data as a session type `archery` with price 1,000
 
-### 2. Service: `coachAccessService.ts`
-- `checkAccess(userId)`: returns boolean
-- `grantAccess(userId, grantedBy)`: inserts/updates row
-- `revokeAccess(userId)`: sets `revoked_at`
-- `listCoachAccess()`: returns all coaches with their access status (for admin view)
+### 5. Admin Ground Registration: Add location dropdown
+- **GroundRegistrationTab**: Add location `Select` dropdown in the form, saved to the registration
+- **QuickGroundRegistration**: Same location dropdown
+- When "Ngong Sanctuary" is selected, show the archery-only option per child
 
-### 3. Admin Portal: Add toggle to User Management
-- In the approved users table, add a "Record Portal" column visible only for Coach-role users
-- Render a Switch toggle that calls `grantAccess` or `revokeAccess`
-- Changes are reflected immediately with optimistic UI updates
+### 6. Admin Registration List: Show location column
+- **AllRegistrationsTab**: Add a "Location" column to the registrations table
+- Add a location filter dropdown alongside existing camp type and payment filters
 
-### 4. Coach Portal: Conditionally show Record Portal tab
-- On Coach Portal load, call `checkAccess(userId)` to determine if the tab should show
-- If granted, add a "Record Portal" tab to the Coach sidebar in `PortalSidebar.tsx`
-- The tab renders `CampRegistrationsManager` inside `CoachPortal.tsx`
+## Technical Details
 
-### 5. Files to create/modify
+### Migration SQL
+```sql
+ALTER TABLE camp_registrations
+  ADD COLUMN IF NOT EXISTS location text DEFAULT 'Kurura Gate F';
+```
 
-| File | Action |
+### Files to Create/Modify
+
+| File | Change |
 |------|--------|
-| `supabase/migrations/[timestamp]_coach_record_access.sql` | Create table, RLS, helper function |
-| `src/services/coachAccessService.ts` | Create -- CRUD for access management |
-| `src/components/admin/UserManagement.tsx` | Modify -- add Record Portal toggle column for coaches |
-| `src/components/PortalSidebar.tsx` | Modify -- conditionally add Record Portal tab for coaches with access |
-| `src/components/portals/CoachPortal.tsx` | Modify -- add `record-portal` case rendering CampRegistrationsManager |
+| `public/supabase/migrations/20250302_add_location.sql` | New migration adding location column |
+| `src/types/campRegistration.ts` | Add `location?: string` to `CampRegistration`; add `activityType?: 'camp' \| 'archery'` to `CampChild` |
+| `src/utils/defaultCampConfigs.ts` | Add default `locations` array to form configs |
+| `src/hooks/useCampFormConfig.tsx` | Add `locations` to `CampFormConfig` interface |
+| `src/components/portals/marketing/editors/CampFormEditor.tsx` | Add Locations management tab/section |
+| `src/components/forms/HolidayCampForm.tsx` | Add location dropdown + archery option |
+| `src/components/forms/DayCampsProgram.tsx` | Add location dropdown + archery option |
+| `src/components/forms/LittleForestProgram.tsx` | Add location dropdown + archery option |
+| `src/components/portals/admin/camp/GroundRegistrationTab.tsx` | Add location dropdown + archery option |
+| `src/components/portals/admin/camp/QuickGroundRegistration.tsx` | Add location dropdown + archery option |
+| `src/components/portals/admin/camp/AllRegistrationsTab.tsx` | Add location column + filter |
+| `src/services/campRegistrationService.ts` | Pass through `location` field |
+
+### Archery Pricing Constant
+```typescript
+const ARCHERY_SESSION = { value: 'archery', label: 'Archery Only (45 mins)', price: 1000 };
+```
+
+When a child selects archery-only at Ngong Sanctuary, their price calculation uses KES 1,000 per selected date instead of the half/full day rates.
 
