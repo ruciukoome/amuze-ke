@@ -1,36 +1,46 @@
 
 
-# Update Accounts Dashboard: Total Revenue & Outstanding Amount
+# Fix: Unpaid Check-ins Not Creating Pending Collection Items
 
-## Understanding the Request
+## Root Cause
 
-The user clarified the metrics terminology:
-- **Paid Revenue** (camp analytics) = money already paid by registered clients
-- **Total Revenue** (camp analytics) = total amount from all registrations (attended or not)
-- **Total Outstanding** (Pending Collections) = money owed by clients who attended but didn't pay
-- **Outstanding** (camp analytics) = all outstanding amounts (attended + not attended)
+There are **two issues** preventing records from appearing in Pending Collections:
 
-The user wants the Accounts Dashboard's **Total Revenue** card to combine:
-1. **Paid invoices** (from `payments` table, already there)
-2. **Paid Revenue** from camp registrations (from `camp_registrations` where `payment_status = 'paid'`)
+### Issue 1: RLS Policy Too Restrictive
+The `accounts_action_items` table INSERT policy only allows users with `accounts`, `admin`, or `ceo` roles. However, the Daily Operations View (where check-ins happen) is also used by users with `coach` or `marketing` roles. When these users check in an unpaid child, the action item insert **silently fails** because:
+- The attendance record is inserted first (succeeds)
+- The action item insert fails due to RLS (error is caught but attendance already persists)
+- The user sees the child as checked in, but no pending collection is created
 
-And add a new **Total Outstanding** card sourced from the Pending Collections data (`accounts_action_items` with `status = 'pending'`).
+**Fix**: Add `coach` and `marketing` roles to the INSERT policy for `accounts_action_items`, since these roles perform check-ins from Daily Operations.
+
+### Issue 2: Ground Registration (Walk-in) Missing Action Item Creation
+The `QuickGroundRegistration` component auto-marks attendance for walk-in registrations but never calls `accountsActionService.createUnpaidCheckInItem()`. So walk-in registrations with unpaid status never appear in Pending Collections.
+
+**Fix**: After successful ground registration, if payment status is not `paid`, create the action item for each child.
 
 ## Changes
 
-### File: `src/components/portals/accounts/AccountsDashboard.tsx`
+| File | Change |
+|------|--------|
+| `public/supabase/migrations/20250305_fix_action_items_insert_policy.sql` | New migration: drop and recreate the INSERT policy to include `coach` and `marketing` roles |
+| `src/components/portals/admin/camp/QuickGroundRegistration.tsx` | After registration + attendance creation, call `createUnpaidCheckInItem()` for each child if unpaid |
+| `src/components/portals/admin/camp/DailyOperationsView.tsx` | Improve error handling so action item failures don't silently swallow — log a warning toast if action item creation fails while preserving the successful check-in |
 
-1. **Fetch camp registration paid revenue** — add a query to `camp_registrations` for records with `payment_status = 'paid'` to get the camp paid revenue total
-2. **Update Total Revenue calculation** — combine paid invoices amount + camp paid revenue (deduplicating where possible by using camp revenue as the primary source since invoices may be generated from registrations)
-3. **Add "Total Outstanding" card** — a new 5th summary card using the `accounts_action_items` pending amount (already fetched as `pendingCollectionsAmount`), replacing or alongside the current "Due Amount" card
-4. **Restructure the grid** to accommodate 5 cards (or replace "Due Amount" with "Total Outstanding" since they serve similar purposes but from different sources)
+### Migration SQL
+```sql
+DROP POLICY IF EXISTS "Accounts can insert action items" ON public.accounts_action_items;
 
-### Approach
-- The current "Due Amount" card shows outstanding invoices. Replace it with "Total Outstanding" from Pending Collections, which specifically tracks clients who attended but didn't pay.
-- For Total Revenue: fetch `camp_registrations` with `payment_status = 'paid'`, sum their `total_price`, and add to the existing paid invoices total. To avoid double-counting, use the camp registration paid revenue as the base and only add invoice payments that aren't linked to camp registrations.
-- Add `campPaidRevenue` and `totalOutstanding` to the `DashboardData` interface.
+CREATE POLICY "Staff can insert action items" ON public.accounts_action_items
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    public.has_role(auth.uid(), 'accounts'::app_role) OR
+    public.has_role(auth.uid(), 'admin'::app_role) OR
+    public.has_role(auth.uid(), 'ceo'::app_role) OR
+    public.has_role(auth.uid(), 'coach'::app_role) OR
+    public.has_role(auth.uid(), 'marketing'::app_role)
+  );
+```
 
-### Data Flow
-- **Total Revenue** = Camp paid revenue (from `camp_registrations` where paid) + Paid invoice amounts (non-camp invoices)
-- **Total Outstanding** = Sum of (`amount_due - amount_paid`) from `accounts_action_items` where `status = 'pending'` (already computed as `totalPending` in PendingCollections)
+This migration must also be run in the Supabase SQL Editor.
 
