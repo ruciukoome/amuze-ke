@@ -57,7 +57,7 @@ const AccountsDashboard: React.FC = () => {
       const collections = (collectionsRes.data || []) as any[];
 
       // Camp paid revenue
-      const campPaidRevenue = (campPaidRes.data || []).reduce((sum: number, r: any) => sum + Number(r.total_price || 0), 0);
+      const campPaidRevenue = (campPaidRes.data || []).reduce((sum: number, r: any) => sum + Number(r.total_amount || 0), 0);
 
       // Total revenue = paid invoices + camp paid revenue
       const invoicePaidRevenue = payments.reduce((sum, p) => sum + Number(p.amount), 0);
