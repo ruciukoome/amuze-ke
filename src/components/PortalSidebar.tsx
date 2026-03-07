@@ -201,7 +201,7 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
     navigate('/');
   };
 
-  const SidebarContent = () => (
+  const SidebarContent = ({ mobile = false }: { mobile?: boolean }) => (
     <div className="h-full flex flex-col bg-white">
       {/* Brand */}
       <div className="px-6 py-4 border-b">
@@ -237,24 +237,31 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
       <nav className="flex-1 px-2 py-4 space-y-1 overflow-y-auto">
         <TooltipProvider delayDuration={300}>
           {tabs.map((tab) => {
+            const desc = (tab as any).description;
+
             const btn = (
               <Button
                 key={tab.id}
                 variant="ghost"
-                className={`w-full justify-start ${activeTab === tab.id ? 'text-blue-600 bg-gray-100' : 'text-gray-600 hover:bg-gray-50'}`}
+                className={`w-full justify-start ${mobile && desc ? 'h-auto py-2' : ''} ${activeTab === tab.id ? 'text-blue-600 bg-gray-100' : 'text-gray-600 hover:bg-gray-50'}`}
                 onClick={() => handleTabChange(tab.id)}
               >
                 <tab.icon className="w-4 h-4 mr-2 flex-shrink-0" />
-                <span className="truncate">{tab.label}</span>
+                <span className={mobile && desc ? 'flex flex-col items-start' : 'truncate'}>
+                  <span className="truncate">{tab.label}</span>
+                  {mobile && desc && (
+                    <span className="text-[10px] leading-tight text-gray-400 font-normal whitespace-normal text-left">{desc}</span>
+                  )}
+                </span>
               </Button>
             );
 
-            if ((tab as any).description) {
+            if (!mobile && desc) {
               return (
                 <Tooltip key={tab.id}>
                   <TooltipTrigger asChild>{btn}</TooltipTrigger>
                   <TooltipContent side="right" className="max-w-[220px] text-xs">
-                    {(tab as any).description}
+                    {desc}
                   </TooltipContent>
                 </Tooltip>
               );
@@ -278,8 +285,8 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
                 <Menu className="h-6 w-6" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="p-0 w-64">
-              <SidebarContent />
+            <SheetContent side="left" className="p-0 w-72">
+              <SidebarContent mobile />
             </SheetContent>
           </Sheet>
           
