@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   LayoutDashboard,
   Users,
@@ -123,15 +124,15 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
       
       case ROLES.ACCOUNTS:
         return [
-          ...baseTabs,
-          { id: 'collections', label: 'Pending Collections', icon: Receipt },
-          { id: 'invoices', label: 'Invoices', icon: FileText },
-          { id: 'bills', label: 'Bills (AP)', icon: FileText },
-          { id: 'vendors', label: 'Vendors', icon: Building },
-          { id: 'budget', label: 'Budget', icon: DollarSign },
-          { id: 'expenses', label: 'Expenses', icon: Receipt },
-          { id: 'reports', label: 'Reports', icon: BarChart3 },
-          { id: 'camp-analytics', label: 'Camp Analytics', icon: Tent },
+          ...baseTabs.map(t => t.id === 'dashboard' ? { ...t, description: 'Overview of revenue, expenses, outstanding balances and recent activity' } : t),
+          { id: 'collections', label: 'Pending Collections', icon: Receipt, description: 'Children who attended but haven\'t paid — follow up and record payments here' },
+          { id: 'invoices', label: 'Invoices', icon: FileText, description: 'Create, send and track invoices for clients and registrations' },
+          { id: 'bills', label: 'Bills (AP)', icon: FileText, description: 'Track bills owed to suppliers and vendors (Accounts Payable)' },
+          { id: 'vendors', label: 'Vendors', icon: Building, description: 'Manage supplier and vendor contact details and payment terms' },
+          { id: 'budget', label: 'Budget', icon: DollarSign, description: 'Set and monitor budgets by category to control spending' },
+          { id: 'expenses', label: 'Expenses', icon: Receipt, description: 'Record and categorize business expenses and receipts' },
+          { id: 'reports', label: 'Reports', icon: BarChart3, description: 'Financial reports: Profit & Loss, Aging, and Daily Sales summaries' },
+          { id: 'camp-analytics', label: 'Camp Analytics', icon: Tent, description: 'Registration and revenue analytics across all camp programs' },
           { id: 'my-profile', label: 'My Profile', icon: UserCircle },
           { id: 'communication', label: 'Messages', icon: MessageSquare }
         ];
@@ -234,17 +235,34 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
 
       {/* Nav Links */}
       <nav className="flex-1 px-2 py-4 space-y-1 overflow-y-auto">
-        {tabs.map((tab) => (
-          <Button
-            key={tab.id}
-            variant="ghost"
-            className={`w-full justify-start ${activeTab === tab.id ? 'text-blue-600 bg-gray-100' : 'text-gray-600 hover:bg-gray-50'}`}
-            onClick={() => handleTabChange(tab.id)}
-          >
-            <tab.icon className="w-4 h-4 mr-2 flex-shrink-0" />
-            <span className="truncate">{tab.label}</span>
-          </Button>
-        ))}
+        <TooltipProvider delayDuration={300}>
+          {tabs.map((tab) => {
+            const btn = (
+              <Button
+                key={tab.id}
+                variant="ghost"
+                className={`w-full justify-start ${activeTab === tab.id ? 'text-blue-600 bg-gray-100' : 'text-gray-600 hover:bg-gray-50'}`}
+                onClick={() => handleTabChange(tab.id)}
+              >
+                <tab.icon className="w-4 h-4 mr-2 flex-shrink-0" />
+                <span className="truncate">{tab.label}</span>
+              </Button>
+            );
+
+            if ((tab as any).description) {
+              return (
+                <Tooltip key={tab.id}>
+                  <TooltipTrigger asChild>{btn}</TooltipTrigger>
+                  <TooltipContent side="right" className="max-w-[220px] text-xs">
+                    {(tab as any).description}
+                  </TooltipContent>
+                </Tooltip>
+              );
+            }
+
+            return <React.Fragment key={tab.id}>{btn}</React.Fragment>;
+          })}
+        </TooltipProvider>
       </nav>
     </div>
   );
