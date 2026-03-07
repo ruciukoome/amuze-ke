@@ -285,8 +285,8 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
                 <Menu className="h-6 w-6" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="p-0 w-64">
-              <SidebarContent />
+            <SheetContent side="left" className="p-0 w-72">
+              <SidebarContent mobile />
             </SheetContent>
           </Sheet>
           
