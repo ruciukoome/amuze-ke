@@ -47,7 +47,7 @@ const AccountsDashboard: React.FC = () => {
         supabase.from('accounts_action_items' as any).select('*').eq('status', 'pending'),
         supabase.from('payments' as any).select('amount').eq('status', 'completed').gte('payment_date', startOfLastMonth).lte('payment_date', endOfLastMonth),
         supabase.from('expenses' as any).select('amount').gte('expense_date', startOfLastMonth).lte('expense_date', endOfLastMonth),
-        supabase.from('camp_registrations' as any).select('total_price').eq('payment_status', 'paid'),
+        supabase.from('camp_registrations' as any).select('total_amount').eq('payment_status', 'paid'),
       ]);
 
       const invoices = (invoicesRes.data || []) as any[];
@@ -57,7 +57,7 @@ const AccountsDashboard: React.FC = () => {
       const collections = (collectionsRes.data || []) as any[];
 
       // Camp paid revenue
-      const campPaidRevenue = (campPaidRes.data || []).reduce((sum: number, r: any) => sum + Number(r.total_price || 0), 0);
+      const campPaidRevenue = (campPaidRes.data || []).reduce((sum: number, r: any) => sum + Number(r.total_amount || 0), 0);
 
       // Total revenue = paid invoices + camp paid revenue
       const invoicePaidRevenue = payments.reduce((sum, p) => sum + Number(p.amount), 0);
