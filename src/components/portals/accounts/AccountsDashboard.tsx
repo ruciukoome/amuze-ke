@@ -47,7 +47,7 @@ const AccountsDashboard: React.FC = () => {
         supabase.from('accounts_action_items' as any).select('*').eq('status', 'pending'),
         supabase.from('payments' as any).select('amount').eq('status', 'completed').gte('payment_date', startOfLastMonth).lte('payment_date', endOfLastMonth),
         supabase.from('expenses' as any).select('amount').gte('expense_date', startOfLastMonth).lte('expense_date', endOfLastMonth),
-        supabase.from('camp_registrations' as any).select('total_price').eq('payment_status', 'paid'),
+        supabase.from('camp_registrations' as any).select('total_amount').eq('payment_status', 'paid'),
       ]);
 
       const invoices = (invoicesRes.data || []) as any[];
