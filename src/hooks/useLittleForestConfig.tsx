@@ -155,6 +155,10 @@ export const useLittleForestConfig = () => {
         const cmsPageConfig = data.metadata.pageConfig;
         
         // Merge page config with defaults
+        // Get dates from calendar (primary source)
+        const calendarDates = await getCalendarDatesForCampType('little-forest');
+        const cmsAvailableDates = cmsPageConfig.formConfig?.availableDates || defaultFormConfig.availableDates;
+        
         const mergedPageConfig: LittleForestPageConfig = {
           ...defaultPageConfig,
           ...cmsPageConfig,
@@ -167,7 +171,7 @@ export const useLittleForestConfig = () => {
               ...defaultFormConfig.pricing,
               ...cmsPageConfig.formConfig?.pricing
             },
-            availableDates: cmsPageConfig.formConfig?.availableDates || defaultFormConfig.availableDates,
+            availableDates: calendarDates.length > 0 ? calendarDates : cmsAvailableDates,
             ageOptions: cmsPageConfig.formConfig?.ageOptions || defaultFormConfig.ageOptions
           }
         };
