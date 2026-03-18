@@ -1,60 +1,46 @@
 
 
-# Auto-Sync Camp Dates from Calendar to Registration Forms
+# Fix: Unpaid Check-ins Not Creating Pending Collection Items
 
-## Problem
-Marketers currently set dates in **two places**: the Calendar (event dates) and the CMS Form Editor (available dates). This is redundant and error-prone. Additionally, past dates still appear in registration forms.
+## Root Cause
 
-## Solution
-Make the registration forms automatically pull their available dates from matching calendar events, and filter out past dates. Remove the manual "Dates" tab from the CampFormEditor since it becomes unnecessary.
+There are **two issues** preventing records from appearing in Pending Collections:
 
-## How It Works
+### Issue 1: RLS Policy Too Restrictive
+The `accounts_action_items` table INSERT policy only allows users with `accounts`, `admin`, or `ceo` roles. However, the Daily Operations View (where check-ins happen) is also used by users with `coach` or `marketing` roles. When these users check in an unpaid child, the action item insert **silently fails** because:
+- The attendance record is inserted first (succeeds)
+- The action item insert fails due to RLS (error is caught but attendance already persists)
+- The user sees the child as checked in, but no pending collection is created
 
-### 1. New service function: `getCalendarDatesForCampType()`
-Add a function in `calendarService.ts` that:
-- Loads all calendar events
-- Filters by `programType` matching the camp form type (using a mapping)
-- Extracts dates from either `eventDates` (specific dates) or generates dates from start/end range
-- Filters out dates that have already passed (before today)
-- Returns sorted array of `YYYY-MM-DD` strings
+**Fix**: Add `coach` and `marketing` roles to the INSERT policy for `accounts_action_items`, since these roles perform check-ins from Daily Operations.
 
-### 2. Program type mapping
-Create a mapping between form `campType`/`formKey` and calendar `programType` values:
+### Issue 2: Ground Registration (Walk-in) Missing Action Item Creation
+The `QuickGroundRegistration` component auto-marks attendance for walk-in registrations but never calls `accountsActionService.createUnpaidCheckInItem()`. So walk-in registrations with unpaid status never appear in Pending Collections.
 
-```text
-Form key        → Calendar programType(s)
-────────────────────────────────────────────
-easter          → easter-camp
-summer          → summer-camp
-end-year        → end-year-camp
-mid-term        → mid-term-feb, mid-term-may, mid-term-oct
-day-camps       → day-camps
-```
+**Fix**: After successful ground registration, if payment status is not `paid`, create the action item for each child.
 
-### 3. Update `useCampFormConfig` hook
-After loading CMS config, also call `getCalendarDatesForCampType(formType)` to get dates from the calendar. Use calendar dates as the **primary source** — only fall back to CMS `availableDates` if no calendar events exist. Filter out past dates (before today).
-
-### 4. Update `useLittleForestConfig` hook
-Same pattern — pull dates from calendar events with `programType` matching Little Forest, filter past dates.
-
-### 5. Update CampFormEditor
-- Replace the "Dates" tab content with a read-only notice explaining that dates now come automatically from the Calendar, with a link/instruction to manage dates there
-- Keep the tab visible but informational so marketers understand where dates come from
-
-### 6. Update DateSelector component
-Add a small UX improvement: if `availableDates` is empty after filtering, show a message like "No upcoming dates available for this camp" instead of the generic "No available dates configured."
-
-## Files to Change
+## Changes
 
 | File | Change |
 |------|--------|
-| `src/services/calendarService.ts` | Add `getCalendarDatesForCampType()` function with mapping and past-date filtering |
-| `src/hooks/useCampFormConfig.tsx` | Fetch calendar dates and merge (calendar takes priority), filter past dates |
-| `src/hooks/useLittleForestConfig.tsx` | Same — fetch calendar dates, filter past dates |
-| `src/components/portals/marketing/editors/CampFormEditor.tsx` | Replace Dates tab with informational message pointing to Calendar |
-| `src/components/forms/DateSelector.tsx` | Improve empty-state message |
+| `public/supabase/migrations/20250305_fix_action_items_insert_policy.sql` | New migration: drop and recreate the INSERT policy to include `coach` and `marketing` roles |
+| `src/components/portals/admin/camp/QuickGroundRegistration.tsx` | After registration + attendance creation, call `createUnpaidCheckInItem()` for each child if unpaid |
+| `src/components/portals/admin/camp/DailyOperationsView.tsx` | Improve error handling so action item failures don't silently swallow — log a warning toast if action item creation fails while preserving the successful check-in |
 
-## Past Date Behavior
-- Registration forms: past dates are **hidden** (filtered out before rendering)
-- Calendar views: past dates **remain visible** (no change to calendar display)
+### Migration SQL
+```sql
+DROP POLICY IF EXISTS "Accounts can insert action items" ON public.accounts_action_items;
+
+CREATE POLICY "Staff can insert action items" ON public.accounts_action_items
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    public.has_role(auth.uid(), 'accounts'::app_role) OR
+    public.has_role(auth.uid(), 'admin'::app_role) OR
+    public.has_role(auth.uid(), 'ceo'::app_role) OR
+    public.has_role(auth.uid(), 'coach'::app_role) OR
+    public.has_role(auth.uid(), 'marketing'::app_role)
+  );
+```
+
+This migration must also be run in the Supabase SQL Editor.
 
