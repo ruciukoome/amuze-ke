@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { format, addDays } from 'date-fns';
 import { cmsService } from '@/services/cmsService';
 import { defaultCampFormConfigs } from '@/utils/defaultCampConfigs';
+import { getCalendarDatesForCampType } from '@/services/calendarService';
 
 export interface CampFormConfig {
   pricing: {
