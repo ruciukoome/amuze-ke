@@ -420,6 +420,11 @@ const campTypeToCalendarProgram: Record<string, string[]> = {
   'easter': ['easter-camp'],
   'summer': ['summer-camp'],
   'end-year': ['end-year-camp'],
+  // Specific mid-term mappings so each form only gets its own dates
+  'mid-term-feb-march': ['mid-term-feb'],
+  'mid-term-may-june': ['mid-term-may'],
+  'mid-term-october': ['mid-term-oct'],
+  // Legacy fallback: generic 'mid-term' maps to all mid-term types
   'mid-term': ['mid-term-feb', 'mid-term-may', 'mid-term-oct'],
   'day-camps': ['day-camps'],
   'little-forest': ['little-forest'],
