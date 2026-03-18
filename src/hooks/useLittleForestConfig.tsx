@@ -180,6 +180,7 @@ export const useLittleForestConfig = () => {
         setConfig(mergedPageConfig.formConfig);
       } else {
         // Try legacy format (little-forest-form)
+        const calendarDates = await getCalendarDatesForCampType('little-forest');
         const legacyData = await cmsService.getContentBySlug('little-forest-form');
         if (legacyData?.metadata?.formConfig) {
           const cmsConfig = legacyData.metadata.formConfig;
@@ -190,14 +191,17 @@ export const useLittleForestConfig = () => {
               ...defaultFormConfig.pricing,
               ...cmsConfig.pricing
             },
-            availableDates: cmsConfig.availableDates || defaultFormConfig.availableDates,
+            availableDates: calendarDates.length > 0 ? calendarDates : (cmsConfig.availableDates || defaultFormConfig.availableDates),
             ageOptions: cmsConfig.ageOptions || defaultFormConfig.ageOptions
           };
           setConfig(mergedConfig);
           setPageConfig({ ...defaultPageConfig, formConfig: mergedConfig });
         } else {
-          setConfig(defaultFormConfig);
-          setPageConfig(defaultPageConfig);
+          const fallbackConfig = calendarDates.length > 0 
+            ? { ...defaultFormConfig, availableDates: calendarDates }
+            : defaultFormConfig;
+          setConfig(fallbackConfig);
+          setPageConfig({ ...defaultPageConfig, formConfig: fallbackConfig });
         }
       }
     } catch (err) {
