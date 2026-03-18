@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { cmsService } from '@/services/cmsService';
+import { getCalendarDatesForCampType } from '@/services/calendarService';
 
 export interface ScheduleItem {
   time: string;
