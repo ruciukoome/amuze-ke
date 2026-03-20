@@ -238,14 +238,14 @@ const handler = async (req: Request): Promise<Response> => {
       .update({ status: 'sent' })
       .eq('id', invoiceId);
 
-    // Track delivery
+    // Track delivery using schema-supported values
     await supabase
       .from('email_deliveries')
       .insert({
-        email,
+        email: email.toLowerCase(),
         message_id: emailResponse.data?.id || `resend-${Date.now()}`,
-        recipient_type: 'invoice',
-        email_type: 'invoice',
+        recipient_type: 'customer',
+        email_type: 'transactional',
         subject: `Invoice ${invoiceNumber} from Amuse Kenya`,
         status: 'sent',
         sent_at: new Date().toISOString()
