@@ -4,7 +4,7 @@ import { Resend } from "npm:resend@2.0.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
 interface InvoiceItem {
@@ -61,27 +61,28 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    // Verify the JWT token
+    // Verify the JWT token by getting the user
     const authSupabase = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: authHeader } }
     });
 
-    const token = authHeader.replace('Bearer ', '');
-    const { data: claimsData, error: claimsError } = await authSupabase.auth.getClaims(token);
+    const { data: { user }, error: userError } = await authSupabase.auth.getUser();
     
-    if (claimsError || !claimsData?.claims) {
-      console.error('❌ Invalid token:', claimsError?.message);
+    if (userError || !user) {
+      console.error('❌ Invalid token:', userError?.message);
       return new Response(
         JSON.stringify({ error: 'Unauthorized' }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    const userId = claimsData.claims.sub;
+    const userId = user.id;
     console.log('✅ User authenticated:', userId);
 
-    // Check user role - only accounts or admin can send invoices
+    // Use service role client for all DB operations
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    // Check user role - only accounts or admin can send invoices
     const { data: roles } = await supabase
       .from('user_roles')
       .select('role')
@@ -105,8 +106,6 @@ const handler = async (req: Request): Promise<Response> => {
     } = requestBody;
 
     console.log('📧 Sending invoice to:', email, 'Invoice:', invoiceNumber);
-
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     // Check email suppression
     const { data: suppression } = await supabase
@@ -259,7 +258,6 @@ const handler = async (req: Request): Promise<Response> => {
 
   } catch (error: any) {
     console.error('❌ Error sending invoice email:', error);
-    // Return generic error - don't expose internal details
     return new Response(
       JSON.stringify({ error: 'Failed to send invoice email. Please try again.' }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
