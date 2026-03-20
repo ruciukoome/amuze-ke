@@ -7,6 +7,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJmbXlycXpyd2FteWd2eWliZGJzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk3MTg0NjUsImV4cCI6MjA3NTI5NDQ2NX0.ljsvNbqcCb8XUX2GT4_rE1_MaRAGKACKFUhOeYsPQN0";
+
 interface InvoiceItem {
   description: string;
   quantity: number;
@@ -30,107 +32,116 @@ interface InvoiceEmailRequest {
   paymentTerms: string;
 }
 
+const jsonResponse = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
 const handler = async (req: Request): Promise<Response> => {
   console.log('🧾 send-invoice-email function started');
-  
+
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 200, headers: corsHeaders });
+    return new Response('ok', { status: 200, headers: corsHeaders });
   }
 
-  // Validate authentication
   const authHeader = req.headers.get('Authorization');
   if (!authHeader?.startsWith('Bearer ')) {
     console.error('❌ No valid authorization header');
-    return new Response(
-      JSON.stringify({ error: 'Unauthorized' }),
-      { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return jsonResponse({ error: 'Unauthorized' }, 401);
   }
 
   try {
     const resendApiKey = Deno.env.get('RESEND_API_KEY');
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY');
+    const supabasePublishableKey =
+      Deno.env.get('SUPABASE_ANON_KEY') ??
+      Deno.env.get('SUPABASE_PUBLISHABLE_KEY') ??
+      SUPABASE_PUBLISHABLE_KEY;
 
-    if (!resendApiKey || !supabaseUrl || !supabaseServiceKey || !supabaseAnonKey) {
+    if (!resendApiKey || !supabaseUrl || !supabasePublishableKey) {
       console.error('❌ Missing required environment variables');
-      return new Response(
-        JSON.stringify({ error: 'Server configuration error' }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return jsonResponse({ error: 'Server configuration error' }, 500);
     }
 
-    // Verify the JWT token by getting the user
-    const authSupabase = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } }
+    const supabase = createClient(supabaseUrl, supabasePublishableKey, {
+      global: { headers: { Authorization: authHeader } },
     });
 
-    const { data: { user }, error: userError } = await authSupabase.auth.getUser();
-    
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+
     if (userError || !user) {
       console.error('❌ Invalid token:', userError?.message);
-      return new Response(
-        JSON.stringify({ error: 'Unauthorized' }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return jsonResponse({ error: 'Unauthorized' }, 401);
     }
 
     const userId = user.id;
     console.log('✅ User authenticated:', userId);
 
-    // Use service role client for all DB operations
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
-    // Check user role - only accounts or admin can send invoices
-    const { data: roles } = await supabase
+    const { data: roles, error: rolesError } = await supabase
       .from('user_roles')
       .select('role')
       .eq('user_id', userId);
 
-    const allowedRoles = ['admin', 'accounts', 'ceo'];
-    if (!roles?.some(r => allowedRoles.includes(r.role))) {
-      console.error('❌ User lacks required role');
-      return new Response(
-        JSON.stringify({ error: 'Forbidden - insufficient permissions' }),
-        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+    if (rolesError) {
+      console.error('❌ Failed to read user roles:', rolesError);
+      return jsonResponse({ error: 'Unable to verify user permissions' }, 500);
     }
 
-    console.log('✅ User authorized with role:', roles.map(r => r.role).join(', '));
+    const allowedRoles = ['admin', 'accounts', 'ceo'];
+    if (!roles?.some((roleRecord) => allowedRoles.includes(roleRecord.role))) {
+      console.error('❌ User lacks required role');
+      return jsonResponse({ error: 'Forbidden - insufficient permissions' }, 403);
+    }
 
-    const requestBody: InvoiceEmailRequest = await req.json();
-    const { 
-      invoiceId, email, invoiceNumber, customerName, totalAmount, 
-      dueDate, items, subtotal, discountAmount, taxAmount, notes, paymentTerms 
-    } = requestBody;
+    console.log('✅ User authorized with role:', roles.map((roleRecord) => roleRecord.role).join(', '));
+
+    const requestBody: Partial<InvoiceEmailRequest> = await req.json();
+    const invoiceId = requestBody.invoiceId;
+    const email = requestBody.email?.trim().toLowerCase();
+    const invoiceNumber = requestBody.invoiceNumber;
+    const customerName = requestBody.customerName;
+    const totalAmount = Number(requestBody.totalAmount ?? 0);
+    const dueDate = requestBody.dueDate;
+    const items = Array.isArray(requestBody.items) ? requestBody.items : [];
+    const subtotal = Number(requestBody.subtotal ?? 0);
+    const discountAmount = Number(requestBody.discountAmount ?? 0);
+    const taxAmount = Number(requestBody.taxAmount ?? 0);
+    const notes = requestBody.notes;
+    const paymentTerms = requestBody.paymentTerms ?? 'Due on Receipt';
+
+    if (!invoiceId || !email || !invoiceNumber || !customerName || !dueDate) {
+      return jsonResponse({ error: 'Missing required invoice email fields' }, 400);
+    }
 
     console.log('📧 Sending invoice to:', email, 'Invoice:', invoiceNumber);
 
-    // Check email suppression
-    const { data: suppression } = await supabase
+    const { data: suppression, error: suppressionError } = await supabase
       .from('email_suppressions')
       .select('email, suppression_type')
       .eq('email', email)
       .maybeSingle();
 
-    if (suppression) {
-      console.warn(`Email suppressed: ${email}`);
-      return new Response(
-        JSON.stringify({ error: `Email suppressed: ${suppression.suppression_type}` }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+    if (suppressionError) {
+      console.error('⚠️ Failed to check email suppression:', suppressionError);
     }
 
-    // Build items table
-    const itemsHtml = items.length > 0 
-      ? items.map(item => `
+    if (suppression) {
+      console.warn(`Email suppressed: ${email}`);
+      return jsonResponse({ error: `Email suppressed: ${suppression.suppression_type}` }, 400);
+    }
+
+    const itemsHtml = items.length > 0
+      ? items.map((item) => `
           <tr>
             <td style="padding: 12px; border-bottom: 1px solid #eee;">${item.description}</td>
             <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: center;">${item.quantity}</td>
-            <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: right;">KES ${item.unit_price.toLocaleString()}</td>
-            <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: center;">${item.discount_percent > 0 ? `${item.discount_percent}%` : '-'}</td>
-            <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: right;">KES ${item.line_total.toLocaleString()}</td>
+            <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: right;">KES ${Number(item.unit_price ?? 0).toLocaleString()}</td>
+            <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: center;">${Number(item.discount_percent ?? 0) > 0 ? `${item.discount_percent}%` : '-'}</td>
+            <td style="padding: 12px; border-bottom: 1px solid #eee; text-align: right;">KES ${Number(item.line_total ?? 0).toLocaleString()}</td>
           </tr>
         `).join('')
       : `<tr><td colspan="5" style="padding: 12px; text-align: center;">Service charges as agreed</td></tr>`;
@@ -147,7 +158,7 @@ const handler = async (req: Request): Promise<Response> => {
             <h1 style="margin: 0; font-size: 28px;">INVOICE</h1>
             <p style="margin: 10px 0 0 0; font-size: 16px; opacity: 0.9;">${invoiceNumber}</p>
           </div>
-          
+
           <div style="background-color: white; padding: 30px; border: 1px solid #ddd; border-top: none;">
             <div style="display: flex; justify-content: space-between; margin-bottom: 30px;">
               <div>
@@ -204,7 +215,7 @@ const handler = async (req: Request): Promise<Response> => {
               <p style="margin: 5px 0;"><strong>Cash:</strong> Pay on arrival</p>
             </div>
           </div>
-          
+
           <div style="padding: 12px 30px; text-align: center; background-color: white; border-left: 1px solid #ddd; border-right: 1px solid #ddd;">
             <p style="color: #dc2626; font-size: 12px; margin: 0;"><strong>Refund Policy:</strong> 7+ days before: full refund minus 10% admin fee | 3–6 days before: 50% refund | Less than 3 days: non-refundable | No-shows: non-refundable</p>
           </div>
@@ -218,7 +229,6 @@ const handler = async (req: Request): Promise<Response> => {
     `;
 
     const resend = new Resend(resendApiKey);
-    
     const emailResponse = await resend.emails.send({
       from: 'Amuse Kenya <info@amusekenya.co.ke>',
       to: [email],
@@ -232,35 +242,41 @@ const handler = async (req: Request): Promise<Response> => {
 
     console.log('✅ Invoice email sent:', emailResponse);
 
-    // Update invoice status to sent
-    await supabase
+    const warnings: string[] = [];
+
+    const { error: invoiceUpdateError } = await supabase
       .from('invoices')
       .update({ status: 'sent' })
       .eq('id', invoiceId);
 
-    // Track delivery using schema-supported values
-    await supabase
+    if (invoiceUpdateError) {
+      console.error('⚠️ Failed to update invoice status:', invoiceUpdateError);
+      warnings.push('Invoice sent, but the invoice status could not be updated.');
+    }
+
+    const { error: deliveryError } = await supabase
       .from('email_deliveries')
       .insert({
-        email: email.toLowerCase(),
+        email,
         message_id: emailResponse.data?.id || `resend-${Date.now()}`,
         recipient_type: 'customer',
         email_type: 'transactional',
         subject: `Invoice ${invoiceNumber} from Amuse Kenya`,
         status: 'sent',
-        sent_at: new Date().toISOString()
+        sent_at: new Date().toISOString(),
       });
 
-    return new Response(
-      JSON.stringify({ success: true, data: emailResponse }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    if (deliveryError) {
+      console.error('⚠️ Failed to track email delivery:', deliveryError);
+      warnings.push('Invoice sent, but delivery tracking could not be saved.');
+    }
 
+    return jsonResponse({ success: true, data: emailResponse, warnings });
   } catch (error: any) {
     console.error('❌ Error sending invoice email:', error);
-    return new Response(
-      JSON.stringify({ error: 'Failed to send invoice email. Please try again.' }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    return jsonResponse(
+      { error: error?.message || 'Failed to send invoice email. Please try again.' },
+      500,
     );
   }
 };
