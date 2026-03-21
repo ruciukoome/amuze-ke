@@ -1,6 +1,14 @@
 import { CampPageConfig } from '@/hooks/useCampPageConfig';
 import { CampFormConfig } from '@/hooks/useCampFormConfig';
 
+const NGONG_LOCATION_DETAIL = {
+  name: 'Ngong Sanctuary',
+  duration: '5 Days',
+  ageGroup: '4-15 years',
+  time: '9:00 AM - 1:00 PM',
+  highlights: ['Archery', 'Outdoor exploration', 'Team-building activities', 'Creative workshops', 'Nature walks', 'Group games', 'Environmental education']
+};
+
 // Default camp page configurations
 export const defaultCampPageConfigs: Record<string, CampPageConfig> = {
   'easter': {
