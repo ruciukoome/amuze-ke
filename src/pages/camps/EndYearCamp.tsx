@@ -7,6 +7,7 @@ import HolidayCampForm from '@/components/forms/HolidayCampForm';
 import { useCampPageConfig } from '@/hooks/useCampPageConfig';
 import DynamicMedia from '@/components/content/DynamicMedia';
 import RegistrationPageSkeleton from '@/components/skeletons/RegistrationPageSkeleton';
+import LocationDetailsAccordion from '@/components/camp/LocationDetailsAccordion';
 
 const EndYearCamp = () => {
   const { config, isLoading, refresh } = useCampPageConfig('end-year');
