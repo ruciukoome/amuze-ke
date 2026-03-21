@@ -163,7 +163,8 @@ const baseFormConfig: Omit<CampFormConfig, 'ageGroups'> = {
   pricing: {
     halfDayRate: 1500,
     fullDayRate: 2500,
-    currency: 'KES'
+    currency: 'KES',
+    ngongDayRate: 2000
   },
   locations: DEFAULT_LOCATIONS,
   archeryRate: DEFAULT_ARCHERY_RATE,
