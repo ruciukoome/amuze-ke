@@ -248,6 +248,18 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
               </div>
 
               <div className="border-t pt-4 mt-4">
+                <h4 className="font-medium mb-2">Ngong Sanctuary Day Rate</h4>
+                <p className="text-sm text-muted-foreground mb-2">
+                  Flat rate per day when Ngong Sanctuary is selected (no half/full day distinction).
+                </p>
+                <Input
+                  type="number"
+                  value={formData.pricing.ngongDayRate || 2000}
+                  onChange={(e) => setFormData({ ...formData, pricing: { ...formData.pricing, ngongDayRate: Number(e.target.value) } })}
+                />
+              </div>
+
+              <div className="border-t pt-4 mt-4">
                 <h4 className="font-medium mb-2">Archery Rate (Ngong Sanctuary)</h4>
                 <p className="text-sm text-muted-foreground mb-2">
                   Price per archery session (45 mins) when Ngong Sanctuary is selected.
