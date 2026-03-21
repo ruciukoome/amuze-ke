@@ -97,6 +97,9 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
   };
 
   const calculateTotalPrice = () => {
+    if (flatRate) {
+      return selectedDates.length * flatRate;
+    }
     return selectedDates.reduce((sum, date) => {
       const sessionType = sessionTypes[date] || 'full';
       return sum + (sessionType === 'half' ? halfDayRate : fullDayRate);
