@@ -7,6 +7,7 @@ import { Calendar, MapPin, Users, ArrowLeft, Clock } from 'lucide-react';
 import DayCampsProgram from '@/components/forms/DayCampsProgram';
 import { useCampPageConfig } from '@/hooks/useCampPageConfig';
 import DynamicMedia from '@/components/content/DynamicMedia';
+import LocationDetailsAccordion from '@/components/camp/LocationDetailsAccordion';
 
 const DayCamps = () => {
   const { config, isLoading, refresh } = useCampPageConfig('day-camps');
