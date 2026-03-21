@@ -165,14 +165,19 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
                         >
                           {dateOption.displayLabel}
                         </Label>
-                        {isSelected && (
+                        {isSelected && !flatRate && (
                           <Badge variant="outline" className="text-xs">
                             {sessionType === 'half' ? 'Half Day' : 'Full Day'}
                           </Badge>
                         )}
+                        {isSelected && flatRate && (
+                          <Badge variant="outline" className="text-xs">
+                            {flatRate.toLocaleString()} {currency}/day
+                          </Badge>
+                        )}
                       </div>
                       
-                      {isSelected && (
+                      {isSelected && !flatRate && (
                         <div className="ml-8 flex gap-2">
                           <Button
                             type="button"
