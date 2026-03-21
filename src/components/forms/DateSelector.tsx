@@ -24,6 +24,7 @@ interface DateSelectorProps {
   fullDayRate: number;
   currency: string;
   disabled?: boolean;
+  flatRate?: number; // When set, hides half/full day toggle and uses this flat rate per day
 }
 
 export const DateSelector: React.FC<DateSelectorProps> = ({
