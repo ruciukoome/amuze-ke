@@ -388,10 +388,10 @@ const DayCampsProgram = ({ campTitle }: DayCampsProgramProps) => {
                 <DateSelector
                   availableDates={config.availableDates || []}
                   selectedDates={watchedChildren[index]?.selectedDates || []}
-                  sessionTypes={watchedChildren[index]?.activityType === 'archery' ? {} : (watchedChildren[index]?.sessionTypes || {})}
+                  sessionTypes={isNgongSanctuary && watchedChildren[index]?.activityType !== 'archery' ? {} : (watchedChildren[index]?.activityType === 'archery' ? {} : (watchedChildren[index]?.sessionTypes || {}))}
                   onDatesChange={(dates) => setValue(`children.${index}.selectedDates`, dates, { shouldValidate: true })}
                   onSessionTypeChange={(date, type) => {
-                    if (watchedChildren[index]?.activityType !== 'archery') {
+                    if (!isNgongSanctuary && watchedChildren[index]?.activityType !== 'archery') {
                       const currentTypes = watchedChildren[index]?.sessionTypes || {};
                       setValue(`children.${index}.sessionTypes`, { ...currentTypes, [date]: type }, { shouldValidate: true });
                     }
@@ -399,6 +399,13 @@ const DayCampsProgram = ({ campTitle }: DayCampsProgramProps) => {
                   halfDayRate={watchedChildren[index]?.activityType === 'archery' ? (config.archeryRate || 1000) : config.pricing.halfDayRate}
                   fullDayRate={watchedChildren[index]?.activityType === 'archery' ? (config.archeryRate || 1000) : config.pricing.fullDayRate}
                   currency={config.pricing.currency}
+                  flatRate={
+                    watchedChildren[index]?.activityType === 'archery'
+                      ? (config.archeryRate || 1000)
+                      : isNgongSanctuary
+                        ? (config.pricing.ngongDayRate || 2000)
+                        : undefined
+                  }
                 />
                 {errors.children?.[index]?.selectedDates && (
                   <p className="text-destructive text-sm mt-1">{errors.children[index]?.selectedDates?.message}</p>
