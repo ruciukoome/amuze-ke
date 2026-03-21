@@ -142,7 +142,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
         }
       }
     });
-  }, [watchedChildren.map(c => `${c.dateOfBirth?.getTime()}-${c.selectedDates?.join(',')}-${JSON.stringify(c.sessionTypes)}-${c.activityType}`).join('|'), setValue, config]);
+  }, [watchedChildren.map(c => `${c.dateOfBirth?.getTime()}-${c.selectedDates?.join(',')}-${JSON.stringify(c.sessionTypes)}-${c.activityType}`).join('|'), setValue, config, selectedLocation]);
 
   // Reset activity types when location changes away from Ngong Sanctuary
   useEffect(() => {
