@@ -21,7 +21,8 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
     pricing: {
       halfDayRate: 1500,
       fullDayRate: 2500,
-      currency: 'KES'
+      currency: 'KES',
+      ngongDayRate: 2000
     },
     fields: {
       parentName: { label: 'Parent/Guardian Name', placeholder: 'Enter your full name', required: true },
