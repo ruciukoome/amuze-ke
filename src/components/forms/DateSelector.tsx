@@ -36,7 +36,8 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
   halfDayRate,
   fullDayRate,
   currency,
-  disabled = false
+  disabled = false,
+  flatRate
 }) => {
   // Group dates by week for better UX
   const groupDatesByWeek = (dates: string[]): Map<number, DateOption[]> => {
