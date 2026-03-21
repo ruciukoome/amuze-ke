@@ -136,7 +136,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
       }
       
       if (child.selectedDates && child.sessionTypes) {
-        const calculatedPrice = calculatePrice(child.selectedDates, child.sessionTypes, child.activityType);
+        const calculatedPrice = calculatePrice(child.selectedDates, child.sessionTypes, child.activityType, selectedLocation);
         if (child.totalPrice !== calculatedPrice) {
           setValue(`children.${index}.totalPrice`, calculatedPrice, { shouldValidate: false });
         }
