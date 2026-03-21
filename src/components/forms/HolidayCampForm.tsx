@@ -67,10 +67,14 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
   const { config, isLoading } = useCampFormConfig(campType);
   const [selectedLocation, setSelectedLocation] = useState('');
 
-  const calculatePrice = (selectedDates: string[], sessionTypes: Record<string, 'half' | 'full'>, activityType: 'camp' | 'archery' = 'camp'): number => {
+  const calculatePrice = (selectedDates: string[], sessionTypes: Record<string, 'half' | 'full'>, activityType: 'camp' | 'archery' = 'camp', location?: string): number => {
     if (!config) return 0;
     if (activityType === 'archery') {
       return selectedDates.length * (config.archeryRate || 1000);
+    }
+    // Ngong Sanctuary uses flat day rate (no half/full day)
+    if (location === 'Ngong Sanctuary') {
+      return selectedDates.length * (config.pricing.ngongDayRate || 2000);
     }
     return selectedDates.reduce((sum, date) => {
       const sessionType = sessionTypes[date] || 'full';
