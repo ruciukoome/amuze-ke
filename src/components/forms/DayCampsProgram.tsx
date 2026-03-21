@@ -126,13 +126,13 @@ const DayCampsProgram = ({ campTitle }: DayCampsProgramProps) => {
       }
       
       if (child.selectedDates && child.sessionTypes) {
-        const calculatedPrice = calculatePrice(child.selectedDates, child.sessionTypes, child.activityType);
+        const calculatedPrice = calculatePrice(child.selectedDates, child.sessionTypes, child.activityType, selectedLocation);
         if (child.totalPrice !== calculatedPrice) {
           setValue(`children.${index}.totalPrice`, calculatedPrice, { shouldValidate: false });
         }
       }
     });
-  }, [watchedChildren.map(c => `${c.dateOfBirth?.getTime()}-${c.selectedDates?.join(',')}-${JSON.stringify(c.sessionTypes)}-${c.activityType}`).join('|'), setValue, config]);
+  }, [watchedChildren.map(c => `${c.dateOfBirth?.getTime()}-${c.selectedDates?.join(',')}-${JSON.stringify(c.sessionTypes)}-${c.activityType}`).join('|'), setValue, config, selectedLocation]);
 
   useEffect(() => {
     if (!isNgongSanctuary) {
