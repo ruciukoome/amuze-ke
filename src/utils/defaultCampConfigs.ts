@@ -66,6 +66,16 @@ export const defaultCampPageConfigs: Record<string, CampPageConfig> = {
       'Arts, crafts, and music',
       'Science experiments and discovery',
       'Field trips and adventure outings'
+    ],
+    locationDetails: [
+      {
+        name: 'Karura Gate F',
+        duration: '4-8 Weeks',
+        ageGroup: '4-12 years',
+        time: '8:00 AM - 5:00 PM',
+        highlights: ['Swimming and water activities', 'Nature trails and camping skills', 'Sports and team building', 'Arts, crafts, and music', 'Science experiments and discovery', 'Field trips and adventure outings']
+      },
+      NGONG_LOCATION_DETAIL
     ]
   },
   'end-year': {
@@ -83,6 +93,16 @@ export const defaultCampPageConfigs: Record<string, CampPageConfig> = {
       'Creative workshops',
       'Nature discovery walks',
       'Campfire stories and songs'
+    ],
+    locationDetails: [
+      {
+        name: 'Karura Gate F',
+        duration: '5 Days',
+        ageGroup: '4-12 years',
+        time: '8:00 AM - 5:00 PM',
+        highlights: ['Year-end celebration activities', 'Outdoor adventures and exploration', 'Team building and group games', 'Creative workshops', 'Nature discovery walks', 'Campfire stories and songs']
+      },
+      NGONG_LOCATION_DETAIL
     ]
   },
   'day-camps': {
@@ -100,6 +120,16 @@ export const defaultCampPageConfigs: Record<string, CampPageConfig> = {
       'Indoor and outdoor play',
       'Creative arts and crafts',
       'Healthy snacks and meals'
+    ],
+    locationDetails: [
+      {
+        name: 'Karura Gate F',
+        duration: 'Flexible (1-60 days)',
+        ageGroup: '4-12 years',
+        time: 'Half Day (8AM-12PM) or Full Day (8AM-5PM)',
+        highlights: ['Flexible scheduling options', 'Age-appropriate activities', 'Nature exploration and learning', 'Indoor and outdoor play', 'Creative arts and crafts', 'Healthy snacks and meals']
+      },
+      NGONG_LOCATION_DETAIL
     ]
   },
   'mid-term-feb-march': {
@@ -110,13 +140,10 @@ export const defaultCampPageConfigs: Record<string, CampPageConfig> = {
     ageGroup: '4-12 years',
     location: 'Amuse Nature Experience Center',
     time: '8:00 AM - 5:00 PM',
-    highlights: [
-      'Outdoor exploration',
-      'Team building activities',
-      'Creative workshops',
-      'Nature walks',
-      'Group games',
-      'Environmental education'
+    highlights: ['Outdoor exploration', 'Team building activities', 'Creative workshops', 'Nature walks', 'Group games', 'Environmental education'],
+    locationDetails: [
+      { name: 'Karura Gate F', duration: '5 Days', ageGroup: '4-12 years', time: '8:00 AM - 5:00 PM', highlights: ['Outdoor exploration', 'Team building activities', 'Creative workshops', 'Nature walks', 'Group games', 'Environmental education'] },
+      NGONG_LOCATION_DETAIL
     ]
   },
   'mid-term-may-june': {
@@ -127,13 +154,10 @@ export const defaultCampPageConfigs: Record<string, CampPageConfig> = {
     ageGroup: '4-12 years',
     location: 'Amuse Nature Experience Center',
     time: '8:00 AM - 5:00 PM',
-    highlights: [
-      'Outdoor exploration',
-      'Team building activities',
-      'Creative workshops',
-      'Nature walks',
-      'Group games',
-      'Environmental education'
+    highlights: ['Outdoor exploration', 'Team building activities', 'Creative workshops', 'Nature walks', 'Group games', 'Environmental education'],
+    locationDetails: [
+      { name: 'Karura Gate F', duration: '5 Days', ageGroup: '4-12 years', time: '8:00 AM - 5:00 PM', highlights: ['Outdoor exploration', 'Team building activities', 'Creative workshops', 'Nature walks', 'Group games', 'Environmental education'] },
+      NGONG_LOCATION_DETAIL
     ]
   },
   'mid-term-october': {
@@ -144,13 +168,10 @@ export const defaultCampPageConfigs: Record<string, CampPageConfig> = {
     ageGroup: '4-12 years',
     location: 'Amuse Nature Experience Center',
     time: '8:00 AM - 5:00 PM',
-    highlights: [
-      'Outdoor exploration',
-      'Team building activities',
-      'Creative workshops',
-      'Nature walks',
-      'Group games',
-      'Environmental education'
+    highlights: ['Outdoor exploration', 'Team building activities', 'Creative workshops', 'Nature walks', 'Group games', 'Environmental education'],
+    locationDetails: [
+      { name: 'Karura Gate F', duration: '5 Days', ageGroup: '4-12 years', time: '8:00 AM - 5:00 PM', highlights: ['Outdoor exploration', 'Team building activities', 'Creative workshops', 'Nature walks', 'Group games', 'Environmental education'] },
+      NGONG_LOCATION_DETAIL
     ]
   }
 };
