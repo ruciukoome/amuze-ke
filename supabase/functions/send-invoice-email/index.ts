@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+import { createClient } from "npm:@supabase/supabase-js@2";
 import { Resend } from "npm:resend@2.0.0";
 
 const corsHeaders = {
@@ -7,29 +7,12 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJmbXlycXpyd2FteWd2eWliZGJzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk3MTg0NjUsImV4cCI6MjA3NTI5NDQ2NX0.ljsvNbqcCb8XUX2GT4_rE1_MaRAGKACKFUhOeYsPQN0";
-
 interface InvoiceItem {
   description: string;
   quantity: number;
   unit_price: number;
   discount_percent: number;
   line_total: number;
-}
-
-interface InvoiceEmailRequest {
-  invoiceId: string;
-  email: string;
-  invoiceNumber: string;
-  customerName: string;
-  totalAmount: number;
-  dueDate: string;
-  items: InvoiceItem[];
-  subtotal: number;
-  discountAmount: number;
-  taxAmount: number;
-  notes?: string;
-  paymentTerms: string;
 }
 
 const jsonResponse = (body: unknown, status = 200) =>
@@ -45,68 +28,80 @@ const handler = async (req: Request): Promise<Response> => {
     return new Response('ok', { status: 200, headers: corsHeaders });
   }
 
+  // Step 1: Extract bearer token
   const authHeader = req.headers.get('Authorization');
   if (!authHeader?.startsWith('Bearer ')) {
-    console.error('❌ No valid authorization header');
-    return jsonResponse({ error: 'Unauthorized' }, 401);
+    console.error('❌ No valid authorization header found');
+    return jsonResponse({ error: 'No authorization token provided' }, 401);
   }
 
+  const token = authHeader.replace('Bearer ', '');
+
   try {
+    // Step 2: Check required env vars
     const resendApiKey = Deno.env.get('RESEND_API_KEY');
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
-    const supabasePublishableKey =
-      Deno.env.get('SUPABASE_ANON_KEY') ??
-      Deno.env.get('SUPABASE_PUBLISHABLE_KEY') ??
-      SUPABASE_PUBLISHABLE_KEY;
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 
-    if (!resendApiKey || !supabaseUrl || !supabasePublishableKey) {
-      console.error('❌ Missing required environment variables');
-      return jsonResponse({ error: 'Server configuration error' }, 500);
+    if (!resendApiKey) {
+      console.error('❌ RESEND_API_KEY is not set');
+      return jsonResponse({ error: 'Server configuration error: missing email provider key' }, 500);
+    }
+    if (!supabaseUrl) {
+      console.error('❌ SUPABASE_URL is not set');
+      return jsonResponse({ error: 'Server configuration error: missing database URL' }, 500);
+    }
+    if (!serviceRoleKey) {
+      console.error('❌ SUPABASE_SERVICE_ROLE_KEY is not set');
+      return jsonResponse({ error: 'Server configuration error: missing service key' }, 500);
     }
 
-    const supabase = createClient(supabaseUrl, supabasePublishableKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
+    console.log('✅ All env vars present');
 
-    const {
-      data: { user },
-      error: userError,
-    } = await supabase.auth.getUser();
+    // Step 3: Create admin client (bypasses RLS) and verify user token
+    const adminClient = createClient(supabaseUrl, serviceRoleKey);
+
+    const { data: { user }, error: userError } = await adminClient.auth.getUser(token);
 
     if (userError || !user) {
-      console.error('❌ Invalid token:', userError?.message);
-      return jsonResponse({ error: 'Unauthorized' }, 401);
+      console.error('❌ Token validation failed:', userError?.message ?? 'No user returned');
+      return jsonResponse({ error: 'Invalid or expired authentication token' }, 401);
     }
 
     const userId = user.id;
-    console.log('✅ User authenticated:', userId);
+    console.log('✅ User authenticated:', userId, user.email);
 
-    const { data: roles, error: rolesError } = await supabase
+    // Step 4: Check user roles (using admin client — no RLS issues)
+    const { data: roles, error: rolesError } = await adminClient
       .from('user_roles')
       .select('role')
       .eq('user_id', userId);
 
     if (rolesError) {
-      console.error('❌ Failed to read user roles:', rolesError);
+      console.error('❌ Failed to read user roles:', JSON.stringify(rolesError));
       return jsonResponse({ error: 'Unable to verify user permissions' }, 500);
     }
 
+    console.log('📋 User roles found:', JSON.stringify(roles));
+
     const allowedRoles = ['admin', 'accounts', 'ceo'];
-    if (!roles?.some((roleRecord) => allowedRoles.includes(roleRecord.role))) {
-      console.error('❌ User lacks required role');
-      return jsonResponse({ error: 'Forbidden - insufficient permissions' }, 403);
+    const userRoles = roles?.map((r: any) => r.role) ?? [];
+    if (!userRoles.some((role: string) => allowedRoles.includes(role))) {
+      console.error('❌ User lacks required role. Has:', userRoles.join(', '), '| Needs one of:', allowedRoles.join(', '));
+      return jsonResponse({ error: `Forbidden - you need one of these roles: ${allowedRoles.join(', ')}` }, 403);
     }
 
-    console.log('✅ User authorized with role:', roles.map((roleRecord) => roleRecord.role).join(', '));
+    console.log('✅ User authorized with role:', userRoles.join(', '));
 
-    const requestBody: Partial<InvoiceEmailRequest> = await req.json();
+    // Step 5: Parse request body
+    const requestBody = await req.json();
     const invoiceId = requestBody.invoiceId;
     const email = requestBody.email?.trim().toLowerCase();
     const invoiceNumber = requestBody.invoiceNumber;
     const customerName = requestBody.customerName;
     const totalAmount = Number(requestBody.totalAmount ?? 0);
     const dueDate = requestBody.dueDate;
-    const items = Array.isArray(requestBody.items) ? requestBody.items : [];
+    const items: InvoiceItem[] = Array.isArray(requestBody.items) ? requestBody.items : [];
     const subtotal = Number(requestBody.subtotal ?? 0);
     const discountAmount = Number(requestBody.discountAmount ?? 0);
     const taxAmount = Number(requestBody.taxAmount ?? 0);
@@ -114,26 +109,25 @@ const handler = async (req: Request): Promise<Response> => {
     const paymentTerms = requestBody.paymentTerms ?? 'Due on Receipt';
 
     if (!invoiceId || !email || !invoiceNumber || !customerName || !dueDate) {
+      console.error('❌ Missing fields:', { invoiceId: !!invoiceId, email: !!email, invoiceNumber: !!invoiceNumber, customerName: !!customerName, dueDate: !!dueDate });
       return jsonResponse({ error: 'Missing required invoice email fields' }, 400);
     }
 
     console.log('📧 Sending invoice to:', email, 'Invoice:', invoiceNumber);
 
-    const { data: suppression, error: suppressionError } = await supabase
+    // Step 6: Check email suppression
+    const { data: suppression } = await adminClient
       .from('email_suppressions')
       .select('email, suppression_type')
       .eq('email', email)
       .maybeSingle();
 
-    if (suppressionError) {
-      console.error('⚠️ Failed to check email suppression:', suppressionError);
-    }
-
     if (suppression) {
-      console.warn(`Email suppressed: ${email}`);
+      console.warn(`⚠️ Email suppressed: ${email} (${suppression.suppression_type})`);
       return jsonResponse({ error: `Email suppressed: ${suppression.suppression_type}` }, 400);
     }
 
+    // Step 7: Build email HTML
     const itemsHtml = items.length > 0
       ? items.map((item) => `
           <tr>
@@ -158,7 +152,6 @@ const handler = async (req: Request): Promise<Response> => {
             <h1 style="margin: 0; font-size: 28px;">INVOICE</h1>
             <p style="margin: 10px 0 0 0; font-size: 16px; opacity: 0.9;">${invoiceNumber}</p>
           </div>
-
           <div style="background-color: white; padding: 30px; border: 1px solid #ddd; border-top: none;">
             <div style="display: flex; justify-content: space-between; margin-bottom: 30px;">
               <div>
@@ -174,12 +167,10 @@ const handler = async (req: Request): Promise<Response> => {
                 <p style="margin: 0; color: #666;">${email}</p>
               </div>
             </div>
-
             <div style="background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
               <p style="margin: 0;"><strong>Due Date:</strong> ${new Date(dueDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
               <p style="margin: 5px 0 0 0;"><strong>Payment Terms:</strong> ${paymentTerms}</p>
             </div>
-
             <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
               <thead>
                 <tr style="background-color: #2d5016; color: white;">
@@ -194,20 +185,17 @@ const handler = async (req: Request): Promise<Response> => {
                 ${itemsHtml}
               </tbody>
             </table>
-
             <div style="text-align: right; margin-top: 20px;">
               <p style="margin: 5px 0;"><strong>Subtotal:</strong> KES ${subtotal.toLocaleString()}</p>
               ${discountAmount > 0 ? `<p style="margin: 5px 0; color: #28a745;"><strong>Discount:</strong> -KES ${discountAmount.toLocaleString()}</p>` : ''}
               ${taxAmount > 0 ? `<p style="margin: 5px 0;"><strong>Tax:</strong> KES ${taxAmount.toLocaleString()}</p>` : ''}
               <p style="margin: 15px 0 0 0; font-size: 20px; color: #2d5016;"><strong>Total Due: KES ${totalAmount.toLocaleString()}</strong></p>
             </div>
-
             ${notes ? `
               <div style="margin-top: 30px; padding: 15px; background-color: #fff3cd; border-radius: 8px; border-left: 4px solid #ffc107;">
                 <strong>Notes:</strong> ${notes}
               </div>
             ` : ''}
-
             <div style="margin-top: 30px; padding: 20px; background-color: #e8f5e9; border-radius: 8px; border-left: 4px solid #2d5016;">
               <h3 style="margin-top: 0; color: #2d5016;">Payment Options</h3>
               <p style="margin: 5px 0;"><strong>M-Pesa:</strong> Pay Bill 247247, Account: AMUSE</p>
@@ -215,11 +203,9 @@ const handler = async (req: Request): Promise<Response> => {
               <p style="margin: 5px 0;"><strong>Cash:</strong> Pay on arrival</p>
             </div>
           </div>
-
           <div style="padding: 12px 30px; text-align: center; background-color: white; border-left: 1px solid #ddd; border-right: 1px solid #ddd;">
             <p style="color: #dc2626; font-size: 12px; margin: 0;"><strong>Refund Policy:</strong> 7+ days before: full refund minus 10% admin fee | 3–6 days before: 50% refund | Less than 3 days: non-refundable | No-shows: non-refundable</p>
           </div>
-
           <div style="background-color: #2d5016; color: white; padding: 20px; text-align: center; border-radius: 0 0 8px 8px;">
             <p style="margin: 0;">Questions? Contact us at info@amusekenya.co.ke or +254 114 705 763</p>
             <p style="margin: 10px 0 0 0; font-size: 12px; opacity: 0.8;">&copy; 2025 Amuse Kenya. All rights reserved.</p>
@@ -228,6 +214,7 @@ const handler = async (req: Request): Promise<Response> => {
       </html>
     `;
 
+    // Step 8: Send email via Resend
     const resend = new Resend(resendApiKey);
     const emailResponse = await resend.emails.send({
       from: 'Amuse Kenya <info@amusekenya.co.ke>',
@@ -237,24 +224,26 @@ const handler = async (req: Request): Promise<Response> => {
     });
 
     if (emailResponse.error) {
+      console.error('❌ Resend API error:', JSON.stringify(emailResponse.error));
       throw new Error(emailResponse.error.message);
     }
 
-    console.log('✅ Invoice email sent:', emailResponse);
+    console.log('✅ Invoice email sent successfully. Resend ID:', emailResponse.data?.id);
 
+    // Step 9: Post-send DB updates (non-fatal warnings)
     const warnings: string[] = [];
 
-    const { error: invoiceUpdateError } = await supabase
+    const { error: invoiceUpdateError } = await adminClient
       .from('invoices')
       .update({ status: 'sent' })
       .eq('id', invoiceId);
 
     if (invoiceUpdateError) {
-      console.error('⚠️ Failed to update invoice status:', invoiceUpdateError);
+      console.error('⚠️ Failed to update invoice status:', JSON.stringify(invoiceUpdateError));
       warnings.push('Invoice sent, but the invoice status could not be updated.');
     }
 
-    const { error: deliveryError } = await supabase
+    const { error: deliveryError } = await adminClient
       .from('email_deliveries')
       .insert({
         email,
@@ -267,13 +256,13 @@ const handler = async (req: Request): Promise<Response> => {
       });
 
     if (deliveryError) {
-      console.error('⚠️ Failed to track email delivery:', deliveryError);
+      console.error('⚠️ Failed to track email delivery:', JSON.stringify(deliveryError));
       warnings.push('Invoice sent, but delivery tracking could not be saved.');
     }
 
     return jsonResponse({ success: true, data: emailResponse, warnings });
   } catch (error: any) {
-    console.error('❌ Error sending invoice email:', error);
+    console.error('❌ Error sending invoice email:', error?.message ?? error);
     return jsonResponse(
       { error: error?.message || 'Failed to send invoice email. Please try again.' },
       500,
