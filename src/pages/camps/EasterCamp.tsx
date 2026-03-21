@@ -7,6 +7,11 @@ import HolidayCampForm from '@/components/forms/HolidayCampForm';
 import { useCampPageConfig } from '@/hooks/useCampPageConfig';
 import DynamicMedia from '@/components/content/DynamicMedia';
 import RegistrationPageSkeleton from '@/components/skeletons/RegistrationPageSkeleton';
+import LocationDetailsAccordion from '@/components/camp/LocationDetailsAccordion';
+import HolidayCampForm from '@/components/forms/HolidayCampForm';
+import { useCampPageConfig } from '@/hooks/useCampPageConfig';
+import DynamicMedia from '@/components/content/DynamicMedia';
+import RegistrationPageSkeleton from '@/components/skeletons/RegistrationPageSkeleton';
 
 const EasterCamp = () => {
   const { config, isLoading, refresh } = useCampPageConfig('easter');
