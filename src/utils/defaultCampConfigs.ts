@@ -18,6 +18,37 @@ export const defaultCampPageConfigs: Record<string, CampPageConfig> = {
       'Outdoor games and team challenges',
       'Nature scavenger hunts',
       'Storytelling under the trees'
+    ],
+    locationDetails: [
+      {
+        name: 'Karura Gate F',
+        duration: '5 Days',
+        ageGroup: '4-12 years',
+        time: '8:00 AM - 5:00 PM',
+        highlights: [
+          'Easter egg hunts in nature',
+          'Wildlife exploration and bird watching',
+          'Creative arts and crafts',
+          'Outdoor games and team challenges',
+          'Nature scavenger hunts',
+          'Storytelling under the trees'
+        ]
+      },
+      {
+        name: 'Ngong Sanctuary',
+        duration: '5 Days',
+        ageGroup: '4-15 years',
+        time: '9:00 AM - 1:00 PM',
+        highlights: [
+          'Archery',
+          'Outdoor exploration',
+          'Team-building activities',
+          'Creative workshops',
+          'Nature walks',
+          'Group games',
+          'Environmental education'
+        ]
+      }
     ]
   },
   'summer': {
