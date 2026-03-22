@@ -350,7 +350,7 @@ const handler = async (req: Request): Promise<Response> => {
                 <strong>📧 Email:</strong> info@amusekenya.co.ke<br>
                 <strong>📞 Phone:</strong> +254 114 705 763<br>
                 <strong>🌐 Website:</strong> <a href="https://amusekenya.co.ke" style="color: #2d5016;">amusekenya.co.ke</a><br>
-                <strong>📍 Location:</strong> Karura Forest, Gate F, Thigiri Ridge, Nairobi
+                <strong>📍 Location:</strong> ${(['day-camps','holiday-camp','little-forest'].includes(programType) && registrationDetails?.location) ? registrationDetails.location + ', Nairobi' : 'Karura Forest, Gate F, Thigiri Ridge, Nairobi'}
               </p>
             </div>
           </div>
