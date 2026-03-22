@@ -30,6 +30,11 @@ interface ProgramConfirmationRequest {
     campType?: string;
     registrationId?: string;
     registrationNumber?: string;
+    location?: string;
+    emailContent?: {
+      karura?: { timing: string; activities: string[]; whatToBring: string[] };
+      ngong?: { timing: string; activities: string[]; whatToBring: string[] };
+    };
     // Other program-specific fields
     childName?: string;
     schoolName?: string;
