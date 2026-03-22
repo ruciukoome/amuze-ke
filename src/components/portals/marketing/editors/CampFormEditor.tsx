@@ -54,7 +54,19 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
     },
     availableDates: [] as string[],
     locations: ['Kurura Gate F', 'Ngong Sanctuary'] as string[],
-    archeryRate: 1000
+    archeryRate: 1000,
+    emailContent: {
+      karura: {
+        timing: 'Full Day: 9:00 AM - 3:00 PM / Half Day: 9:00 AM - 1:00 PM',
+        activities: ['Nature exploration', 'Adventure activities', 'Team games', 'Creative crafts', 'Environmental education'],
+        whatToBring: ['Comfortable clothes', 'Closed shoes', 'Water bottle', 'Sunscreen', 'Packed lunch (full day)']
+      },
+      ngong: {
+        timing: '9:00 AM - 1:00 PM',
+        activities: ['Archery', 'Outdoor exploration', 'Team-building activities', 'Creative workshops', 'Nature walks', 'Group games', 'Environmental education'],
+        whatToBring: ['Comfortable clothes', 'Closed shoes', 'Water bottle', 'Sunscreen', 'Packed snack']
+      }
+    }
   });
   const [isLoading, setIsLoading] = useState(false);
   const [newLocation, setNewLocation] = useState('');
