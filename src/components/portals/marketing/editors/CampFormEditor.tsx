@@ -140,13 +140,14 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <Tabs defaultValue="pricing" className="w-full">
-            <TabsList className="grid w-full grid-cols-6">
+            <TabsList className="grid w-full grid-cols-7">
               <TabsTrigger value="pricing">Pricing</TabsTrigger>
               <TabsTrigger value="dates">Dates</TabsTrigger>
               <TabsTrigger value="locations">Locations</TabsTrigger>
               <TabsTrigger value="fields">Fields</TabsTrigger>
               <TabsTrigger value="buttons">Buttons</TabsTrigger>
               <TabsTrigger value="messages">Messages</TabsTrigger>
+              <TabsTrigger value="email">Email Content</TabsTrigger>
             </TabsList>
 
             <TabsContent value="pricing" className="space-y-4 pt-4">
