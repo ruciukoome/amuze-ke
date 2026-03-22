@@ -412,6 +412,86 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
                 </div>
               </div>
             </TabsContent>
+
+            <TabsContent value="email" className="space-y-6 pt-4">
+              <p className="text-sm text-muted-foreground">
+                Customise the camp information shown in confirmation emails for each location. These details appear in the "Camp Information" section of the email.
+              </p>
+
+              {/* Karura Gate F */}
+              <div className="border rounded-lg p-4 space-y-3">
+                <h4 className="font-medium text-primary">Karura Gate F — Email Details</h4>
+                <div>
+                  <Label>Timing</Label>
+                  <Input
+                    value={formData.emailContent.karura.timing}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      emailContent: { ...formData.emailContent, karura: { ...formData.emailContent.karura, timing: e.target.value } }
+                    })}
+                  />
+                </div>
+                <div>
+                  <Label>Activities (comma-separated)</Label>
+                  <Textarea
+                    value={formData.emailContent.karura.activities.join(', ')}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      emailContent: { ...formData.emailContent, karura: { ...formData.emailContent.karura, activities: e.target.value.split(',').map(s => s.trim()).filter(Boolean) } }
+                    })}
+                    rows={2}
+                  />
+                </div>
+                <div>
+                  <Label>What to Bring (comma-separated)</Label>
+                  <Textarea
+                    value={formData.emailContent.karura.whatToBring.join(', ')}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      emailContent: { ...formData.emailContent, karura: { ...formData.emailContent.karura, whatToBring: e.target.value.split(',').map(s => s.trim()).filter(Boolean) } }
+                    })}
+                    rows={2}
+                  />
+                </div>
+              </div>
+
+              {/* Ngong Sanctuary */}
+              <div className="border rounded-lg p-4 space-y-3">
+                <h4 className="font-medium text-primary">Ngong Sanctuary — Email Details</h4>
+                <div>
+                  <Label>Timing</Label>
+                  <Input
+                    value={formData.emailContent.ngong.timing}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      emailContent: { ...formData.emailContent, ngong: { ...formData.emailContent.ngong, timing: e.target.value } }
+                    })}
+                  />
+                </div>
+                <div>
+                  <Label>Activities (comma-separated)</Label>
+                  <Textarea
+                    value={formData.emailContent.ngong.activities.join(', ')}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      emailContent: { ...formData.emailContent, ngong: { ...formData.emailContent.ngong, activities: e.target.value.split(',').map(s => s.trim()).filter(Boolean) } }
+                    })}
+                    rows={2}
+                  />
+                </div>
+                <div>
+                  <Label>What to Bring (comma-separated)</Label>
+                  <Textarea
+                    value={formData.emailContent.ngong.whatToBring.join(', ')}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      emailContent: { ...formData.emailContent, ngong: { ...formData.emailContent.ngong, whatToBring: e.target.value.split(',').map(s => s.trim()).filter(Boolean) } }
+                    })}
+                    rows={2}
+                  />
+                </div>
+              </div>
+            </TabsContent>
           </Tabs>
 
           <div className="flex justify-end gap-2 pt-4 border-t">
