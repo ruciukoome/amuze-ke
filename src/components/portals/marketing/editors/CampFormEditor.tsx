@@ -91,7 +91,17 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
         },
         availableDates: data.metadata.formConfig.availableDates || [],
         locations: data.metadata.formConfig.locations || ['Kurura Gate F', 'Ngong Sanctuary'],
-        archeryRate: data.metadata.formConfig.archeryRate || 1000
+        archeryRate: data.metadata.formConfig.archeryRate || 1000,
+        emailContent: {
+          karura: {
+            ...formData.emailContent.karura,
+            ...(data.metadata.formConfig.emailContent?.karura || {})
+          },
+          ngong: {
+            ...formData.emailContent.ngong,
+            ...(data.metadata.formConfig.emailContent?.ngong || {})
+          }
+        }
       });
     }
   };
