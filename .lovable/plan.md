@@ -1,46 +1,53 @@
 
 
-# Fix: Unpaid Check-ins Not Creating Pending Collection Items
+# Make Confirmation Emails Location-Aware with CMS Customisation
 
-## Root Cause
+## Problem
+The confirmation email sent after camp registration has two issues:
+1. **Camp Information is hardcoded** to "Karura Forest" with wrong times (shows "8AM-5PM / 8AM-12PM" instead of the correct session times)
+2. **Location is ignored** — the forms already send `location` in `registrationDetails` but the Edge Function doesn't use it
+3. **No CMS control** — marketers cannot customise the camp info shown in emails
 
-There are **two issues** preventing records from appearing in Pending Collections:
+## Solution
 
-### Issue 1: RLS Policy Too Restrictive
-The `accounts_action_items` table INSERT policy only allows users with `accounts`, `admin`, or `ceo` roles. However, the Daily Operations View (where check-ins happen) is also used by users with `coach` or `marketing` roles. When these users check in an unpaid child, the action item insert **silently fails** because:
-- The attendance record is inserted first (succeeds)
-- The action item insert fails due to RLS (error is caught but attendance already persists)
-- The user sees the child as checked in, but no pending collection is created
+### 1. Update the Edge Function to use location-aware camp info
 
-**Fix**: Add `coach` and `marketing` roles to the INSERT policy for `accounts_action_items`, since these roles perform check-ins from Daily Operations.
+The `send-confirmation-email/index.ts` currently has a hardcoded block (lines 250-264) for camp types. Replace it with dynamic, location-specific content:
 
-### Issue 2: Ground Registration (Walk-in) Missing Action Item Creation
-The `QuickGroundRegistration` component auto-marks attendance for walk-in registrations but never calls `accountsActionService.createUnpaidCheckInItem()`. So walk-in registrations with unpaid status never appear in Pending Collections.
+- Accept `location` from `registrationDetails` (already sent by forms)
+- For **Karura Gate F**: Show correct times (Full Day: 9AM-3PM, Half Day: 9AM-1PM) and Karura-specific activities
+- For **Ngong Sanctuary**: Show flat timing (9AM-1PM), and Ngong-specific activities (archery, nature walks, etc.)
+- Also update the footer "Location" line (line 324) to reflect the selected location, not just "Karura Forest, Gate F"
 
-**Fix**: After successful ground registration, if payment status is not `paid`, create the action item for each child.
+### 2. Add `location` to the request interface
 
-## Changes
+Add `location?: string` to the `ProgramConfirmationRequest.registrationDetails` interface so the Edge Function properly types it.
+
+### 3. Make email camp info CMS-customisable
+
+Add an "Email Content" tab to the **CampFormEditor** where marketers can customise per-location email content:
+- Location name, time, activities list, and "what to bring" — for each location
+- Store this in the existing CMS `formConfig` metadata under `emailContent`
+
+### 4. Load CMS config in the Edge Function
+
+When building the camp info section, the Edge Function will check if CMS-managed email content was passed in the request body. The forms will load the CMS config and pass the relevant `emailContent` along with the registration details. If no CMS content exists, fall back to sensible defaults.
+
+## Files to Change
 
 | File | Change |
 |------|--------|
-| `public/supabase/migrations/20250305_fix_action_items_insert_policy.sql` | New migration: drop and recreate the INSERT policy to include `coach` and `marketing` roles |
-| `src/components/portals/admin/camp/QuickGroundRegistration.tsx` | After registration + attendance creation, call `createUnpaidCheckInItem()` for each child if unpaid |
-| `src/components/portals/admin/camp/DailyOperationsView.tsx` | Improve error handling so action item failures don't silently swallow — log a warning toast if action item creation fails while preserving the successful check-in |
+| `supabase/functions/send-confirmation-email/index.ts` | Add `location` to interface; replace hardcoded camp info with location-aware content; update footer location line |
+| `src/components/forms/HolidayCampForm.tsx` | Pass `emailContent` from CMS config in email request body |
+| `src/components/forms/DayCampsProgram.tsx` | Same — pass `emailContent` |
+| `src/components/forms/LittleForestProgram.tsx` | Same — pass `emailContent` and location |
+| `src/components/portals/marketing/editors/CampFormEditor.tsx` | Add "Email Content" tab with per-location email customisation fields |
 
-### Migration SQL
-```sql
-DROP POLICY IF EXISTS "Accounts can insert action items" ON public.accounts_action_items;
+## Correct Default Times
 
-CREATE POLICY "Staff can insert action items" ON public.accounts_action_items
-  FOR INSERT TO authenticated
-  WITH CHECK (
-    public.has_role(auth.uid(), 'accounts'::app_role) OR
-    public.has_role(auth.uid(), 'admin'::app_role) OR
-    public.has_role(auth.uid(), 'ceo'::app_role) OR
-    public.has_role(auth.uid(), 'coach'::app_role) OR
-    public.has_role(auth.uid(), 'marketing'::app_role)
-  );
-```
+- **Karura Gate F**: Full Day 9:00 AM - 3:00 PM, Half Day 9:00 AM - 1:00 PM
+- **Ngong Sanctuary**: 9:00 AM - 1:00 PM (no half/full day distinction)
 
-This migration must also be run in the Supabase SQL Editor.
+## Deployment Note
+After updating the Edge Function, it must be redeployed via `supabase functions deploy send-confirmation-email`.
 
