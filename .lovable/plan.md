@@ -1,53 +1,62 @@
 
 
-# Make Confirmation Emails Location-Aware with CMS Customisation
+# Ground Registration Form Improvements
 
-## Problem
-The confirmation email sent after camp registration has two issues:
-1. **Camp Information is hardcoded** to "Karura Forest" with wrong times (shows "8AM-5PM / 8AM-12PM" instead of the correct session times)
-2. **Location is ignored** — the forms already send `location` in `registrationDetails` but the Edge Function doesn't use it
-3. **No CMS control** — marketers cannot customise the camp info shown in emails
+## Changes Overview
 
-## Solution
+### 1. Remove Date of Birth & Select Days fields
+The full `GroundRegistrationTab.tsx` currently has `dateOfBirth` and `selectedDays` (Day 1-5 buttons) per child. These are unnecessary for a quick walk-in. Remove them from the schema, form UI, and submission logic. Keep only: child name, age range, session type, and special needs.
 
-### 1. Update the Edge Function to use location-aware camp info
+### 2. Payment Balance Detection
+Currently the form shows "Total Amount" and has an "Amount Paid" input, but doesn't visually indicate the shortfall. Add:
+- A real-time **balance indicator** below the amount paid field showing: "Balance Due: KES X" (in red/warning) or "Fully Paid" (in green)
+- Set `payment_status` to `'unpaid'` when amount paid is 0, `'partial'` when partially paid, `'paid'` when fully paid
+- This already partially exists in the Quick form but not clearly surfaced in the full Ground Registration form
 
-The `send-confirmation-email/index.ts` currently has a hardcoded block (lines 250-264) for camp types. Replace it with dynamic, location-specific content:
+### 3. Multi-Date Booking for "Book for Another Day"
+Currently uses a single-date calendar picker. Replace with a **multi-date** calendar picker so admins can book a client for a range of dates (e.g., Monday-Friday next week). Each selected date gets added to `selectedDates[]`. Update pricing to multiply by number of dates selected.
 
-- Accept `location` from `registrationDetails` (already sent by forms)
-- For **Karura Gate F**: Show correct times (Full Day: 9AM-3PM, Half Day: 9AM-1PM) and Karura-specific activities
-- For **Ngong Sanctuary**: Show flat timing (9AM-1PM), and Ngong-specific activities (archery, nature walks, etc.)
-- Also update the footer "Location" line (line 324) to reflect the selected location, not just "Karura Forest, Gate F"
+### 4. Auto-fill Returning Clients
+Add a **client lookup** feature at the top of both forms:
+- A search input (by phone or email) that queries `camp_registrations` table for existing registrations
+- When a match is found, show a suggestion card with parent name, email, phone, emergency contact, and children names/age ranges
+- Clicking "Use this info" auto-fills the form fields,
 
-### 2. Add `location` to the request interface
+<lov-plan>
 
-Add `location?: string` to the `ProgramConfirmationRequest.registrationDetails` interface so the Edge Function properly types it.
+# Ground Registration Form Improvements
 
-### 3. Make email camp info CMS-customisable
+## Changes Overview
 
-Add an "Email Content" tab to the **CampFormEditor** where marketers can customise per-location email content:
-- Location name, time, activities list, and "what to bring" — for each location
-- Store this in the existing CMS `formConfig` metadata under `emailContent`
+### 1. Remove Date of Birth & Select Days fields
+The full `GroundRegistrationTab.tsx` currently has `dateOfBirth` and `selectedDays` (Day 1-5 buttons) per child. These are unnecessary for a quick walk-in. Remove them from the child schema validation, form UI, and submission logic. Keep only: child name, age range, session type, and special needs.
 
-### 4. Load CMS config in the Edge Function
+### 2. Payment Balance Detection
+Currently the form shows "Total Amount" and "Amount Paid" but doesn't visually surface the shortfall. Add:
+- A real-time **balance indicator** showing "Balance Due: KES X" (red/warning) when underpaid, or "Fully Paid" (green) when covered
+- Already sets `payment_status` correctly in code but admin has no visual feedback while filling the form
 
-When building the camp info section, the Edge Function will check if CMS-managed email content was passed in the request body. The forms will load the CMS config and pass the relevant `emailContent` along with the registration details. If no CMS content exists, fall back to sensible defaults.
+### 3. Multi-Date Booking for "Book for Another Day"
+Currently uses a single-date calendar picker. Replace with a **multi-date** calendar picker so admins can book a client for multiple dates (e.g., Mon-Fri next week). Update pricing to multiply session price by number of dates selected per child. Each selected date feeds into `selectedDates[]`.
+
+### 4. Auto-fill Returning Clients
+Add a client lookup at the top of the form:
+- Search input (by phone or email) that queries `camp_registrations` for existing registrations using `searchRegistrations()`
+- When a match is found, show a suggestion card with parent name, email, phone, emergency contact, and children names/ages
+- Clicking "Use this info" auto-fills the form fields while remaining editable
+- Applies to both `GroundRegistrationTab` and `QuickGroundRegistration`
 
 ## Files to Change
 
 | File | Change |
 |------|--------|
-| `supabase/functions/send-confirmation-email/index.ts` | Add `location` to interface; replace hardcoded camp info with location-aware content; update footer location line |
-| `src/components/forms/HolidayCampForm.tsx` | Pass `emailContent` from CMS config in email request body |
-| `src/components/forms/DayCampsProgram.tsx` | Same — pass `emailContent` |
-| `src/components/forms/LittleForestProgram.tsx` | Same — pass `emailContent` and location |
-| `src/components/portals/marketing/editors/CampFormEditor.tsx` | Add "Email Content" tab with per-location email customisation fields |
+| `src/components/portals/admin/camp/GroundRegistrationTab.tsx` | Remove DOB & select-days fields; add balance indicator; replace single-date picker with multi-date; add client lookup/auto-fill |
+| `src/components/portals/admin/camp/QuickGroundRegistration.tsx` | Add balance indicator; add client lookup/auto-fill |
 
-## Correct Default Times
+## Technical Details
 
-- **Karura Gate F**: Full Day 9:00 AM - 3:00 PM, Half Day 9:00 AM - 1:00 PM
-- **Ngong Sanctuary**: 9:00 AM - 1:00 PM (no half/full day distinction)
-
-## Deployment Note
-After updating the Edge Function, it must be redeployed via `supabase functions deploy send-confirmation-email`.
+- **Multi-date picker**: Use the existing `Calendar` component from shadcn but with `mode="multiple"` which DayPicker supports natively, allowing selection of multiple individual dates
+- **Client lookup**: Reuse the existing `campRegistrationService.searchRegistrations()` which already searches by `parent_name`, `email`, `phone`, and `registration_number` via `.or()` ilike query
+- **Balance calculation**: Simple subtraction of `amountPaid` from `totalAmount`, displayed inline with colour-coded status
+- **Schema changes**: Remove `dateOfBirth` and `selectedDays` from the child zod schema (make optional or remove entirely), keeping backward compatibility in the `CampChild` type since existing records still have these fields
 
