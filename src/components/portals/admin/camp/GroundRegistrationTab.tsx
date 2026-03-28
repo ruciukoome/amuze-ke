@@ -55,6 +55,7 @@ const CAMP_TYPES = [
   { value: 'summer', label: 'Summer Camp' },
   { value: 'end-year', label: 'End Year Camp' },
   { value: 'day-camps', label: 'Day Camps' },
+  { value: 'little-forest', label: 'Little Explorers' },
 ];
 
 const LOCATIONS = ['Kurura Gate F', 'Ngong Sanctuary'];
