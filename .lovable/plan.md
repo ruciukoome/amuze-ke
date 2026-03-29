@@ -1,62 +1,43 @@
 
 
-# Ground Registration Form Improvements
+# Client Statements Tab for Accounts Portal
 
-## Changes Overview
+## Overview
+Add a QuickBooks-style "Client Statements" tab to the Accounts Portal that shows only clients who have attended camp, with a full history of visits, charges, payments, and running balances. Also update Pending Collections to aggregate cumulative dues across multiple visits.
 
-### 1. Remove Date of Birth & Select Days fields
-The full `GroundRegistrationTab.tsx` currently has `dateOfBirth` and `selectedDays` (Day 1-5 buttons) per child. These are unnecessary for a quick walk-in. Remove them from the schema, form UI, and submission logic. Keep only: child name, age range, session type, and special needs.
+## How It Works
 
-### 2. Payment Balance Detection
-Currently the form shows "Total Amount" and has an "Amount Paid" input, but doesn't visually indicate the shortfall. Add:
-- A real-time **balance indicator** below the amount paid field showing: "Balance Due: KES X" (in red/warning) or "Fully Paid" (in green)
-- Set `payment_status` to `'unpaid'` when amount paid is 0, `'partial'` when partially paid, `'paid'` when fully paid
-- This already partially exists in the Quick form but not clearly surfaced in the full Ground Registration form
+### Client Statements Page
+- Query `camp_attendance` joined with `camp_registrations` to get all clients who have actually attended
+- Group by parent (phone or email as unique identifier) to build a per-client statement
+- Each client row shows: parent name, email, phone, total visits, total charged, total paid, balance due
+- Clicking a client opens a detailed statement view (QuickBooks-style) showing:
+  - A chronological table of all attendance dates with columns: Date, Child Name, Camp Type, Location, Amount Due, Amount Paid, Balance
+  - Running balance that accumulates across visits
+  - Summary header with total debits, total credits, and outstanding balance
 
-### 3. Multi-Date Booking for "Book for Another Day"
-Currently uses a single-date calendar picker. Replace with a **multi-date** calendar picker so admins can book a client for a range of dates (e.g., Monday-Friday next week). Each selected date gets added to `selectedDates[]`. Update pricing to multiply by number of dates selected.
-
-### 4. Auto-fill Returning Clients
-Add a **client lookup** feature at the top of both forms:
-- A search input (by phone or email) that queries `camp_registrations` table for existing registrations
-- When a match is found, show a suggestion card with parent name, email, phone, emergency contact, and children names/age ranges
-- Clicking "Use this info" auto-fills the form fields,
-
-<lov-plan>
-
-# Ground Registration Form Improvements
-
-## Changes Overview
-
-### 1. Remove Date of Birth & Select Days fields
-The full `GroundRegistrationTab.tsx` currently has `dateOfBirth` and `selectedDays` (Day 1-5 buttons) per child. These are unnecessary for a quick walk-in. Remove them from the child schema validation, form UI, and submission logic. Keep only: child name, age range, session type, and special needs.
-
-### 2. Payment Balance Detection
-Currently the form shows "Total Amount" and "Amount Paid" but doesn't visually surface the shortfall. Add:
-- A real-time **balance indicator** showing "Balance Due: KES X" (red/warning) when underpaid, or "Fully Paid" (green) when covered
-- Already sets `payment_status` correctly in code but admin has no visual feedback while filling the form
-
-### 3. Multi-Date Booking for "Book for Another Day"
-Currently uses a single-date calendar picker. Replace with a **multi-date** calendar picker so admins can book a client for multiple dates (e.g., Mon-Fri next week). Update pricing to multiply session price by number of dates selected per child. Each selected date feeds into `selectedDates[]`.
-
-### 4. Auto-fill Returning Clients
-Add a client lookup at the top of the form:
-- Search input (by phone or email) that queries `camp_registrations` for existing registrations using `searchRegistrations()`
-- When a match is found, show a suggestion card with parent name, email, phone, emergency contact, and children names/ages
-- Clicking "Use this info" auto-fills the form fields while remaining editable
-- Applies to both `GroundRegistrationTab` and `QuickGroundRegistration`
+### Cumulative Dues Logic
+- When a client returns and still has unpaid balances from prior visits, the system sums all `accounts_action_items` for that parent (matched by phone or email) to show the cumulative total owed
+- Pending Collections will also aggregate by parent so the accountant sees one combined row per client with total outstanding across all registrations, not just per-child per-visit
 
 ## Files to Change
 
 | File | Change |
 |------|--------|
-| `src/components/portals/admin/camp/GroundRegistrationTab.tsx` | Remove DOB & select-days fields; add balance indicator; replace single-date picker with multi-date; add client lookup/auto-fill |
-| `src/components/portals/admin/camp/QuickGroundRegistration.tsx` | Add balance indicator; add client lookup/auto-fill |
+| `src/components/portals/accounts/ClientStatements.tsx` | **New file** — Client list with search/filter, expandable detail view showing QuickBooks-style statement per client |
+| `src/components/portals/AccountsPortal.tsx` | Add `'client-statements'` case routing to `ClientStatements` component |
+| `src/components/PortalSidebar.tsx` | Add sidebar menu item for "Client Statements" after Pending Collections |
+| `src/components/portals/accounts/PendingCollections.tsx` | Update to aggregate cumulative dues by parent (sum across all registrations for same phone/email) |
 
-## Technical Details
+## Data Sources
+- **Attendance history**: `camp_attendance` table joined with `camp_registrations` for parent info, amounts, payment status
+- **Outstanding dues**: `accounts_action_items` table aggregated by parent phone/email
+- No new database tables needed — all data already exists
 
-- **Multi-date picker**: Use the existing `Calendar` component from shadcn but with `mode="multiple"` which DayPicker supports natively, allowing selection of multiple individual dates
-- **Client lookup**: Reuse the existing `campRegistrationService.searchRegistrations()` which already searches by `parent_name`, `email`, `phone`, and `registration_number` via `.or()` ilike query
-- **Balance calculation**: Simple subtraction of `amountPaid` from `totalAmount`, displayed inline with colour-coded status
-- **Schema changes**: Remove `dateOfBirth` and `selectedDays` from the child zod schema (make optional or remove entirely), keeping backward compatibility in the `CampChild` type since existing records still have these fields
+## Statement Layout (QuickBooks-style)
+- Header: Client name, contact info, statement period
+- Table columns: Date | Description | Charges | Payments | Balance
+- Each attendance date = a charge line; each payment recorded = a credit line
+- Running balance column accumulates row by row
+- Footer: Total Charges, Total Payments, Balance Due
 
