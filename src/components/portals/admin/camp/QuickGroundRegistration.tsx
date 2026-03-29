@@ -69,6 +69,10 @@ const SESSIONS_NGONG = [
   { value: 'archery', label: 'Archery (45 min)', price: 1000 }
 ];
 
+const SESSIONS_LITTLE_EXPLORERS = [
+  { value: 'session', label: 'Little Explorers Session', price: 1500 }
+];
+
 interface QuickGroundRegistrationProps {
   onComplete: () => void;
 }
@@ -100,9 +104,12 @@ export const QuickGroundRegistration: React.FC<QuickGroundRegistrationProps> = (
 
   const sessionType = watch('sessionType');
   const children = watch('children');
+  const campType = watch('campType');
   const amountPaid = watch('amountPaid') || 0;
 
-  const availableSessions = selectedLocation === 'Ngong Sanctuary' ? SESSIONS_NGONG : SESSIONS_KARURA;
+  const availableSessions = campType === 'little-forest'
+    ? SESSIONS_LITTLE_EXPLORERS
+    : selectedLocation === 'Ngong Sanctuary' ? SESSIONS_NGONG : SESSIONS_KARURA;
   const sessionPrice = availableSessions.find(s => s.value === sessionType)?.price || 0;
   const totalAmount = children.length * sessionPrice;
   const balanceDue = totalAmount - amountPaid;
