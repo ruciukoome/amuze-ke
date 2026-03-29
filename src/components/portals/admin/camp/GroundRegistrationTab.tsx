@@ -70,6 +70,10 @@ const SESSIONS_NGONG = [
   { value: 'archery', label: 'Archery Only (45 mins)', price: 1000 }
 ];
 
+const SESSIONS_LITTLE_EXPLORERS = [
+  { value: 'session', label: 'Little Explorers Session', price: 1500 }
+];
+
 const AGE_RANGES = [
   { value: '3 & below', label: '3 & below (Neem)' },
   { value: '4-6', label: '4-6 years (Grevillea)' },
@@ -113,9 +117,11 @@ export const GroundRegistrationTab: React.FC = () => {
   });
 
   const children = watch('children');
+  const campType = watch('campType');
   const amountPaid = watch('amountPaid') || 0;
 
   const getSessionsForLocation = () => {
+    if (campType === 'little-forest') return SESSIONS_LITTLE_EXPLORERS;
     return selectedLocation === 'Ngong Sanctuary' ? SESSIONS_NGONG : SESSIONS_KARURA;
   };
 
