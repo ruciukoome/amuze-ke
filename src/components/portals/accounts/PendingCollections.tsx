@@ -373,7 +373,12 @@ export const PendingCollections: React.FC = () => {
                       <TableCell>
                         <div className="font-medium">KES {(item.amount_due - item.amount_paid).toLocaleString()}</div>
                         {item.amount_paid > 0 && (
-                          <div className="text-xs text-muted-foreground">Paid: {item.amount_paid}</div>
+                          <div className="text-xs text-muted-foreground">Paid: {item.amount_paid.toLocaleString()}</div>
+                        )}
+                        {item.status === 'pending' && getCumulativeItemCount(item) > 1 && (
+                          <div className="text-xs font-medium text-red-600 mt-1">
+                            Cumulative: KES {getCumulativeBalance(item).toLocaleString()} ({getCumulativeItemCount(item)} visits)
+                          </div>
                         )}
                       </TableCell>
                       <TableCell>
