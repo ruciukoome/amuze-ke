@@ -12,6 +12,9 @@ import { format } from 'date-fns';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
+// Helper to work with untyped table
+const fromTable = (tableName: string) => supabase.from(tableName as any);
+
 interface AttendanceRecord {
   id: string;
   check_in_time: string;
@@ -27,6 +30,20 @@ interface AttendanceRecord {
   phone: string;
 }
 
+interface ActionItemRecord {
+  id: string;
+  registration_id: string;
+  child_name: string;
+  parent_name: string;
+  email?: string;
+  phone?: string;
+  amount_due: number;
+  amount_paid: number;
+  status: string;
+  camp_type?: string;
+  created_at: string;
+}
+
 interface ClientSummary {
   parentName: string;
   email: string;
@@ -37,6 +54,9 @@ interface ClientSummary {
   balanceDue: number;
   children: string[];
   records: AttendanceRecord[];
+  // Outstanding from accounts_action_items (source of truth)
+  actionItemsOutstanding: number;
+  actionItemsPending: number;
 }
 
 interface StatementLine {
@@ -52,35 +72,35 @@ const buildStatementLines = (client: ClientSummary): StatementLine[] => {
     (a, b) => new Date(a.check_in_time).getTime() - new Date(b.check_in_time).getTime()
   );
 
-  let runningBalance = 0;
-  const lines: StatementLine[] = sortedRecords.map(record => {
-    runningBalance += record.amount_due;
-    return {
+  const lines: StatementLine[] = [];
+  const seenRegIds = new Set<string>();
+
+  sortedRecords.forEach(record => {
+    // Add charge line for each attendance
+    lines.push({
       date: record.check_in_time,
       description: `${record.child_name} — ${record.camp_type || 'Camp'} at ${record.location || 'N/A'}`,
       charges: record.amount_due,
       payments: 0,
-      balance: runningBalance,
-    };
-  });
+      balance: 0,
+    });
 
-  const seenRegIds = new Set<string>();
-  sortedRecords.forEach(record => {
+    // Add payment line once per registration (avoid double-counting)
     if (!seenRegIds.has(record.registration_id) && record.amount_paid > 0) {
       seenRegIds.add(record.registration_id);
-      runningBalance -= record.amount_paid;
       lines.push({
         date: record.check_in_time,
         description: `Payment received — Ref: ${record.registration_id.slice(0, 8)}`,
         charges: 0,
         payments: record.amount_paid,
-        balance: runningBalance,
+        balance: 0,
       });
     }
   });
 
   lines.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
+  // Recalculate running balance
   let bal = 0;
   lines.forEach(line => {
     bal += line.charges - line.payments;
@@ -94,123 +114,116 @@ const ClientStatements: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [attendanceData, setAttendanceData] = useState<AttendanceRecord[]>([]);
+  const [actionItems, setActionItems] = useState<ActionItemRecord[]>([]);
   const [selectedClient, setSelectedClient] = useState<ClientSummary | null>(null);
   const statementRef = useRef<HTMLDivElement>(null);
 
-  const loadAttendanceData = async () => {
+  const loadData = async () => {
     try {
       setLoading(true);
 
-      const { data: attendance, error: attError } = await supabase
-        .from('camp_attendance')
-        .select('id, check_in_time, child_name, registration_id')
-        .order('check_in_time', { ascending: false });
+      // Load both data sources in parallel
+      const [attendanceResult, actionItemsResult] = await Promise.all([
+        supabase
+          .from('camp_attendance')
+          .select('id, check_in_time, child_name, registration_id')
+          .order('check_in_time', { ascending: false }),
+        fromTable('accounts_action_items')
+          .select('*')
+          .eq('status', 'pending'),
+      ]);
 
-      if (attError) {
-        console.error('camp_attendance query error:', attError);
-        throw attError;
-      }
+      // Process action items (always available - source of truth for outstanding)
+      const aiData = (actionItemsResult.data || []) as unknown as ActionItemRecord[];
+      setActionItems(aiData);
 
-      console.log('camp_attendance records fetched:', attendance?.length || 0);
+      // Process attendance data
+      const attendance = attendanceResult.data || [];
+      console.log('camp_attendance records:', attendance.length, 'action_items pending:', aiData.length);
 
-      if (!attendance || attendance.length === 0) {
-        // Fallback: try loading from accounts_action_items if attendance is empty (RLS issue)
-        const { data: actionItems, error: aiError } = await supabase
-          .from('accounts_action_items' as any)
-          .select('*');
+      if (attendance.length > 0) {
+        // Primary path: load from camp_attendance + registrations
+        const regIds = [...new Set(attendance.map(a => a.registration_id))];
+        const { data: registrations } = await supabase
+          .from('camp_registrations')
+          .select('id, parent_name, email, phone, camp_type, location, total_amount, amount_paid, payment_status, children')
+          .in('id', regIds);
 
-        if (aiError) {
-          console.error('accounts_action_items fallback error:', aiError);
-        }
+        const regMap = new Map((registrations || []).map((r: any) => [r.id, r]));
 
-        if (actionItems && actionItems.length > 0) {
-          console.log('Falling back to accounts_action_items:', actionItems.length);
-          // Build records from action items
-          const regIds = [...new Set(actionItems.map((a: any) => a.registration_id).filter(Boolean))];
-          
-          let registrations: any[] = [];
-          if (regIds.length > 0) {
-            const { data: regs } = await supabase
-              .from('camp_registrations')
-              .select('id, parent_name, email, phone, camp_type, location, total_amount, amount_paid, payment_status, children')
-              .in('id', regIds);
-            registrations = regs || [];
+        const records: AttendanceRecord[] = attendance.map(att => {
+          const reg = regMap.get(att.registration_id) as any;
+          let childAmount = 0;
+          if (reg?.children) {
+            try {
+              const children = typeof reg.children === 'string' ? JSON.parse(reg.children) : reg.children;
+              const childEntry = children.find((c: any) => c.name === att.child_name || c.childName === att.child_name);
+              if (childEntry) {
+                childAmount = childEntry.price || childEntry.amount || 0;
+              }
+            } catch { /* ignore */ }
+          }
+          if (childAmount === 0 && reg) {
+            childAmount = Number(reg.total_amount) || 0;
           }
 
-          const regMap = new Map(registrations.map((r: any) => [r.id, r]));
+          return {
+            id: att.id,
+            check_in_time: att.check_in_time,
+            child_name: att.child_name,
+            registration_id: att.registration_id,
+            camp_type: reg?.camp_type || '',
+            location: reg?.location || '',
+            amount_due: childAmount,
+            amount_paid: Number(reg?.amount_paid) || 0,
+            payment_status: reg?.payment_status || 'unpaid',
+            parent_name: reg?.parent_name || 'Unknown',
+            email: reg?.email || '',
+            phone: reg?.phone || '',
+          };
+        });
 
-          const records: AttendanceRecord[] = actionItems.map((item: any) => {
-            const reg = regMap.get(item.registration_id) as any;
-            return {
-              id: item.id,
-              check_in_time: item.created_at || item.attendance_date || new Date().toISOString(),
-              child_name: item.child_name || 'Unknown',
-              registration_id: item.registration_id || '',
-              camp_type: reg?.camp_type || item.camp_type || '',
-              location: reg?.location || item.location || '',
-              amount_due: Number(item.amount_due) || 0,
-              amount_paid: Number(reg?.amount_paid) || 0,
-              payment_status: item.status || 'pending',
-              parent_name: item.parent_name || reg?.parent_name || 'Unknown',
-              email: item.parent_email || reg?.email || '',
-              phone: item.parent_phone || reg?.phone || '',
-            };
-          });
+        setAttendanceData(records);
+      } else if (aiData.length > 0) {
+        // Fallback: build records from accounts_action_items if attendance table is empty/restricted
+        console.log('Falling back to accounts_action_items for attendance data');
+        const regIds = [...new Set(aiData.map(a => a.registration_id).filter(Boolean))];
 
-          setAttendanceData(records);
-          return;
+        let registrations: any[] = [];
+        if (regIds.length > 0) {
+          const { data: regs } = await supabase
+            .from('camp_registrations')
+            .select('id, parent_name, email, phone, camp_type, location, total_amount, amount_paid, payment_status, children')
+            .in('id', regIds);
+          registrations = regs || [];
         }
 
+        const regMap = new Map(registrations.map((r: any) => [r.id, r]));
+
+        const records: AttendanceRecord[] = aiData.map(item => {
+          const reg = regMap.get(item.registration_id) as any;
+          return {
+            id: item.id,
+            check_in_time: item.created_at || new Date().toISOString(),
+            child_name: item.child_name || 'Unknown',
+            registration_id: item.registration_id || '',
+            camp_type: reg?.camp_type || item.camp_type || '',
+            location: reg?.location || '',
+            amount_due: Number(item.amount_due) || 0,
+            amount_paid: Number(reg?.amount_paid) || 0,
+            payment_status: item.status || 'pending',
+            parent_name: item.parent_name || reg?.parent_name || 'Unknown',
+            email: item.email || reg?.email || '',
+            phone: item.phone || reg?.phone || '',
+          };
+        });
+
+        setAttendanceData(records);
+      } else {
         setAttendanceData([]);
-        return;
       }
-
-      const regIds = [...new Set(attendance.map(a => a.registration_id))];
-
-      const { data: registrations, error: regError } = await supabase
-        .from('camp_registrations')
-        .select('id, parent_name, email, phone, camp_type, location, total_amount, amount_paid, payment_status, children')
-        .in('id', regIds);
-
-      if (regError) throw regError;
-
-      const regMap = new Map((registrations || []).map((r: any) => [r.id, r]));
-
-      const records: AttendanceRecord[] = attendance.map(att => {
-        const reg = regMap.get(att.registration_id) as any;
-        let childAmount = 0;
-        if (reg?.children) {
-          try {
-            const children = typeof reg.children === 'string' ? JSON.parse(reg.children) : reg.children;
-            const childEntry = children.find((c: any) => c.name === att.child_name || c.childName === att.child_name);
-            if (childEntry) {
-              childAmount = childEntry.price || childEntry.amount || 0;
-            }
-          } catch { /* ignore */ }
-        }
-        if (childAmount === 0 && reg) {
-          childAmount = Number(reg.total_amount) || 0;
-        }
-
-        return {
-          id: att.id,
-          check_in_time: att.check_in_time,
-          child_name: att.child_name,
-          registration_id: att.registration_id,
-          camp_type: reg?.camp_type || '',
-          location: reg?.location || '',
-          amount_due: childAmount,
-          amount_paid: Number(reg?.amount_paid) || 0,
-          payment_status: reg?.payment_status || 'unpaid',
-          parent_name: reg?.parent_name || 'Unknown',
-          email: reg?.email || '',
-          phone: reg?.phone || '',
-        };
-      });
-
-      setAttendanceData(records);
     } catch (error) {
-      console.error('Error loading attendance data:', error);
+      console.error('Error loading client data:', error);
       toast.error('Failed to load client statements');
     } finally {
       setLoading(false);
@@ -218,8 +231,22 @@ const ClientStatements: React.FC = () => {
   };
 
   useEffect(() => {
-    loadAttendanceData();
+    loadData();
   }, []);
+
+  // Build per-parent outstanding from accounts_action_items (source of truth, matches Pending Collections)
+  const parentOutstandingMap = useMemo(() => {
+    const map = new Map<string, { totalDue: number; totalPaid: number; itemCount: number }>();
+    actionItems.forEach(item => {
+      const key = item.phone || item.email || item.parent_name;
+      const existing = map.get(key) || { totalDue: 0, totalPaid: 0, itemCount: 0 };
+      existing.totalDue += Number(item.amount_due) || 0;
+      existing.totalPaid += Number(item.amount_paid) || 0;
+      existing.itemCount += 1;
+      map.set(key, existing);
+    });
+    return map;
+  }, [actionItems]);
 
   const clientSummaries = useMemo(() => {
     const clientMap = new Map<string, ClientSummary>();
@@ -237,6 +264,8 @@ const ClientStatements: React.FC = () => {
           balanceDue: 0,
           children: [],
           records: [],
+          actionItemsOutstanding: 0,
+          actionItemsPending: 0,
         });
       }
       const client = clientMap.get(key)!;
@@ -248,7 +277,8 @@ const ClientStatements: React.FC = () => {
       }
     });
 
-    clientMap.forEach(client => {
+    // Calculate payments (deduplicate by registration) and set outstanding from action items
+    clientMap.forEach((client, key) => {
       const seenRegIds = new Set<string>();
       client.records.forEach(r => {
         if (!seenRegIds.has(r.registration_id)) {
@@ -256,11 +286,29 @@ const ClientStatements: React.FC = () => {
           client.totalPaid += r.amount_paid;
         }
       });
-      client.balanceDue = Math.max(0, client.totalCharged - client.totalPaid);
+
+      // Use accounts_action_items as source of truth for outstanding balance
+      const actionData = parentOutstandingMap.get(key);
+      if (actionData) {
+        client.actionItemsOutstanding = actionData.totalDue - actionData.totalPaid;
+        client.actionItemsPending = actionData.itemCount;
+        // Use action items outstanding as the authoritative balance
+        client.balanceDue = Math.max(0, actionData.totalDue - actionData.totalPaid);
+      } else {
+        // No pending action items = fully paid
+        client.balanceDue = 0;
+        client.actionItemsOutstanding = 0;
+        client.actionItemsPending = 0;
+      }
     });
 
-    return Array.from(clientMap.values()).sort((a, b) => b.balanceDue - a.balanceDue);
-  }, [attendanceData]);
+    // Sort: clients with balance first, then alphabetically
+    return Array.from(clientMap.values()).sort((a, b) => {
+      if (a.balanceDue > 0 && b.balanceDue === 0) return -1;
+      if (a.balanceDue === 0 && b.balanceDue > 0) return 1;
+      return b.balanceDue - a.balanceDue || a.parentName.localeCompare(b.parentName);
+    });
+  }, [attendanceData, parentOutstandingMap]);
 
   const filteredClients = useMemo(() => {
     if (!searchTerm) return clientSummaries;
@@ -273,7 +321,8 @@ const ClientStatements: React.FC = () => {
     );
   }, [clientSummaries, searchTerm]);
 
-  const totalOutstanding = clientSummaries.reduce((sum, c) => sum + c.balanceDue, 0);
+  // Total Outstanding uses action items (same source as Pending Collections)
+  const totalOutstanding = actionItems.reduce((sum, item) => sum + (Number(item.amount_due) - Number(item.amount_paid)), 0);
   const totalClients = clientSummaries.length;
   const clientsWithBalance = clientSummaries.filter(c => c.balanceDue > 0).length;
 
@@ -465,6 +514,11 @@ const ClientStatements: React.FC = () => {
             <div className={`text-lg font-bold ${client.balanceDue > 0 ? 'text-red-600' : 'text-green-600'}`}>
               KES {client.balanceDue.toLocaleString()}
             </div>
+            {client.actionItemsPending > 0 && (
+              <div className="text-xs text-muted-foreground mt-1">
+                {client.actionItemsPending} pending item{client.actionItemsPending > 1 ? 's' : ''}
+              </div>
+            )}
           </Card>
         </div>
 
@@ -520,7 +574,7 @@ const ClientStatements: React.FC = () => {
               <FileText className="h-5 w-5" />
               Client Statements
             </CardTitle>
-            <Button variant="outline" size="sm" onClick={loadAttendanceData}>
+            <Button variant="outline" size="sm" onClick={loadData}>
               <RefreshCw className="h-4 w-4 mr-1" />
               Refresh
             </Button>
