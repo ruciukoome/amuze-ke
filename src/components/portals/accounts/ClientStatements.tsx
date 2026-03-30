@@ -116,7 +116,7 @@ const ClientStatements: React.FC = () => {
       if (!attendance || attendance.length === 0) {
         // Fallback: try loading from accounts_action_items if attendance is empty (RLS issue)
         const { data: actionItems, error: aiError } = await supabase
-          .from('accounts_action_items')
+          .from('accounts_action_items' as any)
           .select('*');
 
         if (aiError) {
