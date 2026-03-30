@@ -1,14 +1,16 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Search, FileText, ArrowLeft, Users, RefreshCw, Printer } from 'lucide-react';
+import { Search, FileText, ArrowLeft, RefreshCw, Printer, Download } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 interface AttendanceRecord {
   id: string;
@@ -37,33 +39,134 @@ interface ClientSummary {
   records: AttendanceRecord[];
 }
 
+interface StatementLine {
+  date: string;
+  description: string;
+  charges: number;
+  payments: number;
+  balance: number;
+}
+
+const buildStatementLines = (client: ClientSummary): StatementLine[] => {
+  const sortedRecords = [...client.records].sort(
+    (a, b) => new Date(a.check_in_time).getTime() - new Date(b.check_in_time).getTime()
+  );
+
+  let runningBalance = 0;
+  const lines: StatementLine[] = sortedRecords.map(record => {
+    runningBalance += record.amount_due;
+    return {
+      date: record.check_in_time,
+      description: `${record.child_name} — ${record.camp_type || 'Camp'} at ${record.location || 'N/A'}`,
+      charges: record.amount_due,
+      payments: 0,
+      balance: runningBalance,
+    };
+  });
+
+  const seenRegIds = new Set<string>();
+  sortedRecords.forEach(record => {
+    if (!seenRegIds.has(record.registration_id) && record.amount_paid > 0) {
+      seenRegIds.add(record.registration_id);
+      runningBalance -= record.amount_paid;
+      lines.push({
+        date: record.check_in_time,
+        description: `Payment received — Ref: ${record.registration_id.slice(0, 8)}`,
+        charges: 0,
+        payments: record.amount_paid,
+        balance: runningBalance,
+      });
+    }
+  });
+
+  lines.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+  let bal = 0;
+  lines.forEach(line => {
+    bal += line.charges - line.payments;
+    line.balance = bal;
+  });
+
+  return lines;
+};
+
 const ClientStatements: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [attendanceData, setAttendanceData] = useState<AttendanceRecord[]>([]);
   const [selectedClient, setSelectedClient] = useState<ClientSummary | null>(null);
+  const statementRef = useRef<HTMLDivElement>(null);
 
   const loadAttendanceData = async () => {
     try {
       setLoading(true);
 
-      // Get all attendance records joined with registration data
       const { data: attendance, error: attError } = await supabase
-        .from('camp_attendance' as any)
+        .from('camp_attendance')
         .select('id, check_in_time, child_name, registration_id')
         .order('check_in_time', { ascending: false });
 
-      if (attError) throw attError;
+      if (attError) {
+        console.error('camp_attendance query error:', attError);
+        throw attError;
+      }
+
+      console.log('camp_attendance records fetched:', attendance?.length || 0);
 
       if (!attendance || attendance.length === 0) {
+        // Fallback: try loading from accounts_action_items if attendance is empty (RLS issue)
+        const { data: actionItems, error: aiError } = await supabase
+          .from('accounts_action_items' as any)
+          .select('*');
+
+        if (aiError) {
+          console.error('accounts_action_items fallback error:', aiError);
+        }
+
+        if (actionItems && actionItems.length > 0) {
+          console.log('Falling back to accounts_action_items:', actionItems.length);
+          // Build records from action items
+          const regIds = [...new Set(actionItems.map((a: any) => a.registration_id).filter(Boolean))];
+          
+          let registrations: any[] = [];
+          if (regIds.length > 0) {
+            const { data: regs } = await supabase
+              .from('camp_registrations')
+              .select('id, parent_name, email, phone, camp_type, location, total_amount, amount_paid, payment_status, children')
+              .in('id', regIds);
+            registrations = regs || [];
+          }
+
+          const regMap = new Map(registrations.map((r: any) => [r.id, r]));
+
+          const records: AttendanceRecord[] = actionItems.map((item: any) => {
+            const reg = regMap.get(item.registration_id) as any;
+            return {
+              id: item.id,
+              check_in_time: item.created_at || item.attendance_date || new Date().toISOString(),
+              child_name: item.child_name || 'Unknown',
+              registration_id: item.registration_id || '',
+              camp_type: reg?.camp_type || item.camp_type || '',
+              location: reg?.location || item.location || '',
+              amount_due: Number(item.amount_due) || 0,
+              amount_paid: Number(reg?.amount_paid) || 0,
+              payment_status: item.status || 'pending',
+              parent_name: item.parent_name || reg?.parent_name || 'Unknown',
+              email: item.parent_email || reg?.email || '',
+              phone: item.parent_phone || reg?.phone || '',
+            };
+          });
+
+          setAttendanceData(records);
+          return;
+        }
+
         setAttendanceData([]);
         return;
       }
 
-      // Get unique registration IDs
-      const regIds = [...new Set((attendance as any[]).map((a: any) => a.registration_id))];
+      const regIds = [...new Set(attendance.map(a => a.registration_id))];
 
-      // Batch fetch registrations
       const { data: registrations, error: regError } = await supabase
         .from('camp_registrations')
         .select('id, parent_name, email, phone, camp_type, location, total_amount, amount_paid, payment_status, children')
@@ -73,12 +176,9 @@ const ClientStatements: React.FC = () => {
 
       const regMap = new Map((registrations || []).map((r: any) => [r.id, r]));
 
-      // Build combined records
-      const records: AttendanceRecord[] = (attendance as any[]).map((att: any) => {
+      const records: AttendanceRecord[] = attendance.map(att => {
         const reg = regMap.get(att.registration_id) as any;
-        // Try to find the child's specific amount from children JSON
         let childAmount = 0;
-        let childPaid = 0;
         if (reg?.children) {
           try {
             const children = typeof reg.children === 'string' ? JSON.parse(reg.children) : reg.children;
@@ -86,9 +186,8 @@ const ClientStatements: React.FC = () => {
             if (childEntry) {
               childAmount = childEntry.price || childEntry.amount || 0;
             }
-          } catch { /* ignore parse errors */ }
+          } catch { /* ignore */ }
         }
-        // Fallback to total if no child-level amount
         if (childAmount === 0 && reg) {
           childAmount = Number(reg.total_amount) || 0;
         }
@@ -122,7 +221,6 @@ const ClientStatements: React.FC = () => {
     loadAttendanceData();
   }, []);
 
-  // Group attendance records by parent (using phone as primary key, fallback to email)
   const clientSummaries = useMemo(() => {
     const clientMap = new Map<string, ClientSummary>();
 
@@ -150,7 +248,6 @@ const ClientStatements: React.FC = () => {
       }
     });
 
-    // Calculate paid amounts from unique registrations to avoid double-counting
     clientMap.forEach(client => {
       const seenRegIds = new Set<string>();
       client.records.forEach(r => {
@@ -180,59 +277,163 @@ const ClientStatements: React.FC = () => {
   const totalClients = clientSummaries.length;
   const clientsWithBalance = clientSummaries.filter(c => c.balanceDue > 0).length;
 
-  // Build QuickBooks-style statement for selected client
+  // Export functions
+  const handleExportPDF = (client: ClientSummary) => {
+    const lines = buildStatementLines(client);
+    const doc = new jsPDF();
+
+    doc.setFontSize(18);
+    doc.text('Client Statement', 14, 20);
+
+    doc.setFontSize(10);
+    doc.text(`Client: ${client.parentName}`, 14, 30);
+    doc.text(`Email: ${client.email}`, 14, 36);
+    doc.text(`Phone: ${client.phone}`, 14, 42);
+    doc.text(`Children: ${client.children.join(', ')}`, 14, 48);
+    doc.text(`Statement Date: ${format(new Date(), 'dd MMM yyyy')}`, 14, 54);
+
+    doc.setFontSize(11);
+    doc.text(`Total Charges: KES ${client.totalCharged.toLocaleString()}`, 130, 30);
+    doc.text(`Total Payments: KES ${client.totalPaid.toLocaleString()}`, 130, 36);
+    doc.text(`Balance Due: KES ${client.balanceDue.toLocaleString()}`, 130, 42);
+
+    autoTable(doc, {
+      startY: 62,
+      head: [['Date', 'Description', 'Charges', 'Payments', 'Balance']],
+      body: lines.map(line => [
+        format(new Date(line.date), 'dd MMM yyyy'),
+        line.description,
+        line.charges > 0 ? `KES ${line.charges.toLocaleString()}` : '—',
+        line.payments > 0 ? `KES ${line.payments.toLocaleString()}` : '—',
+        `KES ${line.balance.toLocaleString()}`,
+      ]),
+      foot: [['', 'Totals', `KES ${client.totalCharged.toLocaleString()}`, `KES ${client.totalPaid.toLocaleString()}`, `KES ${client.balanceDue.toLocaleString()}`]],
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [34, 87, 60] },
+      footStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold' },
+    });
+
+    doc.save(`Statement_${client.parentName.replace(/\s+/g, '_')}_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+    toast.success('PDF statement downloaded');
+  };
+
+  const handleExportCSV = (client: ClientSummary) => {
+    const lines = buildStatementLines(client);
+    const csvRows = [
+      ['Date', 'Description', 'Charges', 'Payments', 'Balance'],
+      ...lines.map(line => [
+        format(new Date(line.date), 'yyyy-MM-dd'),
+        `"${line.description}"`,
+        line.charges > 0 ? line.charges.toString() : '',
+        line.payments > 0 ? line.payments.toString() : '',
+        line.balance.toString(),
+      ]),
+      ['', 'Totals', client.totalCharged.toString(), client.totalPaid.toString(), client.balanceDue.toString()],
+    ];
+
+    const csvContent = csvRows.map(row => row.join(',')).join('\n');
+    const blob = new Blob([`Client: ${client.parentName}\nEmail: ${client.email}\nPhone: ${client.phone}\nStatement Date: ${format(new Date(), 'dd MMM yyyy')}\n\n${csvContent}`], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Statement_${client.parentName.replace(/\s+/g, '_')}_${format(new Date(), 'yyyy-MM-dd')}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('CSV statement downloaded');
+  };
+
+  const handlePrint = (client: ClientSummary) => {
+    const lines = buildStatementLines(client);
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      toast.error('Please allow popups to print');
+      return;
+    }
+
+    printWindow.document.write(`
+      <html>
+      <head>
+        <title>Statement - ${client.parentName}</title>
+        <style>
+          body { font-family: Arial, sans-serif; padding: 20px; color: #333; }
+          h1 { font-size: 20px; margin-bottom: 4px; }
+          .header { display: flex; justify-content: space-between; margin-bottom: 20px; }
+          .info { font-size: 12px; line-height: 1.6; }
+          table { width: 100%; border-collapse: collapse; font-size: 11px; }
+          th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
+          th { background: #22573c; color: white; }
+          .text-right { text-align: right; }
+          .totals { background: #f5f5f5; font-weight: bold; }
+          .payment-row { background: #f0fff4; }
+          .red { color: #dc2626; }
+          .green { color: #16a34a; }
+          @media print { body { padding: 0; } }
+        </style>
+      </head>
+      <body>
+        <h1>Client Statement</h1>
+        <div class="header">
+          <div class="info">
+            <strong>${client.parentName}</strong><br/>
+            ${client.email}<br/>
+            ${client.phone}<br/>
+            Children: ${client.children.join(', ')}
+          </div>
+          <div class="info" style="text-align:right">
+            Statement Date: ${format(new Date(), 'dd MMM yyyy')}<br/>
+            Total Charges: KES ${client.totalCharged.toLocaleString()}<br/>
+            Total Payments: <span class="green">KES ${client.totalPaid.toLocaleString()}</span><br/>
+            Balance Due: <span class="${client.balanceDue > 0 ? 'red' : 'green'}">KES ${client.balanceDue.toLocaleString()}</span>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>Date</th><th>Description</th><th class="text-right">Charges</th><th class="text-right">Payments</th><th class="text-right">Balance</th></tr></thead>
+          <tbody>
+            ${lines.map(line => `
+              <tr class="${line.payments > 0 ? 'payment-row' : ''}">
+                <td>${format(new Date(line.date), 'dd MMM yyyy')}</td>
+                <td>${line.description}</td>
+                <td class="text-right">${line.charges > 0 ? `KES ${line.charges.toLocaleString()}` : '—'}</td>
+                <td class="text-right green">${line.payments > 0 ? `KES ${line.payments.toLocaleString()}` : '—'}</td>
+                <td class="text-right ${line.balance > 0 ? 'red' : 'green'}">KES ${line.balance.toLocaleString()}</td>
+              </tr>
+            `).join('')}
+            <tr class="totals">
+              <td colspan="2" class="text-right">Totals</td>
+              <td class="text-right">KES ${client.totalCharged.toLocaleString()}</td>
+              <td class="text-right green">KES ${client.totalPaid.toLocaleString()}</td>
+              <td class="text-right ${client.balanceDue > 0 ? 'red' : 'green'}">KES ${client.balanceDue.toLocaleString()}</td>
+            </tr>
+          </tbody>
+        </table>
+      </body>
+      </html>
+    `);
+    printWindow.document.close();
+    printWindow.print();
+  };
+
   const renderStatementDetail = (client: ClientSummary) => {
-    const sortedRecords = [...client.records].sort(
-      (a, b) => new Date(a.check_in_time).getTime() - new Date(b.check_in_time).getTime()
-    );
-
-    let runningBalance = 0;
-    const statementLines = sortedRecords.map(record => {
-      const charge = record.amount_due;
-      runningBalance += charge;
-      return {
-        date: record.check_in_time,
-        description: `${record.child_name} — ${record.camp_type || 'Camp'} at ${record.location || 'N/A'}`,
-        childName: record.child_name,
-        campType: record.camp_type,
-        location: record.location,
-        charges: charge,
-        payments: 0,
-        balance: runningBalance,
-      };
-    });
-
-    // Add payment lines from unique registrations
-    const seenRegIds = new Set<string>();
-    sortedRecords.forEach(record => {
-      if (!seenRegIds.has(record.registration_id) && record.amount_paid > 0) {
-        seenRegIds.add(record.registration_id);
-        runningBalance -= record.amount_paid;
-        statementLines.push({
-          date: record.check_in_time,
-          description: `Payment received — Ref: ${record.registration_id.slice(0, 8)}`,
-          childName: '',
-          campType: '',
-          location: '',
-          charges: 0,
-          payments: record.amount_paid,
-          balance: runningBalance,
-        });
-      }
-    });
-
-    // Re-sort all lines by date
-    statementLines.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
-    // Recalculate running balance after sort
-    let bal = 0;
-    statementLines.forEach(line => {
-      bal += line.charges - line.payments;
-      line.balance = bal;
-    });
+    const lines = buildStatementLines(client);
 
     return (
-      <div className="space-y-4">
+      <div className="space-y-4" ref={statementRef}>
+        {/* Export Buttons */}
+        <div className="flex gap-2 justify-end">
+          <Button variant="outline" size="sm" onClick={() => handlePrint(client)}>
+            <Printer className="h-4 w-4 mr-1" />
+            Print
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => handleExportPDF(client)}>
+            <Download className="h-4 w-4 mr-1" />
+            PDF
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => handleExportCSV(client)}>
+            <Download className="h-4 w-4 mr-1" />
+            CSV
+          </Button>
+        </div>
+
         {/* Statement Header */}
         <div className="border rounded-lg p-4 bg-muted/30">
           <div className="flex flex-col sm:flex-row justify-between gap-2">
@@ -280,7 +481,7 @@ const ClientStatements: React.FC = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {statementLines.map((line, index) => (
+              {lines.map((line, index) => (
                 <TableRow key={index} className={line.payments > 0 ? 'bg-green-50/50 dark:bg-green-950/10' : ''}>
                   <TableCell className="text-sm">{format(new Date(line.date), 'dd MMM yyyy')}</TableCell>
                   <TableCell className="text-sm">{line.description}</TableCell>
@@ -295,7 +496,6 @@ const ClientStatements: React.FC = () => {
                   </TableCell>
                 </TableRow>
               ))}
-              {/* Footer row */}
               <TableRow className="bg-muted/50 font-bold">
                 <TableCell colSpan={2} className="text-right">Totals</TableCell>
                 <TableCell className="text-right">KES {client.totalCharged.toLocaleString()}</TableCell>
@@ -327,7 +527,6 @@ const ClientStatements: React.FC = () => {
           </div>
         </CardHeader>
         <CardContent>
-          {/* Search */}
           <div className="flex gap-2 mb-4">
             <Input
               placeholder="Search by parent name, email, phone, or child name..."
@@ -340,7 +539,6 @@ const ClientStatements: React.FC = () => {
             </Button>
           </div>
 
-          {/* Summary Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
             <Card className="p-3">
               <div className="text-xl font-bold">{totalClients}</div>
@@ -362,7 +560,6 @@ const ClientStatements: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Client List */}
       <Card>
         <CardContent className="p-0">
           {loading ? (
@@ -423,7 +620,6 @@ const ClientStatements: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Statement Detail Dialog */}
       <Dialog open={!!selectedClient} onOpenChange={() => setSelectedClient(null)}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
