@@ -144,12 +144,18 @@ const ClientStatements: React.FC = () => {
       if (attendance.length > 0) {
         // Primary path: load from camp_attendance + registrations
         const regIds = [...new Set(attendance.map(a => a.registration_id))];
-        const { data: registrations } = await supabase
+        // Only select columns that exist in camp_registrations
+        const { data: registrations, error: regError } = await supabase
           .from('camp_registrations')
-          .select('id, parent_name, email, phone, camp_type, location, total_amount, amount_paid, payment_status, children')
+          .select('id, parent_name, email, phone, camp_type, total_amount, payment_status, children')
           .in('id', regIds);
 
+        if (regError) {
+          console.error('Error loading registrations:', regError);
+        }
+
         const regMap = new Map((registrations || []).map((r: any) => [r.id, r]));
+        console.log('Registrations loaded:', (registrations || []).length, 'for', regIds.length, 'unique IDs');
 
         const records: AttendanceRecord[] = attendance.map(att => {
           const reg = regMap.get(att.registration_id) as any;
@@ -173,9 +179,9 @@ const ClientStatements: React.FC = () => {
             child_name: att.child_name,
             registration_id: att.registration_id,
             camp_type: reg?.camp_type || '',
-            location: reg?.location || '',
+            location: '',
             amount_due: childAmount,
-            amount_paid: Number(reg?.amount_paid) || 0,
+            amount_paid: 0, // camp_registrations doesn't have amount_paid; balance comes from action items
             payment_status: reg?.payment_status || 'unpaid',
             parent_name: reg?.parent_name || 'Unknown',
             email: reg?.email || '',
@@ -193,7 +199,7 @@ const ClientStatements: React.FC = () => {
         if (regIds.length > 0) {
           const { data: regs } = await supabase
             .from('camp_registrations')
-            .select('id, parent_name, email, phone, camp_type, location, total_amount, amount_paid, payment_status, children')
+            .select('id, parent_name, email, phone, camp_type, total_amount, payment_status, children')
             .in('id', regIds);
           registrations = regs || [];
         }
@@ -208,9 +214,9 @@ const ClientStatements: React.FC = () => {
             child_name: item.child_name || 'Unknown',
             registration_id: item.registration_id || '',
             camp_type: reg?.camp_type || item.camp_type || '',
-            location: reg?.location || '',
+            location: '',
             amount_due: Number(item.amount_due) || 0,
-            amount_paid: Number(reg?.amount_paid) || 0,
+            amount_paid: 0,
             payment_status: item.status || 'pending',
             parent_name: item.parent_name || reg?.parent_name || 'Unknown',
             email: item.email || reg?.email || '',
@@ -234,11 +240,19 @@ const ClientStatements: React.FC = () => {
     loadData();
   }, []);
 
+  // Helper: build a stable grouping key for a parent
+  const getParentKey = (phone: string, email: string, parentName: string) => {
+    // Prefer phone, then email, then parent_name — but never group all "Unknown" together
+    if (phone) return phone;
+    if (email) return email;
+    return parentName || 'unknown';
+  };
+
   // Build per-parent outstanding from accounts_action_items (source of truth, matches Pending Collections)
   const parentOutstandingMap = useMemo(() => {
     const map = new Map<string, { totalDue: number; totalPaid: number; itemCount: number }>();
     actionItems.forEach(item => {
-      const key = item.phone || item.email || item.parent_name;
+      const key = getParentKey(item.phone || '', item.email || '', item.parent_name);
       const existing = map.get(key) || { totalDue: 0, totalPaid: 0, itemCount: 0 };
       existing.totalDue += Number(item.amount_due) || 0;
       existing.totalPaid += Number(item.amount_paid) || 0;
@@ -252,7 +266,7 @@ const ClientStatements: React.FC = () => {
     const clientMap = new Map<string, ClientSummary>();
 
     attendanceData.forEach(record => {
-      const key = record.phone || record.email || record.parent_name;
+      const key = getParentKey(record.phone, record.email, record.parent_name);
       if (!clientMap.has(key)) {
         clientMap.set(key, {
           parentName: record.parent_name,
