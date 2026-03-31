@@ -149,7 +149,7 @@ const ClientStatements: React.FC = () => {
         // Only select columns that exist in camp_registrations
         const { data: registrations, error: regError } = await supabase
           .from('camp_registrations')
-          .select('id, parent_name, email, phone, camp_type, total_amount, payment_status, children')
+          .select('id, parent_name, email, phone, camp_type, total_amount, payment_status, children, updated_at')
           .in('id', regIds);
 
         if (regError) {
