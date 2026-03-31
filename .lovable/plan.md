@@ -1,43 +1,31 @@
 
 
-# Client Statements Tab for Accounts Portal
+# Fix Paid Column to Show Actual Amount and Date
 
-## Overview
-Add a QuickBooks-style "Client Statements" tab to the Accounts Portal that shows only clients who have attended camp, with a full history of visits, charges, payments, and running balances. Also update Pending Collections to aggregate cumulative dues across multiple visits.
+## Problem
+The "Paid" column always shows KES 0 because `amount_paid` is hardcoded to 0 on line 184 of `ClientStatements.tsx`. The `camp_registrations` table has `payment_status` (paid/unpaid/partial) and `total_amount` but no `amount_paid` column. So for clients marked as paid, we need to derive the payment amount from the registration data.
 
-## How It Works
+## Solution
 
-### Client Statements Page
-- Query `camp_attendance` joined with `camp_registrations` to get all clients who have actually attended
-- Group by parent (phone or email as unique identifier) to build a per-client statement
-- Each client row shows: parent name, email, phone, total visits, total charged, total paid, balance due
-- Clicking a client opens a detailed statement view (QuickBooks-style) showing:
-  - A chronological table of all attendance dates with columns: Date, Child Name, Camp Type, Location, Amount Due, Amount Paid, Balance
-  - Running balance that accumulates across visits
-  - Summary header with total debits, total credits, and outstanding balance
+**File: `src/components/portals/accounts/ClientStatements.tsx`**
 
-### Cumulative Dues Logic
-- When a client returns and still has unpaid balances from prior visits, the system sums all `accounts_action_items` for that parent (matched by phone or email) to show the cumulative total owed
-- Pending Collections will also aggregate by parent so the accountant sees one combined row per client with total outstanding across all registrations, not just per-child per-visit
+1. **Derive `amount_paid` from `payment_status`**: When building `AttendanceRecord` from registration data (line 176-190), set `amount_paid` based on `payment_status`:
+   - `'paid'` → `amount_paid = amount_due` (full amount)
+   - `'partial'` → use action items data if available to calculate (amount_due - outstanding)
+   - `'unpaid'` → 0
 
-## Files to Change
+2. **Track payment date**: Add `paid_at` to `AttendanceRecord`. Use `updated_at` from `camp_registrations` as a proxy for payment date (since payment status change triggers the timestamp update). Include `updated_at` in the registration select query.
 
-| File | Change |
-|------|--------|
-| `src/components/portals/accounts/ClientStatements.tsx` | **New file** — Client list with search/filter, expandable detail view showing QuickBooks-style statement per client |
-| `src/components/portals/AccountsPortal.tsx` | Add `'client-statements'` case routing to `ClientStatements` component |
-| `src/components/PortalSidebar.tsx` | Add sidebar menu item for "Client Statements" after Pending Collections |
-| `src/components/portals/accounts/PendingCollections.tsx` | Update to aggregate cumulative dues by parent (sum across all registrations for same phone/email) |
+3. **Show payment info in the "Paid" column** on the main client list table: Instead of just "KES 0", show the actual paid amount. For the detailed statement view, payment lines should show the date from `updated_at`.
 
-## Data Sources
-- **Attendance history**: `camp_attendance` table joined with `camp_registrations` for parent info, amounts, payment status
-- **Outstanding dues**: `accounts_action_items` table aggregated by parent phone/email
-- No new database tables needed — all data already exists
+4. **Update `buildStatementLines`**: When `amount_paid > 0`, add a payment line with the registration's `updated_at` date (not the check-in date) so payment timing is visible.
 
-## Statement Layout (QuickBooks-style)
-- Header: Client name, contact info, statement period
-- Table columns: Date | Description | Charges | Payments | Balance
-- Each attendance date = a charge line; each payment recorded = a credit line
-- Running balance column accumulates row by row
-- Footer: Total Charges, Total Payments, Balance Due
+5. **Update exports** (PDF, CSV, Print): These already use `totalPaid` which will now be correct — no extra changes needed there.
+
+## Key Changes
+- Add `updated_at` to registration select query (line 150)
+- Line 184: change `amount_paid: 0` to derive from `payment_status`
+- Add `paid_at` field to `AttendanceRecord` interface
+- Update payment line in `buildStatementLines` to use `paid_at` date
+- Same logic for the fallback path (lines 209-225)
 
