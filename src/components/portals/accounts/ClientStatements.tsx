@@ -240,11 +240,19 @@ const ClientStatements: React.FC = () => {
     loadData();
   }, []);
 
+  // Helper: build a stable grouping key for a parent
+  const getParentKey = (phone: string, email: string, parentName: string) => {
+    // Prefer phone, then email, then parent_name — but never group all "Unknown" together
+    if (phone) return phone;
+    if (email) return email;
+    return parentName || 'unknown';
+  };
+
   // Build per-parent outstanding from accounts_action_items (source of truth, matches Pending Collections)
   const parentOutstandingMap = useMemo(() => {
     const map = new Map<string, { totalDue: number; totalPaid: number; itemCount: number }>();
     actionItems.forEach(item => {
-      const key = item.phone || item.email || item.parent_name;
+      const key = getParentKey(item.phone || '', item.email || '', item.parent_name);
       const existing = map.get(key) || { totalDue: 0, totalPaid: 0, itemCount: 0 };
       existing.totalDue += Number(item.amount_due) || 0;
       existing.totalPaid += Number(item.amount_paid) || 0;
@@ -258,7 +266,7 @@ const ClientStatements: React.FC = () => {
     const clientMap = new Map<string, ClientSummary>();
 
     attendanceData.forEach(record => {
-      const key = record.phone || record.email || record.parent_name;
+      const key = getParentKey(record.phone, record.email, record.parent_name);
       if (!clientMap.has(key)) {
         clientMap.set(key, {
           parentName: record.parent_name,
