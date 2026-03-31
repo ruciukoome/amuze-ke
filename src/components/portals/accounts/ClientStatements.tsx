@@ -211,7 +211,7 @@ const ClientStatements: React.FC = () => {
         if (regIds.length > 0) {
           const { data: regs } = await supabase
             .from('camp_registrations')
-            .select('id, parent_name, email, phone, camp_type, total_amount, payment_status, children')
+            .select('id, parent_name, email, phone, camp_type, total_amount, payment_status, children, updated_at')
             .in('id', regIds);
           registrations = regs || [];
         }
