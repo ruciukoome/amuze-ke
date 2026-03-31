@@ -89,9 +89,10 @@ const buildStatementLines = (client: ClientSummary): StatementLine[] => {
     // Add payment line once per registration (avoid double-counting)
     if (!seenRegIds.has(record.registration_id) && record.amount_paid > 0) {
       seenRegIds.add(record.registration_id);
+      const paymentDate = record.paid_at || record.check_in_time;
       lines.push({
-        date: record.check_in_time,
-        description: `Payment received — Ref: ${record.registration_id.slice(0, 8)}`,
+        date: paymentDate,
+        description: `Payment received — Ref: ${record.registration_id.slice(0, 8)}${record.paid_at ? ` (${format(new Date(record.paid_at), 'dd MMM yyyy')})` : ''}`,
         charges: 0,
         payments: record.amount_paid,
         balance: 0,
