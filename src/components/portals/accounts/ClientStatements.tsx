@@ -220,6 +220,11 @@ const ClientStatements: React.FC = () => {
 
         const records: AttendanceRecord[] = aiData.map(item => {
           const reg = regMap.get(item.registration_id) as any;
+          const amountDue = Number(item.amount_due) || 0;
+          let amountPaid = 0;
+          if (reg?.payment_status === 'paid') {
+            amountPaid = amountDue;
+          }
           return {
             id: item.id,
             check_in_time: item.created_at || new Date().toISOString(),
@@ -227,12 +232,13 @@ const ClientStatements: React.FC = () => {
             registration_id: item.registration_id || '',
             camp_type: reg?.camp_type || item.camp_type || '',
             location: '',
-            amount_due: Number(item.amount_due) || 0,
-            amount_paid: 0,
-            payment_status: item.status || 'pending',
+            amount_due: amountDue,
+            amount_paid: amountPaid,
+            payment_status: reg?.payment_status || item.status || 'pending',
             parent_name: item.parent_name || reg?.parent_name || 'Unknown',
             email: item.email || reg?.email || '',
             phone: item.phone || reg?.phone || '',
+            paid_at: reg?.payment_status === 'paid' ? reg?.updated_at : undefined,
           };
         });
 
