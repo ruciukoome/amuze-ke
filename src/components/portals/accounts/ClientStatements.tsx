@@ -144,12 +144,18 @@ const ClientStatements: React.FC = () => {
       if (attendance.length > 0) {
         // Primary path: load from camp_attendance + registrations
         const regIds = [...new Set(attendance.map(a => a.registration_id))];
-        const { data: registrations } = await supabase
+        // Only select columns that exist in camp_registrations
+        const { data: registrations, error: regError } = await supabase
           .from('camp_registrations')
-          .select('id, parent_name, email, phone, camp_type, location, total_amount, amount_paid, payment_status, children')
+          .select('id, parent_name, email, phone, camp_type, total_amount, payment_status, children')
           .in('id', regIds);
 
+        if (regError) {
+          console.error('Error loading registrations:', regError);
+        }
+
         const regMap = new Map((registrations || []).map((r: any) => [r.id, r]));
+        console.log('Registrations loaded:', (registrations || []).length, 'for', regIds.length, 'unique IDs');
 
         const records: AttendanceRecord[] = attendance.map(att => {
           const reg = regMap.get(att.registration_id) as any;
@@ -173,9 +179,9 @@ const ClientStatements: React.FC = () => {
             child_name: att.child_name,
             registration_id: att.registration_id,
             camp_type: reg?.camp_type || '',
-            location: reg?.location || '',
+            location: '',
             amount_due: childAmount,
-            amount_paid: Number(reg?.amount_paid) || 0,
+            amount_paid: 0, // camp_registrations doesn't have amount_paid; balance comes from action items
             payment_status: reg?.payment_status || 'unpaid',
             parent_name: reg?.parent_name || 'Unknown',
             email: reg?.email || '',
