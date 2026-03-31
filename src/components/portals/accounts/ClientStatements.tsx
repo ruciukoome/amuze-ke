@@ -28,6 +28,7 @@ interface AttendanceRecord {
   parent_name: string;
   email: string;
   phone: string;
+  paid_at?: string;
 }
 
 interface ActionItemRecord {
