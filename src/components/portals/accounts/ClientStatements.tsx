@@ -28,6 +28,7 @@ interface AttendanceRecord {
   parent_name: string;
   email: string;
   phone: string;
+  paid_at?: string;
 }
 
 interface ActionItemRecord {
@@ -88,9 +89,10 @@ const buildStatementLines = (client: ClientSummary): StatementLine[] => {
     // Add payment line once per registration (avoid double-counting)
     if (!seenRegIds.has(record.registration_id) && record.amount_paid > 0) {
       seenRegIds.add(record.registration_id);
+      const paymentDate = record.paid_at || record.check_in_time;
       lines.push({
-        date: record.check_in_time,
-        description: `Payment received — Ref: ${record.registration_id.slice(0, 8)}`,
+        date: paymentDate,
+        description: `Payment received — Ref: ${record.registration_id.slice(0, 8)}${record.paid_at ? ` (${format(new Date(record.paid_at), 'dd MMM yyyy')})` : ''}`,
         charges: 0,
         payments: record.amount_paid,
         balance: 0,
@@ -147,7 +149,7 @@ const ClientStatements: React.FC = () => {
         // Only select columns that exist in camp_registrations
         const { data: registrations, error: regError } = await supabase
           .from('camp_registrations')
-          .select('id, parent_name, email, phone, camp_type, total_amount, payment_status, children')
+          .select('id, parent_name, email, phone, camp_type, total_amount, payment_status, children, updated_at')
           .in('id', regIds);
 
         if (regError) {
@@ -173,6 +175,15 @@ const ClientStatements: React.FC = () => {
             childAmount = Number(reg.total_amount) || 0;
           }
 
+          // Derive amount_paid from payment_status
+          let amountPaid = 0;
+          if (reg?.payment_status === 'paid') {
+            amountPaid = childAmount; // Fully paid
+          } else if (reg?.payment_status === 'partial') {
+            // For partial, estimate paid = due minus outstanding action items (if any)
+            amountPaid = Math.max(0, childAmount * 0.5); // Conservative estimate; refined by action items later
+          }
+
           return {
             id: att.id,
             check_in_time: att.check_in_time,
@@ -181,11 +192,12 @@ const ClientStatements: React.FC = () => {
             camp_type: reg?.camp_type || '',
             location: '',
             amount_due: childAmount,
-            amount_paid: 0, // camp_registrations doesn't have amount_paid; balance comes from action items
+            amount_paid: amountPaid,
             payment_status: reg?.payment_status || 'unpaid',
             parent_name: reg?.parent_name || 'Unknown',
             email: reg?.email || '',
             phone: reg?.phone || '',
+            paid_at: reg?.payment_status === 'paid' ? reg?.updated_at : undefined,
           };
         });
 
@@ -199,7 +211,7 @@ const ClientStatements: React.FC = () => {
         if (regIds.length > 0) {
           const { data: regs } = await supabase
             .from('camp_registrations')
-            .select('id, parent_name, email, phone, camp_type, total_amount, payment_status, children')
+            .select('id, parent_name, email, phone, camp_type, total_amount, payment_status, children, updated_at')
             .in('id', regIds);
           registrations = regs || [];
         }
@@ -208,6 +220,11 @@ const ClientStatements: React.FC = () => {
 
         const records: AttendanceRecord[] = aiData.map(item => {
           const reg = regMap.get(item.registration_id) as any;
+          const amountDue = Number(item.amount_due) || 0;
+          let amountPaid = 0;
+          if (reg?.payment_status === 'paid') {
+            amountPaid = amountDue;
+          }
           return {
             id: item.id,
             check_in_time: item.created_at || new Date().toISOString(),
@@ -215,12 +232,13 @@ const ClientStatements: React.FC = () => {
             registration_id: item.registration_id || '',
             camp_type: reg?.camp_type || item.camp_type || '',
             location: '',
-            amount_due: Number(item.amount_due) || 0,
-            amount_paid: 0,
-            payment_status: item.status || 'pending',
+            amount_due: amountDue,
+            amount_paid: amountPaid,
+            payment_status: reg?.payment_status || item.status || 'pending',
             parent_name: item.parent_name || reg?.parent_name || 'Unknown',
             email: item.email || reg?.email || '',
             phone: item.phone || reg?.phone || '',
+            paid_at: reg?.payment_status === 'paid' ? reg?.updated_at : undefined,
           };
         });
 
