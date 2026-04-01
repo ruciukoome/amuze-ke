@@ -74,21 +74,32 @@ const buildStatementLines = (client: ClientSummary): StatementLine[] => {
   );
 
   const lines: StatementLine[] = [];
-  const seenRegIds = new Set<string>();
+  const seenPaymentRegIds = new Set<string>();
 
   sortedRecords.forEach(record => {
-    // Add charge line for each attendance
-    lines.push({
-      date: record.check_in_time,
-      description: `${record.child_name} — ${record.camp_type || 'Camp'} at ${record.location || 'N/A'}`,
-      charges: record.amount_due,
-      payments: 0,
-      balance: 0,
-    });
+    if (record.amount_due > 0) {
+      // Charge line — only the first attendance per registration+child carries a charge
+      lines.push({
+        date: record.check_in_time,
+        description: `${record.child_name} — ${record.camp_type || 'Camp'} at ${record.location || 'N/A'}`,
+        charges: record.amount_due,
+        payments: 0,
+        balance: 0,
+      });
+    } else {
+      // Subsequent check-in — informational only, no monetary impact
+      lines.push({
+        date: record.check_in_time,
+        description: `${record.child_name} — check-in (${record.camp_type || 'Camp'})`,
+        charges: 0,
+        payments: 0,
+        balance: 0,
+      });
+    }
 
     // Add payment line once per registration (avoid double-counting)
-    if (!seenRegIds.has(record.registration_id) && record.amount_paid > 0) {
-      seenRegIds.add(record.registration_id);
+    if (!seenPaymentRegIds.has(record.registration_id) && record.amount_paid > 0) {
+      seenPaymentRegIds.add(record.registration_id);
       const paymentDate = record.paid_at || record.check_in_time;
       lines.push({
         date: paymentDate,
