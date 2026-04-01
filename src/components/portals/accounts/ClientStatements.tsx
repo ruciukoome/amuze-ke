@@ -170,29 +170,41 @@ const ClientStatements: React.FC = () => {
         const regMap = new Map((registrations || []).map((r: any) => [r.id, r]));
         console.log('Registrations loaded:', (registrations || []).length, 'for', regIds.length, 'unique IDs');
 
+        // Track seen registration+child combos to only charge once
+        const seenCombos = new Set<string>();
+
         const records: AttendanceRecord[] = attendance.map(att => {
           const reg = regMap.get(att.registration_id) as any;
           let childAmount = 0;
+          let childrenCount = 1;
           if (reg?.children) {
             try {
               const children = typeof reg.children === 'string' ? JSON.parse(reg.children) : reg.children;
+              childrenCount = Array.isArray(children) ? Math.max(1, children.length) : 1;
               const childEntry = children.find((c: any) => c.name === att.child_name || c.childName === att.child_name);
               if (childEntry) {
                 childAmount = childEntry.price || childEntry.amount || 0;
               }
             } catch { /* ignore */ }
           }
+          // Fallback: divide total_amount by number of children (not full amount for one child)
           if (childAmount === 0 && reg) {
-            childAmount = Number(reg.total_amount) || 0;
+            childAmount = Math.round((Number(reg.total_amount) || 0) / childrenCount);
           }
 
-          // Derive amount_paid from payment_status
+          // Deduplicate: only the first attendance per registration+child carries the charge
+          const comboKey = `${att.registration_id}::${att.child_name}`;
+          const isFirstOccurrence = !seenCombos.has(comboKey);
+          seenCombos.add(comboKey);
+
+          const amountDue = isFirstOccurrence ? childAmount : 0;
+
+          // Derive amount_paid from payment_status (only on first occurrence to avoid double-counting)
           let amountPaid = 0;
-          if (reg?.payment_status === 'paid') {
+          if (isFirstOccurrence && reg?.payment_status === 'paid') {
             amountPaid = childAmount; // Fully paid
-          } else if (reg?.payment_status === 'partial') {
-            // For partial, estimate paid = due minus outstanding action items (if any)
-            amountPaid = Math.max(0, childAmount * 0.5); // Conservative estimate; refined by action items later
+          } else if (isFirstOccurrence && reg?.payment_status === 'partial') {
+            amountPaid = Math.max(0, childAmount * 0.5); // Conservative estimate
           }
 
           return {
@@ -202,7 +214,7 @@ const ClientStatements: React.FC = () => {
             registration_id: att.registration_id,
             camp_type: reg?.camp_type || '',
             location: '',
-            amount_due: childAmount,
+            amount_due: amountDue,
             amount_paid: amountPaid,
             payment_status: reg?.payment_status || 'unpaid',
             parent_name: reg?.parent_name || 'Unknown',
