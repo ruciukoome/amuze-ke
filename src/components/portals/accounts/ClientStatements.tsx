@@ -325,6 +325,7 @@ const ClientStatements: React.FC = () => {
       }
       const client = clientMap.get(key)!;
       client.totalVisits += 1;
+      // Only count charges from first-occurrence records (amount_due > 0)
       client.totalCharged += record.amount_due;
       client.records.push(record);
       if (!client.children.includes(record.child_name)) {
@@ -332,7 +333,7 @@ const ClientStatements: React.FC = () => {
       }
     });
 
-    // Calculate payments (deduplicate by registration) and set outstanding from action items
+    // Calculate payments (deduplicate by registration) and derive balance from ledger
     clientMap.forEach((client, key) => {
       const seenRegIds = new Set<string>();
       client.records.forEach(r => {
@@ -342,18 +343,14 @@ const ClientStatements: React.FC = () => {
         }
       });
 
-      // Use accounts_action_items as source of truth for outstanding balance
+      // Balance = charges - payments (internally consistent with ledger)
+      client.balanceDue = Math.max(0, client.totalCharged - client.totalPaid);
+
+      // Track action items info for display badges
       const actionData = parentOutstandingMap.get(key);
       if (actionData) {
         client.actionItemsOutstanding = actionData.totalDue - actionData.totalPaid;
         client.actionItemsPending = actionData.itemCount;
-        // Use action items outstanding as the authoritative balance
-        client.balanceDue = Math.max(0, actionData.totalDue - actionData.totalPaid);
-      } else {
-        // No pending action items = fully paid
-        client.balanceDue = 0;
-        client.actionItemsOutstanding = 0;
-        client.actionItemsPending = 0;
       }
     });
 
