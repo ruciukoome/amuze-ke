@@ -273,6 +273,23 @@ export const QuickGroundRegistration: React.FC<QuickGroundRegistrationProps> = (
           }
         }
 
+        // Mark attendance for today (creates camp_attendance record + triggers action item via DB trigger)
+        try {
+          for (const child of data.children) {
+            await attendanceService.checkInForDate(
+              registration.id,
+              child.childName,
+              user?.id || '',
+              new Date().toISOString().split('T')[0],
+              'Auto check-in from quick walk-in registration'
+            );
+          }
+        } catch (attendanceError) {
+          console.error('Auto attendance marking failed:', attendanceError);
+          toast.warning('Registration saved but attendance marking failed. Please mark manually.');
+        }
+
+        // For unpaid/partial: also ensure action items exist with correct amounts (in case trigger didn't fire or has stale data)
         if (paymentStatus !== 'paid') {
           const perChildAmount = Math.round(totalAmount / data.children.length);
           const perChildPaid = Math.round(amountPaid / data.children.length);
@@ -286,7 +303,8 @@ export const QuickGroundRegistration: React.FC<QuickGroundRegistrationProps> = (
                 data.phone,
                 perChildAmount,
                 perChildPaid,
-                data.campType
+                data.campType,
+                selectedLocation
               );
             } catch (actionError) {
               console.error('Failed to create pending collection item:', actionError);
