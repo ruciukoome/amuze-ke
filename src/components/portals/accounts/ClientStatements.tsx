@@ -233,7 +233,7 @@ const ClientStatements: React.FC = () => {
             child_name: att.child_name,
             registration_id: att.registration_id,
             camp_type: reg?.camp_type || '',
-            location: '',
+            location: reg?.location || 'Kurura Gate F',
             amount_due: amountDue,
             amount_paid: amountPaid,
             payment_status: reg?.payment_status || 'unpaid',
