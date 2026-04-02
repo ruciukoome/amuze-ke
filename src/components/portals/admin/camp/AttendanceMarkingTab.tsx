@@ -410,8 +410,11 @@ export const AttendanceMarkingTab: React.FC = () => {
                       <TableCell>{item.child.ageRange}</TableCell>
                       <TableCell>
                         <Badge variant={item.session === 'full' ? 'default' : 'outline'}>
-                          {item.session === 'full' ? 'Full Day' : 'Half Day'}
+                          {item.session === 'full' ? 'Full Day' : item.session === 'archery' ? 'Archery' : 'Half Day'}
                         </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <span className="text-xs text-muted-foreground">{item.registration.location || 'Kurura Gate F'}</span>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1 text-xs">
