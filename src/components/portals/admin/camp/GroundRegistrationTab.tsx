@@ -263,7 +263,7 @@ export const GroundRegistrationTab: React.FC = () => {
         phone: data.phone,
         location: selectedLocation,
         emergency_contact: `${data.emergencyContact} (${data.emergencyPhone})`,
-        children: data.children.map(child => {
+        children: data.children.map((child, childIdx) => {
           const today = new Date().toISOString().split('T')[0];
           let actualDates: string[] = [];
 
@@ -273,6 +273,21 @@ export const GroundRegistrationTab: React.FC = () => {
             actualDates = bookingDates.map(d => d.toISOString().split('T')[0]);
           }
 
+          // Build per-date session map
+          let sessionData: string[] | Record<string, 'half' | 'full'>;
+          if (registrationMode === 'book_future' && bookingDates.length > 1) {
+            // Multi-day: use per-date sessions
+            const childDateSessions = perDateSessions[childIdx] || {};
+            const defaultSession = getSessionsForLocation()[0]?.value || 'full';
+            const sessionMap: Record<string, 'half' | 'full'> = {};
+            for (const dateStr of actualDates) {
+              sessionMap[dateStr] = (childDateSessions[dateStr] || defaultSession) as 'half' | 'full';
+            }
+            sessionData = sessionMap;
+          } else {
+            sessionData = child.selectedSessions || [];
+          }
+
           return {
             childName: child.childName || '',
             dateOfBirth: '',
@@ -280,8 +295,8 @@ export const GroundRegistrationTab: React.FC = () => {
             specialNeeds: child.specialNeeds || '',
             selectedDays: actualDates.map((_, i) => `Day ${i + 1}`),
             selectedDates: actualDates,
-            selectedSessions: child.selectedSessions || [],
-            price: child.price || 0
+            selectedSessions: sessionData,
+            price: calculateChildPrice(childIdx)
           };
         }),
         total_amount: totalAmount,
