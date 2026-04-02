@@ -383,8 +383,9 @@ export const AttendanceMarkingTab: React.FC = () => {
                   <TableHead>Parent</TableHead>
                   <TableHead>Child Name</TableHead>
                   <TableHead>Age</TableHead>
-                  <TableHead>Session</TableHead>
-                  <TableHead>Registered Dates</TableHead>
+                   <TableHead>Session</TableHead>
+                   <TableHead>Location</TableHead>
+                   <TableHead>Registered Dates</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Time</TableHead>
                   <TableHead>Actions</TableHead>
