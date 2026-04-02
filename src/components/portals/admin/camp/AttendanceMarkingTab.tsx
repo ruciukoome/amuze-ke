@@ -88,11 +88,14 @@ export const AttendanceMarkingTab: React.FC = () => {
     loadRegistrations();
   }, [campTypeFilter, selectedDate]);
 
-  // Client-side filtering by child name or registration number
+  // Client-side filtering by child name, registration number, and location
   const filteredExpectedChildren = useMemo((): ExpectedChild[] => {
     const expected: ExpectedChild[] = [];
 
     for (const reg of registrations) {
+      // Filter by location
+      if (locationFilter !== 'all' && (reg.location || 'Kurura Gate F') !== locationFilter) continue;
+
       for (const child of reg.children) {
         const selectedDates = child.selectedDates || [];
         if (selectedDates.includes(selectedDate)) {
@@ -116,7 +119,7 @@ export const AttendanceMarkingTab: React.FC = () => {
       item.registration.parent_name.toLowerCase().includes(term) ||
       item.registration.registration_number?.toLowerCase().includes(term)
     );
-  }, [registrations, selectedDate, searchTerm]);
+  }, [registrations, selectedDate, searchTerm, locationFilter]);
 
   const paidExpected = filteredExpectedChildren.filter(e => e.registration.payment_status === 'paid');
   const unpaidExpected = filteredExpectedChildren.filter(e => e.registration.payment_status !== 'paid');
