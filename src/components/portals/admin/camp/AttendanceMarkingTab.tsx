@@ -554,6 +554,16 @@ export const AttendanceMarkingTab: React.FC = () => {
                 <SelectItem value="little-forest">Little Forest</SelectItem>
               </SelectContent>
             </Select>
+            <Select value={locationFilter} onValueChange={setLocationFilter}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Location" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Locations</SelectItem>
+                <SelectItem value="Kurura Gate F">Kurura Gate F</SelectItem>
+                <SelectItem value="Ngong Sanctuary">Ngong Sanctuary</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div className="flex items-center gap-3 mt-4 p-3 bg-muted/50 rounded-lg">
             <Mail className="h-4 w-4 text-muted-foreground" />
