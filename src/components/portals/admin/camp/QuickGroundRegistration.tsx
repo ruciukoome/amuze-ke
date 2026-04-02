@@ -12,6 +12,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { campRegistrationService } from '@/services/campRegistrationService';
+import { attendanceService } from '@/services/attendanceService';
 import { financialService } from '@/services/financialService';
 import { qrCodeService } from '@/services/qrCodeService';
 import { leadsService } from '@/services/leadsService';
