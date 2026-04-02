@@ -683,32 +683,70 @@ export const GroundRegistrationTab: React.FC = () => {
                         rows={2}
                       />
                     </div>
-                    <div className="md:col-span-2">
-                      <Label>Select Sessions *</Label>
-                      <div className="flex flex-wrap gap-2 mt-2">
-                        {getSessionsForLocation().map(session => (
-                          <Button
-                            key={session.value}
-                            type="button"
-                            variant={children[index]?.selectedSessions?.includes(session.value) ? 'default' : 'outline'}
-                            size="sm"
-                            onClick={() => toggleSession(index, session.value)}
-                          >
-                            {session.label} - KES {session.price}
-                          </Button>
-                        ))}
+                    {/* Session selection: per-date for multi-day, global for single-day */}
+                    {registrationMode === 'book_future' && bookingDates.length > 1 ? (
+                      <div className="md:col-span-2">
+                        <Label>Session per Date *</Label>
+                        <div className="space-y-2 mt-2 max-h-48 overflow-y-auto">
+                          {bookingDates
+                            .sort((a, b) => a.getTime() - b.getTime())
+                            .map(date => {
+                              const dateStr = date.toISOString().split('T')[0];
+                              const currentSession = perDateSessions[index]?.[dateStr] || getSessionsForLocation()[0]?.value || 'full';
+                              return (
+                                <div key={dateStr} className="flex items-center gap-2 p-2 rounded border bg-background">
+                                  <span className="text-sm font-medium min-w-[100px]">{format(date, 'EEE, MMM d')}</span>
+                                  <div className="flex gap-1 flex-1">
+                                    {getSessionsForLocation().map(session => (
+                                      <Button
+                                        key={session.value}
+                                        type="button"
+                                        variant={currentSession === session.value ? 'default' : 'outline'}
+                                        size="sm"
+                                        className="text-xs flex-1"
+                                        onClick={() => setDateSession(index, dateStr, session.value)}
+                                      >
+                                        {session.label} - KES {session.price}
+                                      </Button>
+                                    ))}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                        </div>
+                        {/* Hidden: keep zod happy with at least one session */}
+                        {children[index]?.selectedSessions?.length === 0 && (
+                          <input type="hidden" {...register(`children.${index}.selectedSessions.0`)} value={getSessionsForLocation()[0]?.value || 'full'} />
+                        )}
                       </div>
-                      {errors.children?.[index]?.selectedSessions && (
-                        <p className="text-sm text-destructive mt-1">{errors.children[index]?.selectedSessions?.message}</p>
-                      )}
-                    </div>
+                    ) : (
+                      <div className="md:col-span-2">
+                        <Label>Select Sessions *</Label>
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          {getSessionsForLocation().map(session => (
+                            <Button
+                              key={session.value}
+                              type="button"
+                              variant={children[index]?.selectedSessions?.includes(session.value) ? 'default' : 'outline'}
+                              size="sm"
+                              onClick={() => toggleSession(index, session.value)}
+                            >
+                              {session.label} - KES {session.price}
+                            </Button>
+                          ))}
+                        </div>
+                        {errors.children?.[index]?.selectedSessions && (
+                          <p className="text-sm text-destructive mt-1">{errors.children[index]?.selectedSessions?.message}</p>
+                        )}
+                      </div>
+                    )}
                     <div className="md:col-span-2 bg-muted p-3 rounded">
                       <p className="text-sm font-medium">
                         Subtotal for {children[index]?.childName || 'this child'}:
                         <span className="ml-2 text-primary">KES {calculateChildPrice(index).toLocaleString()}</span>
                         {registrationMode === 'book_future' && bookingDates.length > 1 && (
                           <span className="ml-1 text-xs text-muted-foreground">
-                            (× {bookingDates.length} dates)
+                            ({bookingDates.length} dates)
                           </span>
                         )}
                       </p>
