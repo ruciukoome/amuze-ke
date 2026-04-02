@@ -135,8 +135,8 @@ const ClientStatements: React.FC = () => {
     try {
       setLoading(true);
 
-      // Load both data sources in parallel
-      const [attendanceResult, actionItemsResult] = await Promise.all([
+      // Load all three data sources in parallel
+      const [attendanceResult, actionItemsResult, paymentsResult] = await Promise.all([
         supabase
           .from('camp_attendance')
           .select('id, check_in_time, child_name, registration_id')
@@ -144,20 +144,34 @@ const ClientStatements: React.FC = () => {
         fromTable('accounts_action_items')
           .select('*')
           .eq('status', 'pending'),
+        fromTable('payments')
+          .select('id, registration_id, amount, created_at')
+          .order('created_at', { ascending: false }),
       ]);
 
       // Process action items (always available - source of truth for outstanding)
       const aiData = (actionItemsResult.data || []) as unknown as ActionItemRecord[];
       setActionItems(aiData);
 
+      // Build actual payments map: registration_id -> total paid
+      const paymentsData = (paymentsResult.data || []) as any[];
+      const paymentsByRegId = new Map<string, { totalPaid: number; paidAt: string | null }>();
+      paymentsData.forEach((p: any) => {
+        const existing = paymentsByRegId.get(p.registration_id) || { totalPaid: 0, paidAt: null };
+        existing.totalPaid += Number(p.amount) || 0;
+        if (!existing.paidAt || p.created_at > existing.paidAt) {
+          existing.paidAt = p.created_at;
+        }
+        paymentsByRegId.set(p.registration_id, existing);
+      });
+
       // Process attendance data
       const attendance = attendanceResult.data || [];
-      console.log('camp_attendance records:', attendance.length, 'action_items pending:', aiData.length);
+      console.log('camp_attendance records:', attendance.length, 'action_items pending:', aiData.length, 'payments:', paymentsData.length);
 
       if (attendance.length > 0) {
         // Primary path: load from camp_attendance + registrations
         const regIds = [...new Set(attendance.map(a => a.registration_id))];
-        // Only select columns that exist in camp_registrations
         const { data: registrations, error: regError } = await supabase
           .from('camp_registrations')
           .select('id, parent_name, email, phone, camp_type, total_amount, payment_status, children, updated_at')
@@ -170,8 +184,8 @@ const ClientStatements: React.FC = () => {
         const regMap = new Map((registrations || []).map((r: any) => [r.id, r]));
         console.log('Registrations loaded:', (registrations || []).length, 'for', regIds.length, 'unique IDs');
 
-        // Track seen registration+child combos to only charge once
-        const seenCombos = new Set<string>();
+        // Deduplicate by parent+child+camp_type to handle duplicate registrations from retries
+        const seenChargeKeys = new Set<string>();
 
         const records: AttendanceRecord[] = attendance.map(att => {
           const reg = regMap.get(att.registration_id) as any;
@@ -187,24 +201,30 @@ const ClientStatements: React.FC = () => {
               }
             } catch { /* ignore */ }
           }
-          // Fallback: divide total_amount by number of children (not full amount for one child)
+          // Fallback: divide total_amount by number of children
           if (childAmount === 0 && reg) {
             childAmount = Math.round((Number(reg.total_amount) || 0) / childrenCount);
           }
 
-          // Deduplicate: only the first attendance per registration+child carries the charge
-          const comboKey = `${att.registration_id}::${att.child_name}`;
-          const isFirstOccurrence = !seenCombos.has(comboKey);
-          seenCombos.add(comboKey);
+          // Deduplicate: use parent_phone+child_name+camp_type to prevent duplicate charges from retry registrations
+          const parentPhone = reg?.phone || '';
+          const campType = reg?.camp_type || '';
+          const chargeKey = `${parentPhone}::${att.child_name}::${campType}`;
+          const isFirstCharge = !seenChargeKeys.has(chargeKey);
+          seenChargeKeys.add(chargeKey);
 
-          const amountDue = isFirstOccurrence ? childAmount : 0;
+          const amountDue = isFirstCharge ? childAmount : 0;
 
-          // Derive amount_paid from payment_status (only on first occurrence to avoid double-counting)
+          // Use actual payment data from payments table instead of estimating
           let amountPaid = 0;
-          if (isFirstOccurrence && reg?.payment_status === 'paid') {
-            amountPaid = childAmount; // Fully paid
-          } else if (isFirstOccurrence && reg?.payment_status === 'partial') {
-            amountPaid = Math.max(0, childAmount * 0.5); // Conservative estimate
+          if (isFirstCharge) {
+            const paymentInfo = paymentsByRegId.get(att.registration_id);
+            if (reg?.payment_status === 'paid') {
+              amountPaid = childAmount; // Fully paid
+            } else if (paymentInfo && paymentInfo.totalPaid > 0) {
+              // Distribute actual payment amount per child
+              amountPaid = Math.round(paymentInfo.totalPaid / childrenCount);
+            }
           }
 
           return {
@@ -220,7 +240,7 @@ const ClientStatements: React.FC = () => {
             parent_name: reg?.parent_name || 'Unknown',
             email: reg?.email || '',
             phone: reg?.phone || '',
-            paid_at: reg?.payment_status === 'paid' ? reg?.updated_at : undefined,
+            paid_at: reg?.payment_status === 'paid' ? reg?.updated_at : (paymentsByRegId.get(att.registration_id)?.paidAt || undefined),
           };
         });
 
@@ -244,7 +264,7 @@ const ClientStatements: React.FC = () => {
         const records: AttendanceRecord[] = aiData.map(item => {
           const reg = regMap.get(item.registration_id) as any;
           const amountDue = Number(item.amount_due) || 0;
-          let amountPaid = 0;
+          let amountPaid = Number(item.amount_paid) || 0;
           if (reg?.payment_status === 'paid') {
             amountPaid = amountDue;
           }
