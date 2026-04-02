@@ -30,7 +30,7 @@ const childSchema = z.object({
   childName: z.string().trim().min(2, 'Name must be at least 2 characters').max(100, 'Name too long'),
   ageRange: z.string().min(1, 'Age range is required'),
   specialNeeds: z.string().max(500, 'Description too long').optional(),
-  selectedSessions: z.array(z.string()).min(1, 'Select at least one session'),
+  selectedSessions: z.array(z.string()).min(0), // Can be empty for multi-day (per-date sessions stored separately)
   price: z.number().min(0)
 });
 
