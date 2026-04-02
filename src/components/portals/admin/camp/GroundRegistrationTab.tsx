@@ -132,8 +132,22 @@ export const GroundRegistrationTab: React.FC = () => {
     if (!child) return 0;
 
     const sessions = getSessionsForLocation();
-    const datesCount = registrationMode === 'book_future' ? (bookingDates.length || 1) : 1;
 
+    if (registrationMode === 'book_future' && bookingDates.length > 1) {
+      // Per-date pricing: sum the price for each date's chosen session
+      const childDateSessions = perDateSessions[childIndex] || {};
+      let total = 0;
+      for (const date of bookingDates) {
+        const dateStr = date.toISOString().split('T')[0];
+        const sessionType = childDateSessions[dateStr] || (sessions[0]?.value || 'full');
+        const price = sessions.find(s => s.value === sessionType)?.price || 0;
+        total += price;
+      }
+      return total;
+    }
+
+    // Single date: use selected sessions as before
+    const datesCount = 1;
     const sessionPrices = child.selectedSessions?.map(s =>
       sessions.find(session => session.value === s)?.price || 0
     ) || [];
@@ -150,6 +164,16 @@ export const GroundRegistrationTab: React.FC = () => {
 
   const totalAmount = calculateTotalAmount();
   const balanceDue = totalAmount - amountPaid;
+
+  const setDateSession = (childIndex: number, dateStr: string, sessionType: string) => {
+    setPerDateSessions(prev => ({
+      ...prev,
+      [childIndex]: {
+        ...(prev[childIndex] || {}),
+        [dateStr]: sessionType,
+      }
+    }));
+  };
 
   const toggleSession = (childIndex: number, session: string) => {
     const currentSessions = children[childIndex].selectedSessions || [];
