@@ -174,7 +174,7 @@ const ClientStatements: React.FC = () => {
         const regIds = [...new Set(attendance.map(a => a.registration_id))];
         const { data: registrations, error: regError } = await supabase
           .from('camp_registrations')
-          .select('id, parent_name, email, phone, camp_type, total_amount, payment_status, children, updated_at')
+          .select('id, parent_name, email, phone, camp_type, total_amount, payment_status, children, updated_at, location')
           .in('id', regIds);
 
         if (regError) {
