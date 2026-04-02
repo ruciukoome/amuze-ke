@@ -153,9 +153,22 @@ export const accountsActionService = {
     amountPaid: number,
     campType: string
   ) {
-    // Check if item already exists
+    // Check if item already exists (may have been created by DB trigger)
     const existing = await this.checkExistingItem(registrationId, childName);
-    if (existing) return existing;
+    if (existing) {
+      // Update existing item if we have a non-zero amountPaid or a different amountDue
+      const needsUpdate =
+        (amountPaid > 0 && existing.amount_paid !== amountPaid) ||
+        (amountDue > 0 && existing.amount_due !== amountDue);
+
+      if (needsUpdate) {
+        return this.updateActionItem(existing.id, {
+          amount_paid: amountPaid,
+          amount_due: amountDue,
+        });
+      }
+      return existing;
+    }
 
     const item = await this.createActionItem({
       registration_id: registrationId,
