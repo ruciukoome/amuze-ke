@@ -245,6 +245,15 @@ export const GroundRegistrationTab: React.FC = () => {
       return;
     }
 
+    // Validate sessions: for single-day or walk-in, require at least one session per child
+    if (!(registrationMode === 'book_future' && bookingDates.length > 1)) {
+      const missingSession = data.children.some(c => !c.selectedSessions || c.selectedSessions.length === 0);
+      if (missingSession) {
+        toast.error('Please select a session type for each child.');
+        return;
+      }
+    }
+
     const securityCheck = await performSecurityChecks(data, 'ground-registration');
     if (!securityCheck.allowed) {
       toast.error(securityCheck.message || 'Submission blocked. Please try again later.');
