@@ -276,34 +276,52 @@ export const GroundRegistrationTab: React.FC = () => {
       const registration = await campRegistrationService.createRegistration(registrationData);
 
       if (registration) {
+        // Record submission immediately after successful registration to prevent duplicates
+        await recordSubmission(data, 'ground-registration');
+
+        // --- Non-critical post-registration steps (failures logged, not blocking) ---
+
         if (amountPaid > 0) {
-          await financialService.createPaymentFromRegistration({
-            registrationId: registration.id,
-            registrationType: 'camp',
-            source: 'ground_registration',
-            customerName: data.parentName,
-            programName: `${data.campType} (Ground)`,
-            amount: amountPaid,
-            paymentMethod: 'cash_ground',
-            paymentReference: `GROUND-${Date.now()}`,
-            notes: `Ground registration. Paid: KES ${amountPaid}/${totalAmount}`,
-            createdBy: user?.id
-          });
+          try {
+            await financialService.createPaymentFromRegistration({
+              registrationId: registration.id,
+              registrationType: 'camp',
+              source: 'ground_registration',
+              customerName: data.parentName,
+              programName: `${data.campType} (Ground)`,
+              amount: amountPaid,
+              paymentMethod: 'cash_ground',
+              paymentReference: `GROUND-${Date.now()}`,
+              notes: `Ground registration. Paid: KES ${amountPaid}/${totalAmount}`,
+              createdBy: user?.id
+            });
+          } catch (paymentError) {
+            console.error('Payment recording failed:', paymentError);
+            toast.warning('Registration saved but payment record failed. Please record payment manually.');
+          }
         }
 
-        const qrData = await qrCodeService.generateQRCode(registration.qr_code_data);
+        try {
+          const qrData = await qrCodeService.generateQRCode(registration.qr_code_data);
+          setQrCodeDataUrl(qrData);
+        } catch (qrError) {
+          console.error('QR code generation failed:', qrError);
+        }
 
-        await leadsService.createLead({
-          full_name: data.parentName,
-          email: data.email,
-          phone: data.phone,
-          program_type: data.campType,
-          program_name: `${data.campType} (Ground Registration)`,
-          form_data: data,
-          source: 'ground_registration'
-        });
+        try {
+          await leadsService.createLead({
+            full_name: data.parentName,
+            email: data.email,
+            phone: data.phone,
+            program_type: data.campType,
+            program_name: `${data.campType} (Ground Registration)`,
+            form_data: data,
+            source: 'ground_registration'
+          });
+        } catch (leadError) {
+          console.error('Lead creation failed:', leadError);
+        }
 
-        setQrCodeDataUrl(qrData);
         setCompletedRegistration(registration);
         setShowQRModal(true);
 
@@ -361,8 +379,6 @@ export const GroundRegistrationTab: React.FC = () => {
             console.error('Email notification failed:', emailError);
           }
         }
-
-        await recordSubmission(data, 'ground-registration');
       }
     } catch (error) {
       console.error('Ground registration error:', error);

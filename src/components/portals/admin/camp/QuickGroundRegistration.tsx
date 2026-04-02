@@ -199,32 +199,46 @@ export const QuickGroundRegistration: React.FC<QuickGroundRegistrationProps> = (
       const registration = await campRegistrationService.createRegistration(registrationData);
 
       if (registration) {
-        if (amountPaid > 0) {
-          await financialService.createPaymentFromRegistration({
-            registrationId: registration.id,
-            registrationType: 'camp',
-            source: 'ground_registration',
-            customerName: data.parentName,
-            programName: `${data.campType} (Walk-in)`,
-            amount: amountPaid,
-            paymentMethod: 'cash_ground',
-            paymentReference: `WALK-${Date.now()}`,
-            notes: `Walk-in registration. Paid: KES ${amountPaid}/${totalAmount}`,
-            createdBy: user?.id
-          });
-        }
-
-        await leadsService.createLead({
-          full_name: data.parentName,
-          email: data.email,
-          phone: data.phone,
-          program_type: data.campType,
-          program_name: `${data.campType} (Walk-in)`,
-          form_data: data,
-          source: 'ground_registration'
-        });
+        // Record submission immediately after successful registration to prevent duplicates
+        await recordSubmission(data, 'ground-registration');
 
         toast.success(`Registered! #${registration.registration_number}`);
+
+        // --- Non-critical post-registration steps (failures logged, not blocking) ---
+
+        if (amountPaid > 0) {
+          try {
+            await financialService.createPaymentFromRegistration({
+              registrationId: registration.id,
+              registrationType: 'camp',
+              source: 'ground_registration',
+              customerName: data.parentName,
+              programName: `${data.campType} (Walk-in)`,
+              amount: amountPaid,
+              paymentMethod: 'cash_ground',
+              paymentReference: `WALK-${Date.now()}`,
+              notes: `Walk-in registration. Paid: KES ${amountPaid}/${totalAmount}`,
+              createdBy: user?.id
+            });
+          } catch (paymentError) {
+            console.error('Payment recording failed:', paymentError);
+            toast.warning('Registration saved but payment record failed. Please record payment manually.');
+          }
+        }
+
+        try {
+          await leadsService.createLead({
+            full_name: data.parentName,
+            email: data.email,
+            phone: data.phone,
+            program_type: data.campType,
+            program_name: `${data.campType} (Walk-in)`,
+            form_data: data,
+            source: 'ground_registration'
+          });
+        } catch (leadError) {
+          console.error('Lead creation failed:', leadError);
+        }
 
         if (sendEmail) {
           try {
@@ -259,6 +273,8 @@ export const QuickGroundRegistration: React.FC<QuickGroundRegistrationProps> = (
         }
 
         if (paymentStatus !== 'paid') {
+          const perChildAmount = Math.round(totalAmount / data.children.length);
+          const perChildPaid = Math.round(amountPaid / data.children.length);
           for (const child of data.children) {
             try {
               await accountsActionService.createUnpaidCheckInItem(
@@ -267,8 +283,8 @@ export const QuickGroundRegistration: React.FC<QuickGroundRegistrationProps> = (
                 data.parentName,
                 data.email,
                 data.phone,
-                totalAmount,
-                amountPaid,
+                perChildAmount,
+                perChildPaid,
                 data.campType
               );
             } catch (actionError) {
@@ -278,13 +294,12 @@ export const QuickGroundRegistration: React.FC<QuickGroundRegistrationProps> = (
           }
         }
 
-        await recordSubmission(data, 'ground-registration');
         reset();
         onComplete();
       }
     } catch (error) {
       console.error('Registration error:', error);
-      toast.error('Registration failed');
+      toast.error('Registration failed. Please try again.');
     } finally {
       setSubmitting(false);
     }
