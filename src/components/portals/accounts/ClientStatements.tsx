@@ -274,7 +274,7 @@ const ClientStatements: React.FC = () => {
             child_name: item.child_name || 'Unknown',
             registration_id: item.registration_id || '',
             camp_type: reg?.camp_type || item.camp_type || '',
-            location: '',
+            location: reg?.location || 'Kurura Gate F',
             amount_due: amountDue,
             amount_paid: amountPaid,
             payment_status: reg?.payment_status || item.status || 'pending',
