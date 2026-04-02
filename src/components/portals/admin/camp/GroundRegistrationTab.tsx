@@ -91,6 +91,8 @@ export const GroundRegistrationTab: React.FC = () => {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState('');
   const [completedRegistration, setCompletedRegistration] = useState<any>(null);
   const [selectedLocation, setSelectedLocation] = useState('Kurura Gate F');
+  // Per-date session tracking for multi-day bookings: { childIndex: { 'YYYY-MM-DD': 'full' | 'half' | 'archery' } }
+  const [perDateSessions, setPerDateSessions] = useState<Record<number, Record<string, string>>>({});
 
   // Client lookup state
   const [lookupQuery, setLookupQuery] = useState('');
