@@ -1,5 +1,15 @@
--- Fix: calculate per-child amount_due and include partial payment from registration
+-- Add location column to accounts_action_items for multi-location support
+ALTER TABLE public.accounts_action_items
+  ADD COLUMN IF NOT EXISTS location TEXT;
 
+-- Update existing action items with location from their registration
+UPDATE public.accounts_action_items aai
+SET location = cr.location
+FROM public.camp_registrations cr
+WHERE aai.registration_id = cr.id
+  AND aai.location IS NULL;
+
+-- Update the trigger to include location
 CREATE OR REPLACE FUNCTION public.create_accounts_action_item_on_checkin()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -21,7 +31,8 @@ BEGIN
     camp_type,
     total_amount,
     payment_status,
-    children
+    children,
+    location
   INTO reg
   FROM public.camp_registrations
   WHERE id = NEW.registration_id;
@@ -61,7 +72,6 @@ BEGIN
   -- Distribute any partial payment evenly across children
   per_child_paid := 0;
   IF reg.payment_status = 'partial' THEN
-    -- Try to get actual amount_paid from payments table
     SELECT COALESCE(SUM(amount), 0) / child_count INTO per_child_paid
     FROM public.payments
     WHERE registration_id = NEW.registration_id;
@@ -78,6 +88,7 @@ BEGIN
     amount_due,
     amount_paid,
     camp_type,
+    location,
     status
   ) VALUES (
     NEW.registration_id,
@@ -90,6 +101,7 @@ BEGIN
     per_child_amount,
     ROUND(per_child_paid, 2),
     reg.camp_type,
+    COALESCE(reg.location, 'Kurura Gate F'),
     'pending'
   );
 

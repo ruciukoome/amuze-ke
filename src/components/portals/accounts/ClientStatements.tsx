@@ -174,7 +174,7 @@ const ClientStatements: React.FC = () => {
         const regIds = [...new Set(attendance.map(a => a.registration_id))];
         const { data: registrations, error: regError } = await supabase
           .from('camp_registrations')
-          .select('id, parent_name, email, phone, camp_type, total_amount, payment_status, children, updated_at')
+          .select('id, parent_name, email, phone, camp_type, total_amount, payment_status, children, updated_at, location')
           .in('id', regIds);
 
         if (regError) {
@@ -233,7 +233,7 @@ const ClientStatements: React.FC = () => {
             child_name: att.child_name,
             registration_id: att.registration_id,
             camp_type: reg?.camp_type || '',
-            location: '',
+            location: reg?.location || 'Kurura Gate F',
             amount_due: amountDue,
             amount_paid: amountPaid,
             payment_status: reg?.payment_status || 'unpaid',
@@ -254,7 +254,7 @@ const ClientStatements: React.FC = () => {
         if (regIds.length > 0) {
           const { data: regs } = await supabase
             .from('camp_registrations')
-            .select('id, parent_name, email, phone, camp_type, total_amount, payment_status, children, updated_at')
+            .select('id, parent_name, email, phone, camp_type, total_amount, payment_status, children, updated_at, location')
             .in('id', regIds);
           registrations = regs || [];
         }
@@ -274,7 +274,7 @@ const ClientStatements: React.FC = () => {
             child_name: item.child_name || 'Unknown',
             registration_id: item.registration_id || '',
             camp_type: reg?.camp_type || item.camp_type || '',
-            location: '',
+            location: reg?.location || 'Kurura Gate F',
             amount_due: amountDue,
             amount_paid: amountPaid,
             payment_status: reg?.payment_status || item.status || 'pending',

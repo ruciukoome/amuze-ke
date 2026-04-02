@@ -453,6 +453,9 @@ export const PendingCollections: React.FC = () => {
                         <TableCell>
                           <div className="font-medium">{item.child_name}</div>
                           <div className="text-xs text-muted-foreground">{item.camp_type}</div>
+                          {(item as any).location && (item as any).location !== 'Kurura Gate F' && (
+                            <div className="text-xs text-muted-foreground">{(item as any).location}</div>
+                          )}
                         </TableCell>
                         <TableCell className="hidden sm:table-cell">{item.parent_name}</TableCell>
                         <TableCell>

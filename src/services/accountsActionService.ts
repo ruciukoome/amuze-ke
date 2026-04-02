@@ -151,7 +151,8 @@ export const accountsActionService = {
     phone: string,
     amountDue: number,
     amountPaid: number,
-    campType: string
+    campType: string,
+    location?: string
   ) {
     // Check if item already exists (may have been created by DB trigger)
     const existing = await this.checkExistingItem(registrationId, childName);
@@ -159,18 +160,21 @@ export const accountsActionService = {
       // Update existing item if we have a non-zero amountPaid or a different amountDue
       const needsUpdate =
         (amountPaid > 0 && existing.amount_paid !== amountPaid) ||
-        (amountDue > 0 && existing.amount_due !== amountDue);
+        (amountDue > 0 && existing.amount_due !== amountDue) ||
+        (location && !(existing as any).location);
 
       if (needsUpdate) {
-        return this.updateActionItem(existing.id, {
+        const updates: any = {
           amount_paid: amountPaid,
           amount_due: amountDue,
-        });
+        };
+        if (location) updates.location = location;
+        return this.updateActionItem(existing.id, updates);
       }
       return existing;
     }
 
-    const item = await this.createActionItem({
+    const insertData: any = {
       registration_id: registrationId,
       registration_type: 'camp',
       child_name: childName,
@@ -182,7 +186,10 @@ export const accountsActionService = {
       amount_paid: amountPaid,
       camp_type: campType,
       status: 'pending',
-    });
+    };
+    if (location) insertData.location = location;
+
+    const item = await this.createActionItem(insertData);
 
     // Send email notification to accountants (don't await to avoid blocking)
     notifyAccountants({
