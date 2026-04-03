@@ -276,7 +276,7 @@ export const campRegistrationService = {
       const newItemStatus = status === 'paid' ? 'completed' : 'pending';
 
       for (const child of context?.children || []) {
-        await supabase
+        await (supabase as any)
           .from('accounts_action_items')
           .update({
             amount_paid: perChildPaid,
