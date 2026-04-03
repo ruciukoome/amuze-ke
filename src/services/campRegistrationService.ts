@@ -208,7 +208,7 @@ export const campRegistrationService = {
    * Get total amount paid for a registration from the payments table.
    */
   async getAmountPaidForRegistration(registrationId: string): Promise<number> {
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from('payments')
       .select('amount')
       .eq('registration_id', registrationId);
