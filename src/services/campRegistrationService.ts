@@ -250,7 +250,7 @@ export const campRegistrationService = {
     // 2. Upsert payment record (delete old + insert new to avoid duplicate constraint)
     try {
       // Remove existing payments for this registration
-      await supabase.from('payments').delete().eq('registration_id', id).eq('source', 'camp_registration');
+      await (supabase as any).from('payments').delete().eq('registration_id', id).eq('source', 'camp_registration');
 
       if (amountPaid > 0) {
         await financialService.createPaymentFromRegistration({
