@@ -92,10 +92,14 @@ const FinancialReports: React.FC = () => {
       </div>
 
       <Tabs defaultValue="profit-loss" className="space-y-4">
-        <TabsList className="grid grid-cols-5 w-full">
+        <TabsList className="grid grid-cols-6 w-full">
           <TabsTrigger value="profit-loss" className="flex items-center justify-center gap-1 px-1 sm:px-3">
             <FileText className="h-4 w-4" />
             <span className="hidden sm:inline text-xs sm:text-sm">P&L</span>
+          </TabsTrigger>
+          <TabsTrigger value="activity-pl" className="flex items-center justify-center gap-1 px-1 sm:px-3">
+            <Activity className="h-4 w-4" />
+            <span className="hidden sm:inline text-xs sm:text-sm">Activity P&L</span>
           </TabsTrigger>
           <TabsTrigger value="ar-aging" className="flex items-center justify-center gap-1 px-1 sm:px-3">
             <Clock className="h-4 w-4" />
