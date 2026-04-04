@@ -13,6 +13,8 @@ interface DashboardData {
   expenseChange: number;
   totalOutstanding: number;
   totalOutstandingCount: number;
+  potentialRevenue: number;
+  collectionRate: number;
   recentTransactions: Array<{
     type: 'payment' | 'expense' | 'invoice';
     description: string;
