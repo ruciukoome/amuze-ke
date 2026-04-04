@@ -80,6 +80,11 @@ const AccountsDashboard: React.FC = () => {
       // Total outstanding from pending collections (attended but unpaid)
       const totalOutstanding = collections.reduce((sum: number, c: any) => sum + Number(c.amount_due || 0) - Number(c.amount_paid || 0), 0);
 
+      // Potential vs Actual revenue
+      const allCampRegs = (campAllRes.data || []) as any[];
+      const potentialRevenue = allCampRegs.reduce((sum: number, r: any) => sum + Number(r.total_amount || 0), 0);
+      const collectionRate = potentialRevenue > 0 ? (totalRevenue / potentialRevenue) * 100 : 0;
+
       // Recent transactions - combine payments, expenses, and new invoices
       const recentTransactions: DashboardData['recentTransactions'] = [];
       
