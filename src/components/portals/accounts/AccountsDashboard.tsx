@@ -134,6 +134,8 @@ const AccountsDashboard: React.FC = () => {
         expenseChange: Math.round(expenseChange * 10) / 10,
         totalOutstanding,
         totalOutstandingCount: collections.length,
+        potentialRevenue,
+        collectionRate: Math.round(collectionRate * 10) / 10,
         recentTransactions: recentTransactions.slice(0, 5),
         budgets: budgetData,
       });
