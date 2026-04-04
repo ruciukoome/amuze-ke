@@ -1,51 +1,82 @@
 
 
-# Add Amount Paid Field to Registration Details Dialog
+# Budget & Expenses Improvements + Enhanced P&L Reporting
 
 ## What Changes
 
-Replace the manual "Payment Status" dropdown with an **"Amount Paid" input field** that auto-derives the payment status based on the entered amount vs. total amount:
-- Amount = 0 → **Unpaid**
-- Amount > 0 but < total → **Partial** (shows badge with amount)
-- Amount >= total → **Paid**
+### 1. Activity-Based Categories (Budget & Expenses)
+Replace hardcoded category dropdowns in both Budget and Expense forms with categories matching the organisation's actual activities/events. Add "Kitty" and "Others" — when "Others" is selected, show a text input for a custom category name (auto-capitalised: first letter uppercase, rest lowercase).
 
-When saved, this updates the registration's `payment_status`, records a payment in the `payments` table, and syncs to `accounts_action_items` — ensuring Pending Collections, Client Statements, and Camp Analytics all reflect the correct data.
+**New categories list:**
+- Mid-Term Camp
+- Easter Camp
+- Summer Camp
+- End Year Camp
+- Day Camps
+- Little Explorers
+- Kenyan Experiences
+- Homeschooling
+- Archery
+- Birthday Parties
+- Corporate Events
+- Kitty
+- Others (shows custom input)
+
+### 2. "Others" Option for Department
+Add "Others" to the department dropdown in both Budget and Expense forms. When selected, show a text input with the same smart capitalisation behavior.
+
+### 3. Expenses Linked to Budgets (Required)
+Make the "Link to Budget" field **required** instead of optional in the Expense form. Only active budgets will be shown. When an expense is approved, auto-update the linked budget's `spent_amount`. This enforces that every expense is tracked against a budget allocation, enabling over/under-budget analysis.
+
+The expense category and department will auto-fill from the selected budget to maintain consistency.
+
+### 4. Enhanced P&L with Activity Breakdown + Potential vs Actual Revenue
+Add a new report view in the Reports tab: **Activity P&L**. This shows:
+- **Revenue by activity/event**: breaks down camp registration revenue by `camp_type`
+- **Expenses by activity**: matches budget category expenses to activities
+- **Per-activity profit/loss**: revenue minus expenses per activity
+- **Potential vs Actual revenue**: "If all registrations were fully paid" vs "actual amount collected"
+- Filterable by date range (uses existing date picker)
+
+Also add a **Potential vs Actual** summary card to the existing P&L Statement showing:
+- Total charged (all registrations)
+- Total collected (actual payments)
+- Outstanding amount
+- Collection rate percentage
+
+This analysis will also appear as summary cards on the Accounts Dashboard.
 
 ## Technical Details
 
-### File: `src/components/portals/admin/camp/RegistrationDetailsDialog.tsx`
+### Files to Edit
 
-**Edit mode changes:**
-- Remove the Payment Status dropdown (it becomes auto-derived)
-- Add an "Amount Paid" number input (pre-filled from existing payment data or admin_notes parsing)
-- Show a read-only auto-calculated status badge next to the input (Unpaid/Partial/Paid)
-- Show "Balance: KES X" indicator
-- Keep Payment Method and Payment Reference fields as-is
+**`src/components/portals/accounts/BudgetManagement.tsx`**
+- Replace `categories` array with activity-based list + Kitty + Others
+- Add `customCategory` state; show Input when "Others" selected with auto-capitalise handler
+- Same for departments: add "Others" + `customDepartment` state
+- On save: use custom value if "Others" was selected
 
-**Auto-status logic:**
-```text
-if amountPaid <= 0       → 'unpaid'
-if amountPaid >= totalAmt → 'paid'
-else                      → 'partial'
-```
+**`src/components/portals/accounts/ExpenseManagement.tsx`**
+- Same category/department changes as Budget
+- Make `budget_id` required (remove "None" option, add to validation)
+- When a budget is selected, auto-fill category and department from that budget
+- On expense approval (`handleApproveExpense`): call `financialService.updateBudgetSpent()` to increment the budget's `spent_amount`
 
-**Read mode changes:**
-- Show "Amount Paid: KES X / KES Total" line
-- Show "Balance Due: KES Y" when partial
+**`src/services/financialService.ts`**
+- Add `updateBudgetSpent(budgetId, amount)` method to increment `spent_amount` and update status to `exceeded` if over allocation
 
-**Save handler:**
-- Call `campRegistrationService.updatePaymentStatus` with the derived status
-- Create/update a payment record in the `payments` table via `financialService`
-- Update matching `accounts_action_items` rows with the new `amount_paid` (distributed per child)
+**`src/services/financialReportService.ts`**
+- Add `generateActivityProfitLoss(dateRange)` method: groups camp registration revenue by `camp_type`, matches expenses by category, calculates per-activity P&L
+- Add `generatePotentialVsActual(dateRange)` method: sums `total_amount` of all registrations (potential) vs actual payments collected
 
-### File: `src/services/campRegistrationService.ts`
+**`src/components/portals/accounts/reports/ActivityProfitLoss.tsx`** (new)
+- Table/chart showing per-activity revenue, expenses, and net profit
+- Potential vs Actual summary cards
+- Export to CSV/PDF
 
-- Extend `updatePaymentStatus` to accept an `amountPaid` parameter
-- When provided, update `accounts_action_items` for all children of this registration with distributed `amount_paid`
-- Mark action items as `completed` if fully paid, keep `pending` if partial
+**`src/components/portals/accounts/FinancialReports.tsx`**
+- Add "Activity P&L" tab to the existing tabs
 
-### Downstream Effects (no code changes needed)
-- **Pending Collections**: Already reads `amount_paid` from `accounts_action_items` — will reflect updated amounts
-- **Client Statements**: Already queries the `payments` table — new payment records will appear
-- **Camp Analytics**: Already counts registrations by `payment_status` — updated status will be reflected
+**`src/components/portals/accounts/AccountsDashboard.tsx`**
+- Add "Potential Revenue" and "Collection Rate" summary cards
 
