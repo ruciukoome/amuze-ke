@@ -41,7 +41,7 @@ const AccountsDashboard: React.FC = () => {
       const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString();
       const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0).toISOString();
 
-      const [invoicesRes, paymentsRes, expensesRes, budgetsRes, collectionsRes, lastMonthPaymentsRes, lastMonthExpensesRes, campPaidRes] = await Promise.all([
+      const [invoicesRes, paymentsRes, expensesRes, budgetsRes, collectionsRes, lastMonthPaymentsRes, lastMonthExpensesRes, campPaidRes, campAllRes] = await Promise.all([
         supabase.from('invoices' as any).select('*'),
         supabase.from('payments' as any).select('*').eq('status', 'completed'),
         supabase.from('expenses' as any).select('*'),
@@ -50,6 +50,7 @@ const AccountsDashboard: React.FC = () => {
         supabase.from('payments' as any).select('amount').eq('status', 'completed').gte('payment_date', startOfLastMonth).lte('payment_date', endOfLastMonth),
         supabase.from('expenses' as any).select('amount').gte('expense_date', startOfLastMonth).lte('expense_date', endOfLastMonth),
         supabase.from('camp_registrations' as any).select('total_amount').eq('payment_status', 'paid'),
+        supabase.from('camp_registrations' as any).select('total_amount, payment_status'),
       ]);
 
       const invoices = (invoicesRes.data || []) as any[];
