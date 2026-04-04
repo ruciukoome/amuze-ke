@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { DollarSign, FileText, Receipt, TrendingUp, TrendingDown, AlertTriangle, Clock } from "lucide-react";
+import { DollarSign, FileText, Receipt, TrendingUp, TrendingDown, AlertTriangle, Clock, Target, BarChart3 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 
