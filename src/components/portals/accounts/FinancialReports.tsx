@@ -4,12 +4,13 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { TrendingUp, PieChart, BarChart3, Calendar as CalendarIcon, FileText, Clock } from 'lucide-react';
+import { TrendingUp, PieChart, BarChart3, Calendar as CalendarIcon, FileText, Clock, Activity } from 'lucide-react';
 import { format, subDays, startOfMonth, endOfMonth, subMonths } from 'date-fns';
 import { DateRange } from '@/services/financialReportService';
 import ProfitLossStatement from './reports/ProfitLossStatement';
 import ARAgingReport from './reports/ARAgingReport';
 import DailySalesSummary from './reports/DailySalesSummary';
+import ActivityProfitLoss from './reports/ActivityProfitLoss';
 import { cn } from '@/lib/utils';
 
 const FinancialReports: React.FC = () => {
