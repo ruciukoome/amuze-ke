@@ -123,6 +123,10 @@ const FinancialReports: React.FC = () => {
           <ProfitLossStatement dateRange={dateRange} />
         </TabsContent>
 
+        <TabsContent value="activity-pl">
+          <ActivityProfitLoss dateRange={dateRange} />
+        </TabsContent>
+
         <TabsContent value="ar-aging">
           <ARAgingReport />
         </TabsContent>
