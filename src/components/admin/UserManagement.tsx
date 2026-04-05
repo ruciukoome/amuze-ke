@@ -562,10 +562,16 @@ const UserManagement: React.FC = () => {
                     {user.approved_at ? new Date(user.approved_at).toLocaleDateString() : '-'}
                   </TableCell>
                   <TableCell>
-                    <Button size="sm" variant="outline" onClick={() => handleChangeRole(user)}>
-                      <Edit className="h-4 w-4 mr-1" />
-                      Change Role
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" onClick={() => handleChangeRole(user)}>
+                        <Edit className="h-4 w-4 mr-1" />
+                        Change Role
+                      </Button>
+                      <Button size="sm" variant="destructive" onClick={() => handleDeleteUser(user)}>
+                        <Trash2 className="h-4 w-4 mr-1" />
+                        Delete
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
