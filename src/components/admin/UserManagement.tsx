@@ -261,6 +261,61 @@ const UserManagement: React.FC = () => {
     }
   };
 
+  const handleDeleteUser = (user: ApprovedUser) => {
+    setUserToDelete(user);
+    setDeleteConfirmText('');
+    setShowDeleteDialog(true);
+  };
+
+  const confirmDeleteUser = async () => {
+    if (!userToDelete || deleteConfirmText !== 'DELETE') return;
+
+    try {
+      setDeleting(true);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const { error } = await (supabase as any).rpc('delete_user_completely', {
+        _user_id: userToDelete.id,
+        _deleted_by: user.id
+      });
+
+      if (error) throw error;
+
+      await auditLogService.logEvent({
+        action: 'user_deleted',
+        entityType: 'user',
+        entityId: userToDelete.id,
+        details: `Permanently deleted user ${userToDelete.email}`,
+        metadata: {
+          user_email: userToDelete.email,
+          full_name: userToDelete.full_name,
+          role: userToDelete.role
+        },
+        severity: 'critical'
+      });
+
+      toast({
+        title: "User Deleted",
+        description: `${userToDelete.email} has been permanently deleted`
+      });
+
+      setShowDeleteDialog(false);
+      setUserToDelete(null);
+      setDeleteConfirmText('');
+      fetchUsers();
+    } catch (error: any) {
+      console.error('Error deleting user:', error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete user",
+        variant: "destructive"
+      });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const handleChangeRole = (user: ApprovedUser) => {
     setSelectedApprovedUser(user);
     setSelectedRole(user.role);
