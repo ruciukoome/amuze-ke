@@ -688,6 +688,52 @@ const UserManagement: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {/* Delete User Dialog */}
+      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="h-5 w-5" />
+              Permanently Delete User
+            </DialogTitle>
+            <DialogDescription>
+              This action cannot be undone. This will permanently delete the user
+              <strong> {userToDelete?.email}</strong> and all their associated data from the database.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="p-3 border border-destructive/30 rounded-md bg-destructive/5">
+              <p className="text-sm font-medium">User Details:</p>
+              <p className="text-sm text-muted-foreground">Name: {userToDelete?.full_name || 'N/A'}</p>
+              <p className="text-sm text-muted-foreground">Email: {userToDelete?.email}</p>
+              <p className="text-sm text-muted-foreground">Role: {userToDelete?.role?.toUpperCase()}</p>
+            </div>
+            <div>
+              <label className="text-sm font-medium">
+                Type <strong>DELETE</strong> to confirm
+              </label>
+              <Input
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                placeholder="Type DELETE to confirm"
+                className="mt-1"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowDeleteDialog(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={confirmDeleteUser}
+              disabled={deleteConfirmText !== 'DELETE' || deleting}
+            >
+              {deleting ? 'Deleting...' : 'Permanently Delete User'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
