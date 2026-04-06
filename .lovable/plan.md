@@ -1,82 +1,67 @@
+# Data Explorer for Accounts & Finance Portal
 
+## What This Adds
 
-# Budget & Expenses Improvements + Enhanced P&L Reporting
+A new **"Data Explorer"** tab in the Accounts sidebar that gives the finance team a visual query builder to explore financial data across multiple tables. Instead of writing SQL, users pick tables, select columns, apply filters, join related tables, and export results — all through a UI.
 
-## What Changes
+## How It Works
 
-### 1. Activity-Based Categories (Budget & Expenses)
-Replace hardcoded category dropdowns in both Budget and Expense forms with categories matching the organisation's actual activities/events. Add "Kitty" and "Others" — when "Others" is selected, show a text input for a custom category name (auto-capitalised: first letter uppercase, rest lowercase).
+The user flow:
 
-**New categories list:**
-- Mid-Term Camp
-- Easter Camp
-- Summer Camp
-- End Year Camp
-- Day Camps
-- Little Explorers
-- Kenyan Experiences
-- Homeschooling
-- Archery
-- Birthday Parties
-- Corporate Events
-- Kitty
-- Others (shows custom input)
-
-### 2. "Others" Option for Department
-Add "Others" to the department dropdown in both Budget and Expense forms. When selected, show a text input with the same smart capitalisation behavior.
-
-### 3. Expenses Linked to Budgets (Required)
-Make the "Link to Budget" field **required** instead of optional in the Expense form. Only active budgets will be shown. When an expense is approved, auto-update the linked budget's `spent_amount`. This enforces that every expense is tracked against a budget allocation, enabling over/under-budget analysis.
-
-The expense category and department will auto-fill from the selected budget to maintain consistency.
-
-### 4. Enhanced P&L with Activity Breakdown + Potential vs Actual Revenue
-Add a new report view in the Reports tab: **Activity P&L**. This shows:
-- **Revenue by activity/event**: breaks down camp registration revenue by `camp_type`
-- **Expenses by activity**: matches budget category expenses to activities
-- **Per-activity profit/loss**: revenue minus expenses per activity
-- **Potential vs Actual revenue**: "If all registrations were fully paid" vs "actual amount collected"
-- Filterable by date range (uses existing date picker)
-
-Also add a **Potential vs Actual** summary card to the existing P&L Statement showing:
-- Total charged (all registrations)
-- Total collected (actual payments)
-- Outstanding amount
-- Collection rate percentage
-
-This analysis will also appear as summary cards on the Accounts Dashboard.
+1. Select a **primary table** from a dropdown (e.g., camp_registrations, payments, invoices, expenses, budgets, vendors, accounts_action_items)
+2. Optionally **join** related tables (e.g., camp_registrations + payments on registration_id)
+3. **Pick columns** to display via checkboxes
+4. **Add filters** (column, operator, value) — supports =, !=, >, <, contains, date ranges
+5. **Run query** — results render in a paginated table
+6. **Export** results as CSV or PDF
 
 ## Technical Details
 
-### Files to Edit
+### New Files
 
-**`src/components/portals/accounts/BudgetManagement.tsx`**
-- Replace `categories` array with activity-based list + Kitty + Others
-- Add `customCategory` state; show Input when "Others" selected with auto-capitalise handler
-- Same for departments: add "Others" + `customDepartment` state
-- On save: use custom value if "Others" was selected
+`**src/components/portals/accounts/DataExplorer.tsx**`
 
-**`src/components/portals/accounts/ExpenseManagement.tsx`**
-- Same category/department changes as Budget
-- Make `budget_id` required (remove "None" option, add to validation)
-- When a budget is selected, auto-fill category and department from that budget
-- On expense approval (`handleApproveExpense`): call `financialService.updateBudgetSpent()` to increment the budget's `spent_amount`
+- Main component with three sections: Query Builder (left/top), Results Table (right/bottom)
+- State: selectedTable, selectedJoins, selectedColumns, filters, results, loading
+- Uses Supabase JS client to build queries dynamically:
+  ```
+  supabase.from(table).select(columns.join(','))
+    .eq/gte/lte/ilike(filter.column, filter.value)
+  ```
+- For joins: uses Supabase's foreign-key select syntax (e.g., `*, payments(*)`)
+- Paginated results (50 rows per page)
+- CSV export via blob download; PDF via jsPDF
 
-**`src/services/financialService.ts`**
-- Add `updateBudgetSpent(budgetId, amount)` method to increment `spent_amount` and update status to `exceeded` if over allocation
+`**src/lib/dataExplorerSchema.ts**`
 
-**`src/services/financialReportService.ts`**
-- Add `generateActivityProfitLoss(dateRange)` method: groups camp registration revenue by `camp_type`, matches expenses by category, calculates per-activity P&L
-- Add `generatePotentialVsActual(dateRange)` method: sums `total_amount` of all registrations (potential) vs actual payments collected
+- Defines the available tables and their columns/types for the UI:
+  ```
+  { name: 'camp_registrations', label: 'Camp Registrations',
+    columns: [{ key: 'id', label: 'ID', type: 'uuid' }, { key: 'child_name', ... }],
+    joins: [{ table: 'payments', on: 'registration_id', label: 'Payments' }] }
+  ```
+- Tables exposed: camp_registrations, payments, invoices, expenses, budgets, accounts_action_items, vendors, bills
+- This schema is hardcoded (not introspected) to control exactly what data the finance team can access
 
-**`src/components/portals/accounts/reports/ActivityProfitLoss.tsx`** (new)
-- Table/chart showing per-activity revenue, expenses, and net profit
-- Potential vs Actual summary cards
-- Export to CSV/PDF
+### Edited Files
 
-**`src/components/portals/accounts/FinancialReports.tsx`**
-- Add "Activity P&L" tab to the existing tabs
+`**src/components/portals/AccountsPortal.tsx**`
 
-**`src/components/portals/accounts/AccountsDashboard.tsx`**
-- Add "Potential Revenue" and "Collection Rate" summary cards
+- Add `case 'data-explorer': return <DataExplorer />;`
 
+`**src/components/PortalSidebar.tsx**`
+
+- Add `{ id: 'data-explorer', label: 'Data Explorer', icon: Database, description: 'Query and explore financial data across tables with custom filters and joins' }` to the ACCOUNTS tab list
+
+### Query Building Logic
+
+- Supabase's `.select()` supports relational queries via foreign keys, so joins like `camp_registrations → payments` work as nested selects
+- For tables without foreign key relationships in the generated types, we use the `(supabase as any).from()` pattern already established in the codebase
+- Filters are applied dynamically using `.eq()`, `.gte()`, `.lte()`, `.ilike()`, `.neq()` based on operator selection
+- Results are flattened for display (nested join data gets column-prefixed)
+
+### Security
+
+- Only accessible to ACCOUNTS, ADMIN, and CEO roles (enforced by portal routing)
+- Read-only queries only (SELECT) — no mutations
+- Existing RLS policies on each table control row-level access
