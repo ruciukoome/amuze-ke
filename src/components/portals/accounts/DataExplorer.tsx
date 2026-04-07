@@ -272,7 +272,7 @@ const DataExplorer: React.FC = () => {
         const colDef = selectedTable?.columns.find((cd) => cd.key === c);
         return colDef?.label || c;
       })],
-      body: results.map((row) => cols.map((c) => {
+      body: exportData.map((row) => cols.map((c) => {
         const val = row[c];
         if (val === null || val === undefined) return '';
         return String(val).substring(0, 80);
