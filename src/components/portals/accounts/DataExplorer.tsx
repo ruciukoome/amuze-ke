@@ -233,7 +233,7 @@ const DataExplorer: React.FC = () => {
     if (exportData.length === 0) return;
     const cols = getDisplayColumns();
     const header = cols.join(',');
-    const rows = results.map((row) =>
+    const rows = exportData.map((row) =>
       cols
         .map((col) => {
           const val = row[col];
