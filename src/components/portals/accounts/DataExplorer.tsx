@@ -475,6 +475,42 @@ const DataExplorer: React.FC = () => {
         </Card>
       </div>
 
+      {/* Deduplication Warning Banner */}
+      {hasJoinDuplicationRisk && hasRun && (
+        <Card className="border-yellow-500/50 bg-yellow-50/50 dark:bg-yellow-900/10">
+          <CardContent className="py-3 px-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-yellow-600 dark:text-yellow-500 mt-0.5 shrink-0" />
+              <div className="flex-1 space-y-2">
+                <p className="text-sm font-medium text-yellow-800 dark:text-yellow-400">
+                  Duplicate rows detected — financial sums may be inflated
+                </p>
+                <p className="text-xs text-yellow-700 dark:text-yellow-500/80">
+                  This query joins attendance records with registrations, creating one row per child per attendance day.
+                  Summing financial columns (e.g. total_amount) in the export will overcount because the same registration
+                  appears in multiple rows. Enable "Unique Registrations Only" to deduplicate.
+                </p>
+                <div className="flex items-center gap-2 pt-1">
+                  <Switch
+                    id="unique-toggle"
+                    checked={uniqueOnly}
+                    onCheckedChange={setUniqueOnly}
+                  />
+                  <label htmlFor="unique-toggle" className="text-sm font-medium text-yellow-800 dark:text-yellow-400 cursor-pointer">
+                    Unique Registrations Only
+                  </label>
+                  {uniqueOnly && results.length > 0 && (
+                    <Badge variant="secondary" className="ml-2 text-xs">
+                      {displayResults.length} of {results.length} rows
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Results Table */}
       {hasRun && (
         <Card>
@@ -484,7 +520,9 @@ const DataExplorer: React.FC = () => {
                 Results
                 {totalCount > 0 && (
                   <Badge variant="secondary" className="ml-2">
-                    {totalCount} record{totalCount !== 1 ? 's' : ''}
+                    {uniqueOnly && hasJoinDuplicationRisk
+                      ? `${displayResults.length} unique of ${totalCount}`
+                      : `${totalCount} record${totalCount !== 1 ? 's' : ''}`}
                   </Badge>
                 )}
               </CardTitle>
@@ -514,7 +552,7 @@ const DataExplorer: React.FC = () => {
             </div>
           </CardHeader>
           <CardContent>
-            {results.length === 0 ? (
+            {displayResults.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 <Search className="h-8 w-8 mx-auto mb-2 opacity-50" />
                 <p>No records found matching your query.</p>
@@ -535,7 +573,7 @@ const DataExplorer: React.FC = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {results.map((row, idx) => (
+                    {displayResults.map((row, idx) => (
                       <TableRow key={idx}>
                         {getDisplayColumns().map((col) => (
                           <TableCell key={col} className="text-xs max-w-[200px] truncate">
