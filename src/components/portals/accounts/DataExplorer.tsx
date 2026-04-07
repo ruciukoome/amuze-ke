@@ -479,15 +479,15 @@ const DataExplorer: React.FC = () => {
 
       {/* Deduplication Warning Banner */}
       {hasJoinDuplicationRisk && hasRun && (
-        <Card className="border-yellow-500/50 bg-yellow-50/50 dark:bg-yellow-900/10">
+        <Card className="border-destructive/30 bg-destructive/5">
           <CardContent className="py-3 px-4">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 text-yellow-600 dark:text-yellow-500 mt-0.5 shrink-0" />
+              <AlertTriangle className="h-5 w-5 text-destructive mt-0.5 shrink-0" />
               <div className="flex-1 space-y-2">
-                <p className="text-sm font-medium text-yellow-800 dark:text-yellow-400">
+                <p className="text-sm font-medium text-destructive">
                   Duplicate rows detected — financial sums may be inflated
                 </p>
-                <p className="text-xs text-yellow-700 dark:text-yellow-500/80">
+                <p className="text-xs text-muted-foreground">
                   This query joins attendance records with registrations, creating one row per child per attendance day.
                   Summing financial columns (e.g. total_amount) in the export will overcount because the same registration
                   appears in multiple rows. Enable "Unique Registrations Only" to deduplicate.
@@ -498,7 +498,7 @@ const DataExplorer: React.FC = () => {
                     checked={uniqueOnly}
                     onCheckedChange={setUniqueOnly}
                   />
-                  <label htmlFor="unique-toggle" className="text-sm font-medium text-yellow-800 dark:text-yellow-400 cursor-pointer">
+                  <label htmlFor="unique-toggle" className="text-sm font-medium cursor-pointer">
                     Unique Registrations Only
                   </label>
                   {uniqueOnly && results.length > 0 && (
