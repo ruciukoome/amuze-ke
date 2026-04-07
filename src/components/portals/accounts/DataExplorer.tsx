@@ -229,7 +229,8 @@ const DataExplorer: React.FC = () => {
   };
 
   const exportCSV = () => {
-    if (results.length === 0) return;
+    const exportData = uniqueOnly && hasJoinDuplicationRisk ? displayResults : results;
+    if (exportData.length === 0) return;
     const cols = getDisplayColumns();
     const header = cols.join(',');
     const rows = results.map((row) =>
