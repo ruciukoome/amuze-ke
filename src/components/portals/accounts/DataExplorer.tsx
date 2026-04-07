@@ -1,14 +1,15 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { Database, Search, Download, FileText, Plus, Trash2, Play, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Database, Search, Download, FileText, Plus, Trash2, Play, ChevronLeft, ChevronRight, AlertTriangle } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
@@ -33,6 +34,48 @@ const DataExplorer: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(0);
   const [hasRun, setHasRun] = useState(false);
+  const [uniqueOnly, setUniqueOnly] = useState(false);
+
+  // Detect if current query involves joins that could cause duplicate financial data
+  const hasJoinDuplicationRisk = useMemo(() => {
+    if (!selectedTable || selectedJoins.length === 0) return false;
+    // Attendance joined with registrations, or registrations joined with attendance
+    const riskyCombos = [
+      { table: 'camp_attendance', join: 'camp_registrations' },
+      { table: 'camp_registrations', join: 'camp_attendance' },
+    ];
+    return riskyCombos.some(
+      (combo) =>
+        selectedTable.name === combo.table &&
+        selectedJoins.some((j) => j.includes(combo.join))
+    );
+  }, [selectedTable, selectedJoins]);
+
+  // Deduplicate results by registration identifier when uniqueOnly is enabled
+  const displayResults = useMemo(() => {
+    if (!uniqueOnly || !hasJoinDuplicationRisk || results.length === 0) return results;
+
+    // Find the best key to deduplicate on
+    const dedupeKeys = [
+      'camp_registrations.registration_number',
+      'registration_number',
+      'camp_registrations.id',
+      'registration_id',
+      'id',
+    ];
+    const availableKeys = Object.keys(results[0]);
+    const dedupeKey = dedupeKeys.find((k) => availableKeys.includes(k));
+
+    if (!dedupeKey) return results;
+
+    const seen = new Set<string>();
+    return results.filter((row) => {
+      const val = String(row[dedupeKey] ?? '');
+      if (seen.has(val)) return false;
+      seen.add(val);
+      return true;
+    });
+  }, [results, uniqueOnly, hasJoinDuplicationRisk]);
 
   const handleTableChange = (tableName: string) => {
     const table = dataExplorerTables.find((t) => t.name === tableName) || null;
@@ -186,10 +229,11 @@ const DataExplorer: React.FC = () => {
   };
 
   const exportCSV = () => {
-    if (results.length === 0) return;
+    const exportData = uniqueOnly && hasJoinDuplicationRisk ? displayResults : results;
+    if (exportData.length === 0) return;
     const cols = getDisplayColumns();
     const header = cols.join(',');
-    const rows = results.map((row) =>
+    const rows = exportData.map((row) =>
       cols
         .map((col) => {
           const val = row[col];
@@ -213,7 +257,8 @@ const DataExplorer: React.FC = () => {
   };
 
   const exportPDF = () => {
-    if (results.length === 0) return;
+    const exportData = uniqueOnly && hasJoinDuplicationRisk ? displayResults : results;
+    if (exportData.length === 0) return;
     const cols = getDisplayColumns();
     const doc = new jsPDF({ orientation: cols.length > 6 ? 'landscape' : 'portrait' });
     doc.setFontSize(14);
@@ -227,7 +272,7 @@ const DataExplorer: React.FC = () => {
         const colDef = selectedTable?.columns.find((cd) => cd.key === c);
         return colDef?.label || c;
       })],
-      body: results.map((row) => cols.map((c) => {
+      body: exportData.map((row) => cols.map((c) => {
         const val = row[c];
         if (val === null || val === undefined) return '';
         return String(val).substring(0, 80);
@@ -432,6 +477,42 @@ const DataExplorer: React.FC = () => {
         </Card>
       </div>
 
+      {/* Deduplication Warning Banner */}
+      {hasJoinDuplicationRisk && hasRun && (
+        <Card className="border-destructive/30 bg-destructive/5">
+          <CardContent className="py-3 px-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-destructive mt-0.5 shrink-0" />
+              <div className="flex-1 space-y-2">
+                <p className="text-sm font-medium text-destructive">
+                  Duplicate rows detected — financial sums may be inflated
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  This query joins attendance records with registrations, creating one row per child per attendance day.
+                  Summing financial columns (e.g. total_amount) in the export will overcount because the same registration
+                  appears in multiple rows. Enable "Unique Registrations Only" to deduplicate.
+                </p>
+                <div className="flex items-center gap-2 pt-1">
+                  <Switch
+                    id="unique-toggle"
+                    checked={uniqueOnly}
+                    onCheckedChange={setUniqueOnly}
+                  />
+                  <label htmlFor="unique-toggle" className="text-sm font-medium cursor-pointer">
+                    Unique Registrations Only
+                  </label>
+                  {uniqueOnly && results.length > 0 && (
+                    <Badge variant="secondary" className="ml-2 text-xs">
+                      {displayResults.length} of {results.length} rows
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Results Table */}
       {hasRun && (
         <Card>
@@ -441,7 +522,9 @@ const DataExplorer: React.FC = () => {
                 Results
                 {totalCount > 0 && (
                   <Badge variant="secondary" className="ml-2">
-                    {totalCount} record{totalCount !== 1 ? 's' : ''}
+                    {uniqueOnly && hasJoinDuplicationRisk
+                      ? `${displayResults.length} unique of ${totalCount}`
+                      : `${totalCount} record${totalCount !== 1 ? 's' : ''}`}
                   </Badge>
                 )}
               </CardTitle>
@@ -471,7 +554,7 @@ const DataExplorer: React.FC = () => {
             </div>
           </CardHeader>
           <CardContent>
-            {results.length === 0 ? (
+            {displayResults.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 <Search className="h-8 w-8 mx-auto mb-2 opacity-50" />
                 <p>No records found matching your query.</p>
@@ -492,7 +575,7 @@ const DataExplorer: React.FC = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {results.map((row, idx) => (
+                    {displayResults.map((row, idx) => (
                       <TableRow key={idx}>
                         {getDisplayColumns().map((col) => (
                           <TableCell key={col} className="text-xs max-w-[200px] truncate">
