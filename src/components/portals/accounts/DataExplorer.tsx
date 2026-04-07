@@ -34,6 +34,48 @@ const DataExplorer: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(0);
   const [hasRun, setHasRun] = useState(false);
+  const [uniqueOnly, setUniqueOnly] = useState(false);
+
+  // Detect if current query involves joins that could cause duplicate financial data
+  const hasJoinDuplicationRisk = useMemo(() => {
+    if (!selectedTable || selectedJoins.length === 0) return false;
+    // Attendance joined with registrations, or registrations joined with attendance
+    const riskyCombos = [
+      { table: 'camp_attendance', join: 'camp_registrations' },
+      { table: 'camp_registrations', join: 'camp_attendance' },
+    ];
+    return riskyCombos.some(
+      (combo) =>
+        selectedTable.name === combo.table &&
+        selectedJoins.some((j) => j.includes(combo.join))
+    );
+  }, [selectedTable, selectedJoins]);
+
+  // Deduplicate results by registration identifier when uniqueOnly is enabled
+  const displayResults = useMemo(() => {
+    if (!uniqueOnly || !hasJoinDuplicationRisk || results.length === 0) return results;
+
+    // Find the best key to deduplicate on
+    const dedupeKeys = [
+      'camp_registrations.registration_number',
+      'registration_number',
+      'camp_registrations.id',
+      'registration_id',
+      'id',
+    ];
+    const availableKeys = Object.keys(results[0]);
+    const dedupeKey = dedupeKeys.find((k) => availableKeys.includes(k));
+
+    if (!dedupeKey) return results;
+
+    const seen = new Set<string>();
+    return results.filter((row) => {
+      const val = String(row[dedupeKey] ?? '');
+      if (seen.has(val)) return false;
+      seen.add(val);
+      return true;
+    });
+  }, [results, uniqueOnly, hasJoinDuplicationRisk]);
 
   const handleTableChange = (tableName: string) => {
     const table = dataExplorerTables.find((t) => t.name === tableName) || null;
