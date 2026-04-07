@@ -257,7 +257,8 @@ const DataExplorer: React.FC = () => {
   };
 
   const exportPDF = () => {
-    if (results.length === 0) return;
+    const exportData = uniqueOnly && hasJoinDuplicationRisk ? displayResults : results;
+    if (exportData.length === 0) return;
     const cols = getDisplayColumns();
     const doc = new jsPDF({ orientation: cols.length > 6 ? 'landscape' : 'portrait' });
     doc.setFontSize(14);
