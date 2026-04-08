@@ -13,6 +13,11 @@ export interface DateRange {
   endDate: Date;
 }
 
+export interface ReportFilters {
+  dateRange: DateRange;
+  activities?: string[]; // camp_type or program_name filter
+}
+
 export interface ProfitLossData {
   revenue: {
     invoices: number;
