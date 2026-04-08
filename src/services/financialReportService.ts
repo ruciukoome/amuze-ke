@@ -529,19 +529,13 @@ export const financialReportService = {
     // Potential = total_amount of ALL registrations in period
     const potentialRevenue = campRegistrations.reduce((sum, r) => sum + r.total_amount, 0);
 
-    // Actual = payments completed + paid camp registrations
-    const paidCampRevenue = campRegistrations
-      .filter(r => r.payment_status === 'paid')
-      .reduce((sum, r) => sum + r.total_amount, 0);
-
-    // Add partial payments from payments table for camp registrations
+    // Actual = from payments table (source of truth)
     const campRegIds = new Set(campRegistrations.map(r => r.id));
-    const campPayments = payments
-      .filter(p => p.status === 'completed' && p.registration_id && campRegIds.has(p.registration_id))
+    const actualRevenue = payments
+      .filter(p => p.status === 'completed' && isWithinInterval(parseISO(p.payment_date), { start: dateRange.startDate, end: dateRange.endDate }))
+      .filter(p => (p.registration_id && campRegIds.has(p.registration_id)) || p.source === 'camp_registration')
       .reduce((sum, p) => sum + Number(p.amount), 0);
 
-    // Use the higher of paid registrations or actual payments to avoid double counting
-    const actualRevenue = Math.max(paidCampRevenue, campPayments);
     const outstanding = potentialRevenue - actualRevenue;
     const collectionRate = potentialRevenue > 0 ? (actualRevenue / potentialRevenue) * 100 : 0;
 
