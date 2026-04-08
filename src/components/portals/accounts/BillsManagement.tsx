@@ -604,6 +604,9 @@ export const BillsManagement: React.FC = () => {
                             <CreditCard className="h-4 w-4" />
                           </Button>
                         )}
+                        <Button size="sm" variant="ghost" onClick={() => generateBillStatementPDF(bill)} title="Download Statement">
+                          <Download className="h-4 w-4" />
+                        </Button>
                         <Button size="sm" variant="ghost" onClick={() => handleOpenDialog(bill)}>
                           <Pencil className="h-4 w-4" />
                         </Button>
