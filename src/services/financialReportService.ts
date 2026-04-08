@@ -265,29 +265,31 @@ export const financialReportService = {
       }
     });
 
-    // Populate with payment data
+    // Populate with payment data — payments table is source of truth for revenue
+    const campRegIds = new Set(campRegistrations.map(r => r.id));
     payments.filter(p => p.status === 'completed').forEach(p => {
       const dateKey = format(parseISO(p.payment_date), 'yyyy-MM-dd');
       if (dailyData[dateKey]) {
         dailyData[dateKey].paymentsReceived++;
         dailyData[dateKey].paymentsAmount += Number(p.amount);
-      }
-    });
-
-    // Populate with camp registration data
-    campRegistrations.forEach(reg => {
-      const dateKey = format(parseISO(reg.created_at!), 'yyyy-MM-dd');
-      if (dailyData[dateKey]) {
-        dailyData[dateKey].campRegistrations++;
-        if (reg.payment_status === 'paid') {
-          dailyData[dateKey].campRevenue += reg.total_amount;
+        // Track camp-linked payments separately for breakdown
+        if ((p.registration_id && campRegIds.has(p.registration_id)) || p.source === 'camp_registration') {
+          dailyData[dateKey].campRevenue += Number(p.amount);
         }
       }
     });
 
-    // Calculate total revenue for each day
+    // Track registration count (not revenue, just count)
+    campRegistrations.forEach(reg => {
+      const dateKey = format(parseISO(reg.created_at!), 'yyyy-MM-dd');
+      if (dailyData[dateKey]) {
+        dailyData[dateKey].campRegistrations++;
+      }
+    });
+
+    // Total revenue = payments amount (single source of truth)
     Object.values(dailyData).forEach(day => {
-      day.totalRevenue = day.paymentsAmount + day.campRevenue;
+      day.totalRevenue = day.paymentsAmount;
     });
 
     return Object.values(dailyData).sort((a, b) => a.date.localeCompare(b.date));
