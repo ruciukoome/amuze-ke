@@ -68,8 +68,8 @@ export interface DailySalesData {
 }
 
 export const financialReportService = {
-  // Fetch all financial data for a date range
-  async fetchFinancialData(dateRange: DateRange) {
+  // Fetch all financial data for a date range with optional activity filter
+  async fetchFinancialData(dateRange: DateRange, activities?: string[]) {
     const [invoices, payments, expenses, budgets, campRegistrations] = await Promise.all([
       financialService.getInvoices(),
       financialService.getPayments(),
@@ -81,12 +81,36 @@ export const financialReportService = {
       }),
     ]);
 
-    return { invoices, payments, expenses, budgets, campRegistrations };
+    // Apply activity filter if provided
+    const hasActivityFilter = activities && activities.length > 0;
+    const filteredCampRegistrations = hasActivityFilter
+      ? campRegistrations.filter(r => activities.includes((r as any).camp_type || ''))
+      : campRegistrations;
+
+    const filteredPayments = hasActivityFilter
+      ? payments.filter(p => {
+          // Include payments linked to filtered registrations, or matching program_name
+          if (p.registration_id) {
+            return filteredCampRegistrations.some(r => r.id === p.registration_id);
+          }
+          if (p.program_name) {
+            return activities.includes(p.program_name);
+          }
+          // Include unlinked payments only when no activity filter
+          return false;
+        })
+      : payments;
+
+    const filteredExpenses = hasActivityFilter
+      ? expenses.filter(e => activities.includes(e.category || ''))
+      : expenses;
+
+    return { invoices, payments: filteredPayments, expenses: filteredExpenses, budgets, campRegistrations: filteredCampRegistrations };
   },
 
-  // Generate Profit & Loss Statement
-  async generateProfitLoss(dateRange: DateRange): Promise<ProfitLossData> {
-    const { invoices, payments, expenses, campRegistrations } = await this.fetchFinancialData(dateRange);
+  // Generate Profit & Loss Statement — uses payments table as source of truth for revenue
+  async generateProfitLoss(dateRange: DateRange, activities?: string[]): Promise<ProfitLossData> {
+    const { invoices, payments, expenses, campRegistrations } = await this.fetchFinancialData(dateRange, activities);
 
     // Filter by date range
     const filteredInvoices = invoices.filter(inv => {
@@ -94,6 +118,7 @@ export const financialReportService = {
       return isWithinInterval(date, { start: dateRange.startDate, end: dateRange.endDate });
     });
 
+    // Payments table = source of truth for revenue (matches dashboard)
     const filteredPayments = payments.filter(p => {
       const date = parseISO(p.payment_date);
       return isWithinInterval(date, { start: dateRange.startDate, end: dateRange.endDate }) && p.status === 'completed';
@@ -105,12 +130,18 @@ export const financialReportService = {
              (e.status === 'approved' || e.status === 'paid');
     });
 
-    // Calculate revenue
-    const invoiceRevenue = filteredInvoices.reduce((sum, inv) => sum + Number(inv.total_amount), 0);
+    // Revenue from payments table (single source of truth)
     const paymentRevenue = filteredPayments.reduce((sum, p) => sum + Number(p.amount), 0);
-    const campRevenue = campRegistrations
-      .filter(r => r.payment_status === 'paid')
-      .reduce((sum, r) => sum + r.total_amount, 0);
+
+    // For breakdown: split payments linked to camp registrations vs other
+    const campRegIds = new Set(campRegistrations.map(r => r.id));
+    const campPaymentRevenue = filteredPayments
+      .filter(p => (p.registration_id && campRegIds.has(p.registration_id)) || p.source === 'camp_registration')
+      .reduce((sum, p) => sum + Number(p.amount), 0);
+    const otherPaymentRevenue = paymentRevenue - campPaymentRevenue;
+
+    // Invoice revenue for reference only (not counted in total to avoid double-counting)
+    const invoiceRevenue = filteredInvoices.reduce((sum, inv) => sum + Number(inv.total_amount), 0);
 
     // Calculate expenses by category
     const expensesByCategory: Record<string, number> = {};
@@ -120,13 +151,13 @@ export const financialReportService = {
     });
 
     const totalExpenses = Object.values(expensesByCategory).reduce((sum, val) => sum + val, 0);
-    const totalRevenue = paymentRevenue + campRevenue;
+    const totalRevenue = paymentRevenue;
 
     return {
       revenue: {
         invoices: invoiceRevenue,
-        payments: paymentRevenue,
-        campRegistrations: campRevenue,
+        payments: otherPaymentRevenue,
+        campRegistrations: campPaymentRevenue,
         total: totalRevenue,
       },
       expenses: {
