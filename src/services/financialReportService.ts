@@ -482,17 +482,23 @@ export const financialReportService = {
   async generateActivityProfitLoss(dateRange: DateRange, activities?: string[]): Promise<Array<{ activity: string; revenue: number; expenses: number; netProfit: number }>> {
     const { payments, expenses, campRegistrations } = await this.fetchFinancialData(dateRange, activities);
 
-    // Revenue by camp_type from registrations
+    // Revenue by activity using payments table as source of truth
     const revenueByActivity: Record<string, number> = {};
+    
+    // Build a map of registration_id -> camp_type
+    const regCampTypeMap: Record<string, string> = {};
     campRegistrations.forEach(reg => {
-      const activity = (reg as any).camp_type || 'Unknown';
-      const amount = reg.payment_status === 'paid' ? reg.total_amount : 0;
-      revenueByActivity[activity] = (revenueByActivity[activity] || 0) + amount;
+      regCampTypeMap[reg.id] = (reg as any).camp_type || 'Unknown';
     });
 
-    // Also add payment revenue not linked to camp registrations
-    payments.filter(p => p.status === 'completed' && !p.registration_id && p.program_name).forEach(p => {
-      const activity = p.program_name || 'Other';
+    // All completed payments in date range
+    payments.filter(p => p.status === 'completed' && isWithinInterval(parseISO(p.payment_date), { start: dateRange.startDate, end: dateRange.endDate })).forEach(p => {
+      let activity = 'Other';
+      if (p.registration_id && regCampTypeMap[p.registration_id]) {
+        activity = regCampTypeMap[p.registration_id];
+      } else if (p.program_name) {
+        activity = p.program_name;
+      }
       revenueByActivity[activity] = (revenueByActivity[activity] || 0) + Number(p.amount);
     });
 
