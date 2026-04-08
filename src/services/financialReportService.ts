@@ -479,8 +479,8 @@ export const financialReportService = {
   },
 
   // Generate Activity-level Profit & Loss
-  async generateActivityProfitLoss(dateRange: DateRange): Promise<Array<{ activity: string; revenue: number; expenses: number; netProfit: number }>> {
-    const { payments, expenses, campRegistrations } = await this.fetchFinancialData(dateRange);
+  async generateActivityProfitLoss(dateRange: DateRange, activities?: string[]): Promise<Array<{ activity: string; revenue: number; expenses: number; netProfit: number }>> {
+    const { payments, expenses, campRegistrations } = await this.fetchFinancialData(dateRange, activities);
 
     // Revenue by camp_type from registrations
     const revenueByActivity: Record<string, number> = {};
