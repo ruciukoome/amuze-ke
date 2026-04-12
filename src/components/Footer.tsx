@@ -160,7 +160,7 @@ const Footer = () => {
             </ul>
           </div>
           
-          <div className="md:w-1/3">
+          <div>
             <h4 className="text-lg font-semibold mb-4">Contact Us</h4>
             <address className="not-italic text-gray-300 leading-relaxed">
               {address.split('\n').map((line, i) => (
