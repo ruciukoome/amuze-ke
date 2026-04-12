@@ -8,6 +8,7 @@ import { useCampPageConfig } from '@/hooks/useCampPageConfig';
 import DynamicMedia from '@/components/content/DynamicMedia';
 import RegistrationPageSkeleton from '@/components/skeletons/RegistrationPageSkeleton';
 import LocationDetailsAccordion from '@/components/camp/LocationDetailsAccordion';
+import RelatedPrograms from '@/components/RelatedPrograms';
 
 const EndYearCamp = () => {
   const { config, isLoading, refresh } = useCampPageConfig('end-year');
@@ -101,6 +102,8 @@ const EndYearCamp = () => {
           {/* Registration Form */}
           <HolidayCampForm campType="end-year" campTitle={config.title} />
         </div>
+
+        <RelatedPrograms currentPath="/camps/end-year" />
       </div>
       
       <Footer />
