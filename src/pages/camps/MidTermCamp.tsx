@@ -8,6 +8,7 @@ import { useCampPageConfig } from '@/hooks/useCampPageConfig';
 import DynamicMedia from '@/components/content/DynamicMedia';
 import RegistrationPageSkeleton from '@/components/skeletons/RegistrationPageSkeleton';
 import LocationDetailsAccordion from '@/components/camp/LocationDetailsAccordion';
+import RelatedPrograms from '@/components/RelatedPrograms';
 
 const MidTermCamp = () => {
   const { period } = useParams<{ period: string }>();
@@ -103,6 +104,8 @@ const MidTermCamp = () => {
           {/* Registration Form */}
           <HolidayCampForm campType={campType} campTitle={config.title} />
         </div>
+
+        <RelatedPrograms currentPath="/camps/mid-term" />
       </div>
       
       <Footer />

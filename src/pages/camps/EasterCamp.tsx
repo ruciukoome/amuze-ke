@@ -8,6 +8,7 @@ import { useCampPageConfig } from '@/hooks/useCampPageConfig';
 import DynamicMedia from '@/components/content/DynamicMedia';
 import RegistrationPageSkeleton from '@/components/skeletons/RegistrationPageSkeleton';
 import LocationDetailsAccordion from '@/components/camp/LocationDetailsAccordion';
+import RelatedPrograms from '@/components/RelatedPrograms';
 
 const EasterCamp = () => {
   const { config, isLoading, refresh } = useCampPageConfig('easter');
@@ -138,6 +139,8 @@ const EasterCamp = () => {
           {/* Registration Form */}
           <HolidayCampForm campType="easter" campTitle={config.title} />
         </div>
+
+        <RelatedPrograms currentPath="/camps/easter" />
       </div>
       
       <Footer />
