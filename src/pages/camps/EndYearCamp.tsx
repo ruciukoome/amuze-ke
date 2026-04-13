@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import SEOHead from '@/components/SEOHead';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { Link } from 'react-router-dom';
@@ -35,6 +36,12 @@ const EndYearCamp = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEOHead
+        title="End of Year Holiday Camp for Kids | Amuse Kenya Nairobi"
+        description="December holiday camp for children aged 3-17 in Nairobi. Year-end outdoor adventures, nature activities, and celebration at Karura Forest. Book now!"
+        keywords="December holiday camp Nairobi, end of year camp kids Kenya, Karura Forest December activities, children holiday camp Nairobi"
+        canonical="https://amusekenya.co.ke/camps/end-year"
+      />
       <Navbar />
       
       <div className="container mx-auto px-4 py-8 pt-24">
