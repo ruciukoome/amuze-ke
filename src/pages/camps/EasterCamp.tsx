@@ -36,6 +36,12 @@ const EasterCamp = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEOHead
+        title="Easter Holiday Camp for Kids | Amuse Kenya Nairobi"
+        description="Fun-filled Easter holiday camp for children aged 3-17 at Karura Forest, Nairobi. Outdoor games, nature exploration, arts & crafts. Book your child's spot today!"
+        keywords="Easter camp Nairobi, Easter holiday camp kids Kenya, Karura Forest Easter activities, children Easter camp"
+        canonical="https://amusekenya.co.ke/camps/easter"
+      />
       <Navbar />
       
       <div className="container mx-auto px-4 py-8 pt-24">
