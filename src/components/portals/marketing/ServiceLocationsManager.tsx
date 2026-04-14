@@ -34,12 +34,12 @@ const ServiceLocationsManager: React.FC = () => {
   const { data: locations = [], isLoading } = useQuery({
     queryKey: ['service-locations-admin'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('service_locations')
         .select('*')
         .order('name');
       if (error) throw error;
-      return data as ServiceLocation[];
+      return (data ?? []) as ServiceLocation[];
     },
   });
 
@@ -53,10 +53,10 @@ const ServiceLocationsManager: React.FC = () => {
         is_active: form.is_active,
       };
       if (editingId) {
-        const { error } = await supabase.from('service_locations').update(payload).eq('id', editingId);
+        const { error } = await (supabase as any).from('service_locations').update(payload).eq('id', editingId);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from('service_locations').insert(payload);
+        const { error } = await (supabase as any).from('service_locations').insert(payload);
         if (error) throw error;
       }
     },
@@ -71,7 +71,7 @@ const ServiceLocationsManager: React.FC = () => {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from('service_locations').delete().eq('id', id);
+      const { error } = await (supabase as any).from('service_locations').delete().eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -84,7 +84,7 @@ const ServiceLocationsManager: React.FC = () => {
 
   const toggleMutation = useMutation({
     mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
-      const { error } = await supabase.from('service_locations').update({ is_active }).eq('id', id);
+      const { error } = await (supabase as any).from('service_locations').update({ is_active }).eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {

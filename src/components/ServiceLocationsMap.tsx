@@ -26,13 +26,13 @@ const ServiceLocationsMap: React.FC = () => {
   const { data: locations = [], isLoading } = useQuery({
     queryKey: ['service-locations-public'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('service_locations')
         .select('id, name, description, latitude, longitude')
         .eq('is_active', true)
         .order('name');
       if (error) throw error;
-      return data as ServiceLocation[];
+      return (data ?? []) as ServiceLocation[];
     },
   });
 
