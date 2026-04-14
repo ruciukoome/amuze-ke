@@ -34,12 +34,12 @@ const ServiceLocationsManager: React.FC = () => {
   const { data: locations = [], isLoading } = useQuery({
     queryKey: ['service-locations-admin'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('service_locations')
         .select('*')
         .order('name');
       if (error) throw error;
-      return data as ServiceLocation[];
+      return (data ?? []) as ServiceLocation[];
     },
   });
 
