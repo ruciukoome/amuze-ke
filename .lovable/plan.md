@@ -1,23 +1,65 @@
 
 
-## Problem
+## Add Leaflet Map to Contact Page with Marketing Portal Management
 
-The Netlify build fails because the `prerender-buildhooks` extension requires Node 20, but the build environment is using Node 18 despite `NODE_VERSION = "20"` being set in `netlify.toml`. The environment variable in the config may be getting overridden by Netlify's default or site-level settings.
+### What We're Building
 
-## Fix
+A dynamic, interactive map on the Contact page showing all areas where Amuse Kenya operates. Marketing team members can add/edit/remove locations from their portal. Clicking a map marker opens Google Maps for that location.
 
-Two changes to ensure Node 20 is enforced:
+### Database
 
-1. **Add `.nvmrc` file** at project root containing `20` -- this is a more reliable way to pin the Node version that Netlify respects regardless of config precedence.
+**New table: `service_locations`**
 
-2. **Add `engines` field to `package.json`** specifying `"node": ">=20"` as a secondary safeguard.
+| Column | Type | Notes |
+|--------|------|-------|
+| id | uuid (PK) | Auto-generated |
+| name | text | Location name (e.g. "Karura Forest") |
+| description | text | Short description |
+| latitude | double precision | Coordinate |
+| longitude | double precision | Coordinate |
+| is_active | boolean | Toggle visibility |
+| created_at | timestamptz | Default now() |
+| updated_at | timestamptz | Default now() |
 
-These are belt-and-suspenders measures. The `.nvmrc` file is the most reliable method per Netlify's own documentation and will take precedence.
+RLS: Public read for active locations, authenticated write for marketing users.
 
-## Files
+### Frontend Changes
 
-| File | Change |
-|------|--------|
-| `.nvmrc` | Create with content `20` |
-| `package.json` | Add `"engines": { "node": ">=20" }` |
+**1. Install `react-leaflet` and `leaflet`**
+- `npm install react-leaflet leaflet`
+- `npm install -D @types/leaflet`
+
+**2. New component: `src/components/ServiceLocationsMap.tsx`**
+- Fetches active locations from `service_locations` table
+- Renders a Leaflet `MapContainer` with `TileLayer` (OpenStreetMap)
+- Adds a `Marker` + `Popup` for each location
+- Popup includes name, description, and a "Open in Google Maps" link (`https://www.google.com/maps?q=lat,lng`)
+- Centers map on Kenya (~-1.28, 36.82) with appropriate zoom
+- Includes a `<noscript>` text fallback listing all locations for SEO
+- Adds JSON-LD structured data (`Place` schema) for each location
+
+**3. Update `src/pages/Contact.tsx`**
+- Import and render `ServiceLocationsMap` below `<ContactForm />`
+- Add a heading section: "Our Service Areas"
+
+**4. New component: `src/components/portals/marketing/ServiceLocationsManager.tsx`**
+- CRUD interface for service locations (add, edit, delete, toggle active)
+- Form fields: name, description, latitude, longitude, is_active toggle
+- Table/card list of existing locations
+- Uses existing UI components (Card, Input, Button, Switch, Dialog)
+
+**5. Update `src/components/portals/MarketingPortal.tsx`**
+- Add `case 'service-locations'` routing to `ServiceLocationsManager`
+
+**6. Update `src/components/PortalSidebar.tsx`**
+- Add `{ id: 'service-locations', label: 'Service Areas', icon: MapPin }` to the marketing role tabs
+
+**7. Leaflet CSS**
+- Import Leaflet CSS in the map component or `index.css`
+
+### SEO Optimizations
+- JSON-LD `Place` structured data for each location
+- Semantic HTML with `<section>`, `<h2>`, descriptive text
+- `<noscript>` fallback with a plain-text list of all service areas and links
+- Alt text and ARIA labels on the map container
 
