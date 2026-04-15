@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useClientAuth } from '@/hooks/useClientAuth';
 import { useNavigate } from 'react-router-dom';
 import { z } from "zod";
 import { useForm, useFieldArray } from "react-hook-form";
