@@ -52,6 +52,7 @@ function App() {
         <Toaster />
         <Sonner />
         <BrowserRouter>
+          <ClientAuthProvider>
           <AuthProvider>
             <Routes>
               <Route path="/" element={<Index />} />
