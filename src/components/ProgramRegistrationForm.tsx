@@ -77,7 +77,15 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
   
   // Client auth for auto-fill
   const { isSignedIn, profile: clientProfile } = useClientAuth();
-  
+  const [showBenefitsDialog, setShowBenefitsDialog] = useState(false);
+
+  // Show benefits dialog for non-signed-in users after a delay
+  useEffect(() => {
+    if (!isSignedIn && !sessionStorage.getItem('benefits_dialog_dismissed')) {
+      const timer = setTimeout(() => setShowBenefitsDialog(true), 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [isSignedIn]);
   useEffect(() => {
     const fetchPrograms = async () => {
       // Load available programs from calendar events
