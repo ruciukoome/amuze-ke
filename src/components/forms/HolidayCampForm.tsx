@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import SignUpBenefitsDialog from '@/components/SignUpBenefitsDialog';
 import { useClientAuth } from '@/hooks/useClientAuth';
 import { useForm, Controller, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';

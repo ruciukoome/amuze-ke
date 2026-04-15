@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import SignUpBenefitsDialog from '@/components/SignUpBenefitsDialog';
 import { useClientAuth } from '@/hooks/useClientAuth';
 import { useNavigate } from 'react-router-dom';
 import { z } from "zod";
