@@ -234,6 +234,29 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
         }
       });
       
+      // Save children back to client profile for future auto-fill
+      if (isSignedIn && clientProfile) {
+        try {
+          const { clientProfileService } = await import('@/services/clientProfileService');
+          const existingChildren = Array.isArray(clientProfile.children) ? clientProfile.children : [];
+          const existingNames = new Set(existingChildren.map((c: any) => c.name?.toLowerCase().trim()));
+          const newChildren = data.children
+            .filter(c => c.childName && !existingNames.has(c.childName.toLowerCase().trim()))
+            .map(c => ({
+              name: c.childName,
+              dateOfBirth: '',
+              specialNeeds: '',
+            }));
+          if (newChildren.length > 0) {
+            await clientProfileService.updateProfile(clientProfile.auth_user_id, {
+              children: [...existingChildren, ...newChildren],
+            });
+          }
+        } catch (e) {
+          console.error('Failed to save children to profile:', e);
+        }
+      }
+
       toast({
         title: "Registration Successful",
         description: "Your registration has been submitted successfully.",
