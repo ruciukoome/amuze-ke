@@ -10,6 +10,7 @@ interface ClientAuthContextType {
   isLoading: boolean;
   isSignedIn: boolean;
   signInWithGoogle: () => Promise<void>;
+  signInWithIdToken: (token: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
