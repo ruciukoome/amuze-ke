@@ -34,6 +34,7 @@ import TermsAndConditions from "./pages/TermsAndConditions";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import Blog from "./pages/Blog";
 import BlogPost from "./pages/BlogPost";
+import ClientProfile from "./pages/ClientProfile";
 
 import { AuthProvider } from "./hooks/useAuth";
 import { ClientAuthProvider } from "./hooks/useClientAuth";
@@ -99,6 +100,9 @@ function App() {
               {/* Legal Pages */}
               <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+              
+              {/* Client Profile */}
+              <Route path="/my-profile" element={<ClientProfile />} />
               
               {/* Blog */}
               <Route path="/blog" element={<Blog />} />

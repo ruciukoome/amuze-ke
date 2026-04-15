@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import SignUpBenefitsDialog from '@/components/SignUpBenefitsDialog';
 import { useClientAuth } from '@/hooks/useClientAuth';
 import { useNavigate } from 'react-router-dom';
 import { z } from "zod";
@@ -76,7 +77,15 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
   
   // Client auth for auto-fill
   const { isSignedIn, profile: clientProfile } = useClientAuth();
-  
+  const [showBenefitsDialog, setShowBenefitsDialog] = useState(false);
+
+  // Show benefits dialog for non-signed-in users after a delay
+  useEffect(() => {
+    if (!isSignedIn && !sessionStorage.getItem('benefits_dialog_dismissed')) {
+      const timer = setTimeout(() => setShowBenefitsDialog(true), 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [isSignedIn]);
   useEffect(() => {
     const fetchPrograms = async () => {
       // Load available programs from calendar events
@@ -302,6 +311,7 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
         </CardHeader>
         <CardContent>
           <Form {...form}>
+            <SignUpBenefitsDialog open={showBenefitsDialog} onOpenChange={setShowBenefitsDialog} />
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
               {!isSignedIn && (
                 <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 flex items-center justify-between">
