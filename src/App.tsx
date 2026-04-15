@@ -101,6 +101,9 @@ function App() {
               <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />
               
+              {/* Client Profile */}
+              <Route path="/my-profile" element={<ClientProfile />} />
+              
               {/* Blog */}
               <Route path="/blog" element={<Blog />} />
               <Route path="/blog/:slug" element={<BlogPost />} />
