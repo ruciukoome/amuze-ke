@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
-import { Menu, X, ChevronDown, Download } from "lucide-react";
+import { Menu, X, ChevronDown, Download, User, LogOut, Settings, Baby, Shield } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import amuseLogo from "@/assets/amuse-logo.png";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { navigationService, NavigationSetting } from "@/services/navigationService";
+import { useClientAuth } from "@/hooks/useClientAuth";
 const Navbar = () => {
   const location = useLocation();
   const isHomePage = location.pathname === "/";
