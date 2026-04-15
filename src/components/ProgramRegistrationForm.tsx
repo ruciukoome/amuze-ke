@@ -119,6 +119,15 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
     name: "children",
   });
 
+  // Auto-fill from client profile (Google sign-in)
+  useEffect(() => {
+    if (isSignedIn && clientProfile) {
+      if (clientProfile.full_name) form.setValue('parentName', clientProfile.full_name);
+      if (clientProfile.email) form.setValue('email', clientProfile.email);
+      if (clientProfile.phone) form.setValue('phone', clientProfile.phone);
+    }
+  }, [isSignedIn, clientProfile, form]);
+
   // Calculate total amount based on selected program and time slots
   const calculateTotal = async (formData: FormValues) => {
     let total = 0;
