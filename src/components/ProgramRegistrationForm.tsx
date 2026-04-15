@@ -39,6 +39,7 @@ import { Calendar, CalendarIcon, Download, Info } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import GoogleSignInButton from '@/components/GoogleSignInButton';
 
 // Define schemas for form validation
 const childSchema = z.object({
