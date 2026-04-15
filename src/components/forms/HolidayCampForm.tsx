@@ -66,6 +66,9 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
   // (e.g., 'mid-term-february' only gets mid-term-feb dates, not all mid-term dates)
   const { config, isLoading } = useCampFormConfig(campType);
   const [selectedLocation, setSelectedLocation] = useState('');
+  
+  // Client auth for auto-fill
+  const { isSignedIn, profile: clientProfile } = useClientAuth();
 
   const calculatePrice = (selectedDates: string[], sessionTypes: Record<string, 'half' | 'full'>, activityType: 'camp' | 'archery' = 'camp', location?: string): number => {
     if (!config) return 0;

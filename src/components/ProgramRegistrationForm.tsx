@@ -72,6 +72,9 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
   const [selectedProgram, setSelectedProgram] = useState<any>(null);
   const [totalCost, setTotalCost] = useState<number>(0);
   
+  // Client auth for auto-fill
+  const { isSignedIn, profile: clientProfile } = useClientAuth();
+  
   useEffect(() => {
     const fetchPrograms = async () => {
       // Load available programs from calendar events
