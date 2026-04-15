@@ -443,6 +443,45 @@ const Navbar = () => {
                   Download Schedules
                 </button>
               </li>}
+
+            {/* Mobile Profile Section */}
+            {!authLoading && (
+              <li className="border-t mt-2 pt-2">
+                {isSignedIn && clientProfile ? (
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-3 px-4 py-2">
+                      {clientProfile.avatar_url ? (
+                        <img src={clientProfile.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" />
+                      ) : (
+                        <div className="w-8 h-8 rounded-full bg-forest-600 flex items-center justify-center text-white text-sm font-semibold">
+                          {(clientProfile.full_name || clientProfile.email || 'U').charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-gray-900 truncate">{clientProfile.full_name || 'Welcome'}</p>
+                        <p className="text-xs text-gray-500 truncate">{clientProfile.email}</p>
+                      </div>
+                    </div>
+                    <Link to="/my-profile" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 py-2 px-4 text-sm text-gray-700 hover:bg-gray-50 rounded-md">
+                      <User size={16} className="text-gray-400" /> My Profile
+                    </Link>
+                    <button
+                      onClick={() => { clientSignOut(); setMobileMenuOpen(false); }}
+                      className="flex items-center gap-3 w-full py-2 px-4 text-sm text-red-600 hover:bg-red-50 rounded-md"
+                    >
+                      <LogOut size={16} /> Sign Out
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => { signInWithGoogle(); setMobileMenuOpen(false); }}
+                    className="flex items-center justify-center gap-2 w-full py-2 px-4 text-sm font-medium text-forest-600 border border-forest-600 rounded-md hover:bg-forest-50"
+                  >
+                    <User size={16} /> Sign In with Google
+                  </button>
+                )}
+              </li>
+            )}
           </ul>
         </div>
       </div>
