@@ -125,6 +125,7 @@ function App() {
             <FloatingFAQ />
             <CookieConsentBanner />
           </AuthProvider>
+          </ClientAuthProvider>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>
