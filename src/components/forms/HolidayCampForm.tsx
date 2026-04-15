@@ -140,12 +140,16 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
 
   const isNgongSanctuary = selectedLocation === 'Ngong Sanctuary';
 
+  // Track which fields were auto-filled
+  const [autoFilledFields, setAutoFilledFields] = useState<Set<string>>(new Set());
+
   // Auto-fill from client profile (Google sign-in)
   useEffect(() => {
     if (isSignedIn && clientProfile) {
-      if (clientProfile.full_name) setValue('parentName', clientProfile.full_name);
-      if (clientProfile.email) setValue('email', clientProfile.email);
-      if (clientProfile.phone) setValue('phone', clientProfile.phone);
+      const filled = new Set<string>();
+      if (clientProfile.full_name) { setValue('parentName', clientProfile.full_name); filled.add('parentName'); }
+      if (clientProfile.email) { setValue('email', clientProfile.email); filled.add('email'); }
+      if (clientProfile.phone) { setValue('phone', clientProfile.phone); filled.add('phone'); }
 
       // Auto-fill children from profile
       if (Array.isArray(clientProfile.children) && clientProfile.children.length > 0) {
@@ -166,10 +170,11 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
             };
           });
         if (profileChildren.length > 0) {
-          // Replace the default empty child with profile children
           setValue('children', profileChildren);
+          filled.add('children');
         }
       }
+      if (filled.size > 0) setAutoFilledFields(filled);
     }
   }, [isSignedIn, clientProfile, setValue]);
 
