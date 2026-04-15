@@ -17,6 +17,20 @@ const Navbar = () => {
   const [scheduleUrl, setScheduleUrl] = useState<string | null>(null);
   const [navSettings, setNavSettings] = useState<Record<string, boolean>>({});
   const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const profileDropdownRef = useRef<HTMLDivElement>(null);
+  const { isSignedIn, profile: clientProfile, signOut: clientSignOut, isLoading: authLoading, signInWithGoogle } = useClientAuth();
+
+  // Close profile dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (profileDropdownRef.current && !profileDropdownRef.current.contains(e.target as Node)) {
+        setProfileDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
   useEffect(() => {
     const handleScroll = () => {
       if (window.scrollY > 10) {
