@@ -43,6 +43,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import GoogleSignInButton from '@/components/GoogleSignInButton';
+import AutoFilledBadge from '@/components/ui/AutoFilledBadge';
 
 // Define schemas for form validation
 const childSchema = z.object({
