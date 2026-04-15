@@ -311,6 +311,7 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
         </CardHeader>
         <CardContent>
           <Form {...form}>
+            <SignUpBenefitsDialog open={showBenefitsDialog} onOpenChange={setShowBenefitsDialog} />
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
               {!isSignedIn && (
                 <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 flex items-center justify-between">

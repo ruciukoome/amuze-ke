@@ -34,6 +34,8 @@ import TermsAndConditions from "./pages/TermsAndConditions";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import Blog from "./pages/Blog";
 import BlogPost from "./pages/BlogPost";
+import ClientProfile from "./pages/ClientProfile";
+import BlogPost from "./pages/BlogPost";
 
 import { AuthProvider } from "./hooks/useAuth";
 import { ClientAuthProvider } from "./hooks/useClientAuth";
