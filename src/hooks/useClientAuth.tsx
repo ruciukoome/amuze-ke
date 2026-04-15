@@ -10,6 +10,7 @@ interface ClientAuthContextType {
   isLoading: boolean;
   isSignedIn: boolean;
   signInWithGoogle: () => Promise<void>;
+  signInWithIdToken: (token: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -81,6 +82,17 @@ export const ClientAuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  const signInWithIdToken = async (token: string) => {
+    const { error } = await supabase.auth.signInWithIdToken({
+      provider: 'google',
+      token,
+    });
+    if (error) {
+      console.error('ID token sign-in error:', error);
+      throw error;
+    }
+  };
+
   const signOut = async () => {
     await supabase.auth.signOut();
     setUser(null);
@@ -103,6 +115,7 @@ export const ClientAuthProvider = ({ children }: { children: ReactNode }) => {
         isLoading,
         isSignedIn: !!user,
         signInWithGoogle,
+        signInWithIdToken,
         signOut,
         refreshProfile,
       }}

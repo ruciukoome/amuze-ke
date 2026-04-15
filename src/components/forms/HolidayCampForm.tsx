@@ -318,8 +318,10 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
       <h3 className="text-2xl font-bold text-primary mb-6">{campTitle}</h3>
       
       {!isSignedIn && (
-        <div className="mb-6 p-4 rounded-lg border border-dashed border-muted-foreground/30 bg-muted/30 text-center space-y-2">
-          <p className="text-sm text-muted-foreground">Sign in with Google to auto-fill your details</p>
+        <div className="mb-6 p-3 rounded-lg bg-primary/5 border border-primary/20 flex items-center justify-between">
+          <p className="text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">Sign in with Google</span> to auto-fill your details and save time
+          </p>
           <GoogleSignInButton />
         </div>
       )}

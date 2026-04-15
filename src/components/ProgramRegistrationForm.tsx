@@ -304,8 +304,10 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
               {!isSignedIn && (
-                <div className="p-4 rounded-lg border border-dashed border-muted-foreground/30 bg-muted/30 text-center space-y-2">
-                  <p className="text-sm text-muted-foreground">Sign in with Google to auto-fill your details</p>
+                <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 flex items-center justify-between">
+                  <p className="text-sm text-muted-foreground">
+                    <span className="font-medium text-foreground">Sign in with Google</span> to auto-fill your details and save time
+                  </p>
                   <GoogleSignInButton />
                 </div>
               )}
