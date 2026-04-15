@@ -36,6 +36,7 @@ import Blog from "./pages/Blog";
 import BlogPost from "./pages/BlogPost";
 
 import { AuthProvider } from "./hooks/useAuth";
+import { ClientAuthProvider } from "./hooks/useClientAuth";
 import ProgramRegistration from "./components/ProgramRegistration";
 import FloatingFAQ from "./components/FloatingFAQ";
 import CookieConsentBanner from "./components/CookieConsentBanner";
@@ -51,6 +52,7 @@ function App() {
         <Toaster />
         <Sonner />
         <BrowserRouter>
+          <ClientAuthProvider>
           <AuthProvider>
             <Routes>
               <Route path="/" element={<Index />} />
@@ -123,6 +125,7 @@ function App() {
             <FloatingFAQ />
             <CookieConsentBanner />
           </AuthProvider>
+          </ClientAuthProvider>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useClientAuth } from '@/hooks/useClientAuth';
 import { useForm, Controller, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -23,6 +24,7 @@ import { DateSelector } from './DateSelector';
 import { invoiceService } from '@/services/invoiceService';
 import { performSecurityChecks, recordSubmission } from '@/services/formSecurityService';
 import { LocationSelector } from './LocationSelector';
+import GoogleSignInButton from '@/components/GoogleSignInButton';
 import { ActivityTypeSelector } from './ActivityTypeSelector';
 
 const childSchema = z.object({
@@ -66,6 +68,9 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
   // (e.g., 'mid-term-february' only gets mid-term-feb dates, not all mid-term dates)
   const { config, isLoading } = useCampFormConfig(campType);
   const [selectedLocation, setSelectedLocation] = useState('');
+  
+  // Client auth for auto-fill
+  const { isSignedIn, profile: clientProfile } = useClientAuth();
 
   const calculatePrice = (selectedDates: string[], sessionTypes: Record<string, 'half' | 'full'>, activityType: 'camp' | 'archery' = 'camp', location?: string): number => {
     if (!config) return 0;
@@ -124,6 +129,15 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
   const watchedChildren = watch('children');
 
   const isNgongSanctuary = selectedLocation === 'Ngong Sanctuary';
+
+  // Auto-fill from client profile (Google sign-in)
+  useEffect(() => {
+    if (isSignedIn && clientProfile) {
+      if (clientProfile.full_name) setValue('parentName', clientProfile.full_name);
+      if (clientProfile.email) setValue('email', clientProfile.email);
+      if (clientProfile.phone) setValue('phone', clientProfile.phone);
+    }
+  }, [isSignedIn, clientProfile, setValue]);
 
   // Auto-calculate age range and price
   useEffect(() => {
@@ -303,6 +317,13 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
     <Card className="p-8 sticky top-8">
       <h3 className="text-2xl font-bold text-primary mb-6">{campTitle}</h3>
       
+      {!isSignedIn && (
+        <div className="mb-6 p-4 rounded-lg border border-dashed border-muted-foreground/30 bg-muted/30 text-center space-y-2">
+          <p className="text-sm text-muted-foreground">Sign in with Google to auto-fill your details</p>
+          <GoogleSignInButton />
+        </div>
+      )}
+
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <div>
           <Label htmlFor="parentName" className="text-base font-medium">{config.fields.parentName.label} *</Label>

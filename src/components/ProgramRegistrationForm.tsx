@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useClientAuth } from '@/hooks/useClientAuth';
 import { useNavigate } from 'react-router-dom';
 import { z } from "zod";
 import { useForm, useFieldArray } from "react-hook-form";
@@ -38,6 +39,7 @@ import { Calendar, CalendarIcon, Download, Info } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import GoogleSignInButton from '@/components/GoogleSignInButton';
 
 // Define schemas for form validation
 const childSchema = z.object({
@@ -71,6 +73,9 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
   const [availablePrograms, setAvailablePrograms] = useState<any[]>([]);
   const [selectedProgram, setSelectedProgram] = useState<any>(null);
   const [totalCost, setTotalCost] = useState<number>(0);
+  
+  // Client auth for auto-fill
+  const { isSignedIn, profile: clientProfile } = useClientAuth();
   
   useEffect(() => {
     const fetchPrograms = async () => {
@@ -114,6 +119,15 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
     control: form.control,
     name: "children",
   });
+
+  // Auto-fill from client profile (Google sign-in)
+  useEffect(() => {
+    if (isSignedIn && clientProfile) {
+      if (clientProfile.full_name) form.setValue('parentName', clientProfile.full_name);
+      if (clientProfile.email) form.setValue('email', clientProfile.email);
+      if (clientProfile.phone) form.setValue('phone', clientProfile.phone);
+    }
+  }, [isSignedIn, clientProfile, form]);
 
   // Calculate total amount based on selected program and time slots
   const calculateTotal = async (formData: FormValues) => {
@@ -289,6 +303,12 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+              {!isSignedIn && (
+                <div className="p-4 rounded-lg border border-dashed border-muted-foreground/30 bg-muted/30 text-center space-y-2">
+                  <p className="text-sm text-muted-foreground">Sign in with Google to auto-fill your details</p>
+                  <GoogleSignInButton />
+                </div>
+              )}
               <div className="space-y-4">
                 <h3 className="text-lg font-medium">Parent/Guardian Information</h3>
                 
