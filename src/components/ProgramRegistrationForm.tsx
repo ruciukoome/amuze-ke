@@ -9,6 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/use-toast";
+import { toast as sonnerToast } from "sonner";
 import {
   Form,
   FormControl,
@@ -250,6 +251,9 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
           if (newChildren.length > 0) {
             await clientProfileService.updateProfile(clientProfile.auth_user_id, {
               children: [...existingChildren, ...newChildren],
+            });
+            sonnerToast.success('Children saved to your profile', {
+              description: "Next time you register, their details will be auto-filled.",
             });
           }
         } catch (e) {

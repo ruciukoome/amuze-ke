@@ -342,6 +342,9 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
             await clientProfileService.updateProfile(clientProfile.auth_user_id, {
               children: [...existingChildren, ...newChildren],
             });
+            toast.success('Children saved to your profile', {
+              description: "Next time you register, their details will be auto-filled.",
+            });
           }
         } catch (e) {
           console.error('Failed to save children to profile:', e);
