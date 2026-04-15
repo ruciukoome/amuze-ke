@@ -146,6 +146,30 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
       if (clientProfile.full_name) setValue('parentName', clientProfile.full_name);
       if (clientProfile.email) setValue('email', clientProfile.email);
       if (clientProfile.phone) setValue('phone', clientProfile.phone);
+
+      // Auto-fill children from profile
+      if (Array.isArray(clientProfile.children) && clientProfile.children.length > 0) {
+        const profileChildren = clientProfile.children
+          .filter((c: any) => c.name)
+          .map((c: any) => {
+            const dob = c.dateOfBirth ? new Date(c.dateOfBirth) : undefined;
+            const ageRange = dob ? calculateAgeRange(dob) : '3-below' as const;
+            return {
+              childName: c.name || '',
+              dateOfBirth: dob,
+              ageRange,
+              specialNeeds: c.specialNeeds || '',
+              selectedDates: [] as string[],
+              sessionTypes: {} as Record<string, 'half' | 'full'>,
+              totalPrice: 0,
+              activityType: 'camp' as const,
+            };
+          });
+        if (profileChildren.length > 0) {
+          // Replace the default empty child with profile children
+          setValue('children', profileChildren);
+        }
+      }
     }
   }, [isSignedIn, clientProfile, setValue]);
 

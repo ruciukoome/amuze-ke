@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { differenceInYears } from 'date-fns';
 import SignUpBenefitsDialog from '@/components/SignUpBenefitsDialog';
 import { useClientAuth } from '@/hooks/useClientAuth';
 import { useNavigate } from 'react-router-dom';
@@ -135,8 +136,29 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
       if (clientProfile.full_name) form.setValue('parentName', clientProfile.full_name);
       if (clientProfile.email) form.setValue('email', clientProfile.email);
       if (clientProfile.phone) form.setValue('phone', clientProfile.phone);
+
+      // Auto-fill children from profile
+      if (Array.isArray(clientProfile.children) && clientProfile.children.length > 0) {
+        const profileChildren = clientProfile.children
+          .filter((c: any) => c.name)
+          .map((c: any) => {
+            const age = c.dateOfBirth
+              ? String(differenceInYears(new Date(), new Date(c.dateOfBirth)))
+              : '';
+            return {
+              childName: c.name || '',
+              childAge: age,
+              timeSlot: 'fullDay' as const,
+              programId: initialProgramId || '',
+              ageGroup: '',
+            };
+          });
+        if (profileChildren.length > 0) {
+          form.setValue('children', profileChildren);
+        }
+      }
     }
-  }, [isSignedIn, clientProfile, form]);
+  }, [isSignedIn, clientProfile, form, initialProgramId]);
 
   // Calculate total amount based on selected program and time slots
   const calculateTotal = async (formData: FormValues) => {
