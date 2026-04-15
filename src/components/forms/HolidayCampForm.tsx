@@ -129,6 +129,15 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
 
   const isNgongSanctuary = selectedLocation === 'Ngong Sanctuary';
 
+  // Auto-fill from client profile (Google sign-in)
+  useEffect(() => {
+    if (isSignedIn && clientProfile) {
+      if (clientProfile.full_name) setValue('parentName', clientProfile.full_name);
+      if (clientProfile.email) setValue('email', clientProfile.email);
+      if (clientProfile.phone) setValue('phone', clientProfile.phone);
+    }
+  }, [isSignedIn, clientProfile, setValue]);
+
   // Auto-calculate age range and price
   useEffect(() => {
     watchedChildren.forEach((child, index) => {
