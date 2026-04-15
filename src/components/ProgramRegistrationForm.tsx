@@ -302,6 +302,12 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+              {!isSignedIn && (
+                <div className="p-4 rounded-lg border border-dashed border-muted-foreground/30 bg-muted/30 text-center space-y-2">
+                  <p className="text-sm text-muted-foreground">Sign in with Google to auto-fill your details</p>
+                  <GoogleSignInButton />
+                </div>
+              )}
               <div className="space-y-4">
                 <h3 className="text-lg font-medium">Parent/Guardian Information</h3>
                 

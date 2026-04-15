@@ -316,6 +316,13 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
     <Card className="p-8 sticky top-8">
       <h3 className="text-2xl font-bold text-primary mb-6">{campTitle}</h3>
       
+      {!isSignedIn && (
+        <div className="mb-6 p-4 rounded-lg border border-dashed border-muted-foreground/30 bg-muted/30 text-center space-y-2">
+          <p className="text-sm text-muted-foreground">Sign in with Google to auto-fill your details</p>
+          <GoogleSignInButton />
+        </div>
+      )}
+
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <div>
           <Label htmlFor="parentName" className="text-base font-medium">{config.fields.parentName.label} *</Label>
