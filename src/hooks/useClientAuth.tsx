@@ -115,6 +115,7 @@ export const ClientAuthProvider = ({ children }: { children: ReactNode }) => {
         isLoading,
         isSignedIn: !!user,
         signInWithGoogle,
+        signInWithIdToken,
         signOut,
         refreshProfile,
       }}
