@@ -43,6 +43,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import GoogleSignInButton from '@/components/GoogleSignInButton';
+import AutoFilledBadge from '@/components/ui/AutoFilledBadge';
 
 // Define schemas for form validation
 const childSchema = z.object({
@@ -131,12 +132,16 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
     name: "children",
   });
 
+  // Track which fields were auto-filled
+  const [autoFilledFields, setAutoFilledFields] = useState<Set<string>>(new Set());
+
   // Auto-fill from client profile (Google sign-in)
   useEffect(() => {
     if (isSignedIn && clientProfile) {
-      if (clientProfile.full_name) form.setValue('parentName', clientProfile.full_name);
-      if (clientProfile.email) form.setValue('email', clientProfile.email);
-      if (clientProfile.phone) form.setValue('phone', clientProfile.phone);
+      const filled = new Set<string>();
+      if (clientProfile.full_name) { form.setValue('parentName', clientProfile.full_name); filled.add('parentName'); }
+      if (clientProfile.email) { form.setValue('email', clientProfile.email); filled.add('email'); }
+      if (clientProfile.phone) { form.setValue('phone', clientProfile.phone); filled.add('phone'); }
 
       // Auto-fill children from profile
       if (Array.isArray(clientProfile.children) && clientProfile.children.length > 0) {
@@ -156,8 +161,10 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
           });
         if (profileChildren.length > 0) {
           form.setValue('children', profileChildren);
+          filled.add('children');
         }
       }
+      if (filled.size > 0) setAutoFilledFields(filled);
     }
   }, [isSignedIn, clientProfile, form, initialProgramId]);
 
@@ -378,7 +385,7 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
                   name="parentName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Full Name</FormLabel>
+                      <FormLabel>Full Name{autoFilledFields.has('parentName') && <AutoFilledBadge />}</FormLabel>
                       <FormControl>
                         <Input placeholder="Your full name" {...field} />
                       </FormControl>
@@ -393,7 +400,7 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
                     name="email"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Email Address</FormLabel>
+                        <FormLabel>Email Address{autoFilledFields.has('email') && <AutoFilledBadge />}</FormLabel>
                         <FormControl>
                           <Input placeholder="your.email@example.com" {...field} />
                         </FormControl>
@@ -407,7 +414,7 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
                     name="phone"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Phone Number</FormLabel>
+                        <FormLabel>Phone Number{autoFilledFields.has('phone') && <AutoFilledBadge />}</FormLabel>
                         <FormControl>
                           <Input placeholder="Your phone number" {...field} />
                         </FormControl>
@@ -420,7 +427,7 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
 
               <div className="space-y-4">
                 <div className="flex justify-between items-center">
-                  <h3 className="text-lg font-medium">Children Information</h3>
+                  <h3 className="text-lg font-medium">Children Information{autoFilledFields.has('children') && <AutoFilledBadge />}</h3>
                   <Button
                     type="button"
                     variant="outline"

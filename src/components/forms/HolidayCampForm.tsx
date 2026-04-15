@@ -27,6 +27,7 @@ import { performSecurityChecks, recordSubmission } from '@/services/formSecurity
 import { LocationSelector } from './LocationSelector';
 import GoogleSignInButton from '@/components/GoogleSignInButton';
 import { ActivityTypeSelector } from './ActivityTypeSelector';
+import AutoFilledBadge from '@/components/ui/AutoFilledBadge';
 
 const childSchema = z.object({
   childName: z.string().min(1, 'Child name is required').max(100),
@@ -140,12 +141,16 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
 
   const isNgongSanctuary = selectedLocation === 'Ngong Sanctuary';
 
+  // Track which fields were auto-filled
+  const [autoFilledFields, setAutoFilledFields] = useState<Set<string>>(new Set());
+
   // Auto-fill from client profile (Google sign-in)
   useEffect(() => {
     if (isSignedIn && clientProfile) {
-      if (clientProfile.full_name) setValue('parentName', clientProfile.full_name);
-      if (clientProfile.email) setValue('email', clientProfile.email);
-      if (clientProfile.phone) setValue('phone', clientProfile.phone);
+      const filled = new Set<string>();
+      if (clientProfile.full_name) { setValue('parentName', clientProfile.full_name); filled.add('parentName'); }
+      if (clientProfile.email) { setValue('email', clientProfile.email); filled.add('email'); }
+      if (clientProfile.phone) { setValue('phone', clientProfile.phone); filled.add('phone'); }
 
       // Auto-fill children from profile
       if (Array.isArray(clientProfile.children) && clientProfile.children.length > 0) {
@@ -166,10 +171,11 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
             };
           });
         if (profileChildren.length > 0) {
-          // Replace the default empty child with profile children
           setValue('children', profileChildren);
+          filled.add('children');
         }
       }
+      if (filled.size > 0) setAutoFilledFields(filled);
     }
   }, [isSignedIn, clientProfile, setValue]);
 
@@ -391,7 +397,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <div>
-          <Label htmlFor="parentName" className="text-base font-medium">{config.fields.parentName.label} *</Label>
+          <Label htmlFor="parentName" className="text-base font-medium">{config.fields.parentName.label} *{autoFilledFields.has('parentName') && <AutoFilledBadge />}</Label>
           <Input id="parentName" {...register('parentName')} className="mt-2" placeholder={config.fields.parentName.placeholder} />
           {errors.parentName && <p className="text-destructive text-sm mt-1">{errors.parentName.message}</p>}
         </div>
@@ -407,7 +413,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <Label className="text-base font-medium">{config.fields.childName.label} *</Label>
+            <Label className="text-base font-medium">{config.fields.childName.label} *{autoFilledFields.has('children') && <AutoFilledBadge />}</Label>
             <Button
               type="button"
               variant="outline"
@@ -582,12 +588,12 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <Label htmlFor="email" className="text-base font-medium">{config.fields.email.label} *</Label>
+            <Label htmlFor="email" className="text-base font-medium">{config.fields.email.label} *{autoFilledFields.has('email') && <AutoFilledBadge />}</Label>
             <Input id="email" type="email" {...register('email')} className="mt-2" placeholder={config.fields.email.placeholder} />
             {errors.email && <p className="text-destructive text-sm mt-1">{errors.email.message}</p>}
           </div>
           <div>
-            <Label htmlFor="phone" className="text-base font-medium">{config.fields.phone.label} *</Label>
+            <Label htmlFor="phone" className="text-base font-medium">{config.fields.phone.label} *{autoFilledFields.has('phone') && <AutoFilledBadge />}</Label>
             <Input id="phone" {...register('phone')} className="mt-2" placeholder={config.fields.phone.placeholder} />
             {errors.phone && <p className="text-destructive text-sm mt-1">{errors.phone.message}</p>}
           </div>
