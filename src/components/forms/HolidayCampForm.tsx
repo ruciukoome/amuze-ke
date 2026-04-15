@@ -324,6 +324,30 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
       
       toast.success(config.messages.registrationSuccess);
       await recordSubmission(data, 'holiday-camp');
+
+      // Save children back to client profile for future auto-fill
+      if (isSignedIn && clientProfile) {
+        try {
+          const { clientProfileService } = await import('@/services/clientProfileService');
+          const existingChildren = Array.isArray(clientProfile.children) ? clientProfile.children : [];
+          const existingNames = new Set(existingChildren.map((c: any) => c.name?.toLowerCase().trim()));
+          const newChildren = data.children
+            .filter(c => c.childName && !existingNames.has(c.childName.toLowerCase().trim()))
+            .map(c => ({
+              name: c.childName,
+              dateOfBirth: c.dateOfBirth ? c.dateOfBirth.toISOString().split('T')[0] : '',
+              specialNeeds: c.specialNeeds || '',
+            }));
+          if (newChildren.length > 0) {
+            await clientProfileService.updateProfile(clientProfile.auth_user_id, {
+              children: [...existingChildren, ...newChildren],
+            });
+          }
+        } catch (e) {
+          console.error('Failed to save children to profile:', e);
+        }
+      }
+
       reset();
     } catch (error) {
       console.error('Registration error:', error);
