@@ -116,6 +116,9 @@ const partyOptions: PartyOption[] = [
 ];
 
 const PartiesProgram = () => {
+  const { isSignedIn, isLoading: authLoading, profile: clientProfile } = useClientAuth();
+  const [showBenefitsDialog, setShowBenefitsDialog] = useState(false);
+  const [autoFilledFields, setAutoFilledFields] = useState<Set<string>>(new Set());
   const [selectedPartyOption, setSelectedPartyOption] = useState<PartyOption | null>(null);
   const { config: cmsConfig, isLoading, refresh } = usePartiesPageConfig();
 

@@ -72,6 +72,9 @@ const defaultPackages = [
 ];
 
 const HomeschoolingProgram = () => {
+  const { isSignedIn, isLoading: authLoading, profile: clientProfile } = useClientAuth();
+  const [showBenefitsDialog, setShowBenefitsDialog] = useState(false);
+  const [autoFilledFields, setAutoFilledFields] = useState<Set<string>>(new Set());
   const { config, isLoading, refresh } = useHomeschoolingPageConfig();
 
   // Listen for CMS updates

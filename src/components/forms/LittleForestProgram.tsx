@@ -54,6 +54,9 @@ const littleForestSchema = z.object({
 type LittleForestFormData = z.infer<typeof littleForestSchema>;
 
 const LittleForestProgram = () => {
+  const { isSignedIn, isLoading: authLoading, profile: clientProfile } = useClientAuth();
+  const [showBenefitsDialog, setShowBenefitsDialog] = useState(false);
+  const [autoFilledFields, setAutoFilledFields] = useState<Set<string>>(new Set());
   const { config, pageConfig, isLoading: configLoading } = useLittleForestConfig();
   
   const [submitType, setSubmitType] = useState<'register' | 'pay'>('register');

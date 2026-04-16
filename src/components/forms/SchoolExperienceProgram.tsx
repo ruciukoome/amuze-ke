@@ -139,6 +139,9 @@ const defaultProgramDetails: ProgramDetail[] = [{
 }];
 
 const SchoolExperienceProgram = () => {
+  const { isSignedIn, isLoading: authLoading, profile: clientProfile } = useClientAuth();
+  const [showBenefitsDialog, setShowBenefitsDialog] = useState(false);
+  const [autoFilledFields, setAutoFilledFields] = useState<Set<string>>(new Set());
   const [selectedProgram, setSelectedProgram] = useState<string | null>(null);
   const { config, isLoading, refresh } = useSchoolAdventuresPageConfig();
 

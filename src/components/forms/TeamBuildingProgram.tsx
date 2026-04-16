@@ -140,6 +140,9 @@ const audienceTypes = [{
 }];
 
 const TeamBuildingProgram = () => {
+  const { isSignedIn, isLoading: authLoading, profile: clientProfile } = useClientAuth();
+  const [showBenefitsDialog, setShowBenefitsDialog] = useState(false);
+  const [autoFilledFields, setAutoFilledFields] = useState<Set<string>>(new Set());
   const { config: cmsConfig, isLoading, refresh } = useTeamBuildingPageConfig();
   const [selectedActivity, setSelectedActivity] = useState<ActivityDetail | null>(null);
 

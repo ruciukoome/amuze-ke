@@ -104,6 +104,9 @@ const defaultCircuits = [
 ];
 
 const KenyanExperiencesProgram = () => {
+  const { isSignedIn, isLoading: authLoading, profile: clientProfile } = useClientAuth();
+  const [showBenefitsDialog, setShowBenefitsDialog] = useState(false);
+  const [autoFilledFields, setAutoFilledFields] = useState<Set<string>>(new Set());
   const { config, isLoading, refresh } = useKenyanExperiencesPageConfig();
 
   // Listen for CMS updates
