@@ -79,16 +79,18 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
   const [totalCost, setTotalCost] = useState<number>(0);
   
   // Client auth for auto-fill
-  const { isSignedIn, profile: clientProfile } = useClientAuth();
+  const { isSignedIn, isLoading: authLoading, profile: clientProfile } = useClientAuth();
   const [showBenefitsDialog, setShowBenefitsDialog] = useState(false);
 
   // Show benefits dialog for non-signed-in users after a delay
   useEffect(() => {
-    if (!isSignedIn && !sessionStorage.getItem('benefits_dialog_dismissed')) {
+    if (authLoading) return;
+    if (isSignedIn) { setShowBenefitsDialog(false); return; }
+    if (!sessionStorage.getItem('benefits_dialog_dismissed')) {
       const timer = setTimeout(() => setShowBenefitsDialog(true), 4000);
       return () => clearTimeout(timer);
     }
-  }, [isSignedIn]);
+  }, [isSignedIn, authLoading]);
   useEffect(() => {
     const fetchPrograms = async () => {
       // Load available programs from calendar events
@@ -369,7 +371,7 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
           <Form {...form}>
             <SignUpBenefitsDialog open={showBenefitsDialog} onOpenChange={setShowBenefitsDialog} />
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-              {!isSignedIn && (
+              {!isSignedIn && !authLoading && (
                 <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 flex items-center justify-between">
                   <p className="text-sm text-muted-foreground">
                     <span className="font-medium text-foreground">Sign in with Google</span> to auto-fill your details and save time

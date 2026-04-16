@@ -73,15 +73,17 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
   const [showBenefitsDialog, setShowBenefitsDialog] = useState(false);
   
   // Client auth for auto-fill
-  const { isSignedIn, profile: clientProfile } = useClientAuth();
+  const { isSignedIn, isLoading: authLoading, profile: clientProfile } = useClientAuth();
 
   // Show benefits dialog for non-signed-in users after a delay
   useEffect(() => {
-    if (!isSignedIn && !sessionStorage.getItem('benefits_dialog_dismissed')) {
+    if (authLoading) return;
+    if (isSignedIn) { setShowBenefitsDialog(false); return; }
+    if (!sessionStorage.getItem('benefits_dialog_dismissed')) {
       const timer = setTimeout(() => setShowBenefitsDialog(true), 4000);
       return () => clearTimeout(timer);
     }
-  }, [isSignedIn]);
+  }, [isSignedIn, authLoading]);
 
   const calculatePrice = (selectedDates: string[], sessionTypes: Record<string, 'half' | 'full'>, activityType: 'camp' | 'archery' = 'camp', location?: string): number => {
     if (!config) return 0;
@@ -386,7 +388,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
       
       <SignUpBenefitsDialog open={showBenefitsDialog} onOpenChange={setShowBenefitsDialog} />
       
-      {!isSignedIn && (
+      {!isSignedIn && !authLoading && (
         <div className="mb-6 p-3 rounded-lg bg-primary/5 border border-primary/20 flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
             <span className="font-medium text-foreground">Sign in with Google</span> to auto-fill your details and save time
