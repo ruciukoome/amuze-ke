@@ -172,6 +172,26 @@ const TeamBuildingProgram = () => {
 
   const consent = watch("consent");
 
+  // Benefits dialog for non-signed-in users
+  useEffect(() => {
+    if (authLoading) return;
+    if (isSignedIn) { setShowBenefitsDialog(false); return; }
+    if (!sessionStorage.getItem('benefits_dialog_dismissed')) {
+      const timer = setTimeout(() => setShowBenefitsDialog(true), 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [isSignedIn, authLoading]);
+
+  // Auto-fill from profile
+  useEffect(() => {
+    if (clientProfile && isSignedIn) {
+      const filled = new Set<string>();
+      if (clientProfile.email) { setValue('email', clientProfile.email); filled.add('email'); }
+      if (clientProfile.phone) { setValue('phone', clientProfile.phone); filled.add('phone'); }
+      setAutoFilledFields(filled);
+    }
+  }, [clientProfile, isSignedIn, setValue]);
+
   const onSubmit = async (data: TeamBuildingFormData) => {
     // Security checks: prevent duplicates and rate limiting
     const securityCheck = await performSecurityChecks(data, 'team-building');

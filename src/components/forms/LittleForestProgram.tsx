@@ -101,6 +101,27 @@ const LittleForestProgram = () => {
   const watchChildren = watch('children');
   const watchConsent = watch('consent');
 
+  // Benefits dialog for non-signed-in users
+  useEffect(() => {
+    if (authLoading) return;
+    if (isSignedIn) { setShowBenefitsDialog(false); return; }
+    if (!sessionStorage.getItem('benefits_dialog_dismissed')) {
+      const timer = setTimeout(() => setShowBenefitsDialog(true), 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [isSignedIn, authLoading]);
+
+  // Auto-fill from profile
+  useEffect(() => {
+    if (clientProfile && isSignedIn) {
+      const filled = new Set<string>();
+      if (clientProfile.full_name) { setValue('parentName', clientProfile.full_name); filled.add('parentName'); }
+      if (clientProfile.email) { setValue('email', clientProfile.email); filled.add('email'); }
+      if (clientProfile.phone) { setValue('phone', clientProfile.phone); filled.add('phone'); }
+      setAutoFilledFields(filled);
+    }
+  }, [clientProfile, isSignedIn, setValue]);
+
   const handleDatesChange = useCallback(
     (childIndex: number, dates: string[]) => {
       setValue(`children.${childIndex}.selectedDates`, dates, { shouldDirty: true });
