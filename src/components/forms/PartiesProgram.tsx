@@ -599,14 +599,14 @@ const PartiesProgram = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="email" className="text-base font-medium">
-                    Email *
+                    Email *{autoFilledFields.has('email') && <AutoFilledBadge />}
                   </Label>
                   <Input id="email" type="email" {...register("email")} className="mt-2" placeholder="your@email.com" />
                   {errors.email && <p className="text-destructive text-sm mt-1">{errors.email.message}</p>}
                 </div>
                 <div>
                   <Label htmlFor="phone" className="text-base font-medium">
-                    Phone *
+                    Phone *{autoFilledFields.has('phone') && <AutoFilledBadge />}
                   </Label>
                   <Input id="phone" {...register("phone")} className="mt-2" placeholder="+254 700 000 000" />
                   {errors.phone && <p className="text-destructive text-sm mt-1">{errors.phone.message}</p>}
