@@ -381,7 +381,7 @@ const PartiesProgram = () => {
 
               <div>
                 <Label htmlFor="parentName" className="text-base font-medium">
-                  {cmsConfig?.formConfig?.fields?.parentName?.label || "Organizer Name"} *
+                  {cmsConfig?.formConfig?.fields?.parentName?.label || "Organizer Name"} *{autoFilledFields.has('parentName') && <AutoFilledBadge />}
                 </Label>
                 <Input
                   id="parentName"

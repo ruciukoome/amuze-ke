@@ -337,7 +337,7 @@ const HomeschoolingProgram = () => {
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               <div>
                 <Label htmlFor="parentName" className="text-base font-medium">
-                  {config?.formConfig?.fields?.parentName?.label || "Parent Name"} *
+                  {config?.formConfig?.fields?.parentName?.label || "Parent Name"} *{autoFilledFields.has('parentName') && <AutoFilledBadge />}
                 </Label>
                 <Input
                   id="parentName"

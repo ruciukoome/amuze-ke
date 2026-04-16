@@ -391,7 +391,7 @@ const KenyanExperiencesProgram = () => {
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               <div>
                 <Label htmlFor="parentLeader" className="text-base font-medium">
-                  {config?.formConfig?.fields?.leaderName?.label || "Parent/Leader Name"} *
+                  {config?.formConfig?.fields?.leaderName?.label || "Parent/Leader Name"} *{autoFilledFields.has('parentLeader') && <AutoFilledBadge />}
                 </Label>
                 <Input
                   id="parentLeader"

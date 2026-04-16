@@ -395,7 +395,7 @@ const LittleForestProgram = () => {
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
               <div>
-                <Label htmlFor="parentName" className="text-base font-medium">{config.fields.parentName.label}</Label>
+                <Label htmlFor="parentName" className="text-base font-medium">{config.fields.parentName.label}{autoFilledFields.has('parentName') && <AutoFilledBadge />}</Label>
                 <Input id="parentName" {...register('parentName')} className="mt-2" placeholder={config.fields.parentName.placeholder} />
                 {errors.parentName && <p className="text-destructive text-sm mt-1">{errors.parentName.message}</p>}
               </div>
