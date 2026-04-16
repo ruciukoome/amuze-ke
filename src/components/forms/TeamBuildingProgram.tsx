@@ -19,6 +19,7 @@ import { Link } from "react-router-dom";
 import adventureImage from "@/assets/adventure.jpg";
 import DatePickerField from "./DatePickerField";
 import { RefundPolicyDialog } from "./RefundPolicyDialog";
+import { ParticipationConsentDialog } from './ParticipationConsentDialog';
 import { leadsService } from '@/services/leadsService';
 import { performSecurityChecks, recordSubmission } from '@/services/formSecurityService';
 import { useTeamBuildingPageConfig } from '@/hooks/useTeamBuildingPageConfig';
@@ -39,7 +40,8 @@ const teamBuildingSchema = z.object({
   catering: z.boolean().default(false),
   email: z.string().email("Invalid email address"),
   phone: z.string().min(1, "Phone number is required").max(20),
-  consent: z.boolean().default(false)
+  consent: z.boolean().default(false),
+  participationConsent: z.literal(true, { errorMap: () => ({ message: 'You must read and accept the participation form' }) })
 });
 
 type TeamBuildingFormData = z.infer<typeof teamBuildingSchema>;
@@ -535,6 +537,20 @@ const TeamBuildingProgram = () => {
                   {errors.phone && <p className="text-destructive text-sm mt-1">{errors.phone.message}</p>}
                 </div>
               </div>
+
+              <Controller
+                name="participationConsent"
+                control={control}
+                render={({ field }) => (
+                  <ParticipationConsentDialog
+                    checked={field.value === true}
+                    onCheckedChange={(v) => field.onChange(v ? true : undefined)}
+                    error={errors.participationConsent?.message}
+                    variant="adult"
+                    eventName="Team Building"
+                  />
+                )}
+              />
 
               <div className="flex items-start space-x-3 pt-4">
                 <Controller name="consent" control={control} render={({ field }) => (

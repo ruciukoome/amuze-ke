@@ -21,6 +21,7 @@ import schoolsImage from "@/assets/schools.jpg";
 import DatePickerField from "./DatePickerField";
 import { ConsentDialog } from "./ConsentDialog";
 import { RefundPolicyDialog } from "./RefundPolicyDialog";
+import { ParticipationConsentDialog } from './ParticipationConsentDialog';
 import { leadsService } from "@/services/leadsService";
 import { useHomeschoolingPageConfig } from "@/hooks/useHomeschoolingPageConfig";
 import DynamicMedia from "@/components/content/DynamicMedia";
@@ -44,6 +45,7 @@ const homeschoolingSchema = z.object({
   email: z.string().email("Invalid email address"),
   phone: z.string().min(1, "Phone number is required").max(20),
   consent: z.boolean().default(false),
+  participationConsent: z.literal(true, { errorMap: () => ({ message: 'You must read and accept the participation form' }) }),
 });
 
 type HomeschoolingFormData = z.infer<typeof homeschoolingSchema>;
@@ -500,6 +502,20 @@ const HomeschoolingProgram = () => {
                   {errors.phone && <p className="text-destructive text-sm mt-1">{errors.phone.message}</p>}
                 </div>
               </div>
+
+              <Controller
+                name="participationConsent"
+                control={control}
+                render={({ field }) => (
+                  <ParticipationConsentDialog
+                    checked={field.value === true}
+                    onCheckedChange={(v) => field.onChange(v ? true : undefined)}
+                    error={errors.participationConsent?.message}
+                    variant="child"
+                    eventName="Homeschooling Program"
+                  />
+                )}
+              />
 
               <ConsentDialog
                 checked={consent}

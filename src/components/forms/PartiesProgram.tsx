@@ -21,6 +21,7 @@ import campingImage from "@/assets/camping.jpg";
 import adventureImage from "@/assets/adventure.jpg";
 import DatePickerField from "./DatePickerField";
 import { RefundPolicyDialog } from "./RefundPolicyDialog";
+import { ParticipationConsentDialog } from './ParticipationConsentDialog';
 import { leadsService } from '@/services/leadsService';
 import { performSecurityChecks, recordSubmission } from '@/services/formSecurityService';
 import { usePartiesPageConfig } from '@/hooks/usePartiesPageConfig';
@@ -51,6 +52,7 @@ const partiesSchema = z.object({
   email: z.string().email("Invalid email address"),
   phone: z.string().min(1, "Phone number is required").max(20),
   consent: z.boolean().default(false),
+  participationConsent: z.literal(true, { errorMap: () => ({ message: 'You must read and accept the participation form' }) })
 });
 
 type PartiesFormData = z.infer<typeof partiesSchema>;
@@ -612,6 +614,20 @@ const PartiesProgram = () => {
                   {errors.phone && <p className="text-destructive text-sm mt-1">{errors.phone.message}</p>}
                 </div>
               </div>
+
+              <Controller
+                name="participationConsent"
+                control={control}
+                render={({ field }) => (
+                  <ParticipationConsentDialog
+                    checked={field.value === true}
+                    onCheckedChange={(v) => field.onChange(v ? true : undefined)}
+                    error={errors.participationConsent?.message}
+                    variant="child"
+                    eventName="Party"
+                  />
+                )}
+              />
 
               <div className="flex items-start space-x-3 pt-4">
                 <Controller
