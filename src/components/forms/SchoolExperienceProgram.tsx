@@ -21,6 +21,7 @@ import schoolsImage from "@/assets/schools.jpg";
 import DatePickerField from "./DatePickerField";
 import { ConsentDialog } from "./ConsentDialog";
 import { RefundPolicyDialog } from "./RefundPolicyDialog";
+import { ParticipationConsentDialog } from './ParticipationConsentDialog';
 import { leadsService } from "@/services/leadsService";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useSchoolAdventuresPageConfig } from "@/hooks/useSchoolAdventuresPageConfig";
@@ -46,7 +47,8 @@ const schoolExperienceSchema = z.object({
   specialNeeds: z.string().max(500),
   email: z.string().email("Invalid email address"),
   phone: z.string().min(1, "Phone number is required").max(20),
-  consent: z.boolean().default(false)
+  consent: z.boolean().default(false),
+  participationConsent: z.literal(true, { errorMap: () => ({ message: 'You must read and accept the participation form' }) })
 });
 
 type SchoolExperienceFormData = z.infer<typeof schoolExperienceSchema>;
@@ -634,6 +636,19 @@ const SchoolExperienceProgram = () => {
               </div>
 
               <div className="space-y-4 pt-4 border-t">
+                <Controller
+                  name="participationConsent"
+                  control={control}
+                  render={({ field }) => (
+                    <ParticipationConsentDialog
+                      checked={field.value === true}
+                      onCheckedChange={(v) => field.onChange(v ? true : undefined)}
+                      error={errors.participationConsent?.message}
+                      variant="child"
+                      eventName="School Experience"
+                    />
+                  )}
+                />
                 <ConsentDialog 
                   checked={consent} 
                   onCheckedChange={checked => setValue("consent", checked as boolean)} 
