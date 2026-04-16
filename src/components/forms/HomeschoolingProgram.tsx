@@ -476,7 +476,7 @@ const HomeschoolingProgram = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="email" className="text-base font-medium">
-                    {config?.formConfig?.fields?.email?.label || "Email"} *
+                    {config?.formConfig?.fields?.email?.label || "Email"} *{autoFilledFields.has('email') && <AutoFilledBadge />}
                   </Label>
                   <Input 
                     id="email" 
@@ -489,7 +489,7 @@ const HomeschoolingProgram = () => {
                 </div>
                 <div>
                   <Label htmlFor="phone" className="text-base font-medium">
-                    {config?.formConfig?.fields?.phone?.label || "Phone Number"} *
+                    {config?.formConfig?.fields?.phone?.label || "Phone Number"} *{autoFilledFields.has('phone') && <AutoFilledBadge />}
                   </Label>
                   <Input 
                     id="phone" 
