@@ -44,6 +44,7 @@ import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import GoogleSignInButton from '@/components/GoogleSignInButton';
 import AutoFilledBadge from '@/components/ui/AutoFilledBadge';
+import { ParticipationConsentDialog } from '@/components/forms/ParticipationConsentDialog';
 
 // Define schemas for form validation
 const childSchema = z.object({
@@ -64,6 +65,7 @@ const formSchema = z.object({
   paymentMethod: z.enum(["card", "mpesa"], {
     required_error: "Please select a payment method",
   }),
+  participationConsent: z.literal(true, { errorMap: () => ({ message: 'You must read and accept the participation form' }) }),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -654,6 +656,24 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
                   )}
                 />
               </div>
+
+              <FormField
+                control={form.control}
+                name="participationConsent"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <ParticipationConsentDialog
+                        checked={field.value === true}
+                        onCheckedChange={(v) => field.onChange(v ? true : undefined)}
+                        error={form.formState.errors.participationConsent?.message}
+                        variant="child"
+                        eventName="Program Registration"
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
 
               <Button type="submit" className="w-full">
                 Complete Registration

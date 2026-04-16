@@ -14,6 +14,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import DatePickerField from './DatePickerField';
 import { ConsentDialog } from './ConsentDialog';
 import { RefundPolicyDialog } from './RefundPolicyDialog';
+import { ParticipationConsentDialog } from './ParticipationConsentDialog';
 import { differenceInYears } from 'date-fns';
 import { useCampFormConfig } from '@/hooks/useCampFormConfig';
 import { campRegistrationService } from '@/services/campRegistrationService';
@@ -47,7 +48,8 @@ const holidayCampSchema = z.object({
   emergencyContact: z.string().min(1, 'Emergency contact is required').max(100),
   email: z.string().email('Invalid email address'),
   phone: z.string().min(1, 'Phone number is required').max(20),
-  consent: z.boolean().default(false)
+  consent: z.boolean().default(false),
+  participationConsent: z.literal(true, { errorMap: () => ({ message: 'You must read and accept the participation form' }) })
 });
 
 type HolidayCampFormData = z.infer<typeof holidayCampSchema>;
@@ -600,6 +602,20 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
             {errors.phone && <p className="text-destructive text-sm mt-1">{errors.phone.message}</p>}
           </div>
         </div>
+
+        <Controller
+          name="participationConsent"
+          control={control}
+          render={({ field }) => (
+            <ParticipationConsentDialog
+              checked={field.value === true}
+              onCheckedChange={(v) => field.onChange(v ? true : undefined)}
+              error={errors.participationConsent?.message}
+              variant="child"
+              eventName={campTitle}
+            />
+          )}
+        />
 
         <ConsentDialog checked={consent} onCheckedChange={checked => setValue('consent', checked)} error={errors.consent?.message} />
 

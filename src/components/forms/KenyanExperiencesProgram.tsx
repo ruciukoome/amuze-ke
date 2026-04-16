@@ -20,6 +20,7 @@ import { Link } from "react-router-dom";
 import adventureImage from "@/assets/adventure.jpg";
 import { ConsentDialog } from "./ConsentDialog";
 import { RefundPolicyDialog } from "./RefundPolicyDialog";
+import { ParticipationConsentDialog } from './ParticipationConsentDialog';
 import DatePickerField from "./DatePickerField";
 import { leadsService } from "@/services/leadsService";
 import { invoiceService } from "@/services/invoiceService";
@@ -45,6 +46,7 @@ const kenyanExperiencesSchema = z.object({
   email: z.string().email("Invalid email address"),
   phone: z.string().min(1, "Phone number is required").max(20),
   consent: z.boolean().default(false),
+  participationConsent: z.literal(true, { errorMap: () => ({ message: 'You must read and accept the participation form' }) }),
 });
 
 type KenyanExperiencesFormData = z.infer<typeof kenyanExperiencesSchema>;
@@ -597,6 +599,20 @@ const KenyanExperiencesProgram = () => {
                   {errors.phone && <p className="text-destructive text-sm mt-1">{errors.phone.message}</p>}
                 </div>
               </div>
+
+              <Controller
+                name="participationConsent"
+                control={control}
+                render={({ field }) => (
+                  <ParticipationConsentDialog
+                    checked={field.value === true}
+                    onCheckedChange={(v) => field.onChange(v ? true : undefined)}
+                    error={errors.participationConsent?.message}
+                    variant="child"
+                    eventName="Kenyan Experience"
+                  />
+                )}
+              />
 
               <ConsentDialog
                 checked={consent}
