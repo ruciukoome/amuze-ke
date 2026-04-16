@@ -90,7 +90,7 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
       const timer = setTimeout(() => setShowBenefitsDialog(true), 4000);
       return () => clearTimeout(timer);
     }
-  }, [isSignedIn]);
+  }, [isSignedIn, authLoading]);
   useEffect(() => {
     const fetchPrograms = async () => {
       // Load available programs from calendar events
@@ -371,7 +371,7 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
           <Form {...form}>
             <SignUpBenefitsDialog open={showBenefitsDialog} onOpenChange={setShowBenefitsDialog} />
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-              {!isSignedIn && (
+              {!isSignedIn && !authLoading && (
                 <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 flex items-center justify-between">
                   <p className="text-sm text-muted-foreground">
                     <span className="font-medium text-foreground">Sign in with Google</span> to auto-fill your details and save time
