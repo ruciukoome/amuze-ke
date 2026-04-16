@@ -1,4 +1,8 @@
 import React, { useState, useEffect } from "react";
+import { useClientAuth } from '@/hooks/useClientAuth';
+import SignUpBenefitsDialog from '@/components/SignUpBenefitsDialog';
+import GoogleSignInButton from '@/components/GoogleSignInButton';
+import AutoFilledBadge from '@/components/ui/AutoFilledBadge';
 import { useForm, Controller, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
