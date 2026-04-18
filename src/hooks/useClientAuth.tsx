@@ -11,6 +11,9 @@ interface ClientAuthContextType {
   isSignedIn: boolean;
   signInWithGoogle: () => Promise<void>;
   signInWithIdToken: (token: string) => Promise<void>;
+  signInWithEmail: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signUpWithEmail: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
+  resetPassword: (email: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
