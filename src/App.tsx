@@ -104,6 +104,7 @@ function App() {
               
               {/* Client Profile */}
               <Route path="/my-profile" element={<ClientProfile />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
               
               {/* Blog */}
               <Route path="/blog" element={<Blog />} />
