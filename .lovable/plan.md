@@ -1,54 +1,55 @@
 
 
-## Goal
+## Investigation
 
-Add email/password sign-up and sign-in alongside the existing Google sign-in, so clients without Google accounts can still register, save their profile, and benefit from one-time consent + auto-fill.
+The user is asking whether the password reset flow will work correctly on the production domain `amuse.co.ke`. Let me check what's already in place and what needs to be verified/changed.
 
-## Approach
+### What exists now (from `src/pages/ResetPassword.tsx` and `src/hooks/useClientAuth.tsx`)
 
-Supabase Auth already supports email/password out of the box — no migration needed. The `client_profiles` table is keyed on `auth_user_id`, so it works for both Google and email users without changes.
+1. **Reset password page**: `/reset-password` route is registered in `src/App.tsx` and renders `ResetPassword.tsx`. The page:
+   - Listens for the Supabase `PASSWORD_RECOVERY` event
+   - Shows a "set new password" form with confirm field + Zod validation
+   - Calls `supabase.auth.updateUser({ password })`
+   - Redirects to `/` on success
+   - Shows an "invalid/expired link" message if no recovery session is detected
 
-We'll extend the existing auth surface (hook + dialog) to support a second sign-in method, and let users pick.
+2. **Reset request**: `useClientAuth.resetPassword(email)` calls `supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/reset-password' })`.
 
-## Changes
+So the **page exists** and the **redirect URL is dynamic** — it uses whatever origin the user is on when they click "Forgot password". If they request the reset from `https://amuse.co.ke`, the link in the email will return them to `https://amuse.co.ke/reset-password`.
 
-### 1. `src/hooks/useClientAuth.tsx`
-Add three methods to the context:
-- `signUpWithEmail(email, password, fullName)` — calls `supabase.auth.signUp()` with `emailRedirectTo: window.location.origin + window.location.pathname` and passes `full_name` in `options.data` so it lands in `user_metadata` (the existing `fetchProfile` flow auto-creates the `client_profiles` row from this).
-- `signInWithEmail(email, password)` — calls `supabase.auth.signInWithPassword()`.
-- `resetPassword(email)` — calls `supabase.auth.resetPasswordForEmail()` with `redirectTo: window.location.origin + '/reset-password'`.
+### What still needs to be done for production
 
-All three return `{ error }` so the UI can show toast messages.
+For the reset link to actually work on `amuse.co.ke`, two things must be configured in Supabase Auth settings (Cloud → Auth → URL Configuration):
 
-### 2. New: `src/components/EmailAuthDialog.tsx`
-A dialog with three tabs (using existing `Tabs` component): **Sign In**, **Sign Up**, **Forgot Password**.
-- Sign In: email + password → `signInWithEmail`
-- Sign Up: full name + email + password (min 8 chars) → `signUpWithEmail`, shows "Check your email to confirm" message on success
-- Forgot Password: email → `resetPassword`, shows confirmation message
-- Zod validation on all forms
-- Closes on successful sign-in / sign-up
+1. **Site URL** must be set to `https://amuse.co.ke` (production domain).
+2. **Redirect URLs** allowlist must include:
+   - `https://amuse.co.ke/reset-password`
+   - `https://amuse.co.ke/**` (recommended wildcard so OAuth + signup confirmation also work)
+   - The current Lovable preview URL (so testing keeps working)
 
-### 3. New: `src/pages/ResetPassword.tsx` + route in `App.tsx`
-Public route at `/reset-password`. Reads recovery token from URL hash, shows a "set new password" form, calls `supabase.auth.updateUser({ password })`, then redirects to `/`.
+If the redirect URL is not in the allowlist, Supabase will silently fall back to the Site URL, and the recovery token may not arrive at `/reset-password` correctly.
 
-### 4. Update `src/components/SignUpBenefitsDialog.tsx`
-Add a second button below "Sign in with Google":
-```
-─── or ───
-[Sign in / Sign up with email]
-```
-Clicking it closes the benefits dialog and opens the new `EmailAuthDialog`.
+### Optional polish
 
-### 5. Update `src/components/GoogleSignInButton.tsx` (or wrap it)
-Where the form's inline guest banner currently shows only the Google button, add a secondary "Use email instead" link that opens `EmailAuthDialog`. This keeps the Google-first hierarchy but gives non-Google users a clear path.
+- The current `ResetPassword.tsx` redirects to `/` after success. That's fine but we could redirect to `/my-profile` instead so signed-in users land somewhere useful. (Skip unless the user wants it.)
 
-### 6. Auth confirmation note
-Email sign-up requires email verification by default in Supabase. The benefits dialog and sign-up tab will both note: "We'll send you a confirmation link." If the user wants to skip verification, they can disable it in Cloud → Auth settings — we'll mention this option but default to verification on.
+## Plan
 
-## Files
+This is mostly a configuration check — the code is already correct. Two small actions:
 
-- **Create**: `src/components/EmailAuthDialog.tsx`, `src/pages/ResetPassword.tsx`
-- **Edit**: `src/hooks/useClientAuth.tsx`, `src/components/SignUpBenefitsDialog.tsx`, `src/components/GoogleSignInButton.tsx`, `src/App.tsx` (add route)
+### 1. Confirm code is production-ready (no changes needed)
+- `/reset-password` route exists ✓
+- `resetPasswordForEmail` uses dynamic origin ✓
+- Page handles `PASSWORD_RECOVERY` event and updates password ✓
+- Invalid/expired token shows a clear message ✓
 
-No DB migration. No design-token changes. The existing `client_profiles` auto-create flow in `useClientAuth` already handles email users because it reads `user_metadata.full_name` and `user_metadata.email`, which `signUp({ options: { data: { full_name } } })` populates.
+### 2. Action required by the user in Cloud → Auth settings
+After the site is published to `amuse.co.ke`:
+- Set **Site URL** to `https://amuse.co.ke`
+- Add to **Redirect URLs** allowlist:
+  - `https://amuse.co.ke/reset-password`
+  - `https://amuse.co.ke/**`
+  - Keep the existing Lovable preview URL too
+
+No file edits are required. I'll confirm this in chat and provide the exact values to add.
 
