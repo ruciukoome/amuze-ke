@@ -1,51 +1,54 @@
 
 
-## Problem
+## Goal
 
-After signing in via Google One Tap, visiting a registration form (e.g., Easter Camp) still shows:
-1. The **"Sign in with Google" inline prompt** in the form (the banner at the top of the form)
-2. The **"Sign Up Benefits" dialog** after 4 seconds
+Add email/password sign-up and sign-in alongside the existing Google sign-in, so clients without Google accounts can still register, save their profile, and benefit from one-time consent + auto-fill.
 
-This happens because the form checks `isSignedIn` immediately on mount, but auth state is still loading at that point (`isSignedIn` is temporarily `false`). By the time auth resolves, the dialog timer is already set and the sign-in banner is already rendered.
+## Approach
 
-The navbar itself is correct — it has no sign-in button and properly guards the profile dropdown with `!authLoading && isSignedIn`.
+Supabase Auth already supports email/password out of the box — no migration needed. The `client_profiles` table is keyed on `auth_user_id`, so it works for both Google and email users without changes.
 
-## Fix
+We'll extend the existing auth surface (hook + dialog) to support a second sign-in method, and let users pick.
 
-Apply the `authLoading` guard to both `HolidayCampForm.tsx` and `ProgramRegistrationForm.tsx`:
+## Changes
 
-### 1. HolidayCampForm.tsx
+### 1. `src/hooks/useClientAuth.tsx`
+Add three methods to the context:
+- `signUpWithEmail(email, password, fullName)` — calls `supabase.auth.signUp()` with `emailRedirectTo: window.location.origin + window.location.pathname` and passes `full_name` in `options.data` so it lands in `user_metadata` (the existing `fetchProfile` flow auto-creates the `client_profiles` row from this).
+- `signInWithEmail(email, password)` — calls `supabase.auth.signInWithPassword()`.
+- `resetPassword(email)` — calls `supabase.auth.resetPasswordForEmail()` with `redirectTo: window.location.origin + '/reset-password'`.
 
-- **Destructure `isLoading: authLoading`** from `useClientAuth()` (currently only gets `isSignedIn` and `profile`)
-- **Benefits dialog timer**: Change the `useEffect` to wait for `authLoading` to resolve before starting the 4-second timer. Auto-close the dialog if `isSignedIn` becomes true.
-- **Inline sign-in banner**: Change `{!isSignedIn && (` to `{!isSignedIn && !authLoading && (` so it doesn't flash while auth is loading.
+All three return `{ error }` so the UI can show toast messages.
 
-### 2. ProgramRegistrationForm.tsx
+### 2. New: `src/components/EmailAuthDialog.tsx`
+A dialog with three tabs (using existing `Tabs` component): **Sign In**, **Sign Up**, **Forgot Password**.
+- Sign In: email + password → `signInWithEmail`
+- Sign Up: full name + email + password (min 8 chars) → `signUpWithEmail`, shows "Check your email to confirm" message on success
+- Forgot Password: email → `resetPassword`, shows confirmation message
+- Zod validation on all forms
+- Closes on successful sign-in / sign-up
 
-- Same three changes as above: destructure `authLoading`, guard the timer, and guard the inline sign-in section.
+### 3. New: `src/pages/ResetPassword.tsx` + route in `App.tsx`
+Public route at `/reset-password`. Reads recovery token from URL hash, shows a "set new password" form, calls `supabase.auth.updateUser({ password })`, then redirects to `/`.
 
-### Changes summary
-
+### 4. Update `src/components/SignUpBenefitsDialog.tsx`
+Add a second button below "Sign in with Google":
 ```
-Before (both forms):
-  useEffect(() => {
-    if (!isSignedIn && !sessionStorage...) {
-      const timer = setTimeout(...)
-    }
-  }, [isSignedIn]);
-
-After:
-  useEffect(() => {
-    if (authLoading) return;
-    if (isSignedIn) { setShowBenefitsDialog(false); return; }
-    if (!sessionStorage...) {
-      const timer = setTimeout(...)
-    }
-  }, [isSignedIn, authLoading]);
-
-Before: {!isSignedIn && (<sign-in banner>)}
-After:  {!isSignedIn && !authLoading && (<sign-in banner>)}
+─── or ───
+[Sign in / Sign up with email]
 ```
+Clicking it closes the benefits dialog and opens the new `EmailAuthDialog`.
 
-Two files modified. No new files. No design changes.
+### 5. Update `src/components/GoogleSignInButton.tsx` (or wrap it)
+Where the form's inline guest banner currently shows only the Google button, add a secondary "Use email instead" link that opens `EmailAuthDialog`. This keeps the Google-first hierarchy but gives non-Google users a clear path.
+
+### 6. Auth confirmation note
+Email sign-up requires email verification by default in Supabase. The benefits dialog and sign-up tab will both note: "We'll send you a confirmation link." If the user wants to skip verification, they can disable it in Cloud → Auth settings — we'll mention this option but default to verification on.
+
+## Files
+
+- **Create**: `src/components/EmailAuthDialog.tsx`, `src/pages/ResetPassword.tsx`
+- **Edit**: `src/hooks/useClientAuth.tsx`, `src/components/SignUpBenefitsDialog.tsx`, `src/components/GoogleSignInButton.tsx`, `src/App.tsx` (add route)
+
+No DB migration. No design-token changes. The existing `client_profiles` auto-create flow in `useClientAuth` already handles email users because it reads `user_metadata.full_name` and `user_metadata.email`, which `signUp({ options: { data: { full_name } } })` populates.
 
