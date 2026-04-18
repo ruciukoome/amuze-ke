@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useClientAuth } from '@/hooks/useClientAuth';
-import { Zap, Tag, Sparkles, Shield, X } from 'lucide-react';
+import { Zap, Tag, Sparkles, Shield, X, Mail } from 'lucide-react';
+import EmailAuthDialog from './EmailAuthDialog';
 
 interface SignUpBenefitsDialogProps {
   open: boolean;
