@@ -306,10 +306,14 @@ export const financialReportService = {
       }
     });
 
-    // Populate with payment data — payments table is source of truth for revenue
+    // Populate with payment data — payments table is one source of revenue
     const campRegIds = new Set(campRegistrations.map(r => r.id));
+    const paymentLinkedRegIds = new Set<string>();
     payments.filter(p => p.status === 'completed').forEach(p => {
       const dateKey = format(parseISO(p.payment_date), 'yyyy-MM-dd');
+      if (p.registration_id && campRegIds.has(p.registration_id)) {
+        paymentLinkedRegIds.add(p.registration_id);
+      }
       if (dailyData[dateKey]) {
         dailyData[dateKey].paymentsReceived++;
         dailyData[dateKey].paymentsAmount += Number(p.amount);
@@ -320,15 +324,20 @@ export const financialReportService = {
       }
     });
 
-    // Track registration count (not revenue, just count)
+    // Track registration count, plus add paid-camp-registration revenue (matches Dashboard)
     campRegistrations.forEach(reg => {
       const dateKey = format(parseISO(reg.created_at!), 'yyyy-MM-dd');
-      if (dailyData[dateKey]) {
-        dailyData[dateKey].campRegistrations++;
+      if (!dailyData[dateKey]) return;
+      dailyData[dateKey].campRegistrations++;
+      // Add paid registration revenue if not already represented in payments
+      if ((reg as any).payment_status === 'paid' && !paymentLinkedRegIds.has(reg.id!)) {
+        const amt = Number((reg as any).total_amount || 0);
+        dailyData[dateKey].campRevenue += amt;
+        dailyData[dateKey].paymentsAmount += amt;
       }
     });
 
-    // Total revenue = payments amount (single source of truth)
+    // Total revenue = payments amount + paid camp registrations (matches Dashboard)
     Object.values(dailyData).forEach(day => {
       day.totalRevenue = day.paymentsAmount;
     });
