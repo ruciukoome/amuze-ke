@@ -54,6 +54,9 @@ export interface ARAgingSummary {
   days90plus: number;
   total: number;
   items: ARAgingItem[];
+  // Attended-but-unpaid collections (matches Dashboard "Total Outstanding")
+  attendedUnpaidTotal: number;
+  attendedUnpaidCount: number;
 }
 
 export interface DailySalesData {
@@ -130,15 +133,35 @@ export const financialReportService = {
              (e.status === 'approved' || e.status === 'paid');
     });
 
-    // Revenue from payments table (single source of truth)
+    // Revenue from payments table
     const paymentRevenue = filteredPayments.reduce((sum, p) => sum + Number(p.amount), 0);
 
     // For breakdown: split payments linked to camp registrations vs other
     const campRegIds = new Set(campRegistrations.map(r => r.id));
+    const paymentLinkedRegIds = new Set(
+      filteredPayments
+        .filter(p => p.registration_id && campRegIds.has(p.registration_id))
+        .map(p => p.registration_id as string)
+    );
     const campPaymentRevenue = filteredPayments
       .filter(p => (p.registration_id && campRegIds.has(p.registration_id)) || p.source === 'camp_registration')
       .reduce((sum, p) => sum + Number(p.amount), 0);
     const otherPaymentRevenue = paymentRevenue - campPaymentRevenue;
+
+    // Add camp registrations marked payment_status='paid' that DO NOT have a corresponding payment row
+    // (avoid double-counting). This matches the Dashboard's source of truth.
+    const paidCampRegRevenue = campRegistrations
+      .filter(r => {
+        if ((r as any).payment_status !== 'paid') return false;
+        if (paymentLinkedRegIds.has(r.id!)) return false; // already counted via payments
+        // Filter by created_at within range
+        const createdAt = r.created_at ? parseISO(r.created_at) : null;
+        return createdAt ? isWithinInterval(createdAt, { start: dateRange.startDate, end: dateRange.endDate }) : false;
+      })
+      .reduce((sum, r) => sum + Number((r as any).total_amount || 0), 0);
+
+    // Combined camp revenue = payments-linked camp + paid registrations not yet in payments
+    const combinedCampRevenue = campPaymentRevenue + paidCampRegRevenue;
 
     // Invoice revenue for reference only (not counted in total to avoid double-counting)
     const invoiceRevenue = filteredInvoices.reduce((sum, inv) => sum + Number(inv.total_amount), 0);
@@ -151,13 +174,13 @@ export const financialReportService = {
     });
 
     const totalExpenses = Object.values(expensesByCategory).reduce((sum, val) => sum + val, 0);
-    const totalRevenue = paymentRevenue;
+    const totalRevenue = paymentRevenue + paidCampRegRevenue;
 
     return {
       revenue: {
         invoices: invoiceRevenue,
         payments: otherPaymentRevenue,
-        campRegistrations: campPaymentRevenue,
+        campRegistrations: combinedCampRevenue,
         total: totalRevenue,
       },
       expenses: {
