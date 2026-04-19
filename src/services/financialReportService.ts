@@ -324,7 +324,7 @@ export const financialReportService = {
     // ---- 3) Combine + apply activity filter
     let items = [...invoiceItems, ...collectionItems];
     if (hasActivityFilter) {
-      items = items.filter(it => matchesActivity(it.activityName));
+      items = items.filter(it => itemMatchesActivity(it.activityName));
     }
     items.sort((a, b) => b.daysOverdue - a.daysOverdue);
 
