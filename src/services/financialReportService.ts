@@ -5,7 +5,7 @@ import { format, parseISO, differenceInDays, startOfDay, endOfDay, subDays, isWi
 import { saveAs } from 'file-saver';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { matchesActivity } from '@/lib/activityCategories';
+import { matchesActivity, ACTIVITY_CATEGORIES } from '@/lib/activityCategories';
 
 const financialService = FinancialService.getInstance();
 
@@ -674,49 +674,131 @@ export const financialReportService = {
     saveAs(blob, filename || `daily-sales-${format(new Date(), 'yyyy-MM-dd')}.csv`);
   },
 
-  // Generate Activity-level Profit & Loss
-  async generateActivityProfitLoss(dateRange: DateRange, activities?: string[]): Promise<Array<{ activity: string; revenue: number; expenses: number; netProfit: number }>> {
+  // Generate Activity-level Profit & Loss with both ACTUAL (collected) and
+  // POTENTIAL (billed/expected) revenue per activity. Activities are rolled
+  // up using the alias-aware matcher so DB values like "mid-term-feb-march"
+  // are grouped under "Mid-Term Camp".
+  async generateActivityProfitLoss(
+    dateRange: DateRange,
+    activities?: string[],
+  ): Promise<Array<{
+    activity: string;
+    revenue: number;        // alias for actualRevenue (back-compat)
+    actualRevenue: number;
+    potentialRevenue: number;
+    outstanding: number;
+    expenses: number;
+    netProfit: number;        // actual - expenses
+    potentialNetProfit: number; // potential - expenses
+  }>> {
     const { payments, expenses, campRegistrations } = await this.fetchFinancialData(dateRange, activities);
 
-    // Revenue by activity using payments table as source of truth
-    const revenueByActivity: Record<string, number> = {};
-    
-    // Build a map of registration_id -> camp_type
-    const regCampTypeMap: Record<string, string> = {};
+    // Pull pending collections (attended-but-unpaid) for outstanding by activity
+    let pendingCollections: Array<{ camp_type: string | null; amount_due: number; amount_paid: number }> = [];
+    if (isSupabaseAvailable() && supabase) {
+      const { data } = await supabase
+        .from('accounts_action_items' as any)
+        .select('camp_type, amount_due, amount_paid')
+        .eq('status', 'pending');
+      pendingCollections = (data || []) as any[];
+    }
+
+    // Resolve a raw activity value (e.g. "mid-term-feb-march") to the friendly
+    // category label managed by the admin (e.g. "Mid-Term Camp"). Falls back
+    // to the raw value if no managed category matches.
+    const knownLabels = [...ACTIVITY_CATEGORIES];
+    const resolveLabel = (raw?: string | null): string => {
+      const v = (raw || '').trim();
+      if (!v) return 'Other';
+      const hit = knownLabels.find(label => matchesActivity(v, [label]));
+      return hit || v;
+    };
+
+    const ensure = (
+      bucket: Record<string, { actualRevenue: number; potentialRevenue: number; expenses: number; outstanding: number }>,
+      key: string,
+    ) => {
+      if (!bucket[key]) bucket[key] = { actualRevenue: 0, potentialRevenue: 0, expenses: 0, outstanding: 0 };
+      return bucket[key];
+    };
+
+    const byActivity: Record<string, { actualRevenue: number; potentialRevenue: number; expenses: number; outstanding: number }> = {};
+
+    // Build registration_id -> activity label map from camp registrations
+    const regActivityMap: Record<string, string> = {};
     campRegistrations.forEach(reg => {
-      regCampTypeMap[reg.id] = (reg as any).camp_type || 'Unknown';
+      regActivityMap[reg.id!] = resolveLabel((reg as any).camp_type);
     });
 
-    // All completed payments in date range
-    payments.filter(p => p.status === 'completed' && isWithinInterval(parseISO(p.payment_date), { start: dateRange.startDate, end: dateRange.endDate })).forEach(p => {
-      let activity = 'Other';
-      if (p.registration_id && regCampTypeMap[p.registration_id]) {
-        activity = regCampTypeMap[p.registration_id];
+    // ---- ACTUAL revenue: completed payments in range
+    const completedPayments = payments.filter(
+      p => p.status === 'completed' &&
+        isWithinInterval(parseISO(p.payment_date), { start: dateRange.startDate, end: dateRange.endDate }),
+    );
+    const paymentLinkedRegIds = new Set<string>();
+    completedPayments.forEach(p => {
+      let label = 'Other';
+      if (p.registration_id && regActivityMap[p.registration_id]) {
+        label = regActivityMap[p.registration_id];
+        paymentLinkedRegIds.add(p.registration_id);
       } else if (p.program_name) {
-        activity = p.program_name;
+        label = resolveLabel(p.program_name);
       }
-      revenueByActivity[activity] = (revenueByActivity[activity] || 0) + Number(p.amount);
+      ensure(byActivity, label).actualRevenue += Number(p.amount);
     });
 
-    // Expenses by category (category maps to activity)
-    const expensesByActivity: Record<string, number> = {};
+    // Add paid camp registrations not yet linked to a payment row (matches Dashboard logic)
+    campRegistrations.forEach(r => {
+      if ((r as any).payment_status !== 'paid') return;
+      if (paymentLinkedRegIds.has(r.id!)) return;
+      const created = r.created_at ? parseISO(r.created_at) : null;
+      if (!created || !isWithinInterval(created, { start: dateRange.startDate, end: dateRange.endDate })) return;
+      const label = regActivityMap[r.id!] || 'Other';
+      ensure(byActivity, label).actualRevenue += Number((r as any).total_amount || 0);
+    });
+
+    // ---- POTENTIAL revenue: every registration's billed total (created in range)
+    campRegistrations.forEach(r => {
+      const created = r.created_at ? parseISO(r.created_at) : null;
+      if (!created || !isWithinInterval(created, { start: dateRange.startDate, end: dateRange.endDate })) return;
+      const label = regActivityMap[r.id!] || 'Other';
+      ensure(byActivity, label).potentialRevenue += Number((r as any).total_amount || 0);
+    });
+
+    // ---- OUTSTANDING per activity from pending collections (alias-aware)
+    pendingCollections.forEach(c => {
+      const balance = Number(c.amount_due || 0) - Number(c.amount_paid || 0);
+      if (balance <= 0) return;
+      // Honor the activity filter if one was applied
+      if (activities && activities.length > 0 && !matchesActivity(c.camp_type, activities)) return;
+      const label = resolveLabel(c.camp_type);
+      ensure(byActivity, label).outstanding += balance;
+    });
+
+    // ---- Expenses by category (already filtered upstream by activity)
     expenses
-      .filter(e => (e.status === 'approved' || e.status === 'paid') && isWithinInterval(parseISO(e.expense_date), { start: dateRange.startDate, end: dateRange.endDate }))
+      .filter(e => (e.status === 'approved' || e.status === 'paid') &&
+        isWithinInterval(parseISO(e.expense_date), { start: dateRange.startDate, end: dateRange.endDate }))
       .forEach(exp => {
-        const category = exp.category || 'Uncategorized';
-        expensesByActivity[category] = (expensesByActivity[category] || 0) + Number(exp.amount);
+        const label = resolveLabel(exp.category);
+        ensure(byActivity, label).expenses += Number(exp.amount);
       });
 
-    // Merge all activities
-    const allActivities = new Set([...Object.keys(revenueByActivity), ...Object.keys(expensesByActivity)]);
-    const result = Array.from(allActivities).map(activity => {
-      const revenue = revenueByActivity[activity] || 0;
-      const activityExpenses = expensesByActivity[activity] || 0;
-      return { activity, revenue, expenses: activityExpenses, netProfit: revenue - activityExpenses };
-    });
+    // Merge & shape
+    const result = Object.entries(byActivity).map(([activity, v]) => ({
+      activity,
+      revenue: v.actualRevenue, // back-compat
+      actualRevenue: v.actualRevenue,
+      potentialRevenue: v.potentialRevenue,
+      outstanding: v.outstanding,
+      expenses: v.expenses,
+      netProfit: v.actualRevenue - v.expenses,
+      potentialNetProfit: v.potentialRevenue - v.expenses,
+    }));
 
-    return result.sort((a, b) => b.revenue - a.revenue);
+    return result.sort((a, b) => Math.max(b.actualRevenue, b.potentialRevenue) - Math.max(a.actualRevenue, a.potentialRevenue));
   },
+
 
   // Generate Potential vs Actual revenue analysis
   // Outstanding now uses accounts_action_items (matches Dashboard "Total Outstanding")
