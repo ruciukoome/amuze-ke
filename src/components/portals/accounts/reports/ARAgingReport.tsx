@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -15,8 +15,9 @@ import {
   ResponsiveContainer,
   Cell,
 } from 'recharts';
-import { financialReportService, ARAgingSummary } from '@/services/financialReportService';
+import { financialReportService, ARAgingSummary, ARAgingItem } from '@/services/financialReportService';
 import { format, parseISO } from 'date-fns';
+import AgingBucketDialog from './AgingBucketDialog';
 
 const AGING_COLORS = {
   current: 'hsl(142, 76%, 36%)',
@@ -26,18 +27,26 @@ const AGING_COLORS = {
   '90+': 'hsl(0, 84%, 60%)',
 };
 
-const ARAgingReport: React.FC = () => {
+type BucketKey = ARAgingItem['agingBucket'];
+
+interface ARAgingReportProps {
+  activities?: string[];
+}
+
+const ARAgingReport: React.FC<ARAgingReportProps> = ({ activities = [] }) => {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<ARAgingSummary | null>(null);
+  const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
 
   useEffect(() => {
     loadData();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(activities)]);
 
   const loadData = async () => {
     setLoading(true);
     try {
-      const agingData = await financialReportService.generateARAgingReport();
+      const agingData = await financialReportService.generateARAgingReport(activities);
       setData(agingData);
     } catch (error) {
       console.error('Error loading AR aging data:', error);
