@@ -5,7 +5,7 @@ import { format, parseISO, differenceInDays, startOfDay, endOfDay, subDays, isWi
 import { saveAs } from 'file-saver';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { matchesActivity } from '@/lib/activityCategories';
+import { matchesActivity, ACTIVITY_CATEGORIES } from '@/lib/activityCategories';
 
 const financialService = FinancialService.getInstance();
 
@@ -706,7 +706,7 @@ export const financialReportService = {
     // Resolve a raw activity value (e.g. "mid-term-feb-march") to the friendly
     // category label managed by the admin (e.g. "Mid-Term Camp"). Falls back
     // to the raw value if no managed category matches.
-    const knownLabels = ACTIVITY_CATEGORIES_FOR_ROLLUP();
+    const knownLabels = [...ACTIVITY_CATEGORIES];
     const resolveLabel = (raw?: string | null): string => {
       const v = (raw || '').trim();
       if (!v) return 'Other';
