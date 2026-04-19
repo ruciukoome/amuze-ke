@@ -208,21 +208,34 @@ const ARAgingReport: React.FC = () => {
         </Card>
       </div>
 
-      {/* Total Outstanding */}
-      <Card className="bg-muted/30">
-        <CardContent className="py-4">
-          <div className="flex items-center justify-between">
+      {/* Total Outstanding - split into Invoiced vs Attended-Unpaid */}
+      <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
+        <Card className="bg-muted/30">
+          <CardContent className="py-4">
             <div>
-              <p className="text-sm font-medium text-muted-foreground">Total Outstanding Balance</p>
+              <p className="text-sm font-medium text-muted-foreground">Total Invoiced Outstanding</p>
               <p className="text-3xl font-bold text-foreground">{formatCurrency(data.total)}</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                From {data.items.length} unpaid invoice{data.items.length === 1 ? '' : 's'}
+              </p>
             </div>
-            <div className="text-right">
-              <p className="text-sm font-medium text-muted-foreground">Total Invoices</p>
-              <p className="text-3xl font-bold text-foreground">{data.items.length}</p>
+          </CardContent>
+        </Card>
+        <Card className="bg-muted/30 border-destructive/30">
+          <CardContent className="py-4">
+            <div>
+              <p className="text-sm font-medium text-muted-foreground">Attended but Unpaid (Collections)</p>
+              <p className="text-3xl font-bold text-destructive">{formatCurrency(data.attendedUnpaidTotal)}</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {data.attendedUnpaidCount} pending collection{data.attendedUnpaidCount === 1 ? '' : 's'}
+              </p>
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </div>
+      <p className="text-xs text-muted-foreground -mt-2 px-1">
+        Invoiced outstanding tracks formal invoices. Collections track attended-but-unpaid registrations (matches Dashboard "Total Outstanding").
+      </p>
 
       {/* Chart and Details */}
       <div className="grid gap-6 lg:grid-cols-2">
