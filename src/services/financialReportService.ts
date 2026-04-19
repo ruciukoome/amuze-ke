@@ -44,6 +44,7 @@ export interface ARAgingItem {
   dueDate: string;
   daysOverdue: number;
   agingBucket: 'current' | '1-30' | '31-60' | '61-90' | '90+';
+  source: 'invoice' | 'collection';
 }
 
 export interface ARAgingSummary {
@@ -57,6 +58,30 @@ export interface ARAgingSummary {
   // Attended-but-unpaid collections (matches Dashboard "Total Outstanding")
   attendedUnpaidTotal: number;
   attendedUnpaidCount: number;
+  // Invoice-only subtotal (formal AR)
+  invoicedTotal: number;
+  invoicedCount: number;
+}
+
+export interface RevenueReportData {
+  totalRevenue: number;
+  paymentsRevenue: number;
+  campRegistrationsRevenue: number;
+  bySource: Array<{ source: string; amount: number; count: number }>;
+  byActivity: Array<{ activity: string; amount: number; count: number }>;
+  byMethod: Array<{ method: string; amount: number; count: number }>;
+  trend: Array<{ date: string; amount: number }>;
+  period: DateRange;
+}
+
+export interface ExpenseReportData {
+  totalExpenses: number;
+  byCategory: Array<{ category: string; amount: number; count: number; percentage: number }>;
+  byStatus: Array<{ status: string; amount: number; count: number }>;
+  byVendor: Array<{ vendor: string; amount: number; count: number }>;
+  trend: Array<{ date: string; amount: number }>;
+  topExpenses: Array<{ description: string; category: string; amount: number; date: string }>;
+  period: DateRange;
 }
 
 export interface DailySalesData {
