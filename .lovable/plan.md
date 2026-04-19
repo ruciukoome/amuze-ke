@@ -1,55 +1,47 @@
 
 
-## Investigation
+## Problem Summary
 
-The user is asking whether the password reset flow will work correctly on the production domain `amuse.co.ke`. Let me check what's already in place and what needs to be verified/changed.
+Two real discrepancies on the Financial Reports page vs other pages:
 
-### What exists now (from `src/pages/ResetPassword.tsx` and `src/hooks/useClientAuth.tsx`)
+### 1. Total Revenue (P&L) shows only KES 10,500
+- **P&L** (`generateProfitLoss` in `financialReportService.ts` line 134): Revenue = sum of `payments` table only (within date range, status='completed'). The KES 10,500 is just the test invoice payment.
+- **Dashboard** (`AccountsDashboard.tsx` line 67): Revenue = `payments` total **+** `camp_registrations.total_amount` where `payment_status='paid'`. This captures camps marked paid directly on the registration without a `payments` row.
 
-1. **Reset password page**: `/reset-password` route is registered in `src/App.tsx` and renders `ResetPassword.tsx`. The page:
-   - Listens for the Supabase `PASSWORD_RECOVERY` event
-   - Shows a "set new password" form with confirm field + Zod validation
-   - Calls `supabase.auth.updateUser({ password })`
-   - Redirects to `/` on success
-   - Shows an "invalid/expired link" message if no recovery session is detected
+The two use different sources of truth, so the numbers diverge whenever a camp registration is marked paid but no row exists in `payments`.
 
-2. **Reset request**: `useClientAuth.resetPassword(email)` calls `supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/reset-password' })`.
+### 2. Total Outstanding shows KES 1,677,500 vs Dashboard 602,000
+- **Dashboard "Total Outstanding"** (line 81): Sum of `accounts_action_items` where `status='pending'`, computed as `amount_due - amount_paid` (only attended-but-unpaid). Same logic used by **Pending Collections** and **Client Statements** (line 397).
+- **Financial Reports → AR Aging "Total Outstanding"** (line 217): Sum of unpaid `invoices.total_amount - paid` — a completely different universe (only formally invoiced amounts, with no relation to attendance).
 
-So the **page exists** and the **redirect URL is dynamic** — it uses whatever origin the user is on when they click "Forgot password". If they request the reset from `https://amuse.co.ke`, the link in the email will return them to `https://amuse.co.ke/reset-password`.
+Both are technically valid in isolation, but the **same label "Total Outstanding"** showing two wildly different numbers is the core complaint. Reports should reconcile with the rest of the app.
 
-### What still needs to be done for production
+## Fix Plan
 
-For the reset link to actually work on `amuse.co.ke`, two things must be configured in Supabase Auth settings (Cloud → Auth → URL Configuration):
+### A. Make P&L Revenue match the Dashboard (single source of truth)
+In `src/services/financialReportService.ts → generateProfitLoss`:
+- Pull `camp_registrations` already fetched and **add** the registrations marked `payment_status='paid'` (filtered to those with `created_at` or paid-date in range, deduplicating any registration that already has a row in `payments` to avoid double-counting).
+- Update the breakdown so `revenue.campRegistrations` reflects the combined camp-paid amount (payments-linked + payment_status='paid' registrations).
+- Same fix applied to `generateDailySalesSummary` so daily totals also reconcile.
 
-1. **Site URL** must be set to `https://amuse.co.ke` (production domain).
-2. **Redirect URLs** allowlist must include:
-   - `https://amuse.co.ke/reset-password`
-   - `https://amuse.co.ke/**` (recommended wildcard so OAuth + signup confirmation also work)
-   - The current Lovable preview URL (so testing keeps working)
+Result: Total Revenue on P&L = Total Revenue on Dashboard.
 
-If the redirect URL is not in the allowlist, Supabase will silently fall back to the Site URL, and the recovery token may not arrive at `/reset-password` correctly.
+### B. Make AR Aging "Total Outstanding" reconcile with Dashboard
+The cleanest fix without changing AR Aging's invoice-centric purpose:
 
-### Optional polish
+1. **Rename** the AR Aging headline card from "Total Outstanding Balance" to **"Total Invoiced Outstanding"** so the label can't be confused with attendance-based collections.
+2. **Add a second summary card** above the aging buckets showing "Attended but Unpaid (Collections)" computed from `accounts_action_items` — same formula used by Dashboard and Pending Collections.
+3. Add a small explainer line: "Invoiced outstanding tracks formal invoices; collections track attended-but-unpaid registrations."
 
-- The current `ResetPassword.tsx` redirects to `/` after success. That's fine but we could redirect to `/my-profile` instead so signed-in users land somewhere useful. (Skip unless the user wants it.)
+This way the AR Aging tab shows BOTH numbers, each clearly labeled, and both reconcile exactly with their counterparts elsewhere.
 
-## Plan
+### C. Add a reconciliation note on the P&L card
+Under "Total Revenue" on P&L, add subtitle: "Includes payments + paid camp registrations" so users know what's counted.
 
-This is mostly a configuration check — the code is already correct. Two small actions:
+## Files to Edit
+- `src/services/financialReportService.ts` — fix revenue calc in `generateProfitLoss` and `generateDailySalesSummary`; extend `ARAgingSummary` to include `attendedUnpaidTotal`
+- `src/components/portals/accounts/reports/ARAgingReport.tsx` — relabel header card, add attended-unpaid summary card
+- `src/components/portals/accounts/reports/ProfitLossStatement.tsx` — minor label tweak under Total Revenue
 
-### 1. Confirm code is production-ready (no changes needed)
-- `/reset-password` route exists ✓
-- `resetPasswordForEmail` uses dynamic origin ✓
-- Page handles `PASSWORD_RECOVERY` event and updates password ✓
-- Invalid/expired token shows a clear message ✓
-
-### 2. Action required by the user in Cloud → Auth settings
-After the site is published to `amuse.co.ke`:
-- Set **Site URL** to `https://amuse.co.ke`
-- Add to **Redirect URLs** allowlist:
-  - `https://amuse.co.ke/reset-password`
-  - `https://amuse.co.ke/**`
-  - Keep the existing Lovable preview URL too
-
-No file edits are required. I'll confirm this in chat and provide the exact values to add.
+No DB changes. No design-system changes. Pure logic alignment so every page reads from the same source of truth and is labeled unambiguously.
 
