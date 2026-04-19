@@ -80,13 +80,29 @@ const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
     }).format(value);
   };
 
+  // Mode-aware view of each row used by chart, table and exports
+  const view = activityData.map(item => ({
+    activity: item.activity,
+    revenue: mode === 'collected' ? item.actualRevenue : item.potentialRevenue,
+    expenses: item.expenses,
+    netProfit: mode === 'collected' ? item.netProfit : item.potentialNetProfit,
+    outstanding: item.outstanding,
+    actualRevenue: item.actualRevenue,
+    potentialRevenue: item.potentialRevenue,
+  })).sort((a, b) => b.revenue - a.revenue);
+
+  const modeLabel = mode === 'collected' ? 'Collected' : 'Potential (Billed)';
+
   const handleExportCSV = () => {
-    const headers = ['Activity', 'Revenue (KES)', 'Expenses (KES)', 'Net Profit (KES)'];
-    const rows = activityData.map(item => [
+    const headers = ['Activity', `${modeLabel} Revenue (KES)`, 'Expenses (KES)', 'Net Profit (KES)', 'Collected (KES)', 'Potential (KES)', 'Outstanding (KES)'];
+    const rows = view.map(item => [
       item.activity,
       item.revenue.toFixed(2),
       item.expenses.toFixed(2),
       item.netProfit.toFixed(2),
+      item.actualRevenue.toFixed(2),
+      item.potentialRevenue.toFixed(2),
+      item.outstanding.toFixed(2),
     ]);
     if (potentialVsActual) {
       rows.push([]);
@@ -98,26 +114,30 @@ const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
     }
     const csvContent = [headers.join(','), ...rows.map(row => row.map(cell => `"${cell}"`).join(','))].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    saveAs(blob, `activity-pl-${format(new Date(), 'yyyy-MM-dd')}.csv`);
+    saveAs(blob, `activity-pl-${mode}-${format(new Date(), 'yyyy-MM-dd')}.csv`);
   };
 
   const handleExportPDF = () => {
     const doc = new jsPDF();
     doc.setFontSize(18);
-    doc.text('Activity Profit & Loss', 14, 20);
+    doc.text(`Activity P&L — ${modeLabel}`, 14, 20);
     doc.setFontSize(10);
     doc.text(`Period: ${format(dateRange.startDate, 'dd MMM yyyy')} - ${format(dateRange.endDate, 'dd MMM yyyy')}`, 14, 28);
 
     autoTable(doc, {
-      head: [['Activity', 'Revenue', 'Expenses', 'Net Profit']],
-      body: activityData.map(item => [
+      head: [['Activity', `${modeLabel}`, 'Expenses', 'Net Profit', 'Collected', 'Potential', 'Outstanding']],
+      body: view.map(item => [
         item.activity,
         item.revenue.toLocaleString(),
         item.expenses.toLocaleString(),
         item.netProfit.toLocaleString(),
+        item.actualRevenue.toLocaleString(),
+        item.potentialRevenue.toLocaleString(),
+        item.outstanding.toLocaleString(),
       ]),
       startY: 35,
       headStyles: { fillColor: [34, 139, 34] },
+      styles: { fontSize: 8 },
     });
 
     if (potentialVsActual) {
@@ -134,7 +154,7 @@ const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
       });
     }
 
-    doc.save(`activity-pl-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+    doc.save(`activity-pl-${mode}-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
   };
 
   if (loading) {
@@ -148,8 +168,8 @@ const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
     );
   }
 
-  const totalRevenue = activityData.reduce((sum, d) => sum + d.revenue, 0);
-  const totalExpenses = activityData.reduce((sum, d) => sum + d.expenses, 0);
+  const totalRevenue = view.reduce((sum, d) => sum + d.revenue, 0);
+  const totalExpenses = view.reduce((sum, d) => sum + d.expenses, 0);
   const totalProfit = totalRevenue - totalExpenses;
 
   return (
