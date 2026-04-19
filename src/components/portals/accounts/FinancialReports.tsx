@@ -14,6 +14,8 @@ import ProfitLossStatement from './reports/ProfitLossStatement';
 import ARAgingReport from './reports/ARAgingReport';
 import DailySalesSummary from './reports/DailySalesSummary';
 import ActivityProfitLoss from './reports/ActivityProfitLoss';
+import RevenueReport from './reports/RevenueReport';
+import ExpenseReport from './reports/ExpenseReport';
 import { cn } from '@/lib/utils';
 
 const FinancialReports: React.FC = () => {
@@ -202,19 +204,11 @@ const FinancialReports: React.FC = () => {
         </TabsContent>
 
         <TabsContent value="revenue">
-          <Card>
-            <CardContent className="py-10 text-center text-muted-foreground">
-              Revenue trends are included in the P&L Statement and Daily Sales tabs
-            </CardContent>
-          </Card>
+          <RevenueReport dateRange={dateRange} activities={selectedActivities} />
         </TabsContent>
 
         <TabsContent value="expenses">
-          <Card>
-            <CardContent className="py-10 text-center text-muted-foreground">
-              Expense breakdown is included in the P&L Statement tab
-            </CardContent>
-          </Card>
+          <ExpenseReport dateRange={dateRange} activities={selectedActivities} />
         </TabsContent>
       </Tabs>
     </div>

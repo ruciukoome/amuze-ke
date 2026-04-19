@@ -208,33 +208,38 @@ const ARAgingReport: React.FC = () => {
         </Card>
       </div>
 
-      {/* Total Outstanding - split into Invoiced vs Attended-Unpaid */}
-      <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
-        <Card className="bg-muted/30">
+      {/* Total Outstanding (matches Dashboard) + invoice/collection breakdown */}
+      <div className="grid gap-3 sm:gap-4 md:grid-cols-3">
+        <Card className="bg-muted/30 border-destructive/50 md:col-span-1">
           <CardContent className="py-4">
-            <div>
-              <p className="text-sm font-medium text-muted-foreground">Total Invoiced Outstanding</p>
-              <p className="text-3xl font-bold text-foreground">{formatCurrency(data.total)}</p>
-              <p className="text-xs text-muted-foreground mt-1">
-                From {data.items.length} unpaid invoice{data.items.length === 1 ? '' : 's'}
-              </p>
-            </div>
+            <p className="text-sm font-medium text-muted-foreground">Total Outstanding</p>
+            <p className="text-3xl font-bold text-destructive">{formatCurrency(data.total)}</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              All overdue items combined (matches Dashboard)
+            </p>
           </CardContent>
         </Card>
-        <Card className="bg-muted/30 border-destructive/30">
+        <Card className="bg-muted/30">
           <CardContent className="py-4">
-            <div>
-              <p className="text-sm font-medium text-muted-foreground">Attended but Unpaid (Collections)</p>
-              <p className="text-3xl font-bold text-destructive">{formatCurrency(data.attendedUnpaidTotal)}</p>
-              <p className="text-xs text-muted-foreground mt-1">
-                {data.attendedUnpaidCount} pending collection{data.attendedUnpaidCount === 1 ? '' : 's'}
-              </p>
-            </div>
+            <p className="text-sm font-medium text-muted-foreground">Invoiced AR</p>
+            <p className="text-2xl font-bold text-foreground">{formatCurrency(data.invoicedTotal)}</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {data.invoicedCount} formal invoice{data.invoicedCount === 1 ? '' : 's'}
+            </p>
+          </CardContent>
+        </Card>
+        <Card className="bg-muted/30">
+          <CardContent className="py-4">
+            <p className="text-sm font-medium text-muted-foreground">Attended-Unpaid Collections</p>
+            <p className="text-2xl font-bold text-foreground">{formatCurrency(data.attendedUnpaidTotal)}</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {data.attendedUnpaidCount} pending collection{data.attendedUnpaidCount === 1 ? '' : 's'}
+            </p>
           </CardContent>
         </Card>
       </div>
       <p className="text-xs text-muted-foreground -mt-2 px-1">
-        Invoiced outstanding tracks formal invoices. Collections track attended-but-unpaid registrations (matches Dashboard "Total Outstanding").
+        Aging buckets above include both invoiced AR and attended-unpaid collections, aged from invoice due date or collection creation date.
       </p>
 
       {/* Chart and Details */}
