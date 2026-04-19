@@ -38,6 +38,10 @@ export interface ARAgingItem {
   invoiceNumber: string;
   customerName: string;
   customerEmail: string;
+  customerPhone?: string;
+  childName?: string;
+  activityName?: string;
+  referenceId?: string;
   totalAmount: number;
   paidAmount: number;
   balanceDue: number;
@@ -219,7 +223,7 @@ export const financialReportService = {
 
   // Generate AR Aging Report — combines invoice-based AR + attended-but-unpaid collections,
   // each aged into proper buckets so 90+ days reflects real overdue items
-  async generateARAgingReport(): Promise<ARAgingSummary> {
+  async generateARAgingReport(activities?: string[]): Promise<ARAgingSummary> {
     const bucketize = (daysOverdue: number): ARAgingItem['agingBucket'] => {
       if (daysOverdue <= 0) return 'current';
       if (daysOverdue <= 30) return '1-30';
@@ -228,9 +232,32 @@ export const financialReportService = {
       return '90+';
     };
 
+    const hasActivityFilter = activities && activities.length > 0;
+    const matchesActivity = (activity?: string) => {
+      if (!hasActivityFilter) return true;
+      if (!activity) return false;
+      const lower = activity.toLowerCase();
+      return activities!.some(a => lower.includes(a.toLowerCase()) || a.toLowerCase().includes(lower));
+    };
+
     const invoices = await financialService.getInvoices();
     const payments = await financialService.getPayments();
     const today = new Date();
+
+    // Map invoice -> linked registration to enrich activity/child info
+    let invoiceRegMap: Record<string, any> = {};
+    if (isSupabaseAvailable() && supabase) {
+      const invoiceIds = invoices.map(i => i.id).filter(Boolean);
+      if (invoiceIds.length > 0) {
+        const { data: regsForInvoices } = await supabase
+          .from('camp_registrations' as any)
+          .select('id, invoice_id, camp_type, child_name, parent_phone, parent_email')
+          .in('invoice_id', invoiceIds);
+        ((regsForInvoices || []) as any[]).forEach((r: any) => {
+          if (r.invoice_id) invoiceRegMap[r.invoice_id] = r;
+        });
+      }
+    }
 
     // ---- 1) Build invoice-based aging items
     const unpaidInvoices = invoices.filter(inv => inv.status !== 'paid' && inv.status !== 'cancelled');
@@ -241,11 +268,16 @@ export const financialReportService = {
       const dueDate = parseISO(inv.due_date);
       const daysOverdue = differenceInDays(today, dueDate);
       const bucket = bucketize(daysOverdue);
+      const linkedReg = invoiceRegMap[inv.id];
       return {
         invoiceId: inv.id,
         invoiceNumber: inv.invoice_number,
         customerName: inv.customer_name,
-        customerEmail: inv.customer_email || '',
+        customerEmail: inv.customer_email || linkedReg?.parent_email || '',
+        customerPhone: linkedReg?.parent_phone || '',
+        childName: linkedReg?.child_name || '',
+        activityName: linkedReg?.camp_type || (inv as any).description || '',
+        referenceId: linkedReg?.id || inv.id,
         totalAmount: Number(inv.total_amount),
         paidAmount,
         balanceDue,
@@ -263,14 +295,12 @@ export const financialReportService = {
     if (isSupabaseAvailable() && supabase) {
       const { data: collections } = await supabase
         .from('accounts_action_items' as any)
-        .select('id, registration_id, parent_name, child_name, email, amount_due, amount_paid, created_at, camp_type')
+        .select('id, registration_id, parent_name, child_name, email, phone, amount_due, amount_paid, created_at, camp_type')
         .eq('status', 'pending');
       const rows = (collections || []) as any[];
-      attendedUnpaidCount = rows.length;
       rows.forEach((c: any) => {
         const balance = Number(c.amount_due || 0) - Number(c.amount_paid || 0);
         if (balance <= 0) return;
-        attendedUnpaidTotal += balance;
         const created = c.created_at ? parseISO(c.created_at) : today;
         const daysOverdue = differenceInDays(today, created);
         const bucket = bucketize(daysOverdue);
@@ -279,6 +309,10 @@ export const financialReportService = {
           invoiceNumber: `COLL-${String(c.id).slice(0, 8)}`,
           customerName: c.parent_name || c.child_name || 'Unknown',
           customerEmail: c.email || '',
+          customerPhone: c.phone || '',
+          childName: c.child_name || '',
+          activityName: c.camp_type || '',
+          referenceId: c.registration_id || c.id,
           totalAmount: Number(c.amount_due || 0),
           paidAmount: Number(c.amount_paid || 0),
           balanceDue: balance,
@@ -290,10 +324,21 @@ export const financialReportService = {
       });
     }
 
-    // ---- 3) Combine for unified aging buckets (so 90+ Days reflects everything)
-    const items = [...invoiceItems, ...collectionItems].sort((a, b) => b.daysOverdue - a.daysOverdue);
+    // ---- 3) Combine + apply activity filter
+    let items = [...invoiceItems, ...collectionItems];
+    if (hasActivityFilter) {
+      items = items.filter(it => matchesActivity(it.activityName));
+    }
+    items.sort((a, b) => b.daysOverdue - a.daysOverdue);
 
-    const invoicedTotal = invoiceItems.reduce((s, i) => s + i.balanceDue, 0);
+    // Recompute attended-unpaid totals respecting the filter
+    items.filter(i => i.source === 'collection').forEach(i => {
+      attendedUnpaidTotal += i.balanceDue;
+      attendedUnpaidCount += 1;
+    });
+
+    const filteredInvoiceItems = items.filter(i => i.source === 'invoice');
+    const invoicedTotal = filteredInvoiceItems.reduce((s, i) => s + i.balanceDue, 0);
 
     const summary: ARAgingSummary = {
       current: 0,
@@ -306,7 +351,7 @@ export const financialReportService = {
       attendedUnpaidTotal,
       attendedUnpaidCount,
       invoicedTotal,
-      invoicedCount: invoiceItems.length,
+      invoicedCount: filteredInvoiceItems.length,
     };
 
     items.forEach(item => {
@@ -321,6 +366,59 @@ export const financialReportService = {
     });
 
     return summary;
+  },
+
+  // Export an aging bucket subset (clicked card) to CSV
+  exportAgingBucketToCSV(items: ARAgingItem[], bucketLabel: string, filename?: string) {
+    const headers = ['Source', 'Reference', 'Customer', 'Phone', 'Email', 'Child', 'Activity', 'Due/Created Date', 'Days Overdue', 'Total', 'Paid', 'Balance Due'];
+    const rows = items.map(i => [
+      i.source,
+      i.invoiceNumber,
+      i.customerName,
+      i.customerPhone || '',
+      i.customerEmail || '',
+      i.childName || '',
+      i.activityName || '',
+      i.dueDate ? format(parseISO(i.dueDate), 'yyyy-MM-dd') : '',
+      i.daysOverdue.toString(),
+      i.totalAmount.toFixed(2),
+      i.paidAmount.toFixed(2),
+      i.balanceDue.toFixed(2),
+    ]);
+    const total = items.reduce((s, i) => s + i.balanceDue, 0);
+    rows.push([]);
+    rows.push(['', '', '', '', '', '', '', '', 'TOTAL', '', '', total.toFixed(2)]);
+    const csv = [headers.join(','), ...rows.map(r => r.map(c => `"${c}"`).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    saveAs(blob, filename || `ar-aging-${bucketLabel.toLowerCase().replace(/\s+/g, '-')}-${format(new Date(), 'yyyy-MM-dd')}.csv`);
+  },
+
+  // Export an aging bucket subset (clicked card) to PDF
+  exportAgingBucketToPDF(items: ARAgingItem[], bucketLabel: string, filename?: string) {
+    const doc = new jsPDF('landscape');
+    doc.setFontSize(16);
+    doc.text(`AR Aging — ${bucketLabel}`, 14, 18);
+    doc.setFontSize(10);
+    doc.text(`Generated: ${format(new Date(), 'dd MMM yyyy HH:mm')}`, 14, 25);
+    const total = items.reduce((s, i) => s + i.balanceDue, 0);
+    doc.text(`Items: ${items.length}  •  Total Outstanding: KES ${total.toLocaleString()}`, 14, 31);
+    autoTable(doc, {
+      head: [['Source', 'Reference', 'Customer', 'Phone', 'Child', 'Activity', 'Days', 'Balance']],
+      body: items.map(i => [
+        i.source,
+        i.invoiceNumber,
+        i.customerName.substring(0, 22),
+        i.customerPhone || '',
+        (i.childName || '').substring(0, 18),
+        (i.activityName || '').substring(0, 22),
+        i.daysOverdue.toString(),
+        i.balanceDue.toLocaleString(),
+      ]),
+      startY: 38,
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [220, 53, 69] },
+    });
+    doc.save(filename || `ar-aging-${bucketLabel.toLowerCase().replace(/\s+/g, '-')}-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
   },
 
   // Generate Daily Sales Summary
