@@ -196,7 +196,7 @@ const FinancialReports: React.FC = () => {
         </TabsContent>
 
         <TabsContent value="ar-aging">
-          <ARAgingReport />
+          <ARAgingReport activities={selectedActivities} />
         </TabsContent>
 
         <TabsContent value="daily-sales">
