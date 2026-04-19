@@ -217,47 +217,22 @@ export const financialReportService = {
     };
   },
 
-  // Generate AR Aging Report
+  // Generate AR Aging Report — combines invoice-based AR + attended-but-unpaid collections,
+  // each aged into proper buckets so 90+ days reflects real overdue items
   async generateARAgingReport(): Promise<ARAgingSummary> {
     const invoices = await financialService.getInvoices();
     const payments = await financialService.getPayments();
     const today = new Date();
 
-    // Fetch attended-but-unpaid collections (matches Dashboard "Total Outstanding")
-    let attendedUnpaidTotal = 0;
-    let attendedUnpaidCount = 0;
-    if (isSupabaseAvailable() && supabase) {
-      const { data: collections } = await supabase
-        .from('accounts_action_items' as any)
-        .select('amount_due, amount_paid')
-        .eq('status', 'pending');
-      const rows = (collections || []) as any[];
-      attendedUnpaidCount = rows.length;
-      attendedUnpaidTotal = rows.reduce(
-        (sum: number, c: any) => sum + (Number(c.amount_due || 0) - Number(c.amount_paid || 0)),
-        0
-      );
-    }
-
-    // Only unpaid/partially paid invoices
+    // ---- 1) Build invoice-based aging items
     const unpaidInvoices = invoices.filter(inv => inv.status !== 'paid' && inv.status !== 'cancelled');
-
-    const items: ARAgingItem[] = unpaidInvoices.map(inv => {
-      // Calculate paid amount for this invoice
+    const invoiceItems: ARAgingItem[] = unpaidInvoices.map(inv => {
       const invoicePayments = payments.filter(p => p.invoice_id === inv.id && p.status === 'completed');
       const paidAmount = invoicePayments.reduce((sum, p) => sum + Number(p.amount), 0);
       const balanceDue = Number(inv.total_amount) - paidAmount;
-
       const dueDate = parseISO(inv.due_date);
       const daysOverdue = differenceInDays(today, dueDate);
-
-      let agingBucket: ARAgingItem['agingBucket'] = 'current';
-      if (daysOverdue <= 0) agingBucket = 'current';
-      else if (daysOverdue <= 30) agingBucket = '1-30';
-      else if (daysOverdue <= 60) agingBucket = '31-60';
-      else if (daysOverdue <= 90) agingBucket = '61-90';
-      else agingBucket = '90+';
-
+      const bucket = bucketize(daysOverdue);
       return {
         invoiceId: inv.id,
         invoiceNumber: inv.invoice_number,
@@ -268,11 +243,50 @@ export const financialReportService = {
         balanceDue,
         dueDate: inv.due_date,
         daysOverdue: Math.max(0, daysOverdue),
-        agingBucket,
+        agingBucket: bucket,
+        source: 'invoice' as const,
       };
     }).filter(item => item.balanceDue > 0);
 
-    // Calculate summary
+    // ---- 2) Build attended-but-unpaid collection items (aged by created_at)
+    const collectionItems: ARAgingItem[] = [];
+    let attendedUnpaidTotal = 0;
+    let attendedUnpaidCount = 0;
+    if (isSupabaseAvailable() && supabase) {
+      const { data: collections } = await supabase
+        .from('accounts_action_items' as any)
+        .select('id, registration_id, parent_name, child_name, email, amount_due, amount_paid, created_at, camp_type')
+        .eq('status', 'pending');
+      const rows = (collections || []) as any[];
+      attendedUnpaidCount = rows.length;
+      rows.forEach((c: any) => {
+        const balance = Number(c.amount_due || 0) - Number(c.amount_paid || 0);
+        if (balance <= 0) return;
+        attendedUnpaidTotal += balance;
+        const created = c.created_at ? parseISO(c.created_at) : today;
+        const daysOverdue = differenceInDays(today, created);
+        const bucket = bucketize(daysOverdue);
+        collectionItems.push({
+          invoiceId: c.id,
+          invoiceNumber: `COLL-${String(c.id).slice(0, 8)}`,
+          customerName: c.parent_name || c.child_name || 'Unknown',
+          customerEmail: c.email || '',
+          totalAmount: Number(c.amount_due || 0),
+          paidAmount: Number(c.amount_paid || 0),
+          balanceDue: balance,
+          dueDate: c.created_at || today.toISOString(),
+          daysOverdue: Math.max(0, daysOverdue),
+          agingBucket: bucket,
+          source: 'collection' as const,
+        });
+      });
+    }
+
+    // ---- 3) Combine for unified aging buckets (so 90+ Days reflects everything)
+    const items = [...invoiceItems, ...collectionItems].sort((a, b) => b.daysOverdue - a.daysOverdue);
+
+    const invoicedTotal = invoiceItems.reduce((s, i) => s + i.balanceDue, 0);
+
     const summary: ARAgingSummary = {
       current: 0,
       days1to30: 0,
@@ -283,6 +297,8 @@ export const financialReportService = {
       items,
       attendedUnpaidTotal,
       attendedUnpaidCount,
+      invoicedTotal,
+      invoicedCount: invoiceItems.length,
     };
 
     items.forEach(item => {
