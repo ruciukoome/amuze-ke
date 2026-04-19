@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Download, TrendingUp, TrendingDown, DollarSign, Target } from 'lucide-react';
 import {
   BarChart,
@@ -23,8 +24,12 @@ import autoTable from 'jspdf-autotable';
 export interface ActivityPLItem {
   activity: string;
   revenue: number;
+  actualRevenue: number;
+  potentialRevenue: number;
+  outstanding: number;
   expenses: number;
   netProfit: number;
+  potentialNetProfit: number;
 }
 
 export interface PotentialVsActual {
@@ -39,10 +44,13 @@ interface Props {
   activities?: string[];
 }
 
+type RevenueMode = 'collected' | 'potential';
+
 const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
   const [loading, setLoading] = useState(true);
   const [activityData, setActivityData] = useState<ActivityPLItem[]>([]);
   const [potentialVsActual, setPotentialVsActual] = useState<PotentialVsActual | null>(null);
+  const [mode, setMode] = useState<RevenueMode>('collected');
 
   useEffect(() => {
     loadData();
