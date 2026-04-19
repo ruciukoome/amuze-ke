@@ -198,6 +198,22 @@ export const financialReportService = {
     const payments = await financialService.getPayments();
     const today = new Date();
 
+    // Fetch attended-but-unpaid collections (matches Dashboard "Total Outstanding")
+    let attendedUnpaidTotal = 0;
+    let attendedUnpaidCount = 0;
+    if (isSupabaseAvailable() && supabase) {
+      const { data: collections } = await supabase
+        .from('accounts_action_items' as any)
+        .select('amount_due, amount_paid')
+        .eq('status', 'pending');
+      const rows = (collections || []) as any[];
+      attendedUnpaidCount = rows.length;
+      attendedUnpaidTotal = rows.reduce(
+        (sum: number, c: any) => sum + (Number(c.amount_due || 0) - Number(c.amount_paid || 0)),
+        0
+      );
+    }
+
     // Only unpaid/partially paid invoices
     const unpaidInvoices = invoices.filter(inv => inv.status !== 'paid' && inv.status !== 'cancelled');
 
@@ -240,6 +256,8 @@ export const financialReportService = {
       days90plus: 0,
       total: 0,
       items,
+      attendedUnpaidTotal,
+      attendedUnpaidCount,
     };
 
     items.forEach(item => {
