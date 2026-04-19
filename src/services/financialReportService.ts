@@ -5,6 +5,7 @@ import { format, parseISO, differenceInDays, startOfDay, endOfDay, subDays, isWi
 import { saveAs } from 'file-saver';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { matchesActivity } from '@/lib/activityCategories';
 
 const financialService = FinancialService.getInstance();
 
@@ -113,10 +114,10 @@ export const financialReportService = {
       }),
     ]);
 
-    // Apply activity filter if provided
+    // Apply activity filter if provided (alias-aware)
     const hasActivityFilter = activities && activities.length > 0;
     const filteredCampRegistrations = hasActivityFilter
-      ? campRegistrations.filter(r => activities.includes((r as any).camp_type || ''))
+      ? campRegistrations.filter(r => matchesActivity((r as any).camp_type, activities!))
       : campRegistrations;
 
     const filteredPayments = hasActivityFilter
@@ -126,7 +127,7 @@ export const financialReportService = {
             return filteredCampRegistrations.some(r => r.id === p.registration_id);
           }
           if (p.program_name) {
-            return activities.includes(p.program_name);
+            return matchesActivity(p.program_name, activities!);
           }
           // Include unlinked payments only when no activity filter
           return false;
@@ -134,7 +135,7 @@ export const financialReportService = {
       : payments;
 
     const filteredExpenses = hasActivityFilter
-      ? expenses.filter(e => activities.includes(e.category || ''))
+      ? expenses.filter(e => matchesActivity(e.category, activities!))
       : expenses;
 
     return { invoices, payments: filteredPayments, expenses: filteredExpenses, budgets, campRegistrations: filteredCampRegistrations };
@@ -233,12 +234,8 @@ export const financialReportService = {
     };
 
     const hasActivityFilter = activities && activities.length > 0;
-    const matchesActivity = (activity?: string) => {
-      if (!hasActivityFilter) return true;
-      if (!activity) return false;
-      const lower = activity.toLowerCase();
-      return activities!.some(a => lower.includes(a.toLowerCase()) || a.toLowerCase().includes(lower));
-    };
+    const itemMatchesActivity = (activity?: string) =>
+      !hasActivityFilter || matchesActivity(activity, activities!);
 
     const invoices = await financialService.getInvoices();
     const payments = await financialService.getPayments();
@@ -327,7 +324,7 @@ export const financialReportService = {
     // ---- 3) Combine + apply activity filter
     let items = [...invoiceItems, ...collectionItems];
     if (hasActivityFilter) {
-      items = items.filter(it => matchesActivity(it.activityName));
+      items = items.filter(it => itemMatchesActivity(it.activityName));
     }
     items.sort((a, b) => b.daysOverdue - a.daysOverdue);
 
