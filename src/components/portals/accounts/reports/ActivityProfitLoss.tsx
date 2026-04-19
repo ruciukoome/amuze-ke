@@ -248,18 +248,42 @@ const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
         </div>
       )}
 
+      {/* Mode toggle */}
+      {activityData.length > 0 && (
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <p className="text-sm font-medium text-foreground">View revenue as</p>
+            <p className="text-xs text-muted-foreground">
+              {mode === 'collected'
+                ? 'Money already received (payments + paid registrations)'
+                : 'Money expected (every registration billed in this period — paid or not)'}
+            </p>
+          </div>
+          <Tabs value={mode} onValueChange={(v) => setMode(v as RevenueMode)}>
+            <TabsList>
+              <TabsTrigger value="collected">Collected</TabsTrigger>
+              <TabsTrigger value="potential">Potential (Billed)</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
+      )}
+
       {/* Activity P&L Chart */}
-      {activityData.length > 0 ? (
+      {view.length > 0 ? (
         <>
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Revenue vs Expenses by Activity</CardTitle>
-              <CardDescription>Per-activity financial performance</CardDescription>
+              <CardTitle className="text-base">{modeLabel} Revenue vs Expenses by Activity</CardTitle>
+              <CardDescription>
+                {mode === 'collected'
+                  ? 'Per-activity actual collections vs expenses'
+                  : 'Per-activity expected billings vs expenses (includes unpaid)'}
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="h-[350px]">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={activityData} layout="vertical">
+                  <BarChart data={view} layout="vertical">
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                     <XAxis
                       type="number"
@@ -280,7 +304,7 @@ const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
                       }}
                     />
                     <Legend />
-                    <Bar dataKey="revenue" name="Revenue" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
+                    <Bar dataKey="revenue" name={`${modeLabel} Revenue`} fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
                     <Bar dataKey="expenses" name="Expenses" fill="hsl(var(--destructive))" radius={[0, 4, 4, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -291,8 +315,10 @@ const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
           {/* Activity Detail Table */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Activity Breakdown</CardTitle>
-              <CardDescription>Detailed profit and loss per activity</CardDescription>
+              <CardTitle className="text-base">Activity Breakdown ({modeLabel})</CardTitle>
+              <CardDescription>
+                Detailed profit and loss per activity. Always shows Collected, Potential and Outstanding for transparency.
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
@@ -300,14 +326,17 @@ const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
                   <thead>
                     <tr className="border-b border-border">
                       <th className="text-left py-2 px-3 font-medium text-muted-foreground">Activity</th>
-                      <th className="text-right py-2 px-3 font-medium text-muted-foreground">Revenue</th>
+                      <th className="text-right py-2 px-3 font-medium text-muted-foreground">{modeLabel}</th>
                       <th className="text-right py-2 px-3 font-medium text-muted-foreground">Expenses</th>
                       <th className="text-right py-2 px-3 font-medium text-muted-foreground">Net Profit</th>
+                      <th className="text-right py-2 px-3 font-medium text-muted-foreground hidden md:table-cell">Collected</th>
+                      <th className="text-right py-2 px-3 font-medium text-muted-foreground hidden md:table-cell">Potential</th>
+                      <th className="text-right py-2 px-3 font-medium text-muted-foreground hidden md:table-cell">Outstanding</th>
                       <th className="text-center py-2 px-3 font-medium text-muted-foreground">Status</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {activityData.map((item) => (
+                    {view.map((item) => (
                       <tr key={item.activity} className="border-b border-border/50">
                         <td className="py-2 px-3 font-medium">{item.activity}</td>
                         <td className="py-2 px-3 text-right text-primary">{formatCurrency(item.revenue)}</td>
@@ -315,6 +344,9 @@ const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
                         <td className={`py-2 px-3 text-right font-medium ${item.netProfit >= 0 ? 'text-primary' : 'text-destructive'}`}>
                           {formatCurrency(item.netProfit)}
                         </td>
+                        <td className="py-2 px-3 text-right text-muted-foreground hidden md:table-cell">{formatCurrency(item.actualRevenue)}</td>
+                        <td className="py-2 px-3 text-right text-muted-foreground hidden md:table-cell">{formatCurrency(item.potentialRevenue)}</td>
+                        <td className="py-2 px-3 text-right text-muted-foreground hidden md:table-cell">{formatCurrency(item.outstanding)}</td>
                         <td className="py-2 px-3 text-center">
                           <Badge variant={item.netProfit >= 0 ? 'default' : 'destructive'} className="text-xs">
                             {item.netProfit >= 0 ? 'Profit' : 'Loss'}
@@ -329,6 +361,9 @@ const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
                       <td className={`py-2 px-3 text-right ${totalProfit >= 0 ? 'text-primary' : 'text-destructive'}`}>
                         {formatCurrency(totalProfit)}
                       </td>
+                      <td className="py-2 px-3 text-right hidden md:table-cell">{formatCurrency(view.reduce((s, d) => s + d.actualRevenue, 0))}</td>
+                      <td className="py-2 px-3 text-right hidden md:table-cell">{formatCurrency(view.reduce((s, d) => s + d.potentialRevenue, 0))}</td>
+                      <td className="py-2 px-3 text-right hidden md:table-cell">{formatCurrency(view.reduce((s, d) => s + d.outstanding, 0))}</td>
                       <td className="py-2 px-3 text-center">
                         <Badge variant={totalProfit >= 0 ? 'default' : 'destructive'}>
                           {totalProfit >= 0 ? 'Net Profit' : 'Net Loss'}
