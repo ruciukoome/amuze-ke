@@ -220,6 +220,14 @@ export const financialReportService = {
   // Generate AR Aging Report — combines invoice-based AR + attended-but-unpaid collections,
   // each aged into proper buckets so 90+ days reflects real overdue items
   async generateARAgingReport(): Promise<ARAgingSummary> {
+    const bucketize = (daysOverdue: number): ARAgingItem['agingBucket'] => {
+      if (daysOverdue <= 0) return 'current';
+      if (daysOverdue <= 30) return '1-30';
+      if (daysOverdue <= 60) return '31-60';
+      if (daysOverdue <= 90) return '61-90';
+      return '90+';
+    };
+
     const invoices = await financialService.getInvoices();
     const payments = await financialService.getPayments();
     const today = new Date();
