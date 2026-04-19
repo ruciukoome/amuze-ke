@@ -10,6 +10,7 @@ import { TrendingUp, PieChart, BarChart3, Calendar as CalendarIcon, FileText, Cl
 import { format, subDays, startOfMonth, endOfMonth, subMonths } from 'date-fns';
 import { DateRange } from '@/services/financialReportService';
 import { ACTIVITY_CATEGORIES } from '@/lib/activityCategories';
+import { useActivityCategories } from '@/hooks/useActivityCategories';
 import ProfitLossStatement from './reports/ProfitLossStatement';
 import ARAgingReport from './reports/ARAgingReport';
 import DailySalesSummary from './reports/DailySalesSummary';
@@ -19,6 +20,9 @@ import ExpenseReport from './reports/ExpenseReport';
 import { cn } from '@/lib/utils';
 
 const FinancialReports: React.FC = () => {
+  // Subscribe to live activity-category updates so the dropdown stays in sync
+  // with the admin-managed config in `content_items`.
+  useActivityCategories();
   const [dateRange, setDateRange] = useState<DateRange>({
     startDate: subDays(new Date(), 30),
     endDate: new Date(),
@@ -84,7 +88,7 @@ const FinancialReports: React.FC = () => {
                   )}
                 </div>
                 <div className="space-y-2 max-h-[250px] overflow-y-auto">
-                  {ACTIVITY_CATEGORIES.map((activity) => (
+                  {[...ACTIVITY_CATEGORIES].map((activity) => (
                     <label key={activity} className="flex items-center gap-2 cursor-pointer text-sm hover:bg-muted/50 rounded p-1">
                       <Checkbox
                         checked={selectedActivities.includes(activity)}
