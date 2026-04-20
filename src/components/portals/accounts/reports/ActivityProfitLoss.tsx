@@ -285,17 +285,30 @@ const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
         <>
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">{modeLabel} Revenue vs Expenses by Activity</CardTitle>
-              <CardDescription>
-                {mode === 'collected'
-                  ? 'Per-activity actual collections vs expenses'
-                  : 'Per-activity expected billings vs expenses (includes unpaid)'}
-              </CardDescription>
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                <div>
+                  <CardTitle className="text-base">{modeLabel} Revenue vs Expenses by Activity</CardTitle>
+                  <CardDescription>
+                    {chartStyle === 'stacked'
+                      ? 'Each bar stacks Collected (solid) + Outstanding (hatched) so you see expected vs received at a glance'
+                      : mode === 'collected'
+                        ? 'Per-activity actual collections vs expenses'
+                        : 'Per-activity expected billings vs expenses (includes unpaid)'}
+                  </CardDescription>
+                </div>
+                <Tabs value={chartStyle} onValueChange={(v) => setChartStyle(v as ChartStyle)}>
+                  <TabsList>
+                    <TabsTrigger value="grouped">Grouped</TabsTrigger>
+                    <TabsTrigger value="stacked">Stacked</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              </div>
             </CardHeader>
             <CardContent>
               <div className="h-[350px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={view} layout="vertical">
+                    <HatchPattern />
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                     <XAxis
                       type="number"
@@ -316,8 +329,18 @@ const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
                       }}
                     />
                     <Legend />
-                    <Bar dataKey="revenue" name={`${modeLabel} Revenue`} fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
-                    <Bar dataKey="expenses" name="Expenses" fill="hsl(var(--destructive))" radius={[0, 4, 4, 0]} />
+                    {chartStyle === 'stacked' ? (
+                      <>
+                        <Bar dataKey="actualRevenue" stackId="rev" name="Collected" fill="hsl(var(--primary))" radius={[0, 0, 0, 0]} />
+                        <Bar dataKey="outstanding" stackId="rev" name="Outstanding" fill="url(#outstanding-hatch)" stroke="hsl(var(--destructive))" strokeWidth={1} radius={[0, 4, 4, 0]} />
+                        <Bar dataKey="expenses" name="Expenses" fill="hsl(var(--destructive))" radius={[0, 4, 4, 0]} />
+                      </>
+                    ) : (
+                      <>
+                        <Bar dataKey="revenue" name={`${modeLabel} Revenue`} fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
+                        <Bar dataKey="expenses" name="Expenses" fill="hsl(var(--destructive))" radius={[0, 4, 4, 0]} />
+                      </>
+                    )}
                   </BarChart>
                 </ResponsiveContainer>
               </div>
