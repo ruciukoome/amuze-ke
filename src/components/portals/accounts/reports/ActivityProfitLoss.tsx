@@ -61,8 +61,24 @@ const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
   const [loading, setLoading] = useState(true);
   const [activityData, setActivityData] = useState<ActivityPLItem[]>([]);
   const [potentialVsActual, setPotentialVsActual] = useState<PotentialVsActual | null>(null);
-  const [mode, setMode] = useState<RevenueMode>('collected');
-  const [chartStyle, setChartStyle] = useState<ChartStyle>('grouped');
+  const [mode, setMode] = useState<RevenueMode>(() => {
+    if (typeof window === 'undefined') return 'collected';
+    const v = localStorage.getItem('activityPL.mode');
+    return v === 'potential' || v === 'collected' ? v : 'collected';
+  });
+  const [chartStyle, setChartStyle] = useState<ChartStyle>(() => {
+    if (typeof window === 'undefined') return 'grouped';
+    const v = localStorage.getItem('activityPL.chartStyle');
+    return v === 'stacked' || v === 'grouped' ? v : 'grouped';
+  });
+
+  useEffect(() => {
+    try { localStorage.setItem('activityPL.mode', mode); } catch {}
+  }, [mode]);
+
+  useEffect(() => {
+    try { localStorage.setItem('activityPL.chartStyle', chartStyle); } catch {}
+  }, [chartStyle]);
 
   useEffect(() => {
     loadData();
