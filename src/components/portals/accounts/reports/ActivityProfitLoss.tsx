@@ -45,12 +45,24 @@ interface Props {
 }
 
 type RevenueMode = 'collected' | 'potential';
+type ChartStyle = 'grouped' | 'stacked';
+
+// SVG diagonal-line pattern used to render the "Outstanding" portion as hatched
+const HatchPattern: React.FC = () => (
+  <defs>
+    <pattern id="outstanding-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+      <rect width="6" height="6" fill="hsl(var(--destructive) / 0.15)" />
+      <line x1="0" y1="0" x2="0" y2="6" stroke="hsl(var(--destructive))" strokeWidth="2" />
+    </pattern>
+  </defs>
+);
 
 const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
   const [loading, setLoading] = useState(true);
   const [activityData, setActivityData] = useState<ActivityPLItem[]>([]);
   const [potentialVsActual, setPotentialVsActual] = useState<PotentialVsActual | null>(null);
   const [mode, setMode] = useState<RevenueMode>('collected');
+  const [chartStyle, setChartStyle] = useState<ChartStyle>('grouped');
 
   useEffect(() => {
     loadData();
@@ -273,17 +285,30 @@ const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
         <>
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">{modeLabel} Revenue vs Expenses by Activity</CardTitle>
-              <CardDescription>
-                {mode === 'collected'
-                  ? 'Per-activity actual collections vs expenses'
-                  : 'Per-activity expected billings vs expenses (includes unpaid)'}
-              </CardDescription>
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                <div>
+                  <CardTitle className="text-base">{modeLabel} Revenue vs Expenses by Activity</CardTitle>
+                  <CardDescription>
+                    {chartStyle === 'stacked'
+                      ? 'Each bar stacks Collected (solid) + Outstanding (hatched) so you see expected vs received at a glance'
+                      : mode === 'collected'
+                        ? 'Per-activity actual collections vs expenses'
+                        : 'Per-activity expected billings vs expenses (includes unpaid)'}
+                  </CardDescription>
+                </div>
+                <Tabs value={chartStyle} onValueChange={(v) => setChartStyle(v as ChartStyle)}>
+                  <TabsList>
+                    <TabsTrigger value="grouped">Grouped</TabsTrigger>
+                    <TabsTrigger value="stacked">Stacked</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              </div>
             </CardHeader>
             <CardContent>
               <div className="h-[350px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={view} layout="vertical">
+                    <HatchPattern />
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                     <XAxis
                       type="number"
@@ -304,8 +329,18 @@ const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
                       }}
                     />
                     <Legend />
-                    <Bar dataKey="revenue" name={`${modeLabel} Revenue`} fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
-                    <Bar dataKey="expenses" name="Expenses" fill="hsl(var(--destructive))" radius={[0, 4, 4, 0]} />
+                    {chartStyle === 'stacked' ? (
+                      <>
+                        <Bar dataKey="actualRevenue" stackId="rev" name="Collected" fill="hsl(var(--primary))" radius={[0, 0, 0, 0]} />
+                        <Bar dataKey="outstanding" stackId="rev" name="Outstanding" fill="url(#outstanding-hatch)" stroke="hsl(var(--destructive))" strokeWidth={1} radius={[0, 4, 4, 0]} />
+                        <Bar dataKey="expenses" name="Expenses" fill="hsl(var(--destructive))" radius={[0, 4, 4, 0]} />
+                      </>
+                    ) : (
+                      <>
+                        <Bar dataKey="revenue" name={`${modeLabel} Revenue`} fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
+                        <Bar dataKey="expenses" name="Expenses" fill="hsl(var(--destructive))" radius={[0, 4, 4, 0]} />
+                      </>
+                    )}
                   </BarChart>
                 </ResponsiveContainer>
               </div>
