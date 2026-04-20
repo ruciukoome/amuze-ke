@@ -45,12 +45,24 @@ interface Props {
 }
 
 type RevenueMode = 'collected' | 'potential';
+type ChartStyle = 'grouped' | 'stacked';
+
+// SVG diagonal-line pattern used to render the "Outstanding" portion as hatched
+const HatchPattern: React.FC = () => (
+  <defs>
+    <pattern id="outstanding-hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+      <rect width="6" height="6" fill="hsl(var(--destructive) / 0.15)" />
+      <line x1="0" y1="0" x2="0" y2="6" stroke="hsl(var(--destructive))" strokeWidth="2" />
+    </pattern>
+  </defs>
+);
 
 const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
   const [loading, setLoading] = useState(true);
   const [activityData, setActivityData] = useState<ActivityPLItem[]>([]);
   const [potentialVsActual, setPotentialVsActual] = useState<PotentialVsActual | null>(null);
   const [mode, setMode] = useState<RevenueMode>('collected');
+  const [chartStyle, setChartStyle] = useState<ChartStyle>('grouped');
 
   useEffect(() => {
     loadData();
