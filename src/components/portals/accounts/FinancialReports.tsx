@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -23,13 +23,66 @@ const FinancialReports: React.FC = () => {
   // Subscribe to live activity-category updates so the dropdown stays in sync
   // with the admin-managed config in `content_items`.
   useActivityCategories();
-  const [dateRange, setDateRange] = useState<DateRange>({
-    startDate: subDays(new Date(), 30),
-    endDate: new Date(),
+
+  const DATE_KEY = 'financialReports.dateRange';
+  const ACTIVITIES_KEY = 'financialReports.selectedActivities';
+
+  const [dateRange, setDateRange] = useState<DateRange>(() => {
+    if (typeof window === 'undefined') {
+      return { startDate: subDays(new Date(), 30), endDate: new Date() };
+    }
+    try {
+      const raw = localStorage.getItem(DATE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const start = new Date(parsed.startDate);
+        const end = new Date(parsed.endDate);
+        if (!isNaN(start.getTime()) && !isNaN(end.getTime())) {
+          return { startDate: start, endDate: end };
+        }
+      }
+    } catch {
+      // ignore corrupt storage
+    }
+    return { startDate: subDays(new Date(), 30), endDate: new Date() };
   });
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [isActivityFilterOpen, setIsActivityFilterOpen] = useState(false);
-  const [selectedActivities, setSelectedActivities] = useState<string[]>([]);
+  const [selectedActivities, setSelectedActivities] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = localStorage.getItem(ACTIVITIES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.filter((v): v is string => typeof v === 'string');
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        DATE_KEY,
+        JSON.stringify({
+          startDate: dateRange.startDate.toISOString(),
+          endDate: dateRange.endDate.toISOString(),
+        })
+      );
+    } catch {
+      // ignore
+    }
+  }, [dateRange]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ACTIVITIES_KEY, JSON.stringify(selectedActivities));
+    } catch {
+      // ignore
+    }
+  }, [selectedActivities]);
 
   const presetRanges = [
     { label: 'Last 7 days', value: () => ({ startDate: subDays(new Date(), 7), endDate: new Date() }) },
