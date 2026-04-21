@@ -303,6 +303,26 @@ const MyRegistrations: React.FC = () => {
                             </div>
                           </div>
                         )}
+
+                        {(r.payment_status || '').toLowerCase() !== 'paid' && (
+                          <div className="mt-3 pt-3 border-t flex items-center justify-end">
+                            <PayWithPaystackButton
+                              registrationId={r.id}
+                              registrationNumber={r.registration_number}
+                              email={r.email}
+                              parentName={r.parent_name}
+                              programName={formatCampType(r.camp_type)}
+                              amountKES={Number(r.total_amount) || 0}
+                              size="sm"
+                              label={
+                                (r.payment_status || '').toLowerCase() === 'partial'
+                                  ? 'Pay Balance'
+                                  : 'Pay Now'
+                              }
+                              onPaid={() => setRefreshKey((k) => k + 1)}
+                            />
+                          </div>
+                        )}
                       </CardContent>
                     </Card>
                   );
