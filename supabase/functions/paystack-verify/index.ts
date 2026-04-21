@@ -1,6 +1,7 @@
 // Paystack payment verification & sync
-// Called after a successful inline checkout to verify the transaction
-// server-side and update camp_registrations + payments.
+// Modes:
+//   - default: verify a successful Paystack transaction, update camp_registrations + payments
+//   - logFailure=true: record a failed/cancelled attempt in payments (no Paystack call)
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0'
 
@@ -14,6 +15,9 @@ const corsHeaders = {
 interface VerifyBody {
   reference: string
   registrationId: string
+  logFailure?: boolean
+  failureReason?: string
+  attemptedAmountKES?: number
 }
 
 Deno.serve(async (req) => {
@@ -22,17 +26,10 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const PAYSTACK_SECRET_KEY = Deno.env.get('PAYSTACK_SECRET_KEY')
-    if (!PAYSTACK_SECRET_KEY) {
-      return new Response(
-        JSON.stringify({ success: false, error: 'PAYSTACK_SECRET_KEY not configured' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
     const body = (await req.json()) as Partial<VerifyBody>
     const reference = String(body.reference || '').trim()
     const registrationId = String(body.registrationId || '').trim()
+    const logFailure = Boolean(body.logFailure)
 
     if (!reference || !registrationId) {
       return new Response(
@@ -41,43 +38,11 @@ Deno.serve(async (req) => {
       )
     }
 
-    // 1. Verify with Paystack
-    const verifyRes = await fetch(
-      `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
-      {
-        headers: {
-          Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
-          'Content-Type': 'application/json',
-        },
-      }
-    )
-
-    const verifyJson = await verifyRes.json()
-
-    if (!verifyRes.ok || !verifyJson?.status || verifyJson?.data?.status !== 'success') {
-      console.error('Paystack verify failed:', verifyJson)
-      return new Response(
-        JSON.stringify({
-          success: false,
-          error: verifyJson?.message || 'Payment verification failed',
-          paystack: verifyJson?.data ?? null,
-        }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
-    const tx = verifyJson.data
-    const amountKES = Math.round((Number(tx.amount) || 0) / 100) // Paystack returns kobo/cents
-    const channel = String(tx.channel || '').toLowerCase()
-    const paymentMethod =
-      channel === 'mobile_money' ? 'mpesa' : channel === 'card' ? 'card' : 'card'
-
-    // 2. Update registration + payments using service role (bypass RLS safely)
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     const supabase = createClient(supabaseUrl, serviceKey)
 
-    // Fetch registration to compare totals
+    // Fetch registration (needed for both flows)
     const { data: reg, error: regErr } = await supabase
       .from('camp_registrations')
       .select('id, parent_name, email, camp_type, total_amount, payment_status')
@@ -92,11 +57,132 @@ Deno.serve(async (req) => {
       )
     }
 
-    const totalAmount = Number(reg.total_amount) || 0
-    const newStatus =
-      amountKES >= totalAmount ? 'paid' : amountKES > 0 ? 'partial' : 'unpaid'
+    // ---------- FAILURE / CANCEL LOGGING ----------
+    if (logFailure) {
+      const failureReason = String(body.failureReason || 'cancelled').slice(0, 200)
+      const attemptedAmount = Math.max(0, Math.round(Number(body.attemptedAmountKES) || 0))
+      try {
+        await supabase.from('payments').insert({
+          registration_id: registrationId,
+          registration_type: 'camp',
+          source: 'camp_registration_attempt',
+          customer_name: reg.parent_name,
+          program_name: reg.camp_type,
+          amount: attemptedAmount,
+          payment_method: 'paystack',
+          payment_reference: reference,
+          status: 'failed',
+          notes: `Paystack attempt ${failureReason}`,
+        })
+      } catch (e) {
+        console.error('Failed-attempt insert failed:', e)
+      }
+      return new Response(
+        JSON.stringify({ success: true, logged: true, reference, reason: failureReason }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
 
-    // Update registration
+    // ---------- VERIFICATION FLOW ----------
+    const PAYSTACK_SECRET_KEY = Deno.env.get('PAYSTACK_SECRET_KEY')
+    if (!PAYSTACK_SECRET_KEY) {
+      return new Response(
+        JSON.stringify({ success: false, error: 'PAYSTACK_SECRET_KEY not configured' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const verifyRes = await fetch(
+      `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
+      {
+        headers: {
+          Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
+          'Content-Type': 'application/json',
+        },
+      }
+    )
+    const verifyJson = await verifyRes.json()
+
+    if (!verifyRes.ok || !verifyJson?.status || verifyJson?.data?.status !== 'success') {
+      // Log failed verification too
+      try {
+        await supabase.from('payments').insert({
+          registration_id: registrationId,
+          registration_type: 'camp',
+          source: 'camp_registration_attempt',
+          customer_name: reg.parent_name,
+          program_name: reg.camp_type,
+          amount: 0,
+          payment_method: 'paystack',
+          payment_reference: reference,
+          status: 'failed',
+          notes: `Paystack verify failed: ${verifyJson?.message || verifyJson?.data?.status || 'unknown'}`,
+        })
+      } catch (e) {
+        console.error('Verify-failure log insert failed:', e)
+      }
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: verifyJson?.message || 'Payment verification failed',
+          paystack: verifyJson?.data ?? null,
+        }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const tx = verifyJson.data
+    const thisAmountKES = Math.round((Number(tx.amount) || 0) / 100)
+    const channel = String(tx.channel || '').toLowerCase()
+    const paymentMethod =
+      channel === 'mobile_money' ? 'mpesa' : channel === 'card' ? 'card' : 'card'
+
+    const totalAmount = Number(reg.total_amount) || 0
+
+    // Insert this successful payment (idempotent on payment_reference)
+    try {
+      const { data: existing } = await supabase
+        .from('payments')
+        .select('id')
+        .eq('payment_reference', reference)
+        .eq('status', 'completed')
+        .maybeSingle()
+
+      if (!existing) {
+        await supabase.from('payments').insert({
+          registration_id: registrationId,
+          registration_type: 'camp',
+          source: 'camp_registration',
+          customer_name: reg.parent_name,
+          program_name: reg.camp_type,
+          amount: thisAmountKES,
+          payment_method: paymentMethod,
+          payment_reference: reference,
+          status: 'completed',
+          notes: `Paystack ${channel || 'online'} payment`,
+        })
+      }
+    } catch (e) {
+      console.error('Payments insert failed:', e)
+    }
+
+    // Sum all completed payments for this registration to determine status
+    const { data: allPaid } = await supabase
+      .from('payments')
+      .select('amount, status, source')
+      .eq('registration_id', registrationId)
+
+    const totalPaid = (allPaid || [])
+      .filter((p: any) => {
+        const s = String(p.status || '').toLowerCase()
+        const src = String(p.source || '')
+        return src !== 'camp_registration_attempt' && (s === 'completed' || s === '' || s === 'paid')
+      })
+      .reduce((sum: number, p: any) => sum + (Number(p.amount) || 0), 0)
+
+    const newStatus =
+      totalPaid >= totalAmount ? 'paid' : totalPaid > 0 ? 'partial' : 'unpaid'
+
     const { error: updErr } = await supabase
       .from('camp_registrations')
       .update({
@@ -110,34 +196,12 @@ Deno.serve(async (req) => {
       console.error('Failed to update registration:', updErr)
     }
 
-    // Insert payment record (idempotent: delete existing camp_registration source first)
-    try {
-      await supabase
-        .from('payments')
-        .delete()
-        .eq('registration_id', registrationId)
-        .eq('source', 'camp_registration')
-
-      await supabase.from('payments').insert({
-        registration_id: registrationId,
-        registration_type: 'camp',
-        source: 'camp_registration',
-        customer_name: reg.parent_name,
-        program_name: reg.camp_type,
-        amount: amountKES,
-        payment_method: paymentMethod,
-        payment_reference: reference,
-        notes: `Paystack ${channel || 'online'} payment`,
-      })
-    } catch (e) {
-      console.error('Payments insert failed:', e)
-    }
-
     return new Response(
       JSON.stringify({
         success: true,
         status: newStatus,
-        amountPaid: amountKES,
+        amountPaid: totalPaid,
+        thisPayment: thisAmountKES,
         totalAmount,
         reference,
         channel,
