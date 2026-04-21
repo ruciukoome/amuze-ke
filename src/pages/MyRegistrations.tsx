@@ -147,12 +147,14 @@ const MyRegistrations: React.FC = () => {
     );
   }
 
-  const totalPaid = rows
-    .filter((r) => (r.payment_status || '').toLowerCase() === 'paid')
-    .reduce((sum, r) => sum + Number(r.total_amount || 0), 0);
-  const totalOutstanding = rows
-    .filter((r) => (r.payment_status || '').toLowerCase() !== 'paid')
-    .reduce((sum, r) => sum + Number(r.total_amount || 0), 0);
+  const totalPaid = rows.reduce(
+    (sum, r) => sum + Number(r.amount_paid ?? 0),
+    0
+  );
+  const totalOutstanding = rows.reduce(
+    (sum, r) => sum + Number(r.amount_remaining ?? r.total_amount ?? 0),
+    0
+  );
 
   return (
     <>
