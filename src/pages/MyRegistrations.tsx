@@ -20,6 +20,7 @@ import {
   User,
   Users,
 } from 'lucide-react';
+import PayWithPaystackButton from '@/components/payments/PayWithPaystackButton';
 
 const CAMP_TYPE_LABELS: Record<string, string> = {
   easter: 'Easter Camp',

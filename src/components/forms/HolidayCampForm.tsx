@@ -323,15 +323,47 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
 
       setRegistrationResult(registration);
       setQrCodeDataUrl(qrUrl);
-      setRegistrationType('online_only');
+      setRegistrationType(buttonType === 'pay' ? 'online_paid' : 'online_only');
       setShowQRModal(true);
-      
+
       if (buttonType === 'pay') {
-        setTimeout(() => {
-          toast.info('Payment integration coming soon! You will receive an invoice with payment instructions via email.');
-        }, 500);
+        try {
+          const { openPaystackCheckout, generatePaystackReference } = await import('@/lib/paystack');
+          const reference = generatePaystackReference('AMU');
+          await openPaystackCheckout({
+            email: data.email,
+            amountKES: totalAmount,
+            reference,
+            metadata: {
+              registrationId: registration.id,
+              registrationNumber: registration.registration_number,
+              parentName: data.parentName,
+              programName: campTitle,
+            },
+            onSuccess: async (ref) => {
+              try {
+                const { data: verifyData, error: verifyErr } = await supabase.functions.invoke(
+                  'paystack-verify',
+                  { body: { reference: ref, registrationId: registration.id } }
+                );
+                if (verifyErr) throw verifyErr;
+                if (!verifyData?.success) throw new Error(verifyData?.error || 'Verification failed');
+                toast.success('Payment received. Thank you!');
+              } catch (e) {
+                console.error('Verify error:', e);
+                toast.error(`Payment processed but verification failed. Reference: ${ref}`);
+              }
+            },
+            onClose: () => {
+              toast.info('Payment cancelled. You can complete it later from My Registrations.');
+            },
+          });
+        } catch (e) {
+          console.error('Paystack init error:', e);
+          toast.error('Could not start online payment. Please try again from My Registrations.');
+        }
       }
-      
+
       toast.success(config.messages.registrationSuccess);
       await recordSubmission(data, 'holiday-camp');
 
