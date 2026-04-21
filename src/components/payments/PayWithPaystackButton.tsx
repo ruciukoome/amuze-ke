@@ -68,15 +68,35 @@ export const PayWithPaystackButton: React.FC<PayWithPaystackButtonProps> = ({
               body: { reference: ref, registrationId },
             });
             if (error) throw error;
-            if (!data?.success) throw new Error(data?.error || 'Verification failed');
+            if (!data?.success) {
+              // Verification failed — already logged server-side
+              toast.error(
+                data?.error
+                  ? `Payment could not be verified: ${data.error}`
+                  : 'Payment could not be verified. Please contact support with reference ' + ref
+              );
+              return;
+            }
             toast.success(
               data.status === 'paid'
-                ? 'Payment received. Thank you!'
-                : `Partial payment recorded (KES ${data.amountPaid.toLocaleString()}).`
+                ? 'Payment received in full. Thank you!'
+                : `Partial payment recorded (KES ${Number(data.amountPaid || 0).toLocaleString()} of KES ${Number(data.totalAmount || 0).toLocaleString()}).`
             );
             onPaid?.({ reference: ref, status: data.status, amountPaid: data.amountPaid });
           } catch (err) {
             console.error('Verify error:', err);
+            // Log unsuccessful verification attempt
+            try {
+              await supabase.functions.invoke('paystack-verify', {
+                body: {
+                  reference: ref,
+                  registrationId,
+                  logFailure: true,
+                  failureReason: 'verification_error',
+                  attemptedAmountKES: amountKES,
+                },
+              });
+            } catch {}
             toast.error(
               'Payment processed but verification failed. Please contact support with reference ' +
                 ref
@@ -86,6 +106,19 @@ export const PayWithPaystackButton: React.FC<PayWithPaystackButtonProps> = ({
           }
         },
         onClose: () => {
+          // User closed the Paystack modal — log a cancelled attempt
+          toast.info('Payment cancelled. You can try again anytime.');
+          supabase.functions
+            .invoke('paystack-verify', {
+              body: {
+                reference,
+                registrationId,
+                logFailure: true,
+                failureReason: 'cancelled_by_user',
+                attemptedAmountKES: amountKES,
+              },
+            })
+            .catch((e) => console.warn('Could not log cancelled attempt:', e));
           setLoading(false);
         },
       });
