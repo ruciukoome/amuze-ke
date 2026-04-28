@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Edit, Trash2, Users, Filter } from "lucide-react";
 import { emailManagementService, EmailSegment } from '@/services/emailManagementService';
 import { useToast } from "@/hooks/use-toast";
@@ -26,9 +27,12 @@ const EmailSegmentsTab: React.FC = () => {
     }
   });
   const { toast } = useToast();
+  const [filterOptions, setFilterOptions] = useState<{ programTypes: string[]; statuses: string[] }>({ programTypes: [], statuses: [] });
+  const [recipientPreview, setRecipientPreview] = useState<Record<string, number>>({});
 
   useEffect(() => {
     loadSegments();
+    emailManagementService.getSegmentFilterOptions().then(setFilterOptions);
   }, []);
 
   const loadSegments = async () => {
@@ -36,6 +40,11 @@ const EmailSegmentsTab: React.FC = () => {
     const data = await emailManagementService.getEmailSegments();
     setSegments(data);
     setIsLoading(false);
+    // Pre-resolve recipient counts
+    data.forEach(async (s) => {
+      const r = await emailManagementService.resolveSegmentRecipients(s.id);
+      setRecipientPreview(prev => ({ ...prev, [s.id]: r.length }));
+    });
   };
 
   const handleCreateOrUpdate = async () => {
