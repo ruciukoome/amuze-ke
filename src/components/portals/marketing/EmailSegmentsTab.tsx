@@ -292,6 +292,11 @@ const EmailSegmentsTab: React.FC = () => {
                       ) : null
                     )}
                   </div>
+                  <div className="flex items-center gap-2 text-sm pt-2 border-t mt-2">
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                    <span className="font-medium">{recipientPreview[segment.id] ?? '…'}</span>
+                    <span className="text-muted-foreground">eligible recipients</span>
+                  </div>
                   <p className="text-xs text-muted-foreground mt-2">
                     Created: {new Date(segment.created_at).toLocaleDateString()}
                   </p>
