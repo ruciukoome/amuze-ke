@@ -175,27 +175,35 @@ const EmailSegmentsTab: React.FC = () => {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="program_type">Program Type</Label>
-                    <Input
-                      id="program_type"
-                      value={formData.filters.program_type}
-                      onChange={(e) => setFormData({
+                    <Select
+                      value={formData.filters.program_type || 'any'}
+                      onValueChange={(v) => setFormData({
                         ...formData,
-                        filters: { ...formData.filters, program_type: e.target.value }
+                        filters: { ...formData.filters, program_type: v === 'any' ? '' : v }
                       })}
-                      placeholder="e.g., summer-camp"
-                    />
+                    >
+                      <SelectTrigger id="program_type"><SelectValue placeholder="Any" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="any">Any</SelectItem>
+                        {filterOptions.programTypes.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div>
                     <Label htmlFor="status">Lead Status</Label>
-                    <Input
-                      id="status"
-                      value={formData.filters.status}
-                      onChange={(e) => setFormData({
+                    <Select
+                      value={formData.filters.status || 'any'}
+                      onValueChange={(v) => setFormData({
                         ...formData,
-                        filters: { ...formData.filters, status: e.target.value }
+                        filters: { ...formData.filters, status: v === 'any' ? '' : v }
                       })}
-                      placeholder="e.g., new, qualified"
-                    />
+                    >
+                      <SelectTrigger id="status"><SelectValue placeholder="Any" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="any">Any</SelectItem>
+                        {filterOptions.statuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div>
                     <Label htmlFor="min_age">Min Age</Label>
