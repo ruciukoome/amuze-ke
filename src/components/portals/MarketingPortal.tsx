@@ -6,7 +6,7 @@ import MarketingDashboard from './marketing/MarketingDashboard';
 import CustomerManagement from './marketing/CustomerManagement';
 import LeadsManagement from './marketing/LeadsManagement';
 import ContentManagement from './marketing/ContentManagement';
-import { CampaignsTab, LeadGenerationTab, ReportsTab } from './marketing/MarketingTabs';
+import { ReportsTab } from './marketing/MarketingTabs';
 import EmailCampaignsTab from './marketing/EmailCampaignsTab';
 import { FAQManager } from './marketing/FAQManager';
 import ServiceLocationsManager from './marketing/ServiceLocationsManager';
