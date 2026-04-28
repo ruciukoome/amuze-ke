@@ -128,36 +128,30 @@ const MarketingDashboard: React.FC = () => {
         </Card>
       </div>
 
-      {/* Campaign Management */}
+      {/* Recent Email Campaigns */}
       <Card>
         <CardHeader>
-          <CardTitle>Campaign Management</CardTitle>
-          <CardDescription>Active marketing campaigns</CardDescription>
+          <CardTitle>Recent Email Campaigns</CardTitle>
+          <CardDescription>Last campaigns sent from the Campaigns tab</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            <div className="border rounded-lg p-3">
-              <h4 className="font-medium">Summer Program Launch</h4>
-              <p className="text-sm text-muted-foreground">Email campaign</p>
-              <div className="flex justify-between items-center mt-2">
-                <Badge variant="default">Active</Badge>
-                <span className="text-xs text-muted-foreground">72% open rate</span>
+          <div className="space-y-3">
+            {recentCampaigns.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-4">
+                No campaigns sent yet. Use the Campaigns tab to create one.
+              </p>
+            ) : recentCampaigns.map(c => (
+              <div key={c.id} className="border rounded-lg p-3">
+                <h4 className="font-medium">{c.name}</h4>
+                <p className="text-sm text-muted-foreground">{c.subject}</p>
+                <div className="flex justify-between items-center mt-2">
+                  <Badge variant={c.status === 'completed' ? 'default' : 'secondary'}>{c.status}</Badge>
+                  <span className="text-xs text-muted-foreground">
+                    {c.sent_count ?? 0} / {c.recipient_count ?? 0} sent
+                  </span>
+                </div>
               </div>
-            </div>
-            
-            <div className="border rounded-lg p-3">
-              <h4 className="font-medium">Parent Referral Program</h4>
-              <p className="text-sm text-muted-foreground">Social media campaign</p>
-              <div className="flex justify-between items-center mt-2">
-                <Badge variant="secondary">Planning</Badge>
-                <span className="text-xs text-muted-foreground">Starts next week</span>
-              </div>
-            </div>
-
-            <Button className="w-full" variant="outline">
-              <Plus className="h-4 w-4 mr-2" />
-              Create Campaign
-            </Button>
+            ))}
           </div>
         </CardContent>
       </Card>
