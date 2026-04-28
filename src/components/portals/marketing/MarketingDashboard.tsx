@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Users, Mail, TrendingUp, Target, Plus } from "lucide-react";
 import { leadsService } from '@/services/leadsService';
+import { emailManagementService } from '@/services/emailManagementService';
+import { supabase } from '@/integrations/supabase/client';
 
 const MarketingDashboard: React.FC = () => {
   const [metrics, setMetrics] = useState({
@@ -13,6 +15,7 @@ const MarketingDashboard: React.FC = () => {
     activeCampaigns: 0,
     emailOpenRate: 0
   });
+  const [recentCampaigns, setRecentCampaigns] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -26,11 +29,32 @@ const MarketingDashboard: React.FC = () => {
       const convertedLeads = safeLeads.filter(l => l.status === 'converted');
       const conversionRate = safeLeads.length > 0 ? (convertedLeads.length / safeLeads.length) * 100 : 0;
 
+      // Active campaigns from DB
+      const client = supabase as any;
+      const { data: activeCamps } = await client
+        .from('campaigns')
+        .select('id')
+        .in('status', ['active', 'planning']);
+
+      // Recent email campaigns (last 5)
+      const allCamps = await emailManagementService.getCampaigns();
+      setRecentCampaigns(allCamps.slice(0, 5));
+
+      // Email open rate from email_deliveries (marketing only)
+      const { data: deliveries } = await client
+        .from('email_deliveries')
+        .select('status')
+        .eq('email_type', 'marketing');
+      const dRows = (deliveries || []) as any[];
+      const delivered = dRows.filter(d => ['delivered', 'opened', 'clicked'].includes(d.status)).length;
+      const opened = dRows.filter(d => ['opened', 'clicked'].includes(d.status)).length;
+      const openRate = delivered > 0 ? Math.round((opened / delivered) * 100) : 0;
+
       setMetrics({
         totalLeads: safeLeads.length,
         conversionRate: Math.round(conversionRate),
-        activeCampaigns: 3, // TODO: Fetch from campaigns table
-        emailOpenRate: 68 // TODO: Implement email tracking
+        activeCampaigns: activeCamps?.length || 0,
+        emailOpenRate: openRate,
       });
     } catch (error) {
       console.error('Error loading metrics:', error);
