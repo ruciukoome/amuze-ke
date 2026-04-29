@@ -485,7 +485,7 @@ class EmailManagementService {
     }
   }
 
-  /** Extract a useful error message out of supabase functions invoke errors. */
+  /** Extract a useful error message out of Edge Function errors. */
   private async parseFunctionError(error: any): Promise<string> {
     try {
       // FunctionsHttpError exposes the raw Response on .context
@@ -499,6 +499,40 @@ class EmailManagementService {
       }
     } catch (_) { /* ignore */ }
     return error?.message || 'Send failed';
+  }
+
+  /**
+   * Call Edge Functions with fetch instead of supabase.functions.invoke.
+   * invoke can overwrite the Authorization header with the anon key in some
+   * sessions, which makes the server see "invalid session" even when logged in.
+   */
+  private async callMarketingFunction<T>(payload: Record<string, any>): Promise<T> {
+    const token = await this.getAccessToken();
+    const supabaseClient = supabase as any;
+    const functionsBaseUrl = (supabaseClient.functionsUrl?.href || `${supabaseClient.supabaseUrl}/functions/v1`).replace(/\/$/, '');
+    const response = await fetch(`${functionsBaseUrl}/send-marketing-campaign`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        apikey: supabaseClient.supabaseKey,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const text = await response.text();
+    let body: any = null;
+    try {
+      body = text ? JSON.parse(text) : null;
+    } catch (_) {
+      body = { error: text };
+    }
+
+    if (!response.ok || body?.success === false) {
+      throw new Error(body?.error || body?.message || `Function failed with status ${response.status}`);
+    }
+
+    return (body || { success: true }) as T;
   }
 
   /** Get the current user's access token, or throw if not signed in. */
@@ -516,16 +550,7 @@ class EmailManagementService {
     options?: { recipients?: string[] }
   ): Promise<{ success: boolean; sent?: number; failed?: number; error?: string; warning?: string }> {
     try {
-      const token = await this.getAccessToken();
-      const { data, error } = await supabase.functions.invoke('send-marketing-campaign', {
-        body: { campaignId, recipients: options?.recipients },
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (error) {
-        const msg = await this.parseFunctionError(error);
-        return { success: false, error: msg };
-      }
-      return data || { success: true };
+      return await this.callMarketingFunction({ campaignId, recipients: options?.recipients });
     } catch (e: any) {
       console.error('Error sending campaign:', e);
       return { success: false, error: e?.message || 'Send failed' };
@@ -540,23 +565,13 @@ class EmailManagementService {
     testEmail: string;
   }): Promise<{ success: boolean; error?: string }> {
     try {
-      const token = await this.getAccessToken();
-      const { data, error } = await supabase.functions.invoke('send-marketing-campaign', {
-        body: {
-          test: true,
-          testEmail: payload.testEmail,
-          subject: payload.subject,
-          body_html: payload.body_html,
-          from_name: payload.from_name,
-        },
-        headers: { Authorization: `Bearer ${token}` },
+      return await this.callMarketingFunction({
+        test: true,
+        testEmail: payload.testEmail,
+        subject: payload.subject,
+        body_html: payload.body_html,
+        from_name: payload.from_name,
       });
-      if (error) {
-        const msg = await this.parseFunctionError(error);
-        return { success: false, error: msg };
-      }
-      if (data && data.success === false) return { success: false, error: data.error || 'Send failed' };
-      return { success: true };
     } catch (e: any) {
       console.error('Error sending test campaign:', e);
       return { success: false, error: e?.message || 'Send failed' };
