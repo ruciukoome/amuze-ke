@@ -485,7 +485,7 @@ class EmailManagementService {
     }
   }
 
-  /** Extract a useful error message out of supabase functions invoke errors. */
+  /** Extract a useful error message out of Edge Function errors. */
   private async parseFunctionError(error: any): Promise<string> {
     try {
       // FunctionsHttpError exposes the raw Response on .context
@@ -499,6 +499,40 @@ class EmailManagementService {
       }
     } catch (_) { /* ignore */ }
     return error?.message || 'Send failed';
+  }
+
+  /**
+   * Call Edge Functions with fetch instead of supabase.functions.invoke.
+   * invoke can overwrite the Authorization header with the anon key in some
+   * sessions, which makes the server see "invalid session" even when logged in.
+   */
+  private async callMarketingFunction<T>(payload: Record<string, any>): Promise<T> {
+    const token = await this.getAccessToken();
+    const supabaseClient = supabase as any;
+    const functionsBaseUrl = (supabaseClient.functionsUrl?.href || `${supabaseClient.supabaseUrl}/functions/v1`).replace(/\/$/, '');
+    const response = await fetch(`${functionsBaseUrl}/send-marketing-campaign`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        apikey: supabaseClient.supabaseKey,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const text = await response.text();
+    let body: any = null;
+    try {
+      body = text ? JSON.parse(text) : null;
+    } catch (_) {
+      body = { error: text };
+    }
+
+    if (!response.ok || body?.success === false) {
+      throw new Error(body?.error || body?.message || `Function failed with status ${response.status}`);
+    }
+
+    return (body || { success: true }) as T;
   }
 
   /** Get the current user's access token, or throw if not signed in. */
