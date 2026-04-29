@@ -504,7 +504,7 @@ class EmailManagementService {
   /**
    * Call Edge Functions with fetch instead of supabase.functions.invoke.
    * invoke can overwrite the Authorization header with the anon key in some
-   * sessions, which makes the server see "invalid session" even when logged in.
+   * sessions, so we explicitly forward the current access token.
    */
   private async callMarketingFunction<T>(payload: Record<string, any>): Promise<T> {
     const token = await this.getAccessToken();
