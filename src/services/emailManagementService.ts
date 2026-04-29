@@ -485,15 +485,66 @@ class EmailManagementService {
     }
   }
 
-  async sendCampaign(campaignId: string, testEmail?: string): Promise<{ success: boolean; sent?: number; failed?: number; error?: string }> {
+  /** Extract a useful error message out of supabase functions invoke errors. */
+  private async parseFunctionError(error: any): Promise<string> {
+    try {
+      // FunctionsHttpError exposes the raw Response on .context
+      const ctx = error?.context;
+      if (ctx && typeof ctx.json === 'function') {
+        const body = await ctx.json();
+        if (body?.error) return body.error;
+      } else if (ctx && typeof ctx.text === 'function') {
+        const text = await ctx.text();
+        if (text) return text;
+      }
+    } catch (_) { /* ignore */ }
+    return error?.message || 'Send failed';
+  }
+
+  async sendCampaign(
+    campaignId: string,
+    options?: { recipients?: string[] }
+  ): Promise<{ success: boolean; sent?: number; failed?: number; error?: string; warning?: string }> {
     try {
       const { data, error } = await supabase.functions.invoke('send-marketing-campaign', {
-        body: { campaignId, testEmail: testEmail || null },
+        body: { campaignId, recipients: options?.recipients },
       });
-      if (error) throw error;
+      if (error) {
+        const msg = await this.parseFunctionError(error);
+        return { success: false, error: msg };
+      }
       return data || { success: true };
     } catch (e: any) {
       console.error('Error sending campaign:', e);
+      return { success: false, error: e?.message || 'Send failed' };
+    }
+  }
+
+  /** Send a single test email without creating/mutating a campaign record. */
+  async sendTestCampaign(payload: {
+    subject: string;
+    body_html: string;
+    from_name?: string;
+    testEmail: string;
+  }): Promise<{ success: boolean; error?: string }> {
+    try {
+      const { data, error } = await supabase.functions.invoke('send-marketing-campaign', {
+        body: {
+          test: true,
+          testEmail: payload.testEmail,
+          subject: payload.subject,
+          body_html: payload.body_html,
+          from_name: payload.from_name,
+        },
+      });
+      if (error) {
+        const msg = await this.parseFunctionError(error);
+        return { success: false, error: msg };
+      }
+      if (data && data.success === false) return { success: false, error: data.error || 'Send failed' };
+      return { success: true };
+    } catch (e: any) {
+      console.error('Error sending test campaign:', e);
       return { success: false, error: e?.message || 'Send failed' };
     }
   }
