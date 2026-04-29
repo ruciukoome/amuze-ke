@@ -9,12 +9,12 @@
 //        Logs deliveries with campaign_id and updates aggregate counters.
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.0";
 import { Resend } from "npm:resend@2.0.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
 const APP_URL = "https://amusekenya.co.ke";
@@ -88,17 +88,20 @@ serve(async (req) => {
       return jsonResponse({ success: false, error: "Unauthorized: missing bearer token" }, 401);
     }
     const jwt = authHeader.replace(/^Bearer\s+/i, "").trim();
-    const supabase = createClient(supabaseUrl, serviceKey);
-    // Validate the JWT by asking the auth server who it belongs to.
-    const { data: userData, error: userErr } = await supabase.auth.getUser(jwt);
-    if (userErr || !userData?.user) {
-      console.error("auth.getUser failed", userErr?.message);
+    const authSupabase = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: claimsData, error: claimsErr } = await authSupabase.auth.getClaims(jwt);
+    if (claimsErr || !claimsData?.claims?.sub) {
+      console.error("auth.getClaims failed", claimsErr?.message);
       return jsonResponse({ success: false, error: "Unauthorized: invalid session. Please sign out and sign back in." }, 401);
     }
+    const userId = claimsData.claims.sub;
+    const supabase = createClient(supabaseUrl, serviceKey);
     const { data: roles } = await supabase
       .from("user_roles")
       .select("role")
-      .eq("user_id", userData.user.id);
+      .eq("user_id", userId);
     const allowed = (roles || []).some((r: any) => ["admin", "marketing", "ceo"].includes(r.role));
     if (!allowed) {
       return jsonResponse({ success: false, error: "Forbidden: requires admin, marketing, or ceo role" }, 403);
