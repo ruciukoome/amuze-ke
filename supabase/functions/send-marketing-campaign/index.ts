@@ -69,6 +69,44 @@ function jsonResponse(body: any, status = 200) {
   });
 }
 
+async function verifySession(
+  supabaseUrl: string,
+  anonKey: string,
+  authHeader: string,
+): Promise<{ userId: string; email?: string | null } | null> {
+  const jwt = authHeader.replace(/^Bearer\s+/i, "").trim();
+  const authSupabase = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: authHeader } },
+  });
+
+  const { data: claimsData, error: claimsErr } = await authSupabase.auth.getClaims(jwt);
+  if (claimsData?.claims?.sub) {
+    return {
+      userId: String(claimsData.claims.sub),
+      email: typeof claimsData.claims.email === "string" ? claimsData.claims.email : null,
+    };
+  }
+
+  console.error("auth.getClaims failed; falling back to /auth/v1/user", claimsErr?.message);
+  const userResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
+    method: "GET",
+    headers: {
+      apikey: anonKey,
+      Authorization: authHeader,
+    },
+  });
+
+  if (!userResponse.ok) {
+    const details = await userResponse.text().catch(() => "");
+    console.error("auth user validation failed", userResponse.status, details.slice(0, 250));
+    return null;
+  }
+
+  const userData = await userResponse.json().catch(() => null);
+  if (!userData?.id) return null;
+  return { userId: String(userData.id), email: userData.email || null };
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 200, headers: corsHeaders });
 
@@ -87,16 +125,11 @@ serve(async (req) => {
     if (!authHeader?.startsWith("Bearer ")) {
       return jsonResponse({ success: false, error: "Unauthorized: missing bearer token" }, 401);
     }
-    const jwt = authHeader.replace(/^Bearer\s+/i, "").trim();
-    const authSupabase = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: claimsData, error: claimsErr } = await authSupabase.auth.getClaims(jwt);
-    if (claimsErr || !claimsData?.claims?.sub) {
-      console.error("auth.getClaims failed", claimsErr?.message);
+    const sessionUser = await verifySession(supabaseUrl, anonKey, authHeader);
+    if (!sessionUser?.userId) {
       return jsonResponse({ success: false, error: "Unauthorized: invalid session. Please sign out and sign back in." }, 401);
     }
-    const userId = claimsData.claims.sub;
+    const userId = sessionUser.userId;
     const supabase = createClient(supabaseUrl, serviceKey);
     const { data: roles } = await supabase
       .from("user_roles")
