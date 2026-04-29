@@ -1,8 +1,12 @@
 // send-marketing-campaign
-// Sends a marketing email blast to all recipients of a saved segment, batched
-// through Resend. Server-side suppression checks, per-recipient delivery
-// logging into email_deliveries (with campaign_id), and aggregate counters
-// updated on the campaigns row.
+// Two modes:
+//  1) Test mode: { test: true, testEmail, subject, body_html, from_name? }
+//     -> Sends a single email via Resend. Does NOT create or mutate any
+//        campaign row. Logs to email_deliveries with email_type='marketing_test'.
+//  2) Blast mode: { campaignId, recipients?: string[] }
+//     -> If recipients are provided, use that curated list (still filtered
+//        through suppressions). Otherwise, resolve from segment.
+//        Logs deliveries with campaign_id and updates aggregate counters.
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
@@ -13,24 +17,36 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const FROM_EMAIL = "Amuse Bush Camp <hello@amusekenya.co.ke>";
 const APP_URL = "https://amusekenya.co.ke";
+const DEFAULT_FROM_DOMAIN = "amusekenya.co.ke";
+const DEFAULT_FROM_LOCAL = "hello";
 
 interface SendBody {
-  campaignId: string;
+  // shared
+  from_name?: string;
+  // test mode
+  test?: boolean;
   testEmail?: string | null;
+  subject?: string;
+  body_html?: string;
+  // blast mode
+  campaignId?: string;
+  recipients?: string[];
 }
 
-function buildHtml(bodyHtml: string, unsubToken: string): string {
-  const unsubUrl = `${APP_URL}/unsubscribe/${unsubToken}`;
+function buildHtml(bodyHtml: string, unsubToken: string | null): string {
+  const unsubBlock = unsubToken
+    ? `<hr style="margin-top:32px;border:none;border-top:1px solid #eee" />
+  <p style="font-size:12px;color:#888;text-align:center;">
+    You received this because you registered with Amuse Bush Camp.<br/>
+    <a href="${APP_URL}/unsubscribe/${unsubToken}" style="color:#888;">Unsubscribe</a>
+  </p>`
+    : `<hr style="margin-top:32px;border:none;border-top:1px solid #eee" />
+  <p style="font-size:12px;color:#888;text-align:center;">[Test send — unsubscribe link appears in real blasts]</p>`;
   return `<!doctype html>
 <html><body style="font-family:Arial,sans-serif;line-height:1.5;color:#333;max-width:600px;margin:0 auto;padding:20px;">
   ${bodyHtml}
-  <hr style="margin-top:32px;border:none;border-top:1px solid #eee" />
-  <p style="font-size:12px;color:#888;text-align:center;">
-    You received this because you registered with Amuse Bush Camp.<br/>
-    <a href="${unsubUrl}" style="color:#888;">Unsubscribe</a>
-  </p>
+  ${unsubBlock}
 </body></html>`;
 }
 
@@ -46,6 +62,13 @@ async function getOrCreateUnsubToken(supabase: any, email: string): Promise<stri
   return token;
 }
 
+function jsonResponse(body: any, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 200, headers: corsHeaders });
 
@@ -56,23 +79,20 @@ serve(async (req) => {
     const resendKey = Deno.env.get("RESEND_API_KEY");
 
     if (!resendKey) {
-      return new Response(JSON.stringify({ success: false, error: "RESEND_API_KEY not configured" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return jsonResponse({ success: false, error: "RESEND_API_KEY is not configured on the server." }, 500);
     }
 
     // Auth: require admin/marketing/ceo
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) {
-      return new Response(JSON.stringify({ success: false, error: "Unauthorized" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return jsonResponse({ success: false, error: "Unauthorized: missing bearer token" }, 401);
     }
     const userClient = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: authHeader } },
     });
     const { data: userData, error: userErr } = await userClient.auth.getUser();
     if (userErr || !userData?.user) {
-      return new Response(JSON.stringify({ success: false, error: "Unauthorized" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return jsonResponse({ success: false, error: "Unauthorized: invalid session" }, 401);
     }
     const supabase = createClient(supabaseUrl, serviceKey);
     const { data: roles } = await supabase
@@ -81,48 +101,88 @@ serve(async (req) => {
       .eq("user_id", userData.user.id);
     const allowed = (roles || []).some((r: any) => ["admin", "marketing", "ceo"].includes(r.role));
     if (!allowed) {
-      return new Response(JSON.stringify({ success: false, error: "Forbidden" }),
-        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return jsonResponse({ success: false, error: "Forbidden: requires admin, marketing, or ceo role" }, 403);
     }
 
-    const { campaignId, testEmail }: SendBody = await req.json();
-    if (!campaignId) {
-      return new Response(JSON.stringify({ success: false, error: "campaignId required" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const body: SendBody = await req.json();
+    const resend = new Resend(resendKey);
+
+    // ---------- TEST MODE ----------
+    if (body.test) {
+      const testEmail = (body.testEmail || "").trim().toLowerCase();
+      if (!testEmail) return jsonResponse({ success: false, error: "testEmail is required" }, 400);
+      if (!body.subject?.trim()) return jsonResponse({ success: false, error: "Subject is required" }, 400);
+      if (!body.body_html?.trim()) return jsonResponse({ success: false, error: "Email body is required" }, 400);
+
+      const fromName = body.from_name || "Amuse Bush Camp";
+      const fromAddr = `${fromName} <${DEFAULT_FROM_LOCAL}@${DEFAULT_FROM_DOMAIN}>`;
+      const html = buildHtml(body.body_html, null);
+      const subject = `[TEST] ${body.subject}`;
+
+      try {
+        const result = await resend.emails.send({
+          from: fromAddr, to: testEmail, subject, html,
+        });
+        const errMsg = (result as any)?.error?.message || (result as any)?.error;
+        if (errMsg) {
+          return jsonResponse({ success: false, error: `Resend error: ${errMsg}` }, 502);
+        }
+        const messageId = (result as any)?.data?.id || (result as any)?.id || null;
+
+        // best-effort log; do not block on failure
+        try {
+          await supabase.from("email_deliveries").insert({
+            email: testEmail,
+            message_id: messageId,
+            email_type: "marketing_test",
+            subject,
+            status: "sent",
+          });
+        } catch (_) { /* ignore */ }
+
+        return jsonResponse({ success: true, sent: 1, failed: 0, total: 1, test: true });
+      } catch (err: any) {
+        console.error("test send failed", err);
+        return jsonResponse({ success: false, error: err?.message || "Resend send failed" }, 502);
+      }
     }
 
-    // Load campaign
+    // ---------- BLAST MODE ----------
+    const campaignId = body.campaignId;
+    if (!campaignId) return jsonResponse({ success: false, error: "campaignId required" }, 400);
+
     const { data: campaign, error: cErr } = await supabase
       .from("campaigns")
       .select("*")
       .eq("id", campaignId)
       .single();
-    if (cErr || !campaign) {
-      return new Response(JSON.stringify({ success: false, error: "Campaign not found" }),
-        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    }
+    if (cErr || !campaign) return jsonResponse({ success: false, error: "Campaign not found" }, 404);
 
     // Build recipient list
+    const { data: suppressions } = await supabase.from("email_suppressions").select("email");
+    const suppressedSet = new Set((suppressions || []).map((s: any) => (s.email || "").toLowerCase()));
+
     let recipients: { email: string; lead_id?: string }[] = [];
-    if (testEmail) {
-      recipients = [{ email: testEmail.trim().toLowerCase() }];
-    } else {
-      // Resolve segment server-side
+
+    if (Array.isArray(body.recipients) && body.recipients.length > 0) {
+      const seen = new Set<string>();
+      for (const raw of body.recipients) {
+        const e = (raw || "").trim().toLowerCase();
+        if (!e || suppressedSet.has(e) || seen.has(e)) continue;
+        seen.add(e);
+        recipients.push({ email: e });
+      }
+    } else if (campaign.segment_id) {
       const { data: segment } = await supabase
         .from("email_segments")
         .select("filters")
         .eq("id", campaign.segment_id)
         .single();
-      const f = segment?.filters || {};
-
+      const f = (segment as any)?.filters || {};
       let q = supabase.from("leads").select("id, email, email_subscribed").not("email", "is", null);
       if (f.program_type) q = q.eq("program_type", f.program_type);
       if (f.status) q = q.eq("status", f.status);
       const { data: leads } = await q;
-
-      const { data: suppressions } = await supabase.from("email_suppressions").select("email");
-      const suppressedSet = new Set((suppressions || []).map((s: any) => (s.email || "").toLowerCase()));
-
       const seen = new Set<string>();
       for (const l of (leads || []) as any[]) {
         const e = (l.email || "").trim().toLowerCase();
@@ -133,20 +193,18 @@ serve(async (req) => {
     }
 
     if (recipients.length === 0) {
-      return new Response(JSON.stringify({ success: false, error: "No eligible recipients" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return jsonResponse({ success: false, error: "No eligible recipients" }, 400);
     }
 
-    // Mark active
     await supabase.from("campaigns").update({ status: "active" }).eq("id", campaignId);
 
-    const resend = new Resend(resendKey);
     const fromName = campaign.from_name || "Amuse Bush Camp";
-    const fromAddr = `${fromName} <hello@amusekenya.co.ke>`;
+    const fromAddr = `${fromName} <${DEFAULT_FROM_LOCAL}@${DEFAULT_FROM_DOMAIN}>`;
     const subject = campaign.subject || campaign.name;
 
     let sent = 0;
     let failed = 0;
+    const lastError: { msg?: string } = {};
     const BATCH = 25;
     for (let i = 0; i < recipients.length; i += BATCH) {
       const batch = recipients.slice(i, i + BATCH);
@@ -154,12 +212,9 @@ serve(async (req) => {
         try {
           const token = await getOrCreateUnsubToken(supabase, r.email);
           const html = buildHtml(campaign.body_html || "", token);
-          const result = await resend.emails.send({
-            from: fromAddr,
-            to: r.email,
-            subject,
-            html,
-          });
+          const result = await resend.emails.send({ from: fromAddr, to: r.email, subject, html });
+          const errMsg = (result as any)?.error?.message || (result as any)?.error;
+          if (errMsg) throw new Error(typeof errMsg === "string" ? errMsg : JSON.stringify(errMsg));
           const messageId = (result as any)?.data?.id || (result as any)?.id || null;
 
           await supabase.from("email_deliveries").insert({
@@ -170,44 +225,41 @@ serve(async (req) => {
             email_type: "marketing",
             subject,
             status: "sent",
-            campaign_id: testEmail ? null : campaignId,
+            campaign_id: campaignId,
           });
           sent++;
         } catch (err: any) {
           console.error("send failed", r.email, err?.message);
+          lastError.msg = err?.message || "send failed";
           failed++;
-          await supabase.from("email_deliveries").insert({
-            email: r.email,
-            email_type: "marketing",
-            subject,
-            status: "bounced",
-            campaign_id: testEmail ? null : campaignId,
-            postmark_data: { error: err?.message || "send failed" },
-          });
+          try {
+            await supabase.from("email_deliveries").insert({
+              email: r.email,
+              email_type: "marketing",
+              subject,
+              status: "bounced",
+              campaign_id: campaignId,
+              postmark_data: { error: err?.message || "send failed" },
+            });
+          } catch (_) { /* ignore */ }
         }
       }));
-      // small delay between batches
       if (i + BATCH < recipients.length) await new Promise(res => setTimeout(res, 250));
     }
 
-    if (!testEmail) {
-      await supabase.from("campaigns").update({
-        status: "completed",
-        sent_count: sent,
-        failed_count: failed,
-        sent_at: new Date().toISOString(),
-      }).eq("id", campaignId);
-    }
+    await supabase.from("campaigns").update({
+      status: "completed",
+      sent_count: sent,
+      failed_count: failed,
+      sent_at: new Date().toISOString(),
+    }).eq("id", campaignId);
 
-    return new Response(JSON.stringify({ success: true, sent, failed, total: recipients.length }), {
-      status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    return jsonResponse({
+      success: true, sent, failed, total: recipients.length,
+      ...(failed > 0 && lastError.msg ? { warning: `Some sends failed. Last error: ${lastError.msg}` } : {}),
     });
   } catch (e: any) {
     console.error("send-marketing-campaign error", e);
-    return new Response(JSON.stringify({ success: false, error: e?.message || "Internal error" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonResponse({ success: false, error: e?.message || "Internal error" }, 500);
   }
 });
