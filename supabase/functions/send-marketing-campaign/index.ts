@@ -34,6 +34,8 @@ interface SendBody {
   recipients?: string[];
 }
 
+const allowedRoles = new Set(["admin", "marketing", "ceo"]);
+
 function buildHtml(bodyHtml: string, unsubToken: string | null): string {
   const unsubBlock = unsubToken
     ? `<hr style="margin-top:32px;border:none;border-top:1px solid #eee" />
@@ -69,13 +71,56 @@ function jsonResponse(body: any, status = 200) {
   });
 }
 
+function decodeJwtPayload(token: string): any | null {
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return null;
+    const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = normalized.padEnd(normalized.length + ((4 - normalized.length % 4) % 4), "=");
+    return JSON.parse(atob(padded));
+  } catch (_) {
+    return null;
+  }
+}
+
+async function authorizeStaffCaller(supabase: any, authHeader: string): Promise<{ userId?: string; error?: string; status?: number }> {
+  const token = authHeader.replace("Bearer ", "").trim();
+  const claims = decodeJwtPayload(token);
+  const nowSeconds = Math.floor(Date.now() / 1000);
+
+  if (!claims?.sub || claims?.role !== "authenticated" || (claims.exp && claims.exp <= nowSeconds)) {
+    return { error: "Unauthorized: invalid or expired session", status: 401 };
+  }
+
+  const expectedIssuer = `${Deno.env.get("SUPABASE_URL")}/auth/v1`;
+  if (claims.iss && claims.iss !== expectedIssuer) {
+    return { error: "Unauthorized: invalid session issuer", status: 401 };
+  }
+
+  const { data: roles, error: rolesError } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", claims.sub);
+
+  if (rolesError) {
+    console.error("role authorization failed", rolesError.message);
+    return { error: "Unable to verify user permissions", status: 500 };
+  }
+
+  const hasAllowedRole = (roles || []).some((r: any) => allowedRoles.has(String(r.role).toLowerCase()));
+  if (!hasAllowedRole) {
+    return { error: "Forbidden: requires admin, marketing, or ceo role", status: 403 };
+  }
+
+  return { userId: claims.sub };
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 200, headers: corsHeaders });
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const resendKey = Deno.env.get("RESEND_API_KEY");
 
     if (!resendKey) {
@@ -87,24 +132,11 @@ serve(async (req) => {
     if (!authHeader?.startsWith("Bearer ")) {
       return jsonResponse({ success: false, error: "Unauthorized: missing bearer token" }, 401);
     }
-    const userSupabase = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
     const supabase = createClient(supabaseUrl, serviceKey);
 
-    // Let PostgREST validate the bearer token and RLS limit this to the caller's own roles.
-    // This avoids Edge-runtime JWT introspection failures while still preventing forged roles.
-    const { data: roles, error: rolesError } = await userSupabase
-      .from("user_roles")
-      .select("role")
-      .in("role", ["admin", "marketing", "ceo"]);
-    if (rolesError) {
-      console.error("role authorization failed", rolesError.message);
-      return jsonResponse({ success: false, error: "Unauthorized: invalid session or role access failed" }, 401);
-    }
-    const allowed = (roles || []).some((r: any) => ["admin", "marketing", "ceo"].includes(r.role));
-    if (!allowed) {
-      return jsonResponse({ success: false, error: "Forbidden: requires admin, marketing, or ceo role" }, 403);
+    const authorization = await authorizeStaffCaller(supabase, authHeader);
+    if (authorization.error) {
+      return jsonResponse({ success: false, error: authorization.error }, authorization.status || 401);
     }
 
     const body: SendBody = await req.json();
