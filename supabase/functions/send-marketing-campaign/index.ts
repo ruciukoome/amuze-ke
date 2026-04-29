@@ -87,14 +87,14 @@ serve(async (req) => {
     if (!authHeader?.startsWith("Bearer ")) {
       return jsonResponse({ success: false, error: "Unauthorized: missing bearer token" }, 401);
     }
-    const userClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: userData, error: userErr } = await userClient.auth.getUser();
-    if (userErr || !userData?.user) {
-      return jsonResponse({ success: false, error: "Unauthorized: invalid session" }, 401);
-    }
+    const jwt = authHeader.replace(/^Bearer\s+/i, "").trim();
     const supabase = createClient(supabaseUrl, serviceKey);
+    // Validate the JWT by asking the auth server who it belongs to.
+    const { data: userData, error: userErr } = await supabase.auth.getUser(jwt);
+    if (userErr || !userData?.user) {
+      console.error("auth.getUser failed", userErr?.message);
+      return jsonResponse({ success: false, error: "Unauthorized: invalid session. Please sign out and sign back in." }, 401);
+    }
     const { data: roles } = await supabase
       .from("user_roles")
       .select("role")
