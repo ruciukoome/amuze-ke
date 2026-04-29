@@ -501,13 +501,25 @@ class EmailManagementService {
     return error?.message || 'Send failed';
   }
 
+  /** Get the current user's access token, or throw if not signed in. */
+  private async getAccessToken(): Promise<string> {
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token;
+    if (!token) {
+      throw new Error('You are not signed in. Please log in again and retry.');
+    }
+    return token;
+  }
+
   async sendCampaign(
     campaignId: string,
     options?: { recipients?: string[] }
   ): Promise<{ success: boolean; sent?: number; failed?: number; error?: string; warning?: string }> {
     try {
+      const token = await this.getAccessToken();
       const { data, error } = await supabase.functions.invoke('send-marketing-campaign', {
         body: { campaignId, recipients: options?.recipients },
+        headers: { Authorization: `Bearer ${token}` },
       });
       if (error) {
         const msg = await this.parseFunctionError(error);
@@ -528,6 +540,7 @@ class EmailManagementService {
     testEmail: string;
   }): Promise<{ success: boolean; error?: string }> {
     try {
+      const token = await this.getAccessToken();
       const { data, error } = await supabase.functions.invoke('send-marketing-campaign', {
         body: {
           test: true,
@@ -536,6 +549,7 @@ class EmailManagementService {
           body_html: payload.body_html,
           from_name: payload.from_name,
         },
+        headers: { Authorization: `Bearer ${token}` },
       });
       if (error) {
         const msg = await this.parseFunctionError(error);
