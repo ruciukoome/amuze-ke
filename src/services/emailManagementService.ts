@@ -550,16 +550,7 @@ class EmailManagementService {
     options?: { recipients?: string[] }
   ): Promise<{ success: boolean; sent?: number; failed?: number; error?: string; warning?: string }> {
     try {
-      const token = await this.getAccessToken();
-      const { data, error } = await supabase.functions.invoke('send-marketing-campaign', {
-        body: { campaignId, recipients: options?.recipients },
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (error) {
-        const msg = await this.parseFunctionError(error);
-        return { success: false, error: msg };
-      }
-      return data || { success: true };
+      return await this.callMarketingFunction({ campaignId, recipients: options?.recipients });
     } catch (e: any) {
       console.error('Error sending campaign:', e);
       return { success: false, error: e?.message || 'Send failed' };
@@ -574,23 +565,13 @@ class EmailManagementService {
     testEmail: string;
   }): Promise<{ success: boolean; error?: string }> {
     try {
-      const token = await this.getAccessToken();
-      const { data, error } = await supabase.functions.invoke('send-marketing-campaign', {
-        body: {
-          test: true,
-          testEmail: payload.testEmail,
-          subject: payload.subject,
-          body_html: payload.body_html,
-          from_name: payload.from_name,
-        },
-        headers: { Authorization: `Bearer ${token}` },
+      return await this.callMarketingFunction({
+        test: true,
+        testEmail: payload.testEmail,
+        subject: payload.subject,
+        body_html: payload.body_html,
+        from_name: payload.from_name,
       });
-      if (error) {
-        const msg = await this.parseFunctionError(error);
-        return { success: false, error: msg };
-      }
-      if (data && data.success === false) return { success: false, error: data.error || 'Send failed' };
-      return { success: true };
     } catch (e: any) {
       console.error('Error sending test campaign:', e);
       return { success: false, error: e?.message || 'Send failed' };
