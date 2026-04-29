@@ -34,6 +34,8 @@ interface SendBody {
   recipients?: string[];
 }
 
+const allowedRoles = new Set(["admin", "marketing", "ceo"]);
+
 function buildHtml(bodyHtml: string, unsubToken: string | null): string {
   const unsubBlock = unsubToken
     ? `<hr style="margin-top:32px;border:none;border-top:1px solid #eee" />
@@ -69,17 +71,39 @@ function jsonResponse(body: any, status = 200) {
   });
 }
 
+async function authorizeStaffCaller(userSupabase: any): Promise<{ error?: string; status?: number }> {
+  const { data: roles, error: rolesError } = await userSupabase
+    .from("user_roles")
+    .select("role")
+    .in("role", Array.from(allowedRoles));
+
+  if (rolesError) {
+    console.error("role authorization failed", rolesError.message);
+    return { error: "Unable to verify user permissions", status: 500 };
+  }
+
+  const hasAllowedRole = (roles || []).some((r: any) => allowedRoles.has(String(r.role).toLowerCase()));
+  if (!hasAllowedRole) {
+    return { error: "Forbidden: requires admin, marketing, or ceo role", status: 403 };
+  }
+
+  return {};
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 200, headers: corsHeaders });
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const anonKey = req.headers.get("apikey") || Deno.env.get("SUPABASE_ANON_KEY") || "";
     const resendKey = Deno.env.get("RESEND_API_KEY");
 
     if (!resendKey) {
       return jsonResponse({ success: false, error: "RESEND_API_KEY is not configured on the server." }, 500);
+    }
+    if (!anonKey) {
+      return jsonResponse({ success: false, error: "Server configuration error: missing anon key" }, 500);
     }
 
     // Auth: require admin/marketing/ceo
@@ -92,19 +116,9 @@ serve(async (req) => {
     });
     const supabase = createClient(supabaseUrl, serviceKey);
 
-    // Let PostgREST validate the bearer token and RLS limit this to the caller's own roles.
-    // This avoids Edge-runtime JWT introspection failures while still preventing forged roles.
-    const { data: roles, error: rolesError } = await userSupabase
-      .from("user_roles")
-      .select("role")
-      .in("role", ["admin", "marketing", "ceo"]);
-    if (rolesError) {
-      console.error("role authorization failed", rolesError.message);
-      return jsonResponse({ success: false, error: "Unauthorized: invalid session or role access failed" }, 401);
-    }
-    const allowed = (roles || []).some((r: any) => ["admin", "marketing", "ceo"].includes(r.role));
-    if (!allowed) {
-      return jsonResponse({ success: false, error: "Forbidden: requires admin, marketing, or ceo role" }, 403);
+    const authorization = await authorizeStaffCaller(userSupabase);
+    if (authorization.error) {
+      return jsonResponse({ success: false, error: authorization.error }, authorization.status || 401);
     }
 
     const body: SendBody = await req.json();
