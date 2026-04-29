@@ -71,36 +71,11 @@ function jsonResponse(body: any, status = 200) {
   });
 }
 
-function decodeJwtPayload(token: string): any | null {
-  try {
-    const payload = token.split(".")[1];
-    if (!payload) return null;
-    const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
-    const padded = normalized.padEnd(normalized.length + ((4 - normalized.length % 4) % 4), "=");
-    return JSON.parse(atob(padded));
-  } catch (_) {
-    return null;
-  }
-}
-
-async function authorizeStaffCaller(supabase: any, authHeader: string): Promise<{ userId?: string; error?: string; status?: number }> {
-  const token = authHeader.replace("Bearer ", "").trim();
-  const claims = decodeJwtPayload(token);
-  const nowSeconds = Math.floor(Date.now() / 1000);
-
-  if (!claims?.sub || claims?.role !== "authenticated" || (claims.exp && claims.exp <= nowSeconds)) {
-    return { error: "Unauthorized: invalid or expired session", status: 401 };
-  }
-
-  const expectedIssuer = `${Deno.env.get("SUPABASE_URL")}/auth/v1`;
-  if (claims.iss && claims.iss !== expectedIssuer) {
-    return { error: "Unauthorized: invalid session issuer", status: 401 };
-  }
-
-  const { data: roles, error: rolesError } = await supabase
+async function authorizeStaffCaller(userSupabase: any): Promise<{ error?: string; status?: number }> {
+  const { data: roles, error: rolesError } = await userSupabase
     .from("user_roles")
     .select("role")
-    .eq("user_id", claims.sub);
+    .in("role", Array.from(allowedRoles));
 
   if (rolesError) {
     console.error("role authorization failed", rolesError.message);
@@ -112,7 +87,7 @@ async function authorizeStaffCaller(supabase: any, authHeader: string): Promise<
     return { error: "Forbidden: requires admin, marketing, or ceo role", status: 403 };
   }
 
-  return { userId: claims.sub };
+  return {};
 }
 
 serve(async (req) => {
@@ -121,10 +96,14 @@ serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || req.headers.get("apikey") || "";
     const resendKey = Deno.env.get("RESEND_API_KEY");
 
     if (!resendKey) {
       return jsonResponse({ success: false, error: "RESEND_API_KEY is not configured on the server." }, 500);
+    }
+    if (!anonKey) {
+      return jsonResponse({ success: false, error: "Server configuration error: missing anon key" }, 500);
     }
 
     // Auth: require admin/marketing/ceo
@@ -132,9 +111,12 @@ serve(async (req) => {
     if (!authHeader?.startsWith("Bearer ")) {
       return jsonResponse({ success: false, error: "Unauthorized: missing bearer token" }, 401);
     }
+    const userSupabase = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
     const supabase = createClient(supabaseUrl, serviceKey);
 
-    const authorization = await authorizeStaffCaller(supabase, authHeader);
+    const authorization = await authorizeStaffCaller(userSupabase);
     if (authorization.error) {
       return jsonResponse({ success: false, error: authorization.error }, authorization.status || 401);
     }
