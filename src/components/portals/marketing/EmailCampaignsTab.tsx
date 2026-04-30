@@ -208,6 +208,30 @@ const EmailCampaignsTab: React.FC = () => {
     }
   };
 
+  const handleResendFailed = async (c: CampaignRow) => {
+    setResendingId(c.id);
+    try {
+      const failedEmails = await emailManagementService.getFailedRecipients(c.id);
+      if (failedEmails.length === 0) {
+        toast({ title: 'Nothing to retry', description: 'No failed recipients found for this campaign.' });
+        return;
+      }
+      if (!confirm(`Resend "${c.subject || c.name}" to ${failedEmails.length} failed recipient(s)?`)) return;
+      const result = await emailManagementService.sendCampaign(c.id, {
+        recipients: failedEmails,
+        retry: true,
+      });
+      if (!result.success) throw new Error(result.error || 'Resend failed');
+      const warning = result.warning ? ` (${result.warning})` : '';
+      toast({ title: 'Retry complete', description: `Sent ${result.sent} • Failed ${result.failed}${warning}` });
+      loadAll();
+    } catch (e: any) {
+      toast({ title: 'Retry failed', description: e?.message || 'Could not resend', variant: 'destructive' });
+    } finally {
+      setResendingId(null);
+    }
+  };
+
   const previewHtml = useMemo(() => {
     return `<div style="font-family:Arial,sans-serif;line-height:1.5;color:#333;max-width:600px;margin:0 auto;padding:20px;background:#fff;">
       ${bodyHtml || '<p style="color:#aaa">Your email body will appear here…</p>'}
