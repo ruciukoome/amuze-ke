@@ -485,6 +485,21 @@ class EmailManagementService {
     }
   }
 
+  async deleteCampaign(id: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      const supabaseClient = supabase as any;
+      const { error } = await supabaseClient
+        .from('campaigns')
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
+      return { success: true };
+    } catch (e: any) {
+      console.error('Error deleting campaign:', e);
+      return { success: false, error: e?.message || 'Delete failed' };
+    }
+  }
+
   /** Extract a useful error message out of Edge Function errors. */
   private async parseFunctionError(error: any): Promise<string> {
     try {

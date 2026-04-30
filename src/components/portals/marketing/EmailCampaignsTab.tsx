@@ -53,6 +53,7 @@ const EmailCampaignsTab: React.FC = () => {
   const [sending, setSending] = useState(false);
   const [testing, setTesting] = useState(false);
   const [composeTab, setComposeTab] = useState<'edit' | 'preview'>('edit');
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const loadAll = async () => {
     setLoading(true);
@@ -184,6 +185,26 @@ const EmailCampaignsTab: React.FC = () => {
       completed: 'default', active: 'default', planning: 'secondary', paused: 'outline',
     };
     return <Badge variant={map[s] || 'outline'}>{s}</Badge>;
+  };
+
+  const handleDeleteCampaign = async (c: CampaignRow) => {
+    if (c.status === 'active') {
+      toast({ title: 'Cannot delete', description: 'Campaign is currently sending. Wait until it finishes.', variant: 'destructive' });
+      return;
+    }
+    if (!confirm(`Delete campaign "${c.name}"? Delivery history will be kept.`)) return;
+    setDeletingId(c.id);
+    // optimistic remove
+    const prev = campaigns;
+    setCampaigns(cs => cs.filter(x => x.id !== c.id));
+    const result = await emailManagementService.deleteCampaign(c.id);
+    setDeletingId(null);
+    if (!result.success) {
+      setCampaigns(prev);
+      toast({ title: 'Delete failed', description: result.error || 'Could not delete campaign', variant: 'destructive' });
+    } else {
+      toast({ title: 'Campaign deleted', description: c.name });
+    }
   };
 
   const previewHtml = useMemo(() => {
@@ -371,7 +392,22 @@ const EmailCampaignsTab: React.FC = () => {
               <CardHeader>
                 <div className="flex justify-between items-start gap-2">
                   <CardTitle className="text-lg">{c.name}</CardTitle>
-                  {statusBadge(c.status)}
+                  <div className="flex items-center gap-2 shrink-0">
+                    {statusBadge(c.status)}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                      onClick={() => handleDeleteCampaign(c)}
+                      disabled={deletingId === c.id || c.status === 'active'}
+                      aria-label={`Delete campaign ${c.name}`}
+                      title={c.status === 'active' ? 'Cannot delete while sending' : 'Delete campaign'}
+                    >
+                      {deletingId === c.id
+                        ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        : <Trash2 className="h-3.5 w-3.5" />}
+                    </Button>
+                  </div>
                 </div>
                 {c.subject && <p className="text-sm text-muted-foreground">{c.subject}</p>}
               </CardHeader>
