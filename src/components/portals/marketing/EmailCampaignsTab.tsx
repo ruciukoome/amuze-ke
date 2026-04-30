@@ -206,6 +206,8 @@ const EmailCampaignsTab: React.FC = () => {
       toast({ title: 'Campaign deleted', description: c.name });
     }
   };
+
+  const previewHtml = useMemo(() => {
     return `<div style="font-family:Arial,sans-serif;line-height:1.5;color:#333;max-width:600px;margin:0 auto;padding:20px;background:#fff;">
       ${bodyHtml || '<p style="color:#aaa">Your email body will appear here…</p>'}
       <hr style="margin-top:32px;border:none;border-top:1px solid #eee" />
