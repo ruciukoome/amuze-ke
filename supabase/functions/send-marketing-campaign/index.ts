@@ -222,16 +222,88 @@ serve(async (req) => {
     let sent = 0;
     let failed = 0;
     const lastError: { msg?: string } = {};
-    const BATCH = 25;
-    for (let i = 0; i < recipients.length; i += BATCH) {
-      const batch = recipients.slice(i, i + BATCH);
+
+    // Pacing + retry config — Resend free tier is ~2 req/s.
+    const BATCH = 2;
+    const PACE_MS = 1100;
+    const MAX_ATTEMPTS = 4;
+    const HARD_DEADLINE_MS = Date.now() + 8 * 60 * 1000; // ~8 min cap
+
+    type Pending = { email: string; lead_id?: string };
+    const queue: Pending[] = [...recipients];
+    const attempts = new Map<string, number>();
+    let cooldownUntil = 0;
+
+    const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
+
+    const classifyError = (err: any): { retry: boolean; retryAfterMs: number; message: string } => {
+      const msg = String(err?.message || err || "send failed");
+      const status = err?.statusCode || err?.status || err?.response?.status;
+      const lower = msg.toLowerCase();
+      const isRateLimit =
+        status === 429 ||
+        lower.includes("too many requests") ||
+        lower.includes("rate limit") ||
+        lower.includes("rate_limit");
+      if (isRateLimit) {
+        // Resend often embeds "Retry-After: N" or "in N seconds" in the message.
+        const m = msg.match(/(\d+)\s*(?:s|sec|second)/i);
+        const secs = m ? parseInt(m[1], 10) : 0;
+        return { retry: true, retryAfterMs: Math.max(secs * 1000, 2000), message: msg };
+      }
+      const isTransient = (typeof status === "number" && status >= 500) || lower.includes("network") || lower.includes("timeout");
+      if (isTransient) return { retry: true, retryAfterMs: 1000, message: msg };
+      return { retry: false, retryAfterMs: 0, message: msg };
+    };
+
+    const finalizeFailure = async (r: Pending, message: string) => {
+      lastError.msg = message;
+      failed++;
+      try {
+        await supabase.from("email_deliveries").insert({
+          email: r.email,
+          email_type: "marketing",
+          subject,
+          status: "bounced",
+          campaign_id: campaignId,
+          postmark_data: { error: message },
+        });
+      } catch (_) { /* ignore */ }
+    };
+
+    while (queue.length > 0) {
+      if (Date.now() > HARD_DEADLINE_MS) {
+        // Time's up — finalize whatever's left as failed so the user can resend.
+        while (queue.length > 0) {
+          const r = queue.shift()!;
+          await finalizeFailure(r, "timeout — please resend remaining recipients");
+        }
+        break;
+      }
+
+      const now = Date.now();
+      if (cooldownUntil > now) {
+        await sleep(cooldownUntil - now);
+        cooldownUntil = 0;
+      }
+
+      const batch: Pending[] = [];
+      while (batch.length < BATCH && queue.length > 0) batch.push(queue.shift()!);
+
       await Promise.all(batch.map(async (r) => {
+        const attempt = (attempts.get(r.email) || 0) + 1;
+        attempts.set(r.email, attempt);
         try {
           const token = await getOrCreateUnsubToken(supabase, r.email);
           const html = buildHtml(campaign.body_html || "", token);
           const result = await resend.emails.send({ from: fromAddr, to: r.email, subject, html });
-          const errMsg = (result as any)?.error?.message || (result as any)?.error;
-          if (errMsg) throw new Error(typeof errMsg === "string" ? errMsg : JSON.stringify(errMsg));
+          const errPayload = (result as any)?.error;
+          if (errPayload) {
+            const errMsg = errPayload?.message || errPayload;
+            const e: any = new Error(typeof errMsg === "string" ? errMsg : JSON.stringify(errMsg));
+            e.statusCode = errPayload?.statusCode || errPayload?.status;
+            throw e;
+          }
           const messageId = (result as any)?.data?.id || (result as any)?.id || null;
 
           await supabase.from("email_deliveries").insert({
@@ -246,22 +318,21 @@ serve(async (req) => {
           });
           sent++;
         } catch (err: any) {
-          console.error("send failed", r.email, err?.message);
-          lastError.msg = err?.message || "send failed";
-          failed++;
-          try {
-            await supabase.from("email_deliveries").insert({
-              email: r.email,
-              email_type: "marketing",
-              subject,
-              status: "bounced",
-              campaign_id: campaignId,
-              postmark_data: { error: err?.message || "send failed" },
-            });
-          } catch (_) { /* ignore */ }
+          const cls = classifyError(err);
+          console.error(`send attempt ${attempt} failed for ${r.email}: ${cls.message}`);
+          if (cls.retry && attempt < MAX_ATTEMPTS) {
+            // Re-queue at the tail; bump cooldown for the whole loop.
+            queue.push(r);
+            if (cls.retryAfterMs > 0) {
+              cooldownUntil = Math.max(cooldownUntil, Date.now() + cls.retryAfterMs);
+            }
+          } else {
+            await finalizeFailure(r, cls.message);
+          }
         }
       }));
-      if (i + BATCH < recipients.length) await new Promise(res => setTimeout(res, 250));
+
+      if (queue.length > 0) await sleep(PACE_MS);
     }
 
     await supabase.from("campaigns").update({
