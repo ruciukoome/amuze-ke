@@ -187,7 +187,25 @@ const EmailCampaignsTab: React.FC = () => {
     return <Badge variant={map[s] || 'outline'}>{s}</Badge>;
   };
 
-  const previewHtml = useMemo(() => {
+  const handleDeleteCampaign = async (c: CampaignRow) => {
+    if (c.status === 'active') {
+      toast({ title: 'Cannot delete', description: 'Campaign is currently sending. Wait until it finishes.', variant: 'destructive' });
+      return;
+    }
+    if (!confirm(`Delete campaign "${c.name}"? Delivery history will be kept.`)) return;
+    setDeletingId(c.id);
+    // optimistic remove
+    const prev = campaigns;
+    setCampaigns(cs => cs.filter(x => x.id !== c.id));
+    const result = await emailManagementService.deleteCampaign(c.id);
+    setDeletingId(null);
+    if (!result.success) {
+      setCampaigns(prev);
+      toast({ title: 'Delete failed', description: result.error || 'Could not delete campaign', variant: 'destructive' });
+    } else {
+      toast({ title: 'Campaign deleted', description: c.name });
+    }
+  };
     return `<div style="font-family:Arial,sans-serif;line-height:1.5;color:#333;max-width:600px;margin:0 auto;padding:20px;background:#fff;">
       ${bodyHtml || '<p style="color:#aaa">Your email body will appear here…</p>'}
       <hr style="margin-top:32px;border:none;border-top:1px solid #eee" />
