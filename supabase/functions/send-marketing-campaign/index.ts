@@ -336,15 +336,22 @@ serve(async (req) => {
       if (queue.length > 0) await sleep(PACE_MS);
     }
 
+    // For retries, accumulate counts on top of previous run instead of overwriting.
+    const newSentCount = body.retry ? (campaign.sent_count || 0) + sent : sent;
+    // Failures from previous runs that succeeded this time should reduce failed_count.
+    const newFailedCount = body.retry
+      ? Math.max(0, (campaign.failed_count || 0) - sent + failed)
+      : failed;
+
     await supabase.from("campaigns").update({
       status: "completed",
-      sent_count: sent,
-      failed_count: failed,
+      sent_count: newSentCount,
+      failed_count: newFailedCount,
       sent_at: new Date().toISOString(),
     }).eq("id", campaignId);
 
     return jsonResponse({
-      success: true, sent, failed, total: recipients.length,
+      success: true, sent, failed, total: recipients.length, retry: !!body.retry,
       ...(failed > 0 && lastError.msg ? { warning: `Some sends failed. Last error: ${lastError.msg}` } : {}),
     });
   } catch (e: any) {
