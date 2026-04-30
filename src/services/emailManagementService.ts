@@ -562,10 +562,14 @@ class EmailManagementService {
 
   async sendCampaign(
     campaignId: string,
-    options?: { recipients?: string[] }
+    options?: { recipients?: string[]; retry?: boolean }
   ): Promise<{ success: boolean; sent?: number; failed?: number; error?: string; warning?: string }> {
     try {
-      return await this.callMarketingFunction({ campaignId, recipients: options?.recipients });
+      return await this.callMarketingFunction({
+        campaignId,
+        recipients: options?.recipients,
+        retry: options?.retry,
+      });
     } catch (e: any) {
       console.error('Error sending campaign:', e);
       return { success: false, error: e?.message || 'Send failed' };
