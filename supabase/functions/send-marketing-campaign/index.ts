@@ -32,6 +32,7 @@ interface SendBody {
   // blast mode
   campaignId?: string;
   recipients?: string[];
+  retry?: boolean;
 }
 
 const allowedRoles = new Set(["admin", "marketing", "ceo"]);
