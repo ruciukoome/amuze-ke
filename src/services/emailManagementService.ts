@@ -572,7 +572,38 @@ class EmailManagementService {
     }
   }
 
-  /** Send a single test email without creating/mutating a campaign record. */
+  /** Return the deduplicated list of email addresses that bounced/failed for a campaign. */
+  async getFailedRecipients(campaignId: string): Promise<string[]> {
+    try {
+      const supabaseClient = supabase as any;
+      const { data, error } = await supabaseClient
+        .from('email_deliveries')
+        .select('email, status')
+        .eq('campaign_id', campaignId)
+        .in('status', ['bounced', 'spam']);
+      if (error) throw error;
+      // Exclude any address that ALSO has a successful send for this campaign
+      // (e.g. retried later) to avoid resending to people who eventually got it.
+      const { data: sentRows } = await supabaseClient
+        .from('email_deliveries')
+        .select('email')
+        .eq('campaign_id', campaignId)
+        .in('status', ['sent', 'delivered', 'opened', 'clicked']);
+      const sentSet = new Set(((sentRows || []) as any[]).map(r => (r.email || '').toLowerCase()));
+      const seen = new Set<string>();
+      const result: string[] = [];
+      for (const r of (data || []) as any[]) {
+        const e = (r.email || '').trim().toLowerCase();
+        if (!e || sentSet.has(e) || seen.has(e)) continue;
+        seen.add(e);
+        result.push(e);
+      }
+      return result;
+    } catch (e) {
+      console.error('Error fetching failed recipients:', e);
+      return [];
+    }
+  }
   async sendTestCampaign(payload: {
     subject: string;
     body_html: string;
