@@ -454,6 +454,19 @@ const EmailCampaignsTab: React.FC = () => {
                 <p className="text-xs text-muted-foreground mt-3">
                   {c.sent_at ? `Sent ${new Date(c.sent_at).toLocaleString()}` : `Created ${new Date(c.created_at).toLocaleString()}`}
                 </p>
+                {(c.failed_count ?? 0) > 0 && c.status !== 'active' && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full mt-3"
+                    onClick={() => handleResendFailed(c)}
+                    disabled={resendingId === c.id}
+                  >
+                    {resendingId === c.id
+                      ? <><Loader2 className="h-3 w-3 mr-2 animate-spin" />Resending…</>
+                      : <><RotateCcw className="h-3 w-3 mr-2" />Resend {c.failed_count} failed</>}
+                  </Button>
+                )}
               </CardContent>
             </Card>
           ))}
