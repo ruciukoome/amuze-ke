@@ -52,6 +52,7 @@ const EmailCampaignsTab: React.FC = () => {
   const [testEmail, setTestEmail] = useState('');
   const [sending, setSending] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [composeTab, setComposeTab] = useState<'edit' | 'preview'>('edit');
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const loadAll = async () => {
