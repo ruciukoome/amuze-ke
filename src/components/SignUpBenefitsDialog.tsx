@@ -57,14 +57,6 @@ const SignUpBenefitsDialog = ({ open, onOpenChange }: SignUpBenefitsDialogProps)
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-md border-primary/20 max-h-[90vh] p-0 flex flex-col gap-0">
           <DialogHeader className="text-center sticky top-0 z-10 bg-background border-b px-6 pt-6 pb-4 rounded-t-lg">
-            <button
-              type="button"
-              onClick={() => onOpenChange(false)}
-              aria-label="Close"
-              className="absolute right-3 top-3 rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
             <DialogTitle className="text-xl font-bold text-foreground pr-8">
               Make Registration Effortless
             </DialogTitle>
