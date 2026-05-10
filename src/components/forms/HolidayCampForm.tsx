@@ -287,7 +287,20 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
       };
 
       const registration = await campRegistrationService.createRegistration(registrationData);
-      
+
+      // Mark applied discount as used (non-blocking)
+      if (appliedDiscount) {
+        try {
+          await discountService.markUsed(
+            appliedDiscount.discount.id,
+            registration.id,
+            appliedDiscount.discountAmount
+          );
+        } catch (e) {
+          console.warn('Failed to mark discount used (non-fatal):', e);
+        }
+      }
+
       const qrUrl = await qrCodeService.generateQRCode(qrCodeData);
       
       await leadsService.createLead({
