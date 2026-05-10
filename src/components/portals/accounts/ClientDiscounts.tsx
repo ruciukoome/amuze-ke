@@ -118,7 +118,7 @@ const ClientDiscounts: React.FC = () => {
         client_phone: form.client_phone || null,
         discount_type: form.discount_type,
         discount_value: Number(form.discount_value),
-        camp_type: form.camp_type || null,
+        camp_type: !form.camp_type || form.camp_type === '__any__' ? null : form.camp_type,
         valid_from: form.valid_from || null,
         valid_to: form.valid_to || null,
         min_total: form.min_total ? Number(form.min_total) : null,
