@@ -1,86 +1,49 @@
 ## Goal
 
-Two improvements to the Marketing → Email Campaigns feature:
+1. Make the issued discount **visible on the camp registration form before submit** — the Total Amount card should show: Subtotal, Discount (−KES X), and the new Total.
+2. Ensure the discount is **actually applied to what the client pays** (Paystack already uses the discounted total — confirmed).
+3. Surface a clear **Used / History** view on the Accounts → Client Discounts page so accountants can see when/where a discount was redeemed.
 
-1. **Delete campaigns** — marketers (and admin/ceo) can remove a campaign card from the list.
-2. **Automatic retry of failed sends** — when Resend rate-limits us (`429 Too Many Requests`), the failing recipients are retried with backoff so a 12-recipient blast actually delivers all 12 instead of "5 sent, 7 failed".
-
----
-
-## 1. Delete a campaign
-
-### Service layer — `src/services/emailManagementService.ts`
-Add `deleteCampaign(id: string)` that:
-- Deletes from `campaigns` where `id = ?`.
-- Returns `{ success, error? }`.
-
-(RLS already allows admin/marketing to delete — see `20250304_add_campaigns_rls_policies.sql`. `email_deliveries.campaign_id` has `ON DELETE SET NULL`, so historical delivery rows stay intact.)
-
-### UI — `src/components/portals/marketing/EmailCampaignsTab.tsx`
-On each campaign card, add a small trash icon button in the header (next to the status badge):
-- Click → `confirm("Delete campaign \"{name}\"? Delivery history will be kept.")`
-- On confirm → call `deleteCampaign`, toast result, reload list.
-- Disable the button while deleting; never delete a campaign currently being sent (status `active`).
-
-Styling: ghost button, `text-muted-foreground hover:text-destructive`, matches existing card aesthetic — no new colors or layout changes.
+The discount engine itself already works (lookup by email OR phone, criteria checks, mark-as-used on submit). The gap is purely UI feedback — both on the public form and the accounts table.
 
 ---
 
-## 2. Automatic retry on rate-limit / transient failures
+## Changes
 
-### Edge function — `supabase/functions/send-marketing-campaign/index.ts`
+### 1. `src/components/forms/HolidayCampForm.tsx` — live discount preview
+- Add a `useEffect` that watches `email`, `phone`, `campType`, `children` (subtotal + count) and calls `discountService.findApplicable(...)` (debounced ~500ms).
+- Store result in `previewDiscount` state.
+- Update the "Total Amount" card (currently a single line at ~line 712) to render:
+  - Subtotal: `KES 2,500`
+  - Discount badge with description ("10% off" / "KES 500 off") in green, with the reason note if present: `− KES 500`
+  - **Total: `KES 2,000`** (bold, primary)
+  - Small helper text: "Discount automatically applied for this client."
+- On submit, keep current re-lookup so the value is authoritative at the moment of registration (prevents stale preview).
+- If no discount is found, the card looks exactly like today.
 
-Refactor the blast loop into a queue with retry:
+### 2. `src/components/portals/accounts/ClientDiscounts.tsx` — usage history
+- Replace the simple `used` badge with richer info:
+  - Status column shows badge as today.
+  - Add a **"Used on"** column showing `used_at` (formatted date) and a link/popover with `used_registration_id` and `used_amount` ("Saved KES 500 on AMU-XXXX").
+- For multi-use discounts (single_use = false), show "Last used: …" instead, since status stays `active`.
+- Add an "All / Active / Used / Revoked" filter tab above the table so accountants can quickly view history.
+- (Optional) Click a used row → opens a small dialog with registration number, parent name, total amount, discount amount. Resolved by joining `camp_registrations` on `used_registration_id`.
 
-```text
-queue = [...recipients]            // pending sends
-attempts = Map<email, number>      // per-recipient attempt count
-sent = 0, failed = 0
-MAX_ATTEMPTS = 4
-BATCH = 2                          // stay within Resend free tier (~2 req/s)
-PACE_MS = 1100                     // ~1.1s between batches
-```
+### 3. No DB schema changes
+All required fields (`used_at`, `used_registration_id`, `used_amount`, `status`) already exist on `client_discounts` and are written by `discountService.markUsed`.
 
-Loop:
-1. Take up to `BATCH` items from the front of `queue`.
-2. Send them in parallel via Resend.
-3. For each result classify the error:
-   - **Success** → log `email_deliveries` (status `sent`), increment `sent`.
-   - **Rate-limit** (`429`, message contains "rate", "Too Many Requests"):
-     - Read `retry-after` if present (Resend includes seconds in the error).
-     - Re-queue the recipient at the **end** of `queue` (do NOT count as failed yet).
-     - Set `cooldownUntil = Date.now() + max(retryAfter, 2000)`.
-   - **Transient 5xx / network** → re-queue, same as rate-limit but smaller cooldown (1s).
-   - **Permanent error** (4xx other than 429, invalid address) → log delivery as `bounced`, increment `failed`.
-4. After the batch, sleep `PACE_MS`. If `cooldownUntil` is in the future, sleep until then.
-5. Before re-attempting a recipient, check `attempts[email] >= MAX_ATTEMPTS` → finalize as failed.
-6. Stop when queue is empty.
+---
 
-This means a 12-recipient send paced at ~2/sec with one 429 burst becomes:
-- batch 1 (2 sent), wait 1.1s, batch 2 (2 sent), … ; if Resend returns 429 mid-stream, those addresses are pushed to the tail and retried after the cooldown — eventually all 12 deliver.
+## Technical notes
 
-Also:
-- Cap total runtime to ~8 minutes to stay inside the edge function timeout. If queue still has items at cap, finalize remaining as `failed` with reason `"timeout — please resend"` so they show up clearly.
-- Update final `campaigns.sent_count` / `failed_count` / `status='completed'` / `sent_at` once at the end (unchanged behaviour).
-- Preserve existing logging shape: success → `email_deliveries.status='sent'`, permanent fail → `status='bounced'` with `postmark_data.error`.
-
-### UI feedback
-Toast already shows `Sent N • Failed M`. No change needed, but if `failed === 0` we can show "All N delivered". (Optional polish.)
+- Live preview uses the same `discountService.findApplicable` so logic stays single-sourced.
+- Debounce the email/phone watcher to avoid hitting the DB on every keystroke.
+- The Paystack `amountKES` already uses the discounted `totalAmount` (HolidayCampForm line ~345) — no payment change needed.
+- `campRegistrations` insert already stores `discount_id` and `discount_amount` (lines ~279-280), so the join for the history dialog is straightforward.
 
 ---
 
 ## Out of scope
-
-- Configurable `from` address (deferred — separate request).
-- Resending a campaign / per-recipient resend UI (deferred — retries are now automatic inside one send).
-- Increasing Resend plan limits (account-side change).
-
----
-
-## Files touched
-
-- `supabase/functions/send-marketing-campaign/index.ts` — retry queue logic.
-- `src/services/emailManagementService.ts` — `deleteCampaign` method.
-- `src/components/portals/marketing/EmailCampaignsTab.tsx` — trash button + handler.
-
-After deploy, the edge function must be redeployed: `supabase functions deploy send-marketing-campaign`.
+- Program registrations / ground registrations / other forms (scope was "Camp registrations only" per earlier decision).
+- Changing discount types or criteria.
+- Notifying the client by email at the moment of redemption (current flow already sends the standard registration confirmation).
