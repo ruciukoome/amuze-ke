@@ -29,8 +29,9 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { Plus, Mail, XCircle, BadgePercent, Loader2, CheckCircle2 } from 'lucide-react';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Plus, Mail, XCircle, BadgePercent, Loader2, CheckCircle2, AlertTriangle, Clock, History } from 'lucide-react';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import {
   discountService,
@@ -38,6 +39,8 @@ import {
   DiscountType,
   NewClientDiscount,
   describeDiscount,
+  validateDiscountDates,
+  DiscountAuditEntry,
 } from '@/services/discountService';
 
 const CAMP_TYPES: { value: string; label: string }[] = [
