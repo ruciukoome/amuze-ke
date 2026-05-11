@@ -139,6 +139,10 @@ const ClientDiscounts: React.FC = () => {
       toast.error('Percentage cannot exceed 100');
       return;
     }
+    if (formDateCheck.errors.length > 0) {
+      toast.error(formDateCheck.errors[0]);
+      return;
+    }
     setSaving(true);
     try {
       const payload: NewClientDiscount = {
