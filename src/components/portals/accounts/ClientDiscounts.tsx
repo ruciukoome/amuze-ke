@@ -349,12 +349,22 @@ const ClientDiscounts: React.FC = () => {
       </div>
 
       <Card>
-        <CardHeader><CardTitle>All Discounts</CardTitle></CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle>Discounts</CardTitle>
+          <Tabs value={filter} onValueChange={(v) => setFilter(v as any)}>
+            <TabsList>
+              <TabsTrigger value="all">All</TabsTrigger>
+              <TabsTrigger value="active">Active</TabsTrigger>
+              <TabsTrigger value="used">Used</TabsTrigger>
+              <TabsTrigger value="revoked">Revoked</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </CardHeader>
         <CardContent>
           {loading ? (
             <p className="text-muted-foreground text-sm">Loading...</p>
-          ) : discounts.length === 0 ? (
-            <p className="text-muted-foreground text-sm">No discounts yet. Click "New Discount" to issue one.</p>
+          ) : discounts.filter((d) => filter === 'all' || d.status === filter).length === 0 ? (
+            <p className="text-muted-foreground text-sm">No discounts to show.</p>
           ) : (
             <div className="overflow-x-auto">
               <Table>
@@ -365,12 +375,15 @@ const ClientDiscounts: React.FC = () => {
                     <TableHead>Camp</TableHead>
                     <TableHead>Validity</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead>Used / History</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {discounts.map((d) => (
+                  {discounts
+                    .filter((d) => filter === 'all' || d.status === filter)
+                    .map((d) => (
                     <TableRow key={d.id}>
                       <TableCell>
                         <div className="font-medium">{d.client_name || '—'}</div>
@@ -384,6 +397,30 @@ const ClientDiscounts: React.FC = () => {
                         {d.valid_from || '—'} → {d.valid_to || '—'}
                       </TableCell>
                       <TableCell>{statusBadge(d.status)}</TableCell>
+                      <TableCell className="text-xs">
+                        {d.used_at ? (
+                          <div className="flex items-start gap-1">
+                            <CheckCircle2 className="w-3 h-3 text-emerald-600 mt-0.5" />
+                            <div>
+                              <div className="font-medium text-emerald-700">
+                                {new Date(d.used_at).toLocaleDateString()}
+                              </div>
+                              {d.used_amount != null && (
+                                <div className="text-muted-foreground">
+                                  Saved KES {Number(d.used_amount).toLocaleString()}
+                                </div>
+                              )}
+                              {d.used_registration_id && (
+                                <div className="text-muted-foreground truncate max-w-[140px]" title={d.used_registration_id}>
+                                  Reg: {d.used_registration_id.slice(0, 8)}…
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
                       <TableCell className="text-xs">
                         {d.email_sent ? (
                           <span className="text-emerald-600">Sent</span>
