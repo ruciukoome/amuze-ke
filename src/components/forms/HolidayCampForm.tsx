@@ -219,6 +219,37 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
   const [registrationType, setRegistrationType] = useState<'online_only' | 'online_paid'>('online_only');
   const [submitType, setSubmitType] = useState<'register' | 'pay'>('register');
+  const [previewDiscount, setPreviewDiscount] = useState<DiscountApplication | null>(null);
+
+  const watchedEmail = watch('email');
+  const watchedPhone = watch('phone');
+  const subtotal = watchedChildren.reduce((sum, child) => sum + (child.totalPrice || 0), 0);
+  const numChildren = watchedChildren.length;
+
+  // Live preview of any pre-issued discount for this client
+  useEffect(() => {
+    const email = (watchedEmail || '').trim();
+    const phone = (watchedPhone || '').trim();
+    if ((!email && !phone) || subtotal <= 0) {
+      setPreviewDiscount(null);
+      return;
+    }
+    const handle = setTimeout(async () => {
+      try {
+        const result = await discountService.findApplicable({
+          email,
+          phone,
+          campType: campType as string,
+          totalBeforeDiscount: subtotal,
+          numChildren,
+        });
+        setPreviewDiscount(result);
+      } catch {
+        setPreviewDiscount(null);
+      }
+    }, 500);
+    return () => clearTimeout(handle);
+  }, [watchedEmail, watchedPhone, campType, subtotal, numChildren]);
 
   const onSubmit = async (data: HolidayCampFormData) => {
     const buttonType = submitType;
