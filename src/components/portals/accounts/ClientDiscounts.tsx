@@ -333,8 +333,23 @@ const ClientDiscounts: React.FC = () => {
                 />
               </div>
 
-              <div>
-                <Label>Min total (KES)</Label>
+              {(formDateCheck.errors.length > 0 || formDateCheck.warnings.length > 0) && (
+                <div className="md:col-span-2 space-y-2">
+                  {formDateCheck.errors.map((e, i) => (
+                    <Alert key={`e-${i}`} variant="destructive">
+                      <AlertTriangle className="w-4 h-4" />
+                      <AlertDescription>{e}</AlertDescription>
+                    </Alert>
+                  ))}
+                  {formDateCheck.warnings.map((w, i) => (
+                    <Alert key={`w-${i}`} className="border-amber-300 bg-amber-50 text-amber-900">
+                      <Clock className="w-4 h-4" />
+                      <AlertDescription>{w}</AlertDescription>
+                    </Alert>
+                  ))}
+                </div>
+              )}
+
                 <Input
                   type="number"
                   min={0}
