@@ -274,6 +274,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
           campType: campType as string,
           totalBeforeDiscount: subtotalAmount,
           numChildren: data.children.length,
+          audit: true,
         });
         if (appliedDiscount) {
           totalAmount = appliedDiscount.finalTotal;
