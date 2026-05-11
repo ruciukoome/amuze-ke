@@ -740,13 +740,42 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
 
         <RefundPolicyDialog />
 
-        <div className="bg-primary/10 rounded-lg p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-base font-semibold">Total Amount:</span>
-            <span className="text-2xl font-bold text-primary">
-              {config.pricing.currency} {watchedChildren.reduce((sum, child) => sum + (child.totalPrice || 0), 0).toLocaleString()}
-            </span>
-          </div>
+        <div className="bg-primary/10 rounded-lg p-4 space-y-2">
+          {previewDiscount ? (
+            <>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Subtotal:</span>
+                <span className="font-medium">
+                  {config.pricing.currency} {previewDiscount.originalTotal.toLocaleString()}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-emerald-700 font-medium">
+                  Discount applied ({previewDiscount.description})
+                  {previewDiscount.discount.reason ? ` — ${previewDiscount.discount.reason}` : ''}:
+                </span>
+                <span className="font-medium text-emerald-700">
+                  − {config.pricing.currency} {previewDiscount.discountAmount.toLocaleString()}
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-t pt-2">
+                <span className="text-base font-semibold">Total Amount:</span>
+                <span className="text-2xl font-bold text-primary">
+                  {config.pricing.currency} {previewDiscount.finalTotal.toLocaleString()}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                A discount issued to this client has been automatically applied.
+              </p>
+            </>
+          ) : (
+            <div className="flex items-center justify-between">
+              <span className="text-base font-semibold">Total Amount:</span>
+              <span className="text-2xl font-bold text-primary">
+                {config.pricing.currency} {subtotal.toLocaleString()}
+              </span>
+            </div>
+          )}
         </div>
 
         <PaymentGatewayPlaceholder />
