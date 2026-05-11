@@ -29,7 +29,8 @@ import {
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { Plus, Mail, XCircle, BadgePercent, Loader2 } from 'lucide-react';
+import { Plus, Mail, XCircle, BadgePercent, Loader2, CheckCircle2 } from 'lucide-react';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import {
   discountService,
