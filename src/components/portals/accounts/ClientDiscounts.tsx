@@ -350,6 +350,8 @@ const ClientDiscounts: React.FC = () => {
                 </div>
               )}
 
+              <div>
+                <Label>Min total (KES)</Label>
                 <Input
                   type="number"
                   min={0}
