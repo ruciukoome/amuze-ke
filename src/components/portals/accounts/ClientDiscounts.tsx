@@ -77,6 +77,30 @@ const ClientDiscounts: React.FC = () => {
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [filter, setFilter] = useState<'all' | 'active' | 'used' | 'revoked'>('all');
+  const [view, setView] = useState<'discounts' | 'audit'>('discounts');
+  const [audit, setAudit] = useState<DiscountAuditEntry[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+
+  const formDateCheck = useMemo(
+    () => validateDiscountDates(form.valid_from || null, form.valid_to || null),
+    [form.valid_from, form.valid_to]
+  );
+
+  const loadAudit = async () => {
+    setAuditLoading(true);
+    try {
+      const list = await discountService.listAudit(300);
+      setAudit(list);
+    } catch (e: any) {
+      toast.error(e?.message || 'Failed to load audit trail');
+    } finally {
+      setAuditLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (view === 'audit') loadAudit();
+  }, [view]);
 
   const load = async () => {
     setLoading(true);
