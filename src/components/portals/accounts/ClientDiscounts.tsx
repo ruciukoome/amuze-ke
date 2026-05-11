@@ -73,6 +73,7 @@ const ClientDiscounts: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
+  const [filter, setFilter] = useState<'all' | 'active' | 'used' | 'revoked'>('all');
 
   const load = async () => {
     setLoading(true);
