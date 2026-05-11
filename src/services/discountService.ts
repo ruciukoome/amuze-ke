@@ -80,7 +80,16 @@ export const discountService = {
       .select()
       .single();
     if (error) throw error;
-    return data as ClientDiscount;
+    const created = data as ClientDiscount;
+    logAudit({
+      discount_id: created.id,
+      event_type: 'created',
+      client_email: created.client_email,
+      client_phone: created.client_phone,
+      camp_type: created.camp_type,
+      reason: describeDiscount(created),
+    });
+    return created;
   },
 
   async revoke(id: string): Promise<void> {
@@ -89,6 +98,7 @@ export const discountService = {
       .update({ status: 'revoked' })
       .eq('id', id);
     if (error) throw error;
+    logAudit({ discount_id: id, event_type: 'revoked' });
   },
 
   async markEmailSent(id: string): Promise<void> {
