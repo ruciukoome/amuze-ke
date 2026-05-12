@@ -9,14 +9,13 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Smartphone, Banknote, Save, CheckCircle2, AlertTriangle, Download } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import {
-  tillReconciliationService,
+import { tillReconciliationService, periodRange } from '@/services/tillReconciliationService';
+import type {
   TillStream,
   PeriodType,
   TillStatement,
-  TillReconciliation,
+  TillReconciliation as TillReconciliationRec,
   PaymentRow,
-  periodRange,
 } from '@/services/tillReconciliationService';
 
 const STREAMS: { id: TillStream; label: string; icon: React.ElementType }[] = [
