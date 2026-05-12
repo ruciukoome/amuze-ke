@@ -265,7 +265,7 @@ const StreamPanel: React.FC<StreamPanelProps> = ({ stream, periodType, anchorDat
 const TillReconciliation: React.FC = () => {
   const [periodType, setPeriodType] = useState<PeriodType>('day');
   const [anchorDate, setAnchorDate] = useState<string>(todayISO());
-  const [history, setHistory] = useState<TillReconciliation[]>([]);
+  const [history, setHistory] = useState<TillReconciliationRec[]>([]);
   const [refreshKey, setRefreshKey] = useState(0);
 
   const loadHistory = async () => {
