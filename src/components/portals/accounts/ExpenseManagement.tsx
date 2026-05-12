@@ -8,12 +8,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Receipt, Clock, CheckCircle, XCircle, Trash2 } from "lucide-react";
+import { Plus, Receipt, Clock, CheckCircle, XCircle, Trash2, Upload, Paperclip, ExternalLink } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { financialService, Expense, Budget } from '@/services/financialService';
+import { receiptService } from '@/services/receiptService';
 import { toast } from "@/hooks/use-toast";
 import { supabase } from '@/integrations/supabase/client';
 import { ACTIVITY_CATEGORIES, DEPARTMENT_LIST, smartCapitalize } from '@/lib/activityCategories';
 import { useActivityCategories } from '@/hooks/useActivityCategories';
+import ReceiptsInbox from './ReceiptsInbox';
 
 const ExpenseManagement = () => {
   useActivityCategories();
