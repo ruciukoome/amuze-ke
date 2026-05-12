@@ -35,8 +35,11 @@ const ExpenseManagement = () => {
     expense_date: new Date().toISOString().split('T')[0],
     vendor: '',
     budget_id: '',
-    notes: ''
+    notes: '',
+    receipt_url: '',
   });
+  const [uploadingReceipt, setUploadingReceipt] = useState(false);
+  const [rowUploadingId, setRowUploadingId] = useState<string | null>(null);
 
   useEffect(() => {
     loadData();
