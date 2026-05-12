@@ -105,6 +105,7 @@ const ExpenseManagement = () => {
         expense_date: formData.expense_date,
         vendor: formData.vendor,
         budget_id: formData.budget_id || undefined,
+        receipt_url: formData.receipt_url || undefined,
         status: 'pending' as const,
         notes: formData.notes,
         created_by: user?.id
@@ -121,7 +122,8 @@ const ExpenseManagement = () => {
         expense_date: new Date().toISOString().split('T')[0],
         vendor: '',
         budget_id: '',
-        notes: ''
+        notes: '',
+        receipt_url: '',
       });
       setCustomCategory('');
       setCustomDepartment('');
