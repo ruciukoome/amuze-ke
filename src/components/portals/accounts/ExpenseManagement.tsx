@@ -360,6 +360,45 @@ const ExpenseManagement = () => {
                   rows={2}
                 />
               </div>
+              <div>
+                <Label>Receipt (optional)</Label>
+                {formData.receipt_url ? (
+                  <div className="flex items-center gap-2 p-2 border rounded mt-1">
+                    <Paperclip className="h-4 w-4 text-muted-foreground" />
+                    <a href={formData.receipt_url} target="_blank" rel="noreferrer" className="text-sm hover:underline truncate flex-1">
+                      View attached receipt
+                    </a>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setFormData({ ...formData, receipt_url: '' })}>
+                      Remove
+                    </Button>
+                  </div>
+                ) : (
+                  <label className="flex items-center gap-2 p-2 border border-dashed rounded mt-1 cursor-pointer hover:bg-muted/40">
+                    <Upload className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm text-muted-foreground">{uploadingReceipt ? 'Uploading…' : 'Click to upload receipt (JPG/PNG/PDF)'}</span>
+                    <input
+                      type="file"
+                      className="hidden"
+                      accept="image/jpeg,image/png,image/webp,application/pdf"
+                      disabled={uploadingReceipt}
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        setUploadingReceipt(true);
+                        try {
+                          const { url } = await receiptService.uploadFile(f);
+                          setFormData(prev => ({ ...prev, receipt_url: url }));
+                        } catch (err: any) {
+                          toast({ title: 'Upload failed', description: err.message, variant: 'destructive' });
+                        } finally {
+                          setUploadingReceipt(false);
+                          e.target.value = '';
+                        }
+                      }}
+                    />
+                  </label>
+                )}
+              </div>
             </div>
             <DialogFooter className="flex-col sm:flex-row gap-2">
               <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)} className="w-full sm:w-auto">
