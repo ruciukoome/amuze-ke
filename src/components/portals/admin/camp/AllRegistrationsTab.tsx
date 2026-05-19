@@ -357,6 +357,17 @@ export const AllRegistrationsTab: React.FC = () => {
                   <SelectItem value="partial">Partial</SelectItem>
                 </SelectContent>
               </Select>
+              <Select value={docTypeFilter} onValueChange={setDocTypeFilter}>
+                <SelectTrigger className="w-full sm:w-[140px]">
+                  <SelectValue placeholder="Doc Type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Documents</SelectItem>
+                  <SelectItem value="quotation">Quotation (no-show)</SelectItem>
+                  <SelectItem value="invoice">Invoice (attended unpaid)</SelectItem>
+                  <SelectItem value="paid">Paid</SelectItem>
+                </SelectContent>
+              </Select>
               <Select value={locationFilter} onValueChange={setLocationFilter}>
                 <SelectTrigger className="w-full sm:w-[150px]">
                   <SelectValue placeholder="Location" />
