@@ -63,6 +63,10 @@ export const AllRegistrationsTab: React.FC = () => {
       if (locationFilter !== 'all') {
         data = data.filter(reg => (reg.location || 'Kurura Gate F') === locationFilter);
       }
+
+      if (docTypeFilter !== 'all') {
+        data = data.filter(reg => deriveDocType(reg) === docTypeFilter);
+      }
       
       if (minAmount) {
         data = data.filter(reg => reg.total_amount >= parseFloat(minAmount));
