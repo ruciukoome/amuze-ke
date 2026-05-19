@@ -78,6 +78,9 @@ export const campRegistrationService = {
       id: tempId,
       ...data,
       registration_number: registrationNumber,
+      billing_doc_type: billingDocType,
+      quote_number: quoteNumber,
+      invoice_number: invoiceNumber,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     } as CampRegistration;
