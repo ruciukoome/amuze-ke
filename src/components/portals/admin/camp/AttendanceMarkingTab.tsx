@@ -433,19 +433,32 @@ export const AttendanceMarkingTab: React.FC = () => {
                         </div>
                       </TableCell>
                       <TableCell>
-                        {checkedOut ? (
-                          <Badge variant="secondary" className="flex items-center gap-1 w-fit">
-                            <CheckCircle className="h-3 w-3" /> Checked Out
-                          </Badge>
-                        ) : checkedIn ? (
-                          <Badge variant="default" className="flex items-center gap-1 w-fit">
-                            <Clock className="h-3 w-3" /> Present
-                          </Badge>
-                        ) : (
-                          <Badge variant="outline" className="flex items-center gap-1 w-fit">
-                            <XCircle className="h-3 w-3" /> Not Arrived
-                          </Badge>
-                        )}
+                        <div className="flex flex-col gap-1">
+                          {checkedOut ? (
+                            <Badge variant="secondary" className="flex items-center gap-1 w-fit">
+                              <CheckCircle className="h-3 w-3" /> Checked Out
+                            </Badge>
+                          ) : checkedIn ? (
+                            <Badge variant="default" className="flex items-center gap-1 w-fit">
+                              <Clock className="h-3 w-3" /> Present
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="flex items-center gap-1 w-fit">
+                              <XCircle className="h-3 w-3" /> Not Arrived
+                            </Badge>
+                          )}
+                          {item.registration.payment_status !== 'paid' && (
+                            checkedIn ? (
+                              <Badge className="bg-amber-500 hover:bg-amber-600 text-white w-fit text-[10px]" title="Attended unpaid — invoice raised">
+                                INVOICE
+                              </Badge>
+                            ) : (
+                              <Badge variant="outline" className="w-fit text-[10px]" title="Registered but not paid — quotation">
+                                QUOTE
+                              </Badge>
+                            )
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell className="text-sm">
                         {attendance && (
