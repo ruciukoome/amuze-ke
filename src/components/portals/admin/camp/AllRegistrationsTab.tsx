@@ -21,6 +21,14 @@ import { exportService } from '@/services/exportService';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 
+type DocType = 'quotation' | 'invoice' | 'paid';
+const deriveDocType = (reg: CampRegistration): DocType => {
+  if (reg.billing_doc_type) return reg.billing_doc_type;
+  if (reg.payment_status === 'paid') return 'paid';
+  return 'quotation';
+};
+
+
 export const AllRegistrationsTab: React.FC = () => {
   const [registrations, setRegistrations] = useState<CampRegistration[]>([]);
   const [loading, setLoading] = useState(true);
