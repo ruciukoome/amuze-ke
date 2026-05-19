@@ -1,109 +1,96 @@
 ## Goal
 
-Two additions to the Accounts portal:
+Distinguish **quotations** from **invoices** in the system so the company can track:
+- **Quotations** — issued to clients who registered but haven't paid AND haven't attended yet (prospective/no-show tracking)
+- **Invoices** — issued when an unpaid registrant is marked as attended (real receivable)
+- **Paid** — fully paid registrations
 
-1. **Receipts**: upload receipt files against expenses, plus a "Receipts Inbox" for unmatched uploads that can be linked to an expense later.
-2. **Till Reconciliation**: reconcile recorded payments against M-Pesa till takings and physical cash drawer takings, with daily / monthly / yearly views.
+A quotation auto-converts to an invoice on first attendance check-in.
 
-No design system changes. All work goes into existing Accounts tabs (Expenses) and one new tab (Till Reconciliation).
+## Status model
 
----
+Add a derived field `billing_doc_type` per registration, computed from existing data:
 
-## 1. Receipt upload & matching
+```text
+payment_status = 'paid'                          -> PAID
+payment_status in (unpaid|partial) AND attended  -> INVOICE
+payment_status in (unpaid|partial) AND not attended -> QUOTATION
+```
 
-### Storage
-- New Cloud Storage bucket `expense-receipts` (private). Allowed types: `image/jpeg`, `image/png`, `image/webp`, `application/pdf`. Max ~10 MB.
-- RLS: only authenticated users (Accounts/Admin) can read/write.
+"Attended" = at least one row in `camp_attendance` for that `registration_id`.
 
-### Schema
-- `expenses.receipt_url` already exists — reuse it.
-- New table `public.receipt_uploads` for the inbox (unmatched / multi-receipt support):
-  - `id`, `file_url`, `file_name`, `mime_type`, `file_size`
-  - `uploaded_by`, `uploaded_at`
-  - `vendor_hint` (text, optional)
-  - `amount_hint` (numeric, optional)
-  - `receipt_date` (date, optional)
-  - `notes` (text)
-  - `expense_id` (uuid, nullable → matched)
-  - `matched_at`, `matched_by`
-  - `status`: `unmatched` | `matched` | `archived`
+No schema change required for the derivation — we already have `camp_registrations.payment_status` and `camp_attendance`. We will, however, persist the document type for reporting and to support the quote→invoice transition event.
 
-### UI changes — `ExpenseManagement.tsx`
-- In Create / Edit Expense dialog: add a **Receipt** field
-  - Drag-drop / file picker → uploads to bucket → stores public-signed URL in `receipt_url`.
-  - Preview thumbnail (image) or file-name pill (PDF) with "View" and "Remove" buttons.
-- In the expenses table: replace the `Receipt` icon column with a clickable thumbnail / "View receipt" link when `receipt_url` is set; otherwise show "Attach" button that opens a small upload popover and saves `receipt_url` on that row.
-- Filter chip: "Missing receipt".
+## Database changes (migration)
 
-### New sub-tab — Receipts Inbox (inside Expenses page, tabs `Expenses` / `Receipts Inbox`)
-- Upload zone (multi-file).
-- Table of uploads with thumbnail, file name, uploaded date, hints, status.
-- Each row has a **Match to expense** action → dialog with searchable expense list (by date range ±14d, vendor, amount). On confirm: sets `expenses.receipt_url = file_url`, sets `receipt_uploads.expense_id` and status `matched`.
-- "Create expense from receipt" action → opens the existing Create Expense dialog pre-filled with hints and the uploaded file URL.
-- Unmatched count badge on the tab.
+New migration `20260513_quotes_vs_invoices.sql`:
 
-### Service
-- New `src/services/receiptService.ts` with: `uploadFile`, `listUploads`, `matchToExpense`, `unmatch`, `archive`.
+1. Add column `camp_registrations.billing_doc_type text` with check constraint `('quotation','invoice','paid')`, default `'quotation'`.
+2. Add column `camp_registrations.quote_number text` and `invoice_number text` (nullable). Numbers generated client-side similar to existing `registration_number` pattern (`QUO-…` / `INV-…`) on creation/transition.
+3. Add column `camp_registrations.converted_to_invoice_at timestamptz`.
+4. Backfill:
+   - `paid` → `billing_doc_type = 'paid'`
+   - has attendance rows → `'invoice'`
+   - else → `'quotation'`
+5. Update the existing `create_accounts_action_item_on_checkin` trigger (see `20260305_auto_create_action_items_on_checkin.sql`) to also:
+   - If `payment_status <> 'paid'` AND `billing_doc_type = 'quotation'`, set `billing_doc_type = 'invoice'`, stamp `converted_to_invoice_at = now()`, and assign `invoice_number` if null.
+6. Add trigger on `camp_registrations` UPDATE: when `payment_status` becomes `'paid'`, set `billing_doc_type = 'paid'`.
 
----
+All logic stays server-side so reporting is always consistent regardless of which client wrote the data.
 
-## 2. Till Reconciliation (new tab)
+## Service layer
 
-New sidebar entry under Accounts: **Till Reconciliation** (`till-reconciliation`).
-Renders a single page with two streams (M-Pesa Till, Cash Drawer) and a period switcher (Day / Month / Year).
+- `campRegistrationService.createRegistration`: stamp `billing_doc_type='quotation'` and generate `quote_number` (`QUO-{base36}-{rand}`) when `payment_status` is unpaid/partial; stamp `'paid'` otherwise.
+- New helper `getBillingDocType(reg, hasAttendance)` for client-side display fallback.
+- `myRegistrationsService.listByEmail`: include the new columns so client-facing screens can show "Quotation #" vs "Invoice #".
 
-### Schema
-- `public.till_statements` — daily declared totals per stream:
-  - `id`, `statement_date` (date), `stream` (`mpesa` | `cash`)
-  - `declared_total` (numeric) — what the till/operator says was collected
-  - `reference` (text, e.g. M-Pesa till statement ref or shift name)
-  - `notes`, `created_by`, `created_at`, `updated_at`
-  - Unique on `(statement_date, stream)`.
-- `public.till_reconciliations` — locked recon snapshots per period:
-  - `id`, `period_type` (`day`|`month`|`year`), `period_start`, `period_end`, `stream`
-  - `system_total`, `declared_total`, `variance`, `status` (`open`|`reconciled`|`disputed`), `reconciled_by`, `reconciled_at`, `notes`.
+## UI changes
 
-### Data sources
-- **System totals (M-Pesa)**: sum of `payments` where `payment_method = 'mpesa'` (and existing camp registration payments paid via M-Pesa) within period.
-- **System totals (Cash)**: sum where `payment_method in ('cash','cash_ground')`.
-- Reuses existing `payments` table + camp registration payment rows used by `PaymentManagement` and reports.
+### 1. All Registrations tab (`AllRegistrationsTab.tsx`)
 
-### UI — `TillReconciliation.tsx`
-- Period switcher: **Day | Month | Year**, with date / month / year picker.
-- Two cards side-by-side: **M-Pesa Till** and **Cash Drawer**, each showing:
-  - System Total (from payments)
-  - Declared Total (editable input → upserts `till_statements` for the selected day; for month/year shows aggregate of daily declarations, read-only)
-  - Variance (declared − system) with green/amber/red badge
-  - "Mark as reconciled" button → writes a row to `till_reconciliations`
-- Below: drill-down table of payments contributing to the system total (date, ref, payer, amount, source).
-- History table: previous reconciliations with status badges and variance, filterable by stream.
-- Export CSV button per period.
+- New column **"Doc Type"** between Payment and Actions, rendering a colored badge:
+  - `Quotation` (muted/secondary)
+  - `Invoice` (amber/warning)
+  - `Paid` (success)
+- New filter dropdown **"Document Type"** (All / Quotation / Invoice / Paid) alongside the existing payment filter.
+- Existing Payment column unchanged.
+- The badge tooltip explains the rule ("Unpaid + no attendance = Quotation; unpaid + attended = Invoice").
 
-### Service
-- New `src/services/tillReconciliationService.ts`: `getSystemTotals(stream, period)`, `upsertDeclaredTotal`, `getDeclaredTotals`, `createReconciliation`, `listReconciliations`.
+### 2. Attendance Marking tab
 
----
+- Show a small `Quotation`/`Invoice` chip next to each unpaid registration so coaches see at check-in that an invoice will be raised.
+- No new actions — the trigger handles conversion automatically.
+
+### 3. Registration details dialog
+
+- Show the `quote_number` and `invoice_number` (when present) and the conversion timestamp.
+
+### 4. Public-facing (`MyRegistrations.tsx` / confirmation)
+
+- Use the word "Quotation" (not "Invoice") for unpaid registrations, and show `quote_number`. Switch wording to "Invoice" once converted.
+
+### 5. Reports (`CampReportsTab.tsx`)
+
+- Add a small KPI block: Quotations outstanding (count + KES), Invoices outstanding (count + KES), Paid total.
+- Lets management see prospects (quotes) vs real receivables (invoices) vs collected.
+
+## Out of scope (call out for follow-up)
+
+- Generating PDF quotation documents (current PDF flow only produces invoices).
+- Emailing quotations automatically — current confirmation email keeps its existing copy; only the wording/number changes.
+- Accounts Portal `InvoiceManagement` already filters its own `invoices` table; we are not merging the two systems in this pass.
 
 ## Files
 
 **New**
-- `public/supabase/migrations/20260512_receipts_and_till.sql` — bucket, `receipt_uploads`, `till_statements`, `till_reconciliations`, RLS.
-- `src/services/receiptService.ts`
-- `src/services/tillReconciliationService.ts`
-- `src/components/portals/accounts/ReceiptsInbox.tsx`
-- `src/components/portals/accounts/TillReconciliation.tsx`
+- `public/supabase/migrations/20260513_quotes_vs_invoices.sql`
 
 **Edited**
-- `src/components/portals/accounts/ExpenseManagement.tsx` — receipt field in dialog, attach/view in table, wrap page in tabs (Expenses / Receipts Inbox).
-- `src/components/portals/AccountsPortal.tsx` — route `till-reconciliation` → `TillReconciliation`.
-- `src/components/PortalSidebar.tsx` — add "Till Reconciliation" item to Accounts sidebar.
-
-No changes to design tokens, colors, fonts, or shared components.
-
----
-
-## Out of scope
-
-- Automated M-Pesa API ingestion (declared totals are entered manually or via CSV paste in a later iteration).
-- OCR auto-extraction from receipts (hints are manual).
-- Multi-currency.
+- `src/types/campRegistration.ts` — add `billing_doc_type`, `quote_number`, `invoice_number`, `converted_to_invoice_at`.
+- `src/services/campRegistrationService.ts` — generate quote/invoice numbers and doc type on create; expose helper.
+- `src/services/myRegistrationsService.ts` — include new fields.
+- `src/components/portals/admin/camp/AllRegistrationsTab.tsx` — Doc Type column + filter.
+- `src/components/portals/admin/camp/AttendanceMarkingTab.tsx` — quote/invoice chip.
+- `src/components/portals/admin/camp/RegistrationDetailsDialog.tsx` — show numbers + conversion date.
+- `src/components/portals/admin/camp/CampReportsTab.tsx` — KPI block.
+- `src/pages/MyRegistrations.tsx` — quotation wording for unpaid.
