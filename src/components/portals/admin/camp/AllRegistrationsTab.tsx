@@ -129,6 +129,18 @@ export const AllRegistrationsTab: React.FC = () => {
     return <Badge variant={variants[status] || 'default'}>{status.toUpperCase()}</Badge>;
   };
 
+  const getDocTypeBadge = (reg: CampRegistration) => {
+    const t = deriveDocType(reg);
+    if (t === 'paid') {
+      return <Badge className="bg-green-600 hover:bg-green-700 text-white" title="Fully paid">PAID</Badge>;
+    }
+    if (t === 'invoice') {
+      return <Badge className="bg-amber-500 hover:bg-amber-600 text-white" title="Attended but not paid — invoice issued">INVOICE</Badge>;
+    }
+    return <Badge variant="outline" title="Registered but not paid and not yet attended">QUOTATION</Badge>;
+  };
+
+
   // Bulk selection handlers
   const handleSelectAll = () => {
     if (selectAll) {
