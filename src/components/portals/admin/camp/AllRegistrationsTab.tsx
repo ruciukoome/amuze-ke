@@ -562,6 +562,7 @@ export const AllRegistrationsTab: React.FC = () => {
                       <TableCell className="text-xs sm:text-sm">{reg.children.length}</TableCell>
                       <TableCell className="text-xs sm:text-sm">KES {reg.total_amount.toFixed(0)}</TableCell>
                       <TableCell>{getPaymentBadge(reg.payment_status)}</TableCell>
+                      <TableCell>{getDocTypeBadge(reg)}</TableCell>
                       <TableCell className="capitalize text-xs hidden lg:table-cell">{reg.registration_type.replace('_', ' ')}</TableCell>
                       <TableCell className="text-xs sm:text-sm hidden sm:table-cell">
                         {new Date(reg.created_at!).toLocaleDateString()}
