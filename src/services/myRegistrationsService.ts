@@ -17,6 +17,10 @@ export interface MyRegistrationRow {
   created_at: string | null;
   amount_paid?: number;
   amount_remaining?: number;
+  billing_doc_type?: 'quotation' | 'invoice' | 'paid';
+  quote_number?: string | null;
+  invoice_number?: string | null;
+  converted_to_invoice_at?: string | null;
 }
 
 export const myRegistrationsService = {
