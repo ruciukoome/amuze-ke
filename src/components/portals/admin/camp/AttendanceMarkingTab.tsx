@@ -367,6 +367,11 @@ export const AttendanceMarkingTab: React.FC = () => {
               {title}
             </span>
             <div className="flex items-center gap-2">
+              {!isPaid && (
+                <Badge variant="outline" className="border-amber-500 text-amber-700" title="Check-in converts a quotation into an invoice">
+                  Check-in raises invoice
+                </Badge>
+              )}
               <Badge variant="outline">{presentCount}/{items.length} Present</Badge>
               <Badge variant={isPaid ? 'default' : 'secondary'}>{items.length} Expected</Badge>
             </div>
