@@ -342,7 +342,7 @@ const MyRegistrations: React.FC = () => {
                                 </>
                               ) : (
                                 <>
-                                  Outstanding{' '}
+                                  {(r.billing_doc_type === 'invoice') ? 'Invoice due ' : 'Quotation total '}
                                   <span className="font-semibold text-destructive">
                                     {formatMoney(Number(r.total_amount) || 0)}
                                   </span>
