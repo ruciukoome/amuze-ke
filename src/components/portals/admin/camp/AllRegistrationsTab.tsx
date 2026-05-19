@@ -540,6 +540,7 @@ export const AllRegistrationsTab: React.FC = () => {
                     <TableHead className="text-xs sm:text-sm">Kids</TableHead>
                     <TableHead className="text-xs sm:text-sm">Amount</TableHead>
                     <TableHead className="text-xs sm:text-sm">Status</TableHead>
+                    <TableHead className="text-xs sm:text-sm">Doc Type</TableHead>
                     <TableHead className="text-xs sm:text-sm hidden lg:table-cell">Type</TableHead>
                     <TableHead className="text-xs sm:text-sm hidden sm:table-cell">Date</TableHead>
                     <TableHead>Actions</TableHead>
