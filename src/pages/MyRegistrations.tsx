@@ -274,6 +274,7 @@ const MyRegistrations: React.FC = () => {
                             </p>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
+                            <DocTypeBadge row={r} />
                             <PaymentBadge status={r.payment_status} />
                             <span className="text-base font-semibold text-foreground">
                               {formatMoney(r.total_amount)}
