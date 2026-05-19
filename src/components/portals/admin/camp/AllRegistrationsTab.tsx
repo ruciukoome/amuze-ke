@@ -95,7 +95,7 @@ export const AllRegistrationsTab: React.FC = () => {
 
   useEffect(() => {
     loadRegistrations();
-  }, [campTypeFilter, paymentFilter, registrationTypeFilter, locationFilter, dateFrom, dateTo]);
+  }, [campTypeFilter, paymentFilter, registrationTypeFilter, locationFilter, docTypeFilter, dateFrom, dateTo]);
 
   const handleSearch = async () => {
     if (!searchTerm.trim()) {
