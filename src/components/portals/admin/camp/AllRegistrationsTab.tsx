@@ -29,6 +29,7 @@ export const AllRegistrationsTab: React.FC = () => {
   const [paymentFilter, setPaymentFilter] = useState<string>('all');
   const [registrationTypeFilter, setRegistrationTypeFilter] = useState<string>('all');
   const [locationFilter, setLocationFilter] = useState<string>('all');
+  const [docTypeFilter, setDocTypeFilter] = useState<string>('all');
   const [selectedRegistration, setSelectedRegistration] = useState<CampRegistration | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   
