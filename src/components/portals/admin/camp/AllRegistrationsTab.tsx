@@ -279,6 +279,7 @@ export const AllRegistrationsTab: React.FC = () => {
     setPaymentFilter('all');
     setRegistrationTypeFilter('all');
     setLocationFilter('all');
+    setDocTypeFilter('all');
     setDateFrom(undefined);
     setDateTo(undefined);
     setMinAmount('');
@@ -286,8 +287,9 @@ export const AllRegistrationsTab: React.FC = () => {
     setSearchTerm('');
   };
 
-  const hasActiveFilters = campTypeFilter !== 'all' || paymentFilter !== 'all' || 
-    registrationTypeFilter !== 'all' || locationFilter !== 'all' || dateFrom || dateTo || minAmount || maxAmount || searchTerm;
+  const hasActiveFilters = campTypeFilter !== 'all' || paymentFilter !== 'all' ||
+    registrationTypeFilter !== 'all' || locationFilter !== 'all' || docTypeFilter !== 'all' ||
+    dateFrom || dateTo || minAmount || maxAmount || searchTerm;
 
   return (
     <>
