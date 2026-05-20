@@ -173,7 +173,7 @@ const handler = async (req: Request): Promise<Response> => {
               </div>
             </div>
             <div style="background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
-              <p style="margin: 0;"><strong>Due Date:</strong> ${new Date(dueDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+              <p style="margin: 0;"><strong>${dueLabel}:</strong> ${new Date(dueDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
               <p style="margin: 5px 0 0 0;"><strong>Payment Terms:</strong> ${paymentTerms}</p>
             </div>
             <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
