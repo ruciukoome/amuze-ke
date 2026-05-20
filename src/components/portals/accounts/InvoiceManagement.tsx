@@ -8,17 +8,23 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, FileText, DollarSign, Calendar, Send, Trash2, Download, Mail, Percent } from "lucide-react";
+import { Plus, FileText, DollarSign, Calendar, Send, Trash2, Download, Mail, Percent, FileQuestion } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { financialService, Invoice } from '@/services/financialService';
 import { invoiceService, InvoiceItem, InvoiceWithItems } from '@/services/invoiceService';
+import { quotationService } from '@/services/quotationService';
+import { CampRegistration } from '@/types/campRegistration';
 import { toast } from "@/hooks/use-toast";
 import { supabase } from '@/integrations/supabase/client';
 
 const InvoiceManagement = () => {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [quotations, setQuotations] = useState<CampRegistration[]>([]);
+  const [activeTab, setActiveTab] = useState<'invoices' | 'quotations'>('invoices');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [sendingEmail, setSendingEmail] = useState<string | null>(null);
+  const [sendingQuote, setSendingQuote] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     customer_name: '',
@@ -40,8 +46,15 @@ const InvoiceManagement = () => {
 
   const loadData = async () => {
     try {
-      const invoicesData = await financialService.getInvoices();
+      const [invoicesData, quotationsData] = await Promise.all([
+        financialService.getInvoices(),
+        quotationService.listQuotations().catch((e) => {
+          console.error('Error loading quotations:', e);
+          return [] as CampRegistration[];
+        }),
+      ]);
       setInvoices(invoicesData);
+      setQuotations(quotationsData);
     } catch (error) {
       console.error('Error loading data:', error);
       toast({
@@ -182,6 +195,49 @@ const InvoiceManagement = () => {
       toast({ title: "Deleted", description: `Invoice ${invoice.invoice_number} deleted.` });
     } catch (error) {
       toast({ title: "Error", description: "Failed to delete invoice.", variant: "destructive" });
+    }
+  };
+
+  // ===== Quotation handlers =====
+  const handleDownloadQuotation = (reg: CampRegistration) => {
+    try {
+      const shape = quotationService.buildInvoiceShape(reg);
+      invoiceService.downloadPDF(shape, 'quotation');
+      toast({ title: "Quotation Downloaded", description: `Quote ${shape.invoice_number} downloaded.` });
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message || "Failed to download quotation.", variant: "destructive" });
+    }
+  };
+
+  const handleSendQuotation = async (reg: CampRegistration) => {
+    if (!reg.email) {
+      toast({ title: "Error", description: "No customer email on file.", variant: "destructive" });
+      return;
+    }
+    setSendingQuote(reg.id!);
+    try {
+      const shape = quotationService.buildInvoiceShape(reg);
+      const result = await invoiceService.sendInvoiceEmail(shape, 'quotation');
+      if (result.success) {
+        toast({ title: "Quotation Sent", description: `Quote emailed to ${reg.email}` });
+      } else {
+        throw new Error(result.error);
+      }
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message || "Failed to send quotation.", variant: "destructive" });
+    } finally {
+      setSendingQuote(null);
+    }
+  };
+
+  const handleDeleteQuotation = async (reg: CampRegistration) => {
+    if (!confirm(`Delete quotation ${reg.quote_number || reg.registration_number}? The registration will be cancelled and removed from the quotations list.`)) return;
+    try {
+      await quotationService.deleteQuotation(reg.id!);
+      await loadData();
+      toast({ title: "Deleted", description: `Quotation ${reg.quote_number || ''} removed.` });
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message || "Failed to delete quotation.", variant: "destructive" });
     }
   };
 
@@ -523,124 +579,239 @@ const InvoiceManagement = () => {
         </Card>
       </div>
 
-      {/* Invoices Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Recent Invoices</CardTitle>
-          <CardDescription className="hidden sm:block">Manage, download, and email invoices</CardDescription>
-        </CardHeader>
-        <CardContent className="p-0 sm:p-6">
-          {invoices.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              No invoices yet. Create your first invoice.
-            </div>
-          ) : (
-            <>
-              {/* Mobile Card View */}
-              <div className="sm:hidden divide-y divide-border">
-                {invoices.map((invoice) => (
-                  <div key={invoice.id} className="p-4 space-y-2">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <div className="font-medium">{invoice.invoice_number}</div>
-                        <div className="text-sm text-muted-foreground">{invoice.customer_name}</div>
-                      </div>
-                      <Badge className={getStatusColor(invoice.status)}>
-                        {invoice.status.toUpperCase()}
-                      </Badge>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="font-medium">KES {Number(invoice.total_amount).toLocaleString()}</span>
-                      <span className="text-muted-foreground">Due: {new Date(invoice.due_date).toLocaleDateString()}</span>
-                    </div>
-                    <div className="flex gap-2 pt-2">
-                      <Button variant="outline" size="sm" onClick={() => handleDownloadPDF(invoice)}>
-                        <Download className="h-4 w-4" />
-                      </Button>
-                      {invoice.customer_email && (
-                        <Button 
-                          variant="outline" 
-                          size="sm"
-                          disabled={sendingEmail === invoice.id}
-                          onClick={() => handleSendEmail(invoice)}
-                        >
-                          <Mail className={`h-4 w-4 ${sendingEmail === invoice.id ? 'animate-pulse' : ''}`} />
-                        </Button>
-                      )}
-                      <Button variant="outline" size="sm" onClick={() => handleDeleteInvoice(invoice)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {/* Desktop Table View */}
-              <div className="hidden sm:block overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Invoice #</TableHead>
-                      <TableHead>Customer</TableHead>
-                      <TableHead className="hidden md:table-cell">Email</TableHead>
-                      <TableHead>Amount</TableHead>
-                      <TableHead className="hidden md:table-cell">Due Date</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+      {/* Tabs: Sent Invoices / Quotations */}
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'invoices' | 'quotations')}>
+        <TabsList>
+          <TabsTrigger value="invoices" className="gap-2">
+            <FileText className="h-4 w-4" />
+            Sent Invoices
+            <Badge variant="secondary" className="ml-1">{invoices.length}</Badge>
+          </TabsTrigger>
+          <TabsTrigger value="quotations" className="gap-2">
+            <FileQuestion className="h-4 w-4" />
+            Quotations
+            <Badge variant="secondary" className="ml-1">{quotations.length}</Badge>
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="invoices">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Sent Invoices</CardTitle>
+              <CardDescription className="hidden sm:block">Manage, download, email, and delete invoices</CardDescription>
+            </CardHeader>
+            <CardContent className="p-0 sm:p-6">
+              {invoices.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  No invoices yet. Create your first invoice.
+                </div>
+              ) : (
+                <>
+                  {/* Mobile Card View */}
+                  <div className="sm:hidden divide-y divide-border">
                     {invoices.map((invoice) => (
-                      <TableRow key={invoice.id}>
-                        <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
-                        <TableCell>{invoice.customer_name}</TableCell>
-                        <TableCell className="hidden md:table-cell text-muted-foreground">{invoice.customer_email || '-'}</TableCell>
-                        <TableCell>KES {Number(invoice.total_amount).toLocaleString()}</TableCell>
-                        <TableCell className="hidden md:table-cell">{new Date(invoice.due_date).toLocaleDateString()}</TableCell>
-                        <TableCell>
+                      <div key={invoice.id} className="p-4 space-y-2">
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <div className="font-medium">{invoice.invoice_number}</div>
+                            <div className="text-sm text-muted-foreground">{invoice.customer_name}</div>
+                          </div>
                           <Badge className={getStatusColor(invoice.status)}>
                             {invoice.status.toUpperCase()}
                           </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex gap-1">
-                            <Button 
-                              variant="outline" 
-                              size="icon"
-                              title="Download PDF"
-                              onClick={() => handleDownloadPDF(invoice)}
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="font-medium">KES {Number(invoice.total_amount).toLocaleString()}</span>
+                          <span className="text-muted-foreground">Due: {new Date(invoice.due_date).toLocaleDateString()}</span>
+                        </div>
+                        <div className="flex gap-2 pt-2">
+                          <Button variant="outline" size="sm" onClick={() => handleDownloadPDF(invoice)}>
+                            <Download className="h-4 w-4" />
+                          </Button>
+                          {invoice.customer_email && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={sendingEmail === invoice.id}
+                              onClick={() => handleSendEmail(invoice)}
                             >
-                              <Download className="h-4 w-4" />
+                              <Mail className={`h-4 w-4 ${sendingEmail === invoice.id ? 'animate-pulse' : ''}`} />
                             </Button>
-                            {invoice.customer_email && (
-                              <Button 
-                                variant="outline" 
-                                size="icon"
-                                title="Send Email"
-                                disabled={sendingEmail === invoice.id}
-                                onClick={() => handleSendEmail(invoice)}
-                              >
-                                <Mail className={`h-4 w-4 ${sendingEmail === invoice.id ? 'animate-pulse' : ''}`} />
-                              </Button>
-                            )}
-                            <Button 
-                              variant="outline" 
-                              size="icon"
-                              title="Delete"
-                              onClick={() => handleDeleteInvoice(invoice)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
+                          )}
+                          <Button variant="outline" size="sm" onClick={() => handleDeleteInvoice(invoice)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
                     ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
+                  </div>
+                  {/* Desktop Table View */}
+                  <div className="hidden sm:block overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Invoice #</TableHead>
+                          <TableHead>Customer</TableHead>
+                          <TableHead className="hidden md:table-cell">Email</TableHead>
+                          <TableHead>Amount</TableHead>
+                          <TableHead className="hidden md:table-cell">Due Date</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {invoices.map((invoice) => (
+                          <TableRow key={invoice.id}>
+                            <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
+                            <TableCell>{invoice.customer_name}</TableCell>
+                            <TableCell className="hidden md:table-cell text-muted-foreground">{invoice.customer_email || '-'}</TableCell>
+                            <TableCell>KES {Number(invoice.total_amount).toLocaleString()}</TableCell>
+                            <TableCell className="hidden md:table-cell">{new Date(invoice.due_date).toLocaleDateString()}</TableCell>
+                            <TableCell>
+                              <Badge className={getStatusColor(invoice.status)}>
+                                {invoice.status.toUpperCase()}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex gap-1">
+                                <Button variant="outline" size="icon" title="Download PDF" onClick={() => handleDownloadPDF(invoice)}>
+                                  <Download className="h-4 w-4" />
+                                </Button>
+                                {invoice.customer_email && (
+                                  <Button
+                                    variant="outline"
+                                    size="icon"
+                                    title="Send Email"
+                                    disabled={sendingEmail === invoice.id}
+                                    onClick={() => handleSendEmail(invoice)}
+                                  >
+                                    <Mail className={`h-4 w-4 ${sendingEmail === invoice.id ? 'animate-pulse' : ''}`} />
+                                  </Button>
+                                )}
+                                <Button variant="outline" size="icon" title="Delete" onClick={() => handleDeleteInvoice(invoice)}>
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="quotations">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Quotations</CardTitle>
+              <CardDescription className="hidden sm:block">
+                Pending registrations that have not yet paid or attended. Download, re-send, or delete to re-trigger.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-0 sm:p-6">
+              {quotations.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  No open quotations.
+                </div>
+              ) : (
+                <>
+                  {/* Mobile Card View */}
+                  <div className="sm:hidden divide-y divide-border">
+                    {quotations.map((q) => (
+                      <div key={q.id} className="p-4 space-y-2">
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <div className="font-medium">{q.quote_number || q.registration_number}</div>
+                            <div className="text-sm text-muted-foreground">{q.parent_name}</div>
+                          </div>
+                          <Badge className="bg-amber-100 text-amber-800">QUOTATION</Badge>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="font-medium">KES {Number(q.total_amount).toLocaleString()}</span>
+                          <span className="text-muted-foreground">{q.camp_type}</span>
+                        </div>
+                        <div className="flex gap-2 pt-2">
+                          <Button variant="outline" size="sm" onClick={() => handleDownloadQuotation(q)}>
+                            <Download className="h-4 w-4" />
+                          </Button>
+                          {q.email && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={sendingQuote === q.id}
+                              onClick={() => handleSendQuotation(q)}
+                            >
+                              <Mail className={`h-4 w-4 ${sendingQuote === q.id ? 'animate-pulse' : ''}`} />
+                            </Button>
+                          )}
+                          <Button variant="outline" size="sm" onClick={() => handleDeleteQuotation(q)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {/* Desktop Table View */}
+                  <div className="hidden sm:block overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Quote #</TableHead>
+                          <TableHead>Customer</TableHead>
+                          <TableHead className="hidden md:table-cell">Email</TableHead>
+                          <TableHead>Amount</TableHead>
+                          <TableHead className="hidden md:table-cell">Camp</TableHead>
+                          <TableHead className="hidden md:table-cell">Issued</TableHead>
+                          <TableHead>Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {quotations.map((q) => (
+                          <TableRow key={q.id}>
+                            <TableCell className="font-medium">{q.quote_number || q.registration_number}</TableCell>
+                            <TableCell>{q.parent_name}</TableCell>
+                            <TableCell className="hidden md:table-cell text-muted-foreground">{q.email || '-'}</TableCell>
+                            <TableCell>KES {Number(q.total_amount).toLocaleString()}</TableCell>
+                            <TableCell className="hidden md:table-cell">{q.camp_type}</TableCell>
+                            <TableCell className="hidden md:table-cell">
+                              {q.created_at ? new Date(q.created_at).toLocaleDateString() : '-'}
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex gap-1">
+                                <Button variant="outline" size="icon" title="Download PDF" onClick={() => handleDownloadQuotation(q)}>
+                                  <Download className="h-4 w-4" />
+                                </Button>
+                                {q.email && (
+                                  <Button
+                                    variant="outline"
+                                    size="icon"
+                                    title="Send Email"
+                                    disabled={sendingQuote === q.id}
+                                    onClick={() => handleSendQuotation(q)}
+                                  >
+                                    <Mail className={`h-4 w-4 ${sendingQuote === q.id ? 'animate-pulse' : ''}`} />
+                                  </Button>
+                                )}
+                                <Button variant="outline" size="icon" title="Delete (re-trigger)" onClick={() => handleDeleteQuotation(q)}>
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };
