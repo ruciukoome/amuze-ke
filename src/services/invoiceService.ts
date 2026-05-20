@@ -133,15 +133,16 @@ export const invoiceService = {
     };
   },
 
-  // Generate PDF invoice
-  generatePDF(invoice: InvoiceWithItems): Blob {
+  // Generate PDF invoice (or quotation)
+  generatePDF(invoice: InvoiceWithItems, documentType: 'invoice' | 'quotation' = 'invoice'): Blob {
+    const isQuotation = documentType === 'quotation';
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
 
     // Header
     doc.setFontSize(24);
     doc.setTextColor(45, 80, 22); // Forest green
-    doc.text('INVOICE', pageWidth / 2, 25, { align: 'center' });
+    doc.text(isQuotation ? 'QUOTATION' : 'INVOICE', pageWidth / 2, 25, { align: 'center' });
 
     // Company info
     doc.setFontSize(10);
