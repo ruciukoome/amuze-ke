@@ -8,9 +8,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, FileText, DollarSign, Calendar, Send, Trash2, Download, Mail, Percent } from "lucide-react";
+import { Plus, FileText, DollarSign, Calendar, Send, Trash2, Download, Mail, Percent, FileQuestion } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { financialService, Invoice } from '@/services/financialService';
 import { invoiceService, InvoiceItem, InvoiceWithItems } from '@/services/invoiceService';
+import { quotationService } from '@/services/quotationService';
+import { CampRegistration } from '@/types/campRegistration';
 import { toast } from "@/hooks/use-toast";
 import { supabase } from '@/integrations/supabase/client';
 
