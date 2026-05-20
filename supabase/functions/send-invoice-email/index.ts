@@ -107,10 +107,15 @@ const handler = async (req: Request): Promise<Response> => {
     const taxAmount = Number(requestBody.taxAmount ?? 0);
     const notes = requestBody.notes;
     const paymentTerms = requestBody.paymentTerms ?? 'Due on Receipt';
+    const documentType: 'invoice' | 'quotation' = requestBody.documentType === 'quotation' ? 'quotation' : 'invoice';
+    const isQuotation = documentType === 'quotation';
+    const docLabel = isQuotation ? 'QUOTATION' : 'INVOICE';
+    const docLabelLower = isQuotation ? 'Quotation' : 'Invoice';
+    const dueLabel = isQuotation ? 'Valid Until' : 'Due Date';
 
-    if (!invoiceId || !email || !invoiceNumber || !customerName || !dueDate) {
-      console.error('❌ Missing fields:', { invoiceId: !!invoiceId, email: !!email, invoiceNumber: !!invoiceNumber, customerName: !!customerName, dueDate: !!dueDate });
-      return jsonResponse({ error: 'Missing required invoice email fields' }, 400);
+    if (!email || !invoiceNumber || !customerName || !dueDate || (!isQuotation && !invoiceId)) {
+      console.error('❌ Missing fields:', { invoiceId: !!invoiceId, email: !!email, invoiceNumber: !!invoiceNumber, customerName: !!customerName, dueDate: !!dueDate, documentType });
+      return jsonResponse({ error: `Missing required ${docLabelLower.toLowerCase()} email fields` }, 400);
     }
 
     console.log('📧 Sending invoice to:', email, 'Invoice:', invoiceNumber);
