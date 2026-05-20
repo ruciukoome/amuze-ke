@@ -155,9 +155,9 @@ export const invoiceService = {
 
     // Invoice details (right side)
     doc.setFontSize(10);
-    doc.text(`Invoice #: ${invoice.invoice_number}`, pageWidth - 14, 40, { align: 'right' });
+    doc.text(`${isQuotation ? 'Quote' : 'Invoice'} #: ${invoice.invoice_number}`, pageWidth - 14, 40, { align: 'right' });
     doc.text(`Date: ${new Date(invoice.created_at).toLocaleDateString()}`, pageWidth - 14, 45, { align: 'right' });
-    doc.text(`Due Date: ${new Date(invoice.due_date).toLocaleDateString()}`, pageWidth - 14, 50, { align: 'right' });
+    doc.text(`${isQuotation ? 'Valid Until' : 'Due Date'}: ${new Date(invoice.due_date).toLocaleDateString()}`, pageWidth - 14, 50, { align: 'right' });
     doc.text(`Status: ${invoice.status.toUpperCase()}`, pageWidth - 14, 55, { align: 'right' });
 
     // Bill To
