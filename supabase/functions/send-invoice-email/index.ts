@@ -194,7 +194,7 @@ const handler = async (req: Request): Promise<Response> => {
               <p style="margin: 5px 0;"><strong>Subtotal:</strong> KES ${subtotal.toLocaleString()}</p>
               ${discountAmount > 0 ? `<p style="margin: 5px 0; color: #28a745;"><strong>Discount:</strong> -KES ${discountAmount.toLocaleString()}</p>` : ''}
               ${taxAmount > 0 ? `<p style="margin: 5px 0;"><strong>Tax:</strong> KES ${taxAmount.toLocaleString()}</p>` : ''}
-              <p style="margin: 15px 0 0 0; font-size: 20px; color: #2d5016;"><strong>Total Due: KES ${totalAmount.toLocaleString()}</strong></p>
+              <p style="margin: 15px 0 0 0; font-size: 20px; color: #2d5016;"><strong>${isQuotation ? 'Estimated Total' : 'Total Due'}: KES ${totalAmount.toLocaleString()}</strong></p>
             </div>
             ${notes ? `
               <div style="margin-top: 30px; padding: 15px; background-color: #fff3cd; border-radius: 8px; border-left: 4px solid #ffc107;">
