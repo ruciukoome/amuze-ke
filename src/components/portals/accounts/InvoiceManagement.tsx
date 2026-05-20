@@ -198,6 +198,49 @@ const InvoiceManagement = () => {
     }
   };
 
+  // ===== Quotation handlers =====
+  const handleDownloadQuotation = (reg: CampRegistration) => {
+    try {
+      const shape = quotationService.buildInvoiceShape(reg);
+      invoiceService.downloadPDF(shape, 'quotation');
+      toast({ title: "Quotation Downloaded", description: `Quote ${shape.invoice_number} downloaded.` });
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message || "Failed to download quotation.", variant: "destructive" });
+    }
+  };
+
+  const handleSendQuotation = async (reg: CampRegistration) => {
+    if (!reg.email) {
+      toast({ title: "Error", description: "No customer email on file.", variant: "destructive" });
+      return;
+    }
+    setSendingQuote(reg.id!);
+    try {
+      const shape = quotationService.buildInvoiceShape(reg);
+      const result = await invoiceService.sendInvoiceEmail(shape, 'quotation');
+      if (result.success) {
+        toast({ title: "Quotation Sent", description: `Quote emailed to ${reg.email}` });
+      } else {
+        throw new Error(result.error);
+      }
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message || "Failed to send quotation.", variant: "destructive" });
+    } finally {
+      setSendingQuote(null);
+    }
+  };
+
+  const handleDeleteQuotation = async (reg: CampRegistration) => {
+    if (!confirm(`Delete quotation ${reg.quote_number || reg.registration_number}? The registration will be cancelled and removed from the quotations list.`)) return;
+    try {
+      await quotationService.deleteQuotation(reg.id!);
+      await loadData();
+      toast({ title: "Deleted", description: `Quotation ${reg.quote_number || ''} removed.` });
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message || "Failed to delete quotation.", variant: "destructive" });
+    }
+  };
+
   const getStatusColor = (status: Invoice['status']) => {
     switch (status) {
       case 'paid': return 'bg-green-100 text-green-800';
