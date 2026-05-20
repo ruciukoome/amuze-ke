@@ -224,7 +224,7 @@ const handler = async (req: Request): Promise<Response> => {
     const emailResponse = await resend.emails.send({
       from: 'Amuse Kenya <info@amusekenya.co.ke>',
       to: [email],
-      subject: `Invoice ${invoiceNumber} from Amuse Kenya`,
+      subject: `${docLabelLower} ${invoiceNumber} from Amuse Kenya`,
       html: emailHtml,
     });
 
@@ -233,19 +233,21 @@ const handler = async (req: Request): Promise<Response> => {
       throw new Error(emailResponse.error.message);
     }
 
-    console.log('✅ Invoice email sent successfully. Resend ID:', emailResponse.data?.id);
+    console.log(`✅ ${docLabelLower} email sent successfully. Resend ID:`, emailResponse.data?.id);
 
     // Step 9: Post-send DB updates (non-fatal warnings)
     const warnings: string[] = [];
 
-    const { error: invoiceUpdateError } = await adminClient
-      .from('invoices')
-      .update({ status: 'sent' })
-      .eq('id', invoiceId);
+    if (!isQuotation && invoiceId) {
+      const { error: invoiceUpdateError } = await adminClient
+        .from('invoices')
+        .update({ status: 'sent' })
+        .eq('id', invoiceId);
 
-    if (invoiceUpdateError) {
-      console.error('⚠️ Failed to update invoice status:', JSON.stringify(invoiceUpdateError));
-      warnings.push('Invoice sent, but the invoice status could not be updated.');
+      if (invoiceUpdateError) {
+        console.error('⚠️ Failed to update invoice status:', JSON.stringify(invoiceUpdateError));
+        warnings.push('Invoice sent, but the invoice status could not be updated.');
+      }
     }
 
     const { error: deliveryError } = await adminClient
@@ -255,7 +257,7 @@ const handler = async (req: Request): Promise<Response> => {
         message_id: emailResponse.data?.id || `resend-${Date.now()}`,
         recipient_type: 'customer',
         email_type: 'transactional',
-        subject: `Invoice ${invoiceNumber} from Amuse Kenya`,
+        subject: `${docLabelLower} ${invoiceNumber} from Amuse Kenya`,
         status: 'sent',
         sent_at: new Date().toISOString(),
       });
