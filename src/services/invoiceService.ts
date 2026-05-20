@@ -252,8 +252,8 @@ export const invoiceService = {
   },
 
   // Download PDF
-  downloadPDF(invoice: InvoiceWithItems) {
-    const blob = this.generatePDF(invoice);
+  downloadPDF(invoice: InvoiceWithItems, documentType: 'invoice' | 'quotation' = 'invoice') {
+    const blob = this.generatePDF(invoice, documentType);
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -264,8 +264,11 @@ export const invoiceService = {
     URL.revokeObjectURL(url);
   },
 
-  // Send invoice email
-  async sendInvoiceEmail(invoice: InvoiceWithItems): Promise<{ success: boolean; error?: string }> {
+  // Send invoice (or quotation) email
+  async sendInvoiceEmail(
+    invoice: InvoiceWithItems,
+    documentType: 'invoice' | 'quotation' = 'invoice'
+  ): Promise<{ success: boolean; error?: string }> {
     if (!invoice.customer_email) {
       return { success: false, error: 'No customer email provided' };
     }
@@ -296,7 +299,7 @@ export const invoiceService = {
     try {
       const { data, error } = await supabase.functions.invoke('send-invoice-email', {
         body: {
-          invoiceId: invoice.id,
+          invoiceId: documentType === 'quotation' ? undefined : invoice.id,
           email: invoice.customer_email,
           invoiceNumber: invoice.invoice_number,
           customerName: invoice.customer_name,
@@ -307,7 +310,8 @@ export const invoiceService = {
           discountAmount: invoice.discount_amount || 0,
           taxAmount: invoice.tax_amount,
           notes: invoice.notes,
-          paymentTerms: invoice.payment_terms
+          paymentTerms: invoice.payment_terms,
+          documentType,
         }
       });
 
