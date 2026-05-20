@@ -10,7 +10,7 @@ const fromDb = (row: any): CampRegistration => ({
 export const quotationService = {
   /** List all open quotations (camp registrations that are unpaid & not yet attended). */
   async listQuotations(): Promise<CampRegistration[]> {
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from('camp_registrations')
       .select('*')
       .eq('billing_doc_type', 'quotation')
