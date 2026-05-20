@@ -154,7 +154,7 @@ const handler = async (req: Request): Promise<Response> => {
         </head>
         <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 700px; margin: 0 auto; padding: 20px; background-color: #f5f5f5;">
           <div style="background-color: #2d5016; color: white; padding: 25px; text-align: center; border-radius: 8px 8px 0 0;">
-            <h1 style="margin: 0; font-size: 28px;">INVOICE</h1>
+            <h1 style="margin: 0; font-size: 28px;">${docLabel}</h1>
             <p style="margin: 10px 0 0 0; font-size: 16px; opacity: 0.9;">${invoiceNumber}</p>
           </div>
           <div style="background-color: white; padding: 30px; border: 1px solid #ddd; border-top: none;">
