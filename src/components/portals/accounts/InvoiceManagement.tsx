@@ -586,31 +586,49 @@ const InvoiceManagement = () => {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Invoices</CardTitle>
-            <FileText className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">System Invoices</CardTitle>
+            <FileText className="h-4 w-4 text-amber-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{invoices.length}</div>
+            <div className="text-2xl font-bold">{systemInvoices.length}</div>
+            <p className="text-xs text-muted-foreground">
+              KES {systemInvoices.reduce((s, r) => s + Number(r.total_amount || 0), 0).toLocaleString()} owed (attended, unpaid)
+            </p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Paid Invoices</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Manual Invoices</CardTitle>
+            <FileText className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{invoices.length}</div>
+            <p className="text-xs text-muted-foreground">
+              KES {invoices.reduce((s, inv) => s + Number(inv.total_amount || 0), 0).toLocaleString()} total billed
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Paid (Manual)</CardTitle>
+            <DollarSign className="h-4 w-4 text-green-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
               {invoices.filter(inv => inv.status === 'paid').length}
             </div>
+            <p className="text-xs text-muted-foreground">
+              KES {invoices.filter(inv => inv.status === 'paid').reduce((sum, inv) => sum + Number(inv.total_amount), 0).toLocaleString()} collected
+            </p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Overdue</CardTitle>
-            <Calendar className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium">Overdue (Manual)</CardTitle>
+            <Calendar className="h-4 w-4 text-red-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-red-600">
@@ -618,25 +636,19 @@ const InvoiceManagement = () => {
             </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              KES {invoices.filter(inv => inv.status === 'paid').reduce((sum, inv) => sum + Number(inv.total_amount), 0).toLocaleString()}
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
-      {/* Tabs: Sent Invoices / Quotations */}
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'invoices' | 'quotations')}>
+      {/* Tabs: System Invoices / Manual Invoices / Quotations */}
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'system' | 'invoices' | 'quotations')}>
         <TabsList>
+          <TabsTrigger value="system" className="gap-2">
+            <FileText className="h-4 w-4" />
+            System Invoices
+            <Badge variant="secondary" className="ml-1">{systemInvoices.length}</Badge>
+          </TabsTrigger>
           <TabsTrigger value="invoices" className="gap-2">
             <FileText className="h-4 w-4" />
-            Sent Invoices
+            Manual Invoices
             <Badge variant="secondary" className="ml-1">{invoices.length}</Badge>
           </TabsTrigger>
           <TabsTrigger value="quotations" className="gap-2">
@@ -645,6 +657,76 @@ const InvoiceManagement = () => {
             <Badge variant="secondary" className="ml-1">{quotations.length}</Badge>
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="system">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">System Invoices</CardTitle>
+              <CardDescription className="hidden sm:block">
+                Auto-generated from registrations where the client attended but has not paid. Download, re-send, or delete.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-0 sm:p-6">
+              {systemInvoices.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  No outstanding system invoices.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Invoice #</TableHead>
+                        <TableHead>Customer</TableHead>
+                        <TableHead className="hidden md:table-cell">Email</TableHead>
+                        <TableHead>Amount</TableHead>
+                        <TableHead className="hidden md:table-cell">Camp</TableHead>
+                        <TableHead className="hidden md:table-cell">Converted</TableHead>
+                        <TableHead>Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {systemInvoices.map((reg) => (
+                        <TableRow key={reg.id}>
+                          <TableCell className="font-medium">{reg.invoice_number || reg.registration_number}</TableCell>
+                          <TableCell>{reg.parent_name}</TableCell>
+                          <TableCell className="hidden md:table-cell text-muted-foreground">{reg.email || '-'}</TableCell>
+                          <TableCell>KES {Number(reg.total_amount).toLocaleString()}</TableCell>
+                          <TableCell className="hidden md:table-cell">{reg.camp_type}</TableCell>
+                          <TableCell className="hidden md:table-cell">
+                            {reg.converted_to_invoice_at ? new Date(reg.converted_to_invoice_at).toLocaleDateString() : '-'}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex gap-1">
+                              <Button variant="outline" size="icon" title="Download PDF" onClick={() => handleDownloadSystemInvoice(reg)}>
+                                <Download className="h-4 w-4" />
+                              </Button>
+                              {reg.email && (
+                                <Button
+                                  variant="outline"
+                                  size="icon"
+                                  title="Send Email"
+                                  disabled={sendingSystemInv === reg.id}
+                                  onClick={() => handleSendSystemInvoice(reg)}
+                                >
+                                  <Mail className={`h-4 w-4 ${sendingSystemInv === reg.id ? 'animate-pulse' : ''}`} />
+                                </Button>
+                              )}
+                              <Button variant="outline" size="icon" title="Delete" onClick={() => handleDeleteSystemInvoice(reg)}>
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
 
         <TabsContent value="invoices">
           <Card>
