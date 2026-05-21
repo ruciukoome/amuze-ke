@@ -248,7 +248,52 @@ const InvoiceManagement = () => {
     }
   };
 
-  const getStatusColor = (status: Invoice['status']) => {
+  // ===== System invoice handlers (attended but unpaid registrations) =====
+  const handleDownloadSystemInvoice = (reg: CampRegistration) => {
+    try {
+      const shape = quotationService.buildInvoiceShape(reg);
+      shape.invoice_number = reg.invoice_number || shape.invoice_number;
+      invoiceService.downloadPDF(shape, 'invoice');
+      toast({ title: "Invoice Downloaded", description: `Invoice ${shape.invoice_number} downloaded.` });
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message || "Failed to download invoice.", variant: "destructive" });
+    }
+  };
+
+  const handleSendSystemInvoice = async (reg: CampRegistration) => {
+    if (!reg.email) {
+      toast({ title: "Error", description: "No customer email on file.", variant: "destructive" });
+      return;
+    }
+    setSendingSystemInv(reg.id!);
+    try {
+      const shape = quotationService.buildInvoiceShape(reg);
+      shape.invoice_number = reg.invoice_number || shape.invoice_number;
+      const result = await invoiceService.sendInvoiceEmail(shape, 'invoice');
+      if (result.success) {
+        toast({ title: "Invoice Sent", description: `Invoice emailed to ${reg.email}` });
+      } else {
+        throw new Error(result.error);
+      }
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message || "Failed to send invoice.", variant: "destructive" });
+    } finally {
+      setSendingSystemInv(null);
+    }
+  };
+
+  const handleDeleteSystemInvoice = async (reg: CampRegistration) => {
+    if (!confirm(`Delete invoice ${reg.invoice_number || reg.registration_number}? The underlying registration will be cancelled.`)) return;
+    try {
+      await quotationService.deleteQuotation(reg.id!);
+      await loadData();
+      toast({ title: "Deleted", description: `Invoice ${reg.invoice_number || ''} removed.` });
+    } catch (e: any) {
+      toast({ title: "Error", description: e.message || "Failed to delete invoice.", variant: "destructive" });
+    }
+  };
+
+
     switch (status) {
       case 'paid': return 'bg-green-100 text-green-800';
       case 'sent': return 'bg-blue-100 text-blue-800';
