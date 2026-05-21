@@ -840,9 +840,14 @@ const InvoiceManagement = () => {
 
         <TabsContent value="invoices">
           <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Sent Invoices</CardTitle>
-              <CardDescription className="hidden sm:block">Manage, download, email, and delete invoices</CardDescription>
+            <CardHeader className="flex flex-row items-start justify-between gap-2">
+              <div>
+                <CardTitle className="text-lg">Sent Invoices</CardTitle>
+                <CardDescription className="hidden sm:block">Manage, download, email, mark paid, and delete invoices</CardDescription>
+              </div>
+              <Button variant="outline" size="sm" onClick={exportManualInvoicesCSV} disabled={invoices.length === 0}>
+                <FileDown className="h-4 w-4 mr-2" /> Export CSV
+              </Button>
             </CardHeader>
             <CardContent className="p-0 sm:p-6">
               {invoices.length === 0 ? (
