@@ -1015,6 +1015,9 @@ const InvoiceManagement = () => {
                               <Mail className={`h-4 w-4 ${sendingQuote === q.id ? 'animate-pulse' : ''}`} />
                             </Button>
                           )}
+                          <Button variant="outline" size="sm" title="Mark as Paid" onClick={() => handleMarkRegistrationPaid(q, 'quotation')}>
+                            <CheckCircle2 className="h-4 w-4 text-green-600" />
+                          </Button>
                           <Button variant="outline" size="sm" onClick={() => handleDeleteQuotation(q)}>
                             <Trash2 className="h-4 w-4" />
                           </Button>
