@@ -48,15 +48,20 @@ const InvoiceManagement = () => {
 
   const loadData = async () => {
     try {
-      const [invoicesData, quotationsData] = await Promise.all([
+      const [invoicesData, quotationsData, systemInvData] = await Promise.all([
         financialService.getInvoices(),
         quotationService.listQuotations().catch((e) => {
           console.error('Error loading quotations:', e);
           return [] as CampRegistration[];
         }),
+        quotationService.listSystemInvoices().catch((e) => {
+          console.error('Error loading system invoices:', e);
+          return [] as CampRegistration[];
+        }),
       ]);
       setInvoices(invoicesData);
       setQuotations(quotationsData);
+      setSystemInvoices(systemInvData);
     } catch (error) {
       console.error('Error loading data:', error);
       toast({
