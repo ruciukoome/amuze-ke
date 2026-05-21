@@ -822,6 +822,9 @@ const InvoiceManagement = () => {
                                   <Mail className={`h-4 w-4 ${sendingSystemInv === reg.id ? 'animate-pulse' : ''}`} />
                                 </Button>
                               )}
+                              <Button variant="outline" size="icon" title="Mark as Paid" onClick={() => handleMarkRegistrationPaid(reg, 'invoice')}>
+                                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                              </Button>
                               <Button variant="outline" size="icon" title="Delete" onClick={() => handleDeleteSystemInvoice(reg)}>
                                 <Trash2 className="h-4 w-4" />
                               </Button>
