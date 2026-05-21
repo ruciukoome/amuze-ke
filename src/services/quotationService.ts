@@ -21,6 +21,19 @@ export const quotationService = {
     return (data || []).map(fromDb);
   },
 
+  /** List system-generated invoices: registrations that attended but have not paid (billing_doc_type='invoice'). */
+  async listSystemInvoices(): Promise<CampRegistration[]> {
+    const { data, error } = await (supabase as any)
+      .from('camp_registrations')
+      .select('*')
+      .eq('billing_doc_type', 'invoice')
+      .neq('status', 'cancelled')
+      .order('converted_to_invoice_at', { ascending: false });
+
+    if (error) throw error;
+    return (data || []).map(fromDb);
+  },
+
   /**
    * "Delete" a quotation. We do NOT hard-delete the registration (would lose
    * the family record). We clear the quote document fields so the row is
