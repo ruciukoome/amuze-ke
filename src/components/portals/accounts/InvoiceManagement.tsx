@@ -8,14 +8,28 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, FileText, DollarSign, Calendar, Send, Trash2, Download, Mail, Percent, FileQuestion } from "lucide-react";
+import { Plus, FileText, DollarSign, Calendar, Send, Trash2, Download, Mail, Percent, FileQuestion, FileDown, CheckCircle2 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { financialService, Invoice } from '@/services/financialService';
 import { invoiceService, InvoiceItem, InvoiceWithItems } from '@/services/invoiceService';
 import { quotationService } from '@/services/quotationService';
+import { campRegistrationService } from '@/services/campRegistrationService';
 import { CampRegistration } from '@/types/campRegistration';
 import { toast } from "@/hooks/use-toast";
 import { supabase } from '@/integrations/supabase/client';
+import { saveAs } from 'file-saver';
+
+const toCSV = (headers: string[], rows: (string | number)[][]) => {
+  const escape = (v: any) => {
+    const s = String(v ?? '');
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return [headers.map(escape).join(','), ...rows.map(r => r.map(escape).join(','))].join('\n');
+};
+
+const downloadCSV = (filename: string, csv: string) => {
+  saveAs(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), filename);
+};
 
 const InvoiceManagement = () => {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
