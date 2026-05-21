@@ -307,7 +307,98 @@ const InvoiceManagement = () => {
     }
   };
 
-  const getStatusColor = (status: Invoice['status']) => {
+  // ===== Mark as Paid =====
+  const handleMarkInvoicePaid = async (invoice: Invoice) => {
+    if (invoice.status === 'paid') return;
+    if (!confirm(`Mark invoice ${invoice.invoice_number} as PAID? This updates the ledger across the system.`)) return;
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      // Record a payment so revenue / reports stay in sync
+      try {
+        await financialService.createPayment({
+          invoice_id: invoice.id,
+          amount: Number(invoice.total_amount) || 0,
+          payment_method: 'other',
+          payment_date: new Date().toISOString().split('T')[0],
+          notes: 'Marked paid from Invoice Management',
+          created_by: user?.id,
+        } as any);
+      } catch (e) {
+        // Fallback: at minimum flip the invoice status
+        await financialService.updateInvoice(invoice.id, { status: 'paid' });
+      }
+      await loadData();
+      toast({ title: 'Marked Paid', description: `Invoice ${invoice.invoice_number} marked as paid.` });
+    } catch (e: any) {
+      toast({ title: 'Error', description: e.message || 'Failed to mark as paid.', variant: 'destructive' });
+    }
+  };
+
+  const handleMarkRegistrationPaid = async (reg: CampRegistration, label: 'invoice' | 'quotation') => {
+    const docNum = reg.invoice_number || reg.quote_number || reg.registration_number;
+    if (!confirm(`Mark ${label} ${docNum} as PAID? This will update the registration and reflect everywhere (attendance, reports, client portal).`)) return;
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      await campRegistrationService.updatePaymentStatus(
+        reg.id!,
+        'paid',
+        'cash_ground',
+        `MANUAL-${Date.now()}`,
+        {
+          createPaymentRecord: true,
+          parentName: reg.parent_name,
+          campType: reg.camp_type,
+          totalAmount: Number(reg.total_amount) || 0,
+          createdBy: user?.id,
+        }
+      );
+      await loadData();
+      toast({ title: 'Marked Paid', description: `${label === 'invoice' ? 'Invoice' : 'Quotation'} ${docNum} marked as paid.` });
+    } catch (e: any) {
+      toast({ title: 'Error', description: e.message || 'Failed to mark as paid.', variant: 'destructive' });
+    }
+  };
+
+  // ===== CSV exports =====
+  const exportSystemInvoicesCSV = () => {
+    const rows = systemInvoices.map(r => [
+      r.invoice_number || r.registration_number || '',
+      r.parent_name, r.email || '', r.phone || '',
+      r.camp_type, r.children?.length || 0,
+      Number(r.total_amount) || 0, r.payment_status,
+      r.converted_to_invoice_at ? new Date(r.converted_to_invoice_at).toISOString() : '',
+      r.created_at ? new Date(r.created_at).toISOString() : '',
+    ]);
+    downloadCSV(`system-invoices-${new Date().toISOString().split('T')[0]}.csv`,
+      toCSV(['Invoice #','Customer','Email','Phone','Camp','Children','Amount (KES)','Payment Status','Converted At','Registered At'], rows));
+    toast({ title: 'Exported', description: `${rows.length} system invoice(s) exported.` });
+  };
+
+  const exportManualInvoicesCSV = () => {
+    const rows = invoices.map(i => [
+      i.invoice_number, i.customer_name, i.customer_email || '',
+      i.program_name || '', Number(i.total_amount) || 0, i.status,
+      i.due_date ? new Date(i.due_date).toISOString().split('T')[0] : '',
+      i.created_at ? new Date(i.created_at).toISOString() : '',
+    ]);
+    downloadCSV(`manual-invoices-${new Date().toISOString().split('T')[0]}.csv`,
+      toCSV(['Invoice #','Customer','Email','Program','Amount (KES)','Status','Due Date','Created At'], rows));
+    toast({ title: 'Exported', description: `${rows.length} manual invoice(s) exported.` });
+  };
+
+  const exportQuotationsCSV = () => {
+    const rows = quotations.map(q => [
+      q.quote_number || q.registration_number || '',
+      q.parent_name, q.email || '', q.phone || '',
+      q.camp_type, q.children?.length || 0,
+      Number(q.total_amount) || 0,
+      q.created_at ? new Date(q.created_at).toISOString() : '',
+    ]);
+    downloadCSV(`quotations-${new Date().toISOString().split('T')[0]}.csv`,
+      toCSV(['Quote #','Customer','Email','Phone','Camp','Children','Amount (KES)','Issued At'], rows));
+    toast({ title: 'Exported', description: `${rows.length} quotation(s) exported.` });
+  };
+
     switch (status) {
       case 'paid': return 'bg-green-100 text-green-800';
       case 'sent': return 'bg-blue-100 text-blue-800';
