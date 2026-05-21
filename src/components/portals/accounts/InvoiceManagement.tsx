@@ -8,14 +8,28 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, FileText, DollarSign, Calendar, Send, Trash2, Download, Mail, Percent, FileQuestion } from "lucide-react";
+import { Plus, FileText, DollarSign, Calendar, Send, Trash2, Download, Mail, Percent, FileQuestion, FileDown, CheckCircle2 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { financialService, Invoice } from '@/services/financialService';
 import { invoiceService, InvoiceItem, InvoiceWithItems } from '@/services/invoiceService';
 import { quotationService } from '@/services/quotationService';
+import { campRegistrationService } from '@/services/campRegistrationService';
 import { CampRegistration } from '@/types/campRegistration';
 import { toast } from "@/hooks/use-toast";
 import { supabase } from '@/integrations/supabase/client';
+import { saveAs } from 'file-saver';
+
+const toCSV = (headers: string[], rows: (string | number)[][]) => {
+  const escape = (v: any) => {
+    const s = String(v ?? '');
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  return [headers.map(escape).join(','), ...rows.map(r => r.map(escape).join(','))].join('\n');
+};
+
+const downloadCSV = (filename: string, csv: string) => {
+  saveAs(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), filename);
+};
 
 const InvoiceManagement = () => {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -293,6 +307,97 @@ const InvoiceManagement = () => {
     }
   };
 
+  // ===== Mark as Paid =====
+  const handleMarkInvoicePaid = async (invoice: Invoice) => {
+    if (invoice.status === 'paid') return;
+    if (!confirm(`Mark invoice ${invoice.invoice_number} as PAID? This updates the ledger across the system.`)) return;
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      // Record a payment so revenue / reports stay in sync
+      try {
+        await financialService.createPayment({
+          invoice_id: invoice.id,
+          amount: Number(invoice.total_amount) || 0,
+          payment_method: 'other',
+          payment_date: new Date().toISOString().split('T')[0],
+          notes: 'Marked paid from Invoice Management',
+          created_by: user?.id,
+        } as any);
+      } catch (e) {
+        // Fallback: at minimum flip the invoice status
+        await financialService.updateInvoice(invoice.id, { status: 'paid' });
+      }
+      await loadData();
+      toast({ title: 'Marked Paid', description: `Invoice ${invoice.invoice_number} marked as paid.` });
+    } catch (e: any) {
+      toast({ title: 'Error', description: e.message || 'Failed to mark as paid.', variant: 'destructive' });
+    }
+  };
+
+  const handleMarkRegistrationPaid = async (reg: CampRegistration, label: 'invoice' | 'quotation') => {
+    const docNum = reg.invoice_number || reg.quote_number || reg.registration_number;
+    if (!confirm(`Mark ${label} ${docNum} as PAID? This will update the registration and reflect everywhere (attendance, reports, client portal).`)) return;
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      await campRegistrationService.updatePaymentStatus(
+        reg.id!,
+        'paid',
+        'cash_ground',
+        `MANUAL-${Date.now()}`,
+        {
+          createPaymentRecord: true,
+          parentName: reg.parent_name,
+          campType: reg.camp_type,
+          totalAmount: Number(reg.total_amount) || 0,
+          createdBy: user?.id,
+        }
+      );
+      await loadData();
+      toast({ title: 'Marked Paid', description: `${label === 'invoice' ? 'Invoice' : 'Quotation'} ${docNum} marked as paid.` });
+    } catch (e: any) {
+      toast({ title: 'Error', description: e.message || 'Failed to mark as paid.', variant: 'destructive' });
+    }
+  };
+
+  // ===== CSV exports =====
+  const exportSystemInvoicesCSV = () => {
+    const rows = systemInvoices.map(r => [
+      r.invoice_number || r.registration_number || '',
+      r.parent_name, r.email || '', r.phone || '',
+      r.camp_type, r.children?.length || 0,
+      Number(r.total_amount) || 0, r.payment_status,
+      r.converted_to_invoice_at ? new Date(r.converted_to_invoice_at).toISOString() : '',
+      r.created_at ? new Date(r.created_at).toISOString() : '',
+    ]);
+    downloadCSV(`system-invoices-${new Date().toISOString().split('T')[0]}.csv`,
+      toCSV(['Invoice #','Customer','Email','Phone','Camp','Children','Amount (KES)','Payment Status','Converted At','Registered At'], rows));
+    toast({ title: 'Exported', description: `${rows.length} system invoice(s) exported.` });
+  };
+
+  const exportManualInvoicesCSV = () => {
+    const rows = invoices.map(i => [
+      i.invoice_number, i.customer_name, i.customer_email || '',
+      i.program_name || '', Number(i.total_amount) || 0, i.status,
+      i.due_date ? new Date(i.due_date).toISOString().split('T')[0] : '',
+      i.created_at ? new Date(i.created_at).toISOString() : '',
+    ]);
+    downloadCSV(`manual-invoices-${new Date().toISOString().split('T')[0]}.csv`,
+      toCSV(['Invoice #','Customer','Email','Program','Amount (KES)','Status','Due Date','Created At'], rows));
+    toast({ title: 'Exported', description: `${rows.length} manual invoice(s) exported.` });
+  };
+
+  const exportQuotationsCSV = () => {
+    const rows = quotations.map(q => [
+      q.quote_number || q.registration_number || '',
+      q.parent_name, q.email || '', q.phone || '',
+      q.camp_type, q.children?.length || 0,
+      Number(q.total_amount) || 0,
+      q.created_at ? new Date(q.created_at).toISOString() : '',
+    ]);
+    downloadCSV(`quotations-${new Date().toISOString().split('T')[0]}.csv`,
+      toCSV(['Quote #','Customer','Email','Phone','Camp','Children','Amount (KES)','Issued At'], rows));
+    toast({ title: 'Exported', description: `${rows.length} quotation(s) exported.` });
+  };
   const getStatusColor = (status: Invoice['status']) => {
     switch (status) {
       case 'paid': return 'bg-green-100 text-green-800';
@@ -660,11 +765,16 @@ const InvoiceManagement = () => {
 
         <TabsContent value="system">
           <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">System Invoices</CardTitle>
-              <CardDescription className="hidden sm:block">
-                Auto-generated from registrations where the client attended but has not paid. Download, re-send, or delete.
-              </CardDescription>
+            <CardHeader className="flex flex-row items-start justify-between gap-2">
+              <div>
+                <CardTitle className="text-lg">System Invoices</CardTitle>
+                <CardDescription className="hidden sm:block">
+                  Auto-generated from registrations where the client attended but has not paid. Download, re-send, mark paid, or delete.
+                </CardDescription>
+              </div>
+              <Button variant="outline" size="sm" onClick={exportSystemInvoicesCSV} disabled={systemInvoices.length === 0}>
+                <FileDown className="h-4 w-4 mr-2" /> Export CSV
+              </Button>
             </CardHeader>
             <CardContent className="p-0 sm:p-6">
               {systemInvoices.length === 0 ? (
@@ -712,6 +822,9 @@ const InvoiceManagement = () => {
                                   <Mail className={`h-4 w-4 ${sendingSystemInv === reg.id ? 'animate-pulse' : ''}`} />
                                 </Button>
                               )}
+                              <Button variant="outline" size="icon" title="Mark as Paid" onClick={() => handleMarkRegistrationPaid(reg, 'invoice')}>
+                                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                              </Button>
                               <Button variant="outline" size="icon" title="Delete" onClick={() => handleDeleteSystemInvoice(reg)}>
                                 <Trash2 className="h-4 w-4" />
                               </Button>
@@ -730,9 +843,14 @@ const InvoiceManagement = () => {
 
         <TabsContent value="invoices">
           <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Sent Invoices</CardTitle>
-              <CardDescription className="hidden sm:block">Manage, download, email, and delete invoices</CardDescription>
+            <CardHeader className="flex flex-row items-start justify-between gap-2">
+              <div>
+                <CardTitle className="text-lg">Sent Invoices</CardTitle>
+                <CardDescription className="hidden sm:block">Manage, download, email, mark paid, and delete invoices</CardDescription>
+              </div>
+              <Button variant="outline" size="sm" onClick={exportManualInvoicesCSV} disabled={invoices.length === 0}>
+                <FileDown className="h-4 w-4 mr-2" /> Export CSV
+              </Button>
             </CardHeader>
             <CardContent className="p-0 sm:p-6">
               {invoices.length === 0 ? (
@@ -770,6 +888,11 @@ const InvoiceManagement = () => {
                               onClick={() => handleSendEmail(invoice)}
                             >
                               <Mail className={`h-4 w-4 ${sendingEmail === invoice.id ? 'animate-pulse' : ''}`} />
+                            </Button>
+                          )}
+                          {invoice.status !== 'paid' && (
+                            <Button variant="outline" size="sm" title="Mark as Paid" onClick={() => handleMarkInvoicePaid(invoice)}>
+                              <CheckCircle2 className="h-4 w-4 text-green-600" />
                             </Button>
                           )}
                           <Button variant="outline" size="sm" onClick={() => handleDeleteInvoice(invoice)}>
@@ -822,6 +945,11 @@ const InvoiceManagement = () => {
                                     <Mail className={`h-4 w-4 ${sendingEmail === invoice.id ? 'animate-pulse' : ''}`} />
                                   </Button>
                                 )}
+                                {invoice.status !== 'paid' && (
+                                  <Button variant="outline" size="icon" title="Mark as Paid" onClick={() => handleMarkInvoicePaid(invoice)}>
+                                    <CheckCircle2 className="h-4 w-4 text-green-600" />
+                                  </Button>
+                                )}
                                 <Button variant="outline" size="icon" title="Delete" onClick={() => handleDeleteInvoice(invoice)}>
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
@@ -840,11 +968,16 @@ const InvoiceManagement = () => {
 
         <TabsContent value="quotations">
           <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Quotations</CardTitle>
-              <CardDescription className="hidden sm:block">
-                Pending registrations that have not yet paid or attended. Download, re-send, or delete to re-trigger.
-              </CardDescription>
+            <CardHeader className="flex flex-row items-start justify-between gap-2">
+              <div>
+                <CardTitle className="text-lg">Quotations</CardTitle>
+                <CardDescription className="hidden sm:block">
+                  Pending registrations that have not yet paid or attended. Download, re-send, mark paid, or delete to re-trigger.
+                </CardDescription>
+              </div>
+              <Button variant="outline" size="sm" onClick={exportQuotationsCSV} disabled={quotations.length === 0}>
+                <FileDown className="h-4 w-4 mr-2" /> Export CSV
+              </Button>
             </CardHeader>
             <CardContent className="p-0 sm:p-6">
               {quotations.length === 0 ? (
@@ -882,6 +1015,9 @@ const InvoiceManagement = () => {
                               <Mail className={`h-4 w-4 ${sendingQuote === q.id ? 'animate-pulse' : ''}`} />
                             </Button>
                           )}
+                          <Button variant="outline" size="sm" title="Mark as Paid" onClick={() => handleMarkRegistrationPaid(q, 'quotation')}>
+                            <CheckCircle2 className="h-4 w-4 text-green-600" />
+                          </Button>
                           <Button variant="outline" size="sm" onClick={() => handleDeleteQuotation(q)}>
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -930,6 +1066,9 @@ const InvoiceManagement = () => {
                                     <Mail className={`h-4 w-4 ${sendingQuote === q.id ? 'animate-pulse' : ''}`} />
                                   </Button>
                                 )}
+                                <Button variant="outline" size="icon" title="Mark as Paid" onClick={() => handleMarkRegistrationPaid(q, 'quotation')}>
+                                  <CheckCircle2 className="h-4 w-4 text-green-600" />
+                                </Button>
                                 <Button variant="outline" size="icon" title="Delete (re-trigger)" onClick={() => handleDeleteQuotation(q)}>
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
