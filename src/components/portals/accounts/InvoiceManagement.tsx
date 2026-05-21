@@ -20,11 +20,13 @@ import { supabase } from '@/integrations/supabase/client';
 const InvoiceManagement = () => {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [quotations, setQuotations] = useState<CampRegistration[]>([]);
-  const [activeTab, setActiveTab] = useState<'invoices' | 'quotations'>('invoices');
+  const [systemInvoices, setSystemInvoices] = useState<CampRegistration[]>([]);
+  const [activeTab, setActiveTab] = useState<'system' | 'invoices' | 'quotations'>('system');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [sendingEmail, setSendingEmail] = useState<string | null>(null);
   const [sendingQuote, setSendingQuote] = useState<string | null>(null);
+  const [sendingSystemInv, setSendingSystemInv] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     customer_name: '',
