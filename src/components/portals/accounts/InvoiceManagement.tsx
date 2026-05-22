@@ -935,10 +935,11 @@ const InvoiceManagement = () => {
                 <FileDown className="h-4 w-4 mr-2" /> Export CSV
               </Button>
             </CardHeader>
-            <CardContent className="p-0 sm:p-6">
-              {systemInvoices.length === 0 ? (
+            <CardContent className="p-0">
+              <FilterBar value={systemFilter} onChange={setSystemFilter} activityOptions={campTypes} activityLabel="Camp" />
+              {filteredSystemInvoices.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
-                  No outstanding system invoices.
+                  {systemInvoices.length === 0 ? 'No outstanding system invoices.' : 'No results match your filters.'}
                 </div>
               ) : (
                 <div className="overflow-x-auto">
@@ -955,7 +956,7 @@ const InvoiceManagement = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {systemInvoices.map((reg) => (
+                      {filteredSystemInvoices.map((reg) => (
                         <TableRow key={reg.id}>
                           <TableCell className="font-medium">{reg.invoice_number || reg.registration_number}</TableCell>
                           <TableCell>{reg.parent_name}</TableCell>
