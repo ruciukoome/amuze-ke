@@ -1202,7 +1202,7 @@ const InvoiceManagement = () => {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {quotations.map((q) => (
+                        {filteredQuotations.map((q) => (
                           <TableRow key={q.id}>
                             <TableCell className="font-medium">{q.quote_number || q.registration_number}</TableCell>
                             <TableCell>{q.parent_name}</TableCell>
