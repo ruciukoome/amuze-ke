@@ -1078,7 +1078,7 @@ const InvoiceManagement = () => {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {invoices.map((invoice) => (
+                        {filteredInvoices.map((invoice) => (
                           <TableRow key={invoice.id}>
                             <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
                             <TableCell>{invoice.customer_name}</TableCell>
