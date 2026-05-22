@@ -517,9 +517,9 @@ const InvoiceManagement = () => {
     }
   };
 
-  // ===== CSV exports =====
+  // ===== CSV exports (use filtered lists so users export exactly what they see) =====
   const exportSystemInvoicesCSV = () => {
-    const rows = systemInvoices.map(r => [
+    const rows = filteredSystemInvoices.map(r => [
       r.invoice_number || r.registration_number || '',
       r.parent_name, r.email || '', r.phone || '',
       r.camp_type, r.children?.length || 0,
@@ -533,7 +533,7 @@ const InvoiceManagement = () => {
   };
 
   const exportManualInvoicesCSV = () => {
-    const rows = invoices.map(i => [
+    const rows = filteredInvoices.map(i => [
       i.invoice_number, i.customer_name, i.customer_email || '',
       i.program_name || '', Number(i.total_amount) || 0, i.status,
       i.due_date ? new Date(i.due_date).toISOString().split('T')[0] : '',
@@ -545,7 +545,7 @@ const InvoiceManagement = () => {
   };
 
   const exportQuotationsCSV = () => {
-    const rows = quotations.map(q => [
+    const rows = filteredQuotations.map(q => [
       q.quote_number || q.registration_number || '',
       q.parent_name, q.email || '', q.phone || '',
       q.camp_type, q.children?.length || 0,
@@ -556,6 +556,7 @@ const InvoiceManagement = () => {
       toCSV(['Quote #','Customer','Email','Phone','Camp','Children','Amount (KES)','Issued At'], rows));
     toast({ title: 'Exported', description: `${rows.length} quotation(s) exported.` });
   };
+
   const getStatusColor = (status: Invoice['status']) => {
     switch (status) {
       case 'paid': return 'bg-green-100 text-green-800';
