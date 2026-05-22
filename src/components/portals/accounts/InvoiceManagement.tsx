@@ -1140,16 +1140,17 @@ const InvoiceManagement = () => {
                 <FileDown className="h-4 w-4 mr-2" /> Export CSV
               </Button>
             </CardHeader>
-            <CardContent className="p-0 sm:p-6">
-              {quotations.length === 0 ? (
+            <CardContent className="p-0">
+              <FilterBar value={quoteFilter} onChange={setQuoteFilter} activityOptions={campTypes} activityLabel="Camp" />
+              {filteredQuotations.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
-                  No open quotations.
+                  {quotations.length === 0 ? 'No open quotations.' : 'No results match your filters.'}
                 </div>
               ) : (
                 <>
                   {/* Mobile Card View */}
                   <div className="sm:hidden divide-y divide-border">
-                    {quotations.map((q) => (
+                    {filteredQuotations.map((q) => (
                       <div key={q.id} className="p-4 space-y-2">
                         <div className="flex justify-between items-start">
                           <div>
