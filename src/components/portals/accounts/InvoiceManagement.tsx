@@ -56,6 +56,164 @@ const InvoiceManagement = () => {
     { description: '', quantity: 1, unit_price: 0, discount_percent: 0, discount_amount: 0, line_total: 0 }
   ]);
 
+  // ===== Filters (per tab) =====
+  type SortKey = 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc' | 'name_asc' | 'name_desc';
+  interface FilterState {
+    name: string;
+    email: string;
+    activity: string; // camp_type for reg-based; program for manual invoices
+    dateFrom: string; // YYYY-MM-DD
+    dateTo: string;   // YYYY-MM-DD
+    sort: SortKey;
+  }
+  const emptyFilter: FilterState = { name: '', email: '', activity: 'all', dateFrom: '', dateTo: '', sort: 'date_desc' };
+  const [systemFilter, setSystemFilter] = useState<FilterState>(emptyFilter);
+  const [invoiceFilter, setInvoiceFilter] = useState<FilterState>(emptyFilter);
+  const [quoteFilter, setQuoteFilter] = useState<FilterState>(emptyFilter);
+
+  const inDateRange = (iso: string | undefined, from: string, to: string) => {
+    if (!from && !to) return true;
+    if (!iso) return false;
+    const d = new Date(iso).getTime();
+    if (from && d < new Date(from).getTime()) return false;
+    if (to && d > new Date(to).getTime() + 86_399_000) return false;
+    return true;
+  };
+
+  const matchesText = (val: string | undefined | null, q: string) =>
+    !q || (val || '').toLowerCase().includes(q.toLowerCase());
+
+  const sortRegs = (arr: CampRegistration[], sort: SortKey, dateField: 'created_at' | 'converted_to_invoice_at' = 'created_at') => {
+    const copy = [...arr];
+    copy.sort((a, b) => {
+      switch (sort) {
+        case 'date_asc':   return new Date(a[dateField] || a.created_at || 0).getTime() - new Date(b[dateField] || b.created_at || 0).getTime();
+        case 'date_desc':  return new Date(b[dateField] || b.created_at || 0).getTime() - new Date(a[dateField] || a.created_at || 0).getTime();
+        case 'amount_asc': return (Number(a.total_amount) || 0) - (Number(b.total_amount) || 0);
+        case 'amount_desc':return (Number(b.total_amount) || 0) - (Number(a.total_amount) || 0);
+        case 'name_asc':   return (a.parent_name || '').localeCompare(b.parent_name || '');
+        case 'name_desc':  return (b.parent_name || '').localeCompare(a.parent_name || '');
+      }
+    });
+    return copy;
+  };
+
+  const sortInvoices = (arr: Invoice[], sort: SortKey) => {
+    const copy = [...arr];
+    copy.sort((a, b) => {
+      switch (sort) {
+        case 'date_asc':   return new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+        case 'date_desc':  return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+        case 'amount_asc': return (Number(a.total_amount) || 0) - (Number(b.total_amount) || 0);
+        case 'amount_desc':return (Number(b.total_amount) || 0) - (Number(a.total_amount) || 0);
+        case 'name_asc':   return (a.customer_name || '').localeCompare(b.customer_name || '');
+        case 'name_desc':  return (b.customer_name || '').localeCompare(a.customer_name || '');
+      }
+    });
+    return copy;
+  };
+
+  const campTypes = useMemo(() => {
+    const set = new Set<string>();
+    [...systemInvoices, ...quotations].forEach(r => r.camp_type && set.add(r.camp_type));
+    return Array.from(set).sort();
+  }, [systemInvoices, quotations]);
+
+  const programNames = useMemo(() => {
+    const set = new Set<string>();
+    invoices.forEach(i => i.program_name && set.add(i.program_name));
+    return Array.from(set).sort();
+  }, [invoices]);
+
+  const filteredSystemInvoices = useMemo(() => {
+    const f = systemFilter;
+    const filtered = systemInvoices.filter(r =>
+      matchesText(r.parent_name, f.name) &&
+      matchesText(r.email, f.email) &&
+      (f.activity === 'all' || r.camp_type === f.activity) &&
+      inDateRange(r.converted_to_invoice_at || r.created_at, f.dateFrom, f.dateTo)
+    );
+    return sortRegs(filtered, f.sort, 'converted_to_invoice_at');
+  }, [systemInvoices, systemFilter]);
+
+  const filteredInvoices = useMemo(() => {
+    const f = invoiceFilter;
+    const filtered = invoices.filter(i =>
+      matchesText(i.customer_name, f.name) &&
+      matchesText(i.customer_email, f.email) &&
+      (f.activity === 'all' || i.program_name === f.activity) &&
+      inDateRange(i.created_at, f.dateFrom, f.dateTo)
+    );
+    return sortInvoices(filtered, f.sort);
+  }, [invoices, invoiceFilter]);
+
+  const filteredQuotations = useMemo(() => {
+    const f = quoteFilter;
+    const filtered = quotations.filter(q =>
+      matchesText(q.parent_name, f.name) &&
+      matchesText(q.email, f.email) &&
+      (f.activity === 'all' || q.camp_type === f.activity) &&
+      inDateRange(q.created_at, f.dateFrom, f.dateTo)
+    );
+    return sortRegs(filtered, f.sort, 'created_at');
+  }, [quotations, quoteFilter]);
+
+  const FilterBar: React.FC<{
+    value: FilterState;
+    onChange: (v: FilterState) => void;
+    activityOptions: string[];
+    activityLabel?: string;
+  }> = ({ value, onChange, activityOptions, activityLabel = 'Activity' }) => (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 p-3 sm:p-4 border-b bg-muted/30">
+      <Input
+        placeholder="Filter by name"
+        value={value.name}
+        onChange={(e) => onChange({ ...value, name: e.target.value })}
+      />
+      <Input
+        placeholder="Filter by email"
+        value={value.email}
+        onChange={(e) => onChange({ ...value, email: e.target.value })}
+      />
+      <Select value={value.activity} onValueChange={(v) => onChange({ ...value, activity: v })}>
+        <SelectTrigger><SelectValue placeholder={activityLabel} /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">All {activityLabel.toLowerCase()}s</SelectItem>
+          {activityOptions.map(opt => (
+            <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Input
+        type="date"
+        value={value.dateFrom}
+        onChange={(e) => onChange({ ...value, dateFrom: e.target.value })}
+        title="From date"
+      />
+      <Input
+        type="date"
+        value={value.dateTo}
+        onChange={(e) => onChange({ ...value, dateTo: e.target.value })}
+        title="To date"
+      />
+      <div className="flex gap-2">
+        <Select value={value.sort} onValueChange={(v) => onChange({ ...value, sort: v as SortKey })}>
+          <SelectTrigger><SelectValue placeholder="Sort" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="date_desc">Newest first</SelectItem>
+            <SelectItem value="date_asc">Oldest first</SelectItem>
+            <SelectItem value="amount_desc">Amount (high→low)</SelectItem>
+            <SelectItem value="amount_asc">Amount (low→high)</SelectItem>
+            <SelectItem value="name_asc">Name (A→Z)</SelectItem>
+            <SelectItem value="name_desc">Name (Z→A)</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button variant="ghost" size="sm" onClick={() => onChange(emptyFilter)} title="Clear filters">Clear</Button>
+      </div>
+    </div>
+  );
+
+
   useEffect(() => {
     loadData();
   }, []);
