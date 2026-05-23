@@ -209,7 +209,40 @@ export const financialReportService = {
     });
 
     const totalExpenses = Object.values(expensesByCategory).reduce((sum, val) => sum + val, 0);
-    const totalRevenue = paymentRevenue + paidCampRegRevenue;
+    const collected = paymentRevenue + paidCampRegRevenue;
+
+    // -- Pending Collection: outstanding balances for invoices/registrations in the period --
+    // Sum of payments per registration (any status, any date) to derive accurate balance
+    const allPaymentsByReg: Record<string, number> = {};
+    payments.forEach(p => {
+      if (p.registration_id && p.status === 'completed') {
+        allPaymentsByReg[p.registration_id] = (allPaymentsByReg[p.registration_id] || 0) + Number(p.amount);
+      }
+    });
+
+    const unpaidCampPending = campRegistrations
+      .filter(r => {
+        if ((r as any).payment_status === 'paid') return false;
+        if ((r as any).status === 'cancelled') return false;
+        const createdAt = r.created_at ? parseISO(r.created_at) : null;
+        return createdAt ? isWithinInterval(createdAt, { start: dateRange.startDate, end: dateRange.endDate }) : false;
+      })
+      .reduce((sum, r) => {
+        const total = Number((r as any).total_amount || 0);
+        const paid = allPaymentsByReg[r.id!] || 0;
+        return sum + Math.max(0, total - paid);
+      }, 0);
+
+    const manualInvoicePending = filteredInvoices
+      .filter(i => i.status !== 'paid' && i.status !== 'cancelled')
+      .reduce((sum, i) => {
+        const total = Number((i as any).total_amount || 0);
+        const paid = Number((i as any).amount_paid || 0);
+        return sum + Math.max(0, total - paid);
+      }, 0);
+
+    const pendingCollection = unpaidCampPending + manualInvoicePending;
+    const totalRevenue = collected + pendingCollection;
 
     return {
       revenue: {
@@ -217,12 +250,14 @@ export const financialReportService = {
         payments: otherPaymentRevenue,
         campRegistrations: combinedCampRevenue,
         total: totalRevenue,
+        collected,
+        pendingCollection,
       },
       expenses: {
         byCategory: expensesByCategory,
         total: totalExpenses,
       },
-      netProfit: totalRevenue - totalExpenses,
+      netProfit: collected - totalExpenses,
       period: dateRange,
     };
   },
