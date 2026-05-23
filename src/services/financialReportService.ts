@@ -24,7 +24,12 @@ export interface ProfitLossData {
     invoices: number;
     payments: number;
     campRegistrations: number;
+    /** Total billed (collected + pending collection) — money owed for selected activity/camp */
     total: number;
+    /** Amount actually received */
+    collected: number;
+    /** Outstanding balance from unpaid invoices / unpaid camp registrations */
+    pendingCollection: number;
   };
   expenses: {
     byCategory: Record<string, number>;
@@ -204,7 +209,40 @@ export const financialReportService = {
     });
 
     const totalExpenses = Object.values(expensesByCategory).reduce((sum, val) => sum + val, 0);
-    const totalRevenue = paymentRevenue + paidCampRegRevenue;
+    const collected = paymentRevenue + paidCampRegRevenue;
+
+    // -- Pending Collection: outstanding balances for invoices/registrations in the period --
+    // Sum of payments per registration (any status, any date) to derive accurate balance
+    const allPaymentsByReg: Record<string, number> = {};
+    payments.forEach(p => {
+      if (p.registration_id && p.status === 'completed') {
+        allPaymentsByReg[p.registration_id] = (allPaymentsByReg[p.registration_id] || 0) + Number(p.amount);
+      }
+    });
+
+    const unpaidCampPending = campRegistrations
+      .filter(r => {
+        if ((r as any).payment_status === 'paid') return false;
+        if ((r as any).status === 'cancelled') return false;
+        const createdAt = r.created_at ? parseISO(r.created_at) : null;
+        return createdAt ? isWithinInterval(createdAt, { start: dateRange.startDate, end: dateRange.endDate }) : false;
+      })
+      .reduce((sum, r) => {
+        const total = Number((r as any).total_amount || 0);
+        const paid = allPaymentsByReg[r.id!] || 0;
+        return sum + Math.max(0, total - paid);
+      }, 0);
+
+    const manualInvoicePending = filteredInvoices
+      .filter(i => i.status !== 'paid' && i.status !== 'cancelled')
+      .reduce((sum, i) => {
+        const total = Number((i as any).total_amount || 0);
+        const paid = Number((i as any).amount_paid || 0);
+        return sum + Math.max(0, total - paid);
+      }, 0);
+
+    const pendingCollection = unpaidCampPending + manualInvoicePending;
+    const totalRevenue = collected + pendingCollection;
 
     return {
       revenue: {
@@ -212,12 +250,14 @@ export const financialReportService = {
         payments: otherPaymentRevenue,
         campRegistrations: combinedCampRevenue,
         total: totalRevenue,
+        collected,
+        pendingCollection,
       },
       expenses: {
         byCategory: expensesByCategory,
         total: totalExpenses,
       },
-      netProfit: totalRevenue - totalExpenses,
+      netProfit: collected - totalExpenses,
       period: dateRange,
     };
   },
@@ -496,15 +536,17 @@ export const financialReportService = {
       [`Period: ${format(data.period.startDate, 'dd MMM yyyy')} - ${format(data.period.endDate, 'dd MMM yyyy')}`],
       [''],
       ['REVENUE'],
+      ['Total Revenue (Billed)', data.revenue.total.toFixed(2)],
+      ['  Collected', data.revenue.collected.toFixed(2)],
+      ['  Pending Collection', data.revenue.pendingCollection.toFixed(2)],
       ['Payments Received', data.revenue.payments.toFixed(2)],
-      ['Camp Registrations', data.revenue.campRegistrations.toFixed(2)],
-      ['Total Revenue', data.revenue.total.toFixed(2)],
+      ['Camp Registrations (Collected)', data.revenue.campRegistrations.toFixed(2)],
       [''],
       ['EXPENSES'],
       ...Object.entries(data.expenses.byCategory).map(([cat, amt]) => [cat, (amt as number).toFixed(2)]),
       ['Total Expenses', data.expenses.total.toFixed(2)],
       [''],
-      ['NET PROFIT', data.netProfit.toFixed(2)],
+      ['NET PROFIT (Cash Basis: Collected - Expenses)', data.netProfit.toFixed(2)],
     ];
 
     const csvContent = rows.map(row => row.join(',')).join('\n');
@@ -526,9 +568,11 @@ export const financialReportService = {
     autoTable(doc, {
       head: [['Revenue', 'Amount (KES)']],
       body: [
+        ['Total Revenue (Billed)', data.revenue.total.toLocaleString()],
+        ['  Collected', data.revenue.collected.toLocaleString()],
+        ['  Pending Collection', data.revenue.pendingCollection.toLocaleString()],
         ['Payments Received', data.revenue.payments.toLocaleString()],
-        ['Camp Registrations', data.revenue.campRegistrations.toLocaleString()],
-        ['Total Revenue', data.revenue.total.toLocaleString()],
+        ['Camp Registrations (Collected)', data.revenue.campRegistrations.toLocaleString()],
       ],
       startY: 42,
       headStyles: { fillColor: [34, 139, 34] },
@@ -548,7 +592,7 @@ export const financialReportService = {
     // Net profit
     autoTable(doc, {
       head: [['Summary', 'Amount (KES)']],
-      body: [['Net Profit', data.netProfit.toLocaleString()]],
+      body: [['Net Profit (Collected - Expenses)', data.netProfit.toLocaleString()]],
       startY: (doc as any).lastAutoTable.finalY + 10,
       headStyles: { fillColor: [0, 123, 255] },
     });
