@@ -536,15 +536,17 @@ export const financialReportService = {
       [`Period: ${format(data.period.startDate, 'dd MMM yyyy')} - ${format(data.period.endDate, 'dd MMM yyyy')}`],
       [''],
       ['REVENUE'],
+      ['Total Revenue (Billed)', data.revenue.total.toFixed(2)],
+      ['  Collected', data.revenue.collected.toFixed(2)],
+      ['  Pending Collection', data.revenue.pendingCollection.toFixed(2)],
       ['Payments Received', data.revenue.payments.toFixed(2)],
-      ['Camp Registrations', data.revenue.campRegistrations.toFixed(2)],
-      ['Total Revenue', data.revenue.total.toFixed(2)],
+      ['Camp Registrations (Collected)', data.revenue.campRegistrations.toFixed(2)],
       [''],
       ['EXPENSES'],
       ...Object.entries(data.expenses.byCategory).map(([cat, amt]) => [cat, (amt as number).toFixed(2)]),
       ['Total Expenses', data.expenses.total.toFixed(2)],
       [''],
-      ['NET PROFIT', data.netProfit.toFixed(2)],
+      ['NET PROFIT (Cash Basis: Collected - Expenses)', data.netProfit.toFixed(2)],
     ];
 
     const csvContent = rows.map(row => row.join(',')).join('\n');
