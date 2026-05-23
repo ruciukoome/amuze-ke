@@ -16,10 +16,6 @@ import {
   Pie,
   Cell,
 } from 'recharts';
-  PieChart as RechartsPieChart,
-  Pie,
-  Cell,
-} from 'recharts';
 import { financialReportService, ProfitLossData, DateRange } from '@/services/financialReportService';
 import { format } from 'date-fns';
 
