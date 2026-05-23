@@ -568,9 +568,11 @@ export const financialReportService = {
     autoTable(doc, {
       head: [['Revenue', 'Amount (KES)']],
       body: [
+        ['Total Revenue (Billed)', data.revenue.total.toLocaleString()],
+        ['  Collected', data.revenue.collected.toLocaleString()],
+        ['  Pending Collection', data.revenue.pendingCollection.toLocaleString()],
         ['Payments Received', data.revenue.payments.toLocaleString()],
-        ['Camp Registrations', data.revenue.campRegistrations.toLocaleString()],
-        ['Total Revenue', data.revenue.total.toLocaleString()],
+        ['Camp Registrations (Collected)', data.revenue.campRegistrations.toLocaleString()],
       ],
       startY: 42,
       headStyles: { fillColor: [34, 139, 34] },
@@ -590,7 +592,7 @@ export const financialReportService = {
     // Net profit
     autoTable(doc, {
       head: [['Summary', 'Amount (KES)']],
-      body: [['Net Profit', data.netProfit.toLocaleString()]],
+      body: [['Net Profit (Collected - Expenses)', data.netProfit.toLocaleString()]],
       startY: (doc as any).lastAutoTable.finalY + 10,
       headStyles: { fillColor: [0, 123, 255] },
     });
