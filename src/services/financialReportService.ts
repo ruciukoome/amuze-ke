@@ -24,7 +24,12 @@ export interface ProfitLossData {
     invoices: number;
     payments: number;
     campRegistrations: number;
+    /** Total billed (collected + pending collection) — money owed for selected activity/camp */
     total: number;
+    /** Amount actually received */
+    collected: number;
+    /** Outstanding balance from unpaid invoices / unpaid camp registrations */
+    pendingCollection: number;
   };
   expenses: {
     byCategory: Record<string, number>;
