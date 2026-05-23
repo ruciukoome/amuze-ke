@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Download, TrendingUp, TrendingDown, DollarSign } from 'lucide-react';
+import { Download, TrendingUp, TrendingDown, DollarSign, Wallet, Clock } from 'lucide-react';
 import {
   BarChart,
   Bar,
@@ -12,6 +12,10 @@ import {
   Tooltip,
   ResponsiveContainer,
   Legend,
+  PieChart as RechartsPieChart,
+  Pie,
+  Cell,
+} from 'recharts';
   PieChart as RechartsPieChart,
   Pie,
   Cell,
