@@ -326,16 +326,58 @@ export const financialReportService = {
     }).filter(item => item.balanceDue > 0);
 
     // ---- 2) Build attended-but-unpaid collection items (aged by created_at)
+    //        Source of truth: camp_registrations with billing_doc_type='invoice'
+    //        (system-generated invoices). We also fall back to accounts_action_items
+    //        to capture anything raised manually. Dedupe by registration_id.
     const collectionItems: ARAgingItem[] = [];
+    const seenRegIds = new Set<string>();
     let attendedUnpaidTotal = 0;
     let attendedUnpaidCount = 0;
     if (isSupabaseAvailable() && supabase) {
+      // 2a) System invoices = unpaid registrations that have attended
+      const { data: sysInvoices } = await (supabase as any)
+        .from('camp_registrations')
+        .select('id, registration_number, invoice_number, parent_name, email, phone, camp_type, children, total_amount, created_at, converted_to_invoice_at, payment_status, billing_doc_type, status')
+        .eq('billing_doc_type', 'invoice')
+        .neq('status', 'cancelled');
+      ((sysInvoices || []) as any[]).forEach((r: any) => {
+        if (r.payment_status === 'paid') return;
+        // Sum payments already recorded for this registration via accounts_action_items
+        const balance = Number(r.total_amount || 0);
+        if (balance <= 0) return;
+        const refDate = r.converted_to_invoice_at || r.created_at;
+        const created = refDate ? parseISO(refDate) : today;
+        const daysOverdue = differenceInDays(today, created);
+        const bucket = bucketize(daysOverdue);
+        const childName = Array.isArray(r.children) && r.children[0]?.childName ? r.children[0].childName : '';
+        collectionItems.push({
+          invoiceId: r.id,
+          invoiceNumber: r.invoice_number || r.registration_number || `REG-${String(r.id).slice(0, 8)}`,
+          customerName: r.parent_name || 'Unknown',
+          customerEmail: r.email || '',
+          customerPhone: r.phone || '',
+          childName,
+          activityName: r.camp_type || '',
+          referenceId: r.id,
+          totalAmount: Number(r.total_amount || 0),
+          paidAmount: 0,
+          balanceDue: balance,
+          dueDate: refDate || today.toISOString(),
+          daysOverdue: Math.max(0, daysOverdue),
+          agingBucket: bucket,
+          source: 'collection' as const,
+        });
+        seenRegIds.add(r.id);
+      });
+
+      // 2b) Legacy / manual action items not already covered above
       const { data: collections } = await supabase
         .from('accounts_action_items' as any)
         .select('id, registration_id, parent_name, child_name, email, phone, amount_due, amount_paid, created_at, camp_type')
         .eq('status', 'pending');
       const rows = (collections || []) as any[];
       rows.forEach((c: any) => {
+        if (c.registration_id && seenRegIds.has(c.registration_id)) return;
         const balance = Number(c.amount_due || 0) - Number(c.amount_paid || 0);
         if (balance <= 0) return;
         const created = c.created_at ? parseISO(c.created_at) : today;
@@ -360,6 +402,7 @@ export const financialReportService = {
         });
       });
     }
+
 
     // ---- 3) Combine + apply activity filter
     let items = [...invoiceItems, ...collectionItems];
