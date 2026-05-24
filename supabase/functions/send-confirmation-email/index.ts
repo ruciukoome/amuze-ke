@@ -397,6 +397,9 @@ const handler = async (req: Request): Promise<Response> => {
             ${invoiceSection}
             
             ${programDetails}
+
+            ${qrSection}
+
             
             <div style="background-color: #fff3cd; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #ffc107;">
               <h3 style="margin-top: 0; color: #856404;">What's Next?</h3>
