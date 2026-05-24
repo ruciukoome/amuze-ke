@@ -2,6 +2,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 import { Resend } from "npm:resend@2.0.0";
+import QRCode from "npm:qrcode@1.5.3";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -308,6 +309,68 @@ const handler = async (req: Request): Promise<Response> => {
       `;
     }
 
+    // ===== QR Code: fetch registration and generate PNG attachment =====
+    let qrSection = '';
+    const qrAttachments: Array<{ filename: string; content: string; content_id?: string }> = [];
+    try {
+      const regId = registrationDetails?.registrationId;
+      const regNum = registrationDetails?.registrationNumber;
+      if (regId || regNum) {
+        let regRow: any = null;
+        if (regId) {
+          const { data } = await supabase
+            .from('camp_registrations')
+            .select('qr_code_data, registration_number')
+            .eq('id', regId)
+            .maybeSingle();
+          regRow = data;
+        }
+        if (!regRow && regNum) {
+          const { data } = await supabase
+            .from('camp_registrations')
+            .select('qr_code_data, registration_number')
+            .eq('registration_number', regNum)
+            .maybeSingle();
+          regRow = data;
+        }
+
+        const qrPayload = regRow?.qr_code_data
+          || JSON.stringify({ type: 'camp_registration', id: regId || regNum, timestamp: Date.now() });
+
+        const pngBuffer: Uint8Array = await QRCode.toBuffer(qrPayload, {
+          width: 320,
+          margin: 1,
+          color: { dark: '#1f3d2b', light: '#FFFFFF' },
+        });
+        // Convert to base64 in chunks to avoid call stack issues
+        let binary = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < pngBuffer.length; i += chunk) {
+          binary += String.fromCharCode.apply(null, pngBuffer.subarray(i, i + chunk) as unknown as number[]);
+        }
+        const base64 = btoa(binary);
+        const filename = `amuse-checkin-qr-${regRow?.registration_number || regNum || 'registration'}.png`;
+
+        qrAttachments.push({
+          filename,
+          content: base64,
+          content_id: 'checkin-qr@amusekenya',
+        });
+
+        qrSection = `
+          <div style="margin: 20px 0; padding: 20px; background-color: #f1f5f4; border-radius: 8px; border-left: 4px solid #2d5016; text-align: center;">
+            <h3 style="margin: 0 0 10px 0; color: #2d5016;">Your Check-in QR Code</h3>
+            <p style="margin: 0 0 15px 0; font-size: 14px; color: #555;">Present this QR code at the gate for instant check-in. A copy is also attached to this email.</p>
+            <img src="cid:checkin-qr@amusekenya" alt="Check-in QR Code" width="180" height="180" style="display: inline-block; background: #fff; padding: 8px; border-radius: 8px; border: 1px solid #ddd;" />
+            ${regRow?.registration_number ? `<p style="margin: 12px 0 0 0; font-size: 13px; color: #2d5016;"><strong>Ref:</strong> ${regRow.registration_number}</p>` : ''}
+          </div>
+        `;
+      }
+    } catch (qrErr) {
+      console.error('⚠️ Failed to generate QR code attachment:', qrErr);
+    }
+
+
     // Build complete email HTML
     const emailHtml = `
       <!DOCTYPE html>
@@ -334,6 +397,9 @@ const handler = async (req: Request): Promise<Response> => {
             ${invoiceSection}
             
             ${programDetails}
+
+            ${qrSection}
+
             
             <div style="background-color: #fff3cd; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #ffc107;">
               <h3 style="margin-top: 0; color: #856404;">What's Next?</h3>
@@ -383,7 +449,9 @@ const handler = async (req: Request): Promise<Response> => {
         to: [email],
         subject: `Registration Confirmed - ${programTitle}`,
         html: emailHtml,
+        ...(qrAttachments.length > 0 ? { attachments: qrAttachments } : {}),
       });
+
       
       console.log('📧 Resend response:', JSON.stringify(emailResponse));
     } catch (resendError: any) {
