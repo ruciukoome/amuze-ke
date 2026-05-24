@@ -449,7 +449,9 @@ const handler = async (req: Request): Promise<Response> => {
         to: [email],
         subject: `Registration Confirmed - ${programTitle}`,
         html: emailHtml,
+        ...(qrAttachments.length > 0 ? { attachments: qrAttachments } : {}),
       });
+
       
       console.log('📧 Resend response:', JSON.stringify(emailResponse));
     } catch (resendError: any) {
