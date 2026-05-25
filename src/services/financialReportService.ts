@@ -1314,7 +1314,7 @@ export const financialReportService = {
     doc.text(`Generated: ${format(new Date(), 'dd MMM yyyy HH:mm')}`, 14, 28);
 
     autoTable(doc, {
-      head: [['Date', 'Invoices', 'Inv. Amt', 'Payments', 'Pmt Amt', 'Camp Regs', 'Camp Rev', 'Total Rev']],
+      head: [['Date', 'Inv. Raised', 'Billed', 'Payments', 'Collected', 'New Regs', 'Camp Coll.', 'Total Billed', 'Total Coll.']],
       body: data.map(day => [
         day.date,
         day.invoicesCreated.toString(),
@@ -1323,7 +1323,8 @@ export const financialReportService = {
         day.paymentsAmount.toLocaleString(),
         day.campRegistrations.toString(),
         day.campRevenue.toLocaleString(),
-        day.totalRevenue.toLocaleString(),
+        day.billedAmount.toLocaleString(),
+        day.collectedAmount.toLocaleString(),
       ]),
       startY: 35,
       styles: { fontSize: 8 },
