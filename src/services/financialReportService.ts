@@ -274,7 +274,20 @@ export const financialReportService = {
     const totalExpenses = Object.values(expensesByCategory).reduce((sum, val) => sum + val, 0);
 
     const collected = campCollected + manualInvoiceCollected;
-    const totalRevenue = collected + pendingCollection;
+    // Total Revenue = Total Billed in window (matches Sales "Total Billed"):
+    // manual invoices created in window + camp regs (invoice/paid) whose billing
+    // event date falls in window.
+    let campBilled = 0;
+    campRegistrations.forEach(reg => {
+      const docType = (reg as any).billing_doc_type;
+      if (docType !== 'invoice' && docType !== 'paid') return;
+      if ((reg as any).status === 'cancelled') return;
+      const billDate = billingEventDate(reg);
+      if (!billDate) return;
+      if (!isWithinInterval(billDate, { start: dateRange.startDate, end: dateRange.endDate })) return;
+      campBilled += Number((reg as any).total_amount || 0);
+    });
+    const totalRevenue = invoiceRevenue + campBilled;
 
     return {
       revenue: {
