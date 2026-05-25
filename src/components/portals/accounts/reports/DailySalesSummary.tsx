@@ -132,11 +132,14 @@ const DailySalesSummary: React.FC<Props> = ({ dateRange, activities }) => {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <DollarSign className="h-4 w-4 text-primary" />
-              Total Revenue
+              Total Billed
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-primary">{formatCurrency(totals.totalRevenue)}</div>
+            <div className="text-2xl font-bold text-primary">{formatCurrency(totals.billedAmount)}</div>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {totals.invoicesCreated} invoice{totals.invoicesCreated === 1 ? '' : 's'} raised in period
+            </p>
             <div className="flex items-center gap-1 mt-1">
               {trend > 0 ? (
                 <TrendingUp className="h-4 w-4 text-primary" />
@@ -156,12 +159,14 @@ const DailySalesSummary: React.FC<Props> = ({ dateRange, activities }) => {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <Receipt className="h-4 w-4 text-accent" />
-              Payments Collected
+              Collected
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-accent">{formatCurrency(totals.paymentsAmount)}</div>
-            <p className="text-xs text-muted-foreground mt-1">{totals.paymentsReceived} payments</p>
+            <div className="text-2xl font-bold text-accent">{formatCurrency(totals.collectedAmount)}</div>
+            <p className="text-xs text-muted-foreground mt-1">
+              {totals.paymentsReceived} payment{totals.paymentsReceived === 1 ? '' : 's'} received
+            </p>
           </CardContent>
         </Card>
 
@@ -169,12 +174,12 @@ const DailySalesSummary: React.FC<Props> = ({ dateRange, activities }) => {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <Users className="h-4 w-4 text-secondary-foreground" />
-              Camp Revenue
+              New Registrations
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-secondary-foreground">{formatCurrency(totals.campRevenue)}</div>
-            <p className="text-xs text-muted-foreground mt-1">{totals.campRegistrations} registrations</p>
+            <div className="text-2xl font-bold text-secondary-foreground">{totals.campRegistrations}</div>
+            <p className="text-xs text-muted-foreground mt-1">{formatCurrency(totals.campRevenue)} camp collected</p>
           </CardContent>
         </Card>
 
@@ -182,12 +187,12 @@ const DailySalesSummary: React.FC<Props> = ({ dateRange, activities }) => {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <TrendingUp className="h-4 w-4" />
-              Daily Average
+              Daily Average Billed
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-foreground">{formatCurrency(avgDailyRevenue)}</div>
-            <p className="text-xs text-muted-foreground mt-1">{daysWithData} days with activity</p>
+            <div className="text-2xl font-bold text-foreground">{formatCurrency(avgDailyBilled)}</div>
+            <p className="text-xs text-muted-foreground mt-1">{daysWithData} days with billing</p>
           </CardContent>
         </Card>
       </div>
