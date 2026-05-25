@@ -369,7 +369,7 @@ export const financialReportService = {
     if (isSupabaseAvailable() && supabase) {
       const { data: sysInvoices } = await (supabase as any)
         .from('camp_registrations')
-        .select('id, registration_number, invoice_number, parent_name, email, phone, camp_type, children, total_amount, created_at, converted_to_invoice_at, payment_date, payment_status, billing_doc_type, status')
+        .select('id, registration_number, invoice_number, parent_name, email, phone, camp_type, children, total_amount, created_at, converted_to_invoice_at, payment_status, billing_doc_type, status')
         .eq('billing_doc_type', 'invoice')
         .neq('status', 'cancelled');
 
