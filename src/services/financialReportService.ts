@@ -970,22 +970,44 @@ export const financialReportService = {
       linkedPayments.filter(p => p.registration_id).map(p => p.registration_id as string)
     );
     const paymentRevenue = linkedPayments.reduce((sum, p) => sum + Number(p.amount), 0);
+    // Paid regs whose payment isn't in the payments table: bucket by BILLING EVENT date
+    // (matches P&L). Previously this used no date filter at all → over-counted.
     const paidRegRevenue = campRegistrations
-      .filter(r => (r as any).payment_status === 'paid' && !paymentLinkedRegIds.has(r.id!))
+      .filter(r => {
+        if ((r as any).payment_status !== 'paid') return false;
+        if (paymentLinkedRegIds.has(r.id!)) return false;
+        const billDate = billingEventDate(r);
+        return billDate ? isWithinInterval(billDate, { start: dateRange.startDate, end: dateRange.endDate }) : false;
+      })
       .reduce((sum, r) => sum + Number(r.total_amount || 0), 0);
     const actualRevenue = paymentRevenue + paidRegRevenue;
 
-    // Outstanding = attended-but-unpaid from accounts_action_items (Dashboard source of truth)
+    // Outstanding = attended-but-unpaid from accounts_action_items.
+    // CRITICAL: restrict to the registrations matching the selected activity label
+    // (exact, e.g. "Mid-Term Camp (May/June)"). Previously this summed every
+    // pending action item across the org, ignoring the activity filter.
     let outstanding = 0;
     if (isSupabaseAvailable() && supabase) {
-      const { data: collections } = await supabase
-        .from('accounts_action_items' as any)
-        .select('amount_due, amount_paid')
-        .eq('status', 'pending');
-      outstanding = ((collections || []) as any[]).reduce(
-        (sum: number, c: any) => sum + (Number(c.amount_due || 0) - Number(c.amount_paid || 0)),
-        0
-      );
+      const hasFilter = !!(activities && activities.length > 0);
+      const filteredRegIds = campRegistrations.map(r => r.id).filter(Boolean) as string[];
+
+      if (hasFilter && filteredRegIds.length === 0) {
+        outstanding = 0;
+      } else {
+        let query: any = supabase
+          .from('accounts_action_items' as any)
+          .select('amount_due, amount_paid')
+          .eq('status', 'pending');
+        if (hasFilter) {
+          query = query.in('registration_id', filteredRegIds);
+        }
+        const { data: collections } = await query;
+        outstanding = ((collections || []) as any[]).reduce(
+          (sum: number, c: any) =>
+            sum + Math.max(0, Number(c.amount_due || 0) - Number(c.amount_paid || 0)),
+          0
+        );
+      }
     }
 
     const collectionRate = potentialRevenue > 0 ? (actualRevenue / potentialRevenue) * 100 : 0;
