@@ -6,6 +6,7 @@ import { saveAs } from 'file-saver';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { matchesActivity, ACTIVITY_CATEGORIES } from '@/lib/activityCategories';
+import { getRegistrationEventDates, registrationInDateWindow } from '@/utils/registrationDate';
 
 const financialService = FinancialService.getInstance();
 
