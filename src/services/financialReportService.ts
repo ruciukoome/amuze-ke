@@ -200,97 +200,51 @@ export const financialReportService = {
     return { invoices, payments: filteredPayments, expenses: filteredExpenses, budgets, campRegistrations: filteredCampRegistrations };
   },
 
-  // Generate Profit & Loss Statement — uses payments table as source of truth for revenue
+  // Generate Profit & Loss Statement
+  // Registration-anchored rule: a reg counts in window iff any of its event dates
+  // (getRegistrationEventDates) fall in the window. Collected & Pending are derived
+  // from those regs, so the figures tie out exactly with Sales and AR Aging.
   async generateProfitLoss(dateRange: DateRange, activities?: string[]): Promise<ProfitLossData> {
     const { invoices, payments, expenses, campRegistrations } = await this.fetchFinancialData(dateRange, activities);
 
-    // Filter by date range
+    // Manual (non-camp) invoices — bucket by created_at as before
     const filteredInvoices = invoices.filter(inv => {
       const date = parseISO(inv.created_at);
       return isWithinInterval(date, { start: dateRange.startDate, end: dateRange.endDate });
     });
 
-    // Payments table = source of truth for revenue (matches dashboard)
-    const filteredPayments = payments.filter(p => {
-      const date = parseISO(p.payment_date);
-      return isWithinInterval(date, { start: dateRange.startDate, end: dateRange.endDate }) && p.status === 'completed';
-    });
-
     const filteredExpenses = expenses.filter(e => {
       const date = parseISO(e.expense_date);
-      return isWithinInterval(date, { start: dateRange.startDate, end: dateRange.endDate }) && 
+      return isWithinInterval(date, { start: dateRange.startDate, end: dateRange.endDate }) &&
              (e.status === 'approved' || e.status === 'paid');
     });
 
-    // Revenue from payments table
-    const paymentRevenue = filteredPayments.reduce((sum, p) => sum + Number(p.amount), 0);
+    // --- Camp regs in window (single source of truth) ---
+    const inWindowRegs = regsInWindow(campRegistrations, dateRange)
+      .filter(r => (r as any).status !== 'cancelled');
+    const paymentsByReg = buildPaymentsByReg(payments);
 
-    // For breakdown: split payments linked to camp registrations vs other
-    const campRegIds = new Set(campRegistrations.map(r => r.id));
-    const paymentLinkedRegIds = new Set(
-      filteredPayments
-        .filter(p => p.registration_id && campRegIds.has(p.registration_id))
-        .map(p => p.registration_id as string)
-    );
-    const campPaymentRevenue = filteredPayments
-      .filter(p => (p.registration_id && campRegIds.has(p.registration_id)) || p.source === 'camp_registration')
-      .reduce((sum, p) => sum + Number(p.amount), 0);
-    const otherPaymentRevenue = paymentRevenue - campPaymentRevenue;
-
-    // Add camp registrations marked payment_status='paid' that DO NOT have a corresponding payment row
-    // (avoid double-counting). Use BILLING EVENT date (converted_to_invoice_at ?? created_at) so a
-    // registration created earlier but paid/converted today lands in today.
-    const paidCampRegRevenue = campRegistrations
-      .filter(r => {
-        if ((r as any).payment_status !== 'paid') return false;
-        if (paymentLinkedRegIds.has(r.id!)) return false; // already counted via payments
-        const billDate = billingEventDate(r);
-        return billDate ? isWithinInterval(billDate, { start: dateRange.startDate, end: dateRange.endDate }) : false;
-      })
-      .reduce((sum, r) => sum + Number((r as any).total_amount || 0), 0);
-
-    // Combined camp revenue = payments-linked camp + paid registrations not yet in payments
-    const combinedCampRevenue = campPaymentRevenue + paidCampRegRevenue;
-
-    // Invoice revenue for reference only (not counted in total to avoid double-counting)
-    const invoiceRevenue = filteredInvoices.reduce((sum, inv) => sum + Number(inv.total_amount), 0);
-
-    // Calculate expenses by category
-    const expensesByCategory: Record<string, number> = {};
-    filteredExpenses.forEach(exp => {
-      const category = exp.category || 'Uncategorized';
-      expensesByCategory[category] = (expensesByCategory[category] || 0) + Number(exp.amount);
-    });
-
-    const totalExpenses = Object.values(expensesByCategory).reduce((sum, val) => sum + val, 0);
-    const collected = paymentRevenue + paidCampRegRevenue;
-
-    // -- Pending Collection: ONLY invoices that are not yet fully paid.
-    // Quotations are excluded (they are not yet a receivable). This makes the
-    // Pending Collection figure match the Camp Registrations page filtered by
-    // Doc Type = Invoice + Payment Status ≠ Paid.
-    const allPaymentsByReg: Record<string, number> = {};
-    payments.forEach(p => {
-      if (p.registration_id && p.status === 'completed') {
-        allPaymentsByReg[p.registration_id] = (allPaymentsByReg[p.registration_id] || 0) + Number(p.amount);
+    // Camp Collected = sum of paid amount per reg in window
+    let campCollected = 0;
+    let campPending = 0;
+    inWindowRegs.forEach(r => {
+      const total = Number((r as any).total_amount || 0);
+      const paid = paidForReg(r, paymentsByReg);
+      campCollected += paid;
+      // Pending only on regs that are formal invoices (not quotations) and not paid
+      const docType = (r as any).billing_doc_type;
+      const isInvoice = docType === 'invoice';
+      const isPaid = (r as any).payment_status === 'paid';
+      if (isInvoice && !isPaid) {
+        campPending += Math.max(0, total - paid);
       }
     });
 
-    const unpaidCampPending = campRegistrations
-      .filter(r => {
-        const docType = (r as any).billing_doc_type;
-        if (docType !== 'invoice') return false; // exclude quotations & paid
-        if ((r as any).payment_status === 'paid') return false;
-        if ((r as any).status === 'cancelled') return false;
-        const billDate = billingEventDate(r);
-        return billDate ? isWithinInterval(billDate, { start: dateRange.startDate, end: dateRange.endDate }) : false;
-      })
-      .reduce((sum, r) => {
-        const total = Number((r as any).total_amount || 0);
-        const paid = allPaymentsByReg[r.id!] || 0;
-        return sum + Math.max(0, total - paid);
-      }, 0);
-
+    // Manual invoices revenue (reference) + pending
+    const invoiceRevenue = filteredInvoices.reduce((sum, inv) => sum + Number(inv.total_amount), 0);
+    const manualInvoiceCollected = filteredInvoices.reduce(
+      (sum, i) => sum + Number((i as any).amount_paid || 0), 0,
+    );
     const manualInvoicePending = filteredInvoices
       .filter(i => i.status !== 'paid' && i.status !== 'cancelled')
       .reduce((sum, i) => {
@@ -299,14 +253,35 @@ export const financialReportService = {
         return sum + Math.max(0, total - paid);
       }, 0);
 
-    const pendingCollection = unpaidCampPending + manualInvoicePending;
+    // Other (non-camp, non-manual-invoice) payments in window — kept for breakdown only
+    const campRegIds = new Set(campRegistrations.map(r => r.id));
+    const otherPaymentRevenue = payments
+      .filter(p => {
+        if (p.status !== 'completed') return false;
+        const inWin = isWithinInterval(parseISO(p.payment_date), { start: dateRange.startDate, end: dateRange.endDate });
+        if (!inWin) return false;
+        const isCamp = (p.registration_id && campRegIds.has(p.registration_id)) || p.source === 'camp_registration';
+        return !isCamp;
+      })
+      .reduce((sum, p) => sum + Number(p.amount), 0);
+
+    // Expenses
+    const expensesByCategory: Record<string, number> = {};
+    filteredExpenses.forEach(exp => {
+      const category = exp.category || 'Uncategorized';
+      expensesByCategory[category] = (expensesByCategory[category] || 0) + Number(exp.amount);
+    });
+    const totalExpenses = Object.values(expensesByCategory).reduce((sum, val) => sum + val, 0);
+
+    const collected = campCollected + manualInvoiceCollected;
+    const pendingCollection = campPending + manualInvoicePending;
     const totalRevenue = collected + pendingCollection;
 
     return {
       revenue: {
         invoices: invoiceRevenue,
         payments: otherPaymentRevenue,
-        campRegistrations: combinedCampRevenue,
+        campRegistrations: campCollected,
         total: totalRevenue,
         collected,
         pendingCollection,
