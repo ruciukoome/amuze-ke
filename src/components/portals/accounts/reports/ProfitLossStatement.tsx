@@ -156,7 +156,7 @@ const ProfitLossStatement: React.FC<Props> = ({ dateRange, activities }) => {
           <CardContent>
             <div className="text-2xl font-bold text-primary">{formatCurrency(data.revenue.total)}</div>
             <p className="text-xs text-muted-foreground mt-1">
-              Amount billed for selected camps/activities
+              Total billed in period (Collected + Pending)
             </p>
           </CardContent>
         </Card>
@@ -171,7 +171,7 @@ const ProfitLossStatement: React.FC<Props> = ({ dateRange, activities }) => {
           <CardContent>
             <div className="text-2xl font-bold text-foreground">{formatCurrency(data.revenue.collected)}</div>
             <p className="text-xs text-muted-foreground mt-1">
-              {collectionRate}% of total revenue received
+              Received in period · {collectionRate}% of billed
             </p>
           </CardContent>
         </Card>
@@ -186,7 +186,7 @@ const ProfitLossStatement: React.FC<Props> = ({ dateRange, activities }) => {
           <CardContent>
             <div className="text-2xl font-bold text-accent-foreground">{formatCurrency(data.revenue.pendingCollection)}</div>
             <p className="text-xs text-muted-foreground mt-1">
-              Outstanding from unpaid invoices
+              Still owed on invoices billed in period
             </p>
           </CardContent>
         </Card>

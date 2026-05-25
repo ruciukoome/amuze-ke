@@ -102,8 +102,31 @@ export interface DailySalesData {
   paymentsAmount: number;
   campRegistrations: number;
   campRevenue: number;
+  /** Total amount billed that day (manual invoices + system invoices/quotations raised that day) */
+  billedAmount: number;
+  /** Total amount collected that day (completed payments + paid-camp-reg without payment row) */
+  collectedAmount: number;
+  /** Back-compat: equals billedAmount */
   totalRevenue: number;
 }
+
+/**
+ * Resolve the date a registration was "billed" on. This is the date the invoice or
+ * quotation was actually raised — `converted_to_invoice_at` when the registration
+ * was converted to an invoice (e.g. via check-in), otherwise `created_at`.
+ *
+ * Using this everywhere ensures Camp Registrations, Sales, P&L, and AR Aging all
+ * agree on which day an invoice belongs to.
+ */
+export const billingEventDate = (reg: any): Date | null => {
+  const raw = reg?.converted_to_invoice_at || reg?.created_at;
+  if (!raw) return null;
+  try {
+    return parseISO(raw);
+  } catch {
+    return null;
+  }
+};
 
 export const financialReportService = {
   // Fetch all financial data for a date range with optional activity filter
@@ -113,10 +136,10 @@ export const financialReportService = {
       financialService.getPayments(),
       financialService.getExpenses(),
       financialService.getBudgets(),
-      campRegistrationService.getAllRegistrations({
-        startDate: dateRange.startDate.toISOString(),
-        endDate: dateRange.endDate.toISOString(),
-      }),
+      // Fetch ALL camp registrations (no date filter at the source). Downstream functions
+      // filter by the correct date field (billing event vs creation vs payment date) so
+      // registrations created earlier but billed/paid within the range are not lost.
+      campRegistrationService.getAllRegistrations({}),
     ]);
 
     // Apply activity filter if provided (alias-aware)
@@ -184,14 +207,14 @@ export const financialReportService = {
     const otherPaymentRevenue = paymentRevenue - campPaymentRevenue;
 
     // Add camp registrations marked payment_status='paid' that DO NOT have a corresponding payment row
-    // (avoid double-counting). This matches the Dashboard's source of truth.
+    // (avoid double-counting). Use BILLING EVENT date (converted_to_invoice_at ?? created_at) so a
+    // registration created earlier but paid/converted today lands in today.
     const paidCampRegRevenue = campRegistrations
       .filter(r => {
         if ((r as any).payment_status !== 'paid') return false;
         if (paymentLinkedRegIds.has(r.id!)) return false; // already counted via payments
-        // Filter by created_at within range
-        const createdAt = r.created_at ? parseISO(r.created_at) : null;
-        return createdAt ? isWithinInterval(createdAt, { start: dateRange.startDate, end: dateRange.endDate }) : false;
+        const billDate = billingEventDate(r);
+        return billDate ? isWithinInterval(billDate, { start: dateRange.startDate, end: dateRange.endDate }) : false;
       })
       .reduce((sum, r) => sum + Number((r as any).total_amount || 0), 0);
 
@@ -211,7 +234,7 @@ export const financialReportService = {
     const totalExpenses = Object.values(expensesByCategory).reduce((sum, val) => sum + val, 0);
     const collected = paymentRevenue + paidCampRegRevenue;
 
-    // -- Pending Collection: outstanding balances for invoices/registrations in the period --
+    // -- Pending Collection: outstanding balances for invoices/registrations BILLED in the period --
     // Sum of payments per registration (any status, any date) to derive accurate balance
     const allPaymentsByReg: Record<string, number> = {};
     payments.forEach(p => {
@@ -224,8 +247,8 @@ export const financialReportService = {
       .filter(r => {
         if ((r as any).payment_status === 'paid') return false;
         if ((r as any).status === 'cancelled') return false;
-        const createdAt = r.created_at ? parseISO(r.created_at) : null;
-        return createdAt ? isWithinInterval(createdAt, { start: dateRange.startDate, end: dateRange.endDate }) : false;
+        const billDate = billingEventDate(r);
+        return billDate ? isWithinInterval(billDate, { start: dateRange.startDate, end: dateRange.endDate }) : false;
       })
       .reduce((sum, r) => {
         const total = Number((r as any).total_amount || 0);
@@ -519,12 +542,14 @@ export const financialReportService = {
         paymentsAmount: 0,
         campRegistrations: 0,
         campRevenue: 0,
+        billedAmount: 0,
+        collectedAmount: 0,
         totalRevenue: 0,
       };
       currentDate = new Date(currentDate.getTime() + 24 * 60 * 60 * 1000);
     }
 
-    // Populate with invoice data
+    // 1) Manual invoices (from invoices table) — bucket by created_at
     invoices.forEach(inv => {
       const dateKey = format(parseISO(inv.created_at), 'yyyy-MM-dd');
       if (dailyData[dateKey]) {
@@ -533,8 +558,24 @@ export const financialReportService = {
       }
     });
 
-    // Populate with payment data — payments table is one source of revenue
+    // 2) System invoices/quotations from camp_registrations — bucket by BILLING EVENT date.
+    //    This matches the InvoiceManagement page and the "today's invoices" count in Camp
+    //    Registrations, so a registration created earlier but converted to an invoice today
+    //    (via check-in) lands in today, not its creation day.
     const campRegIds = new Set(campRegistrations.map(r => r.id));
+    campRegistrations.forEach(reg => {
+      const docType = (reg as any).billing_doc_type;
+      // Count invoices + paid (system-issued docs). Quotations are tracked separately below.
+      if (docType !== 'invoice' && docType !== 'paid') return;
+      const billDate = billingEventDate(reg);
+      if (!billDate) return;
+      const dateKey = format(billDate, 'yyyy-MM-dd');
+      if (!dailyData[dateKey]) return;
+      dailyData[dateKey].invoicesCreated++;
+      dailyData[dateKey].invoicesAmount += Number((reg as any).total_amount || 0);
+    });
+
+    // 3) Payments — collected revenue, bucket by payment_date
     const paymentLinkedRegIds = new Set<string>();
     payments.filter(p => p.status === 'completed').forEach(p => {
       const dateKey = format(parseISO(p.payment_date), 'yyyy-MM-dd');
@@ -544,29 +585,38 @@ export const financialReportService = {
       if (dailyData[dateKey]) {
         dailyData[dateKey].paymentsReceived++;
         dailyData[dateKey].paymentsAmount += Number(p.amount);
-        // Track camp-linked payments separately for breakdown
         if ((p.registration_id && campRegIds.has(p.registration_id)) || p.source === 'camp_registration') {
           dailyData[dateKey].campRevenue += Number(p.amount);
         }
       }
     });
 
-    // Track registration count, plus add paid-camp-registration revenue (matches Dashboard)
+    // 4) New registrations created that day (per-creation-date count) + paid-camp-reg
+    //    revenue without a payments row (matches Dashboard cash collected).
     campRegistrations.forEach(reg => {
-      const dateKey = format(parseISO(reg.created_at!), 'yyyy-MM-dd');
-      if (!dailyData[dateKey]) return;
-      dailyData[dateKey].campRegistrations++;
-      // Add paid registration revenue if not already represented in payments
+      if (!reg.created_at) return;
+      const createdKey = format(parseISO(reg.created_at), 'yyyy-MM-dd');
+      if (dailyData[createdKey]) {
+        dailyData[createdKey].campRegistrations++;
+      }
+      // Paid revenue collected via the registration itself (no payments row) — bucket by
+      // BILLING EVENT date so payment day matches what users see in Accounts.
       if ((reg as any).payment_status === 'paid' && !paymentLinkedRegIds.has(reg.id!)) {
+        const billDate = billingEventDate(reg);
+        if (!billDate) return;
+        const billKey = format(billDate, 'yyyy-MM-dd');
+        if (!dailyData[billKey]) return;
         const amt = Number((reg as any).total_amount || 0);
-        dailyData[dateKey].campRevenue += amt;
-        dailyData[dateKey].paymentsAmount += amt;
+        dailyData[billKey].campRevenue += amt;
+        dailyData[billKey].paymentsAmount += amt;
       }
     });
 
-    // Total revenue = payments amount + paid camp registrations (matches Dashboard)
+    // 5) Derived totals — billed vs collected. totalRevenue is now BILLED (matches card label).
     Object.values(dailyData).forEach(day => {
-      day.totalRevenue = day.paymentsAmount;
+      day.billedAmount = day.invoicesAmount;
+      day.collectedAmount = day.paymentsAmount;
+      day.totalRevenue = day.billedAmount;
     });
 
     return Object.values(dailyData).sort((a, b) => a.date.localeCompare(b.date));
@@ -719,7 +769,7 @@ export const financialReportService = {
   },
 
   exportDailySalesToCSV(data: DailySalesData[], filename?: string) {
-    const headers = ['Date', 'Invoices Created', 'Invoice Amount', 'Payments', 'Payment Amount', 'Camp Registrations', 'Camp Revenue', 'Total Revenue'];
+    const headers = ['Date', 'Invoices Raised', 'Invoice Amount (Billed)', 'Payments Received', 'Collected Amount', 'New Registrations', 'Camp Collected', 'Total Billed', 'Total Collected'];
     const rows = data.map(day => [
       day.date,
       day.invoicesCreated.toString(),
@@ -728,7 +778,8 @@ export const financialReportService = {
       day.paymentsAmount.toFixed(2),
       day.campRegistrations.toString(),
       day.campRevenue.toFixed(2),
-      day.totalRevenue.toFixed(2),
+      day.billedAmount.toFixed(2),
+      day.collectedAmount.toFixed(2),
     ]);
 
     // Add totals
@@ -740,9 +791,10 @@ export const financialReportService = {
         paymentsAmount: acc.paymentsAmount + day.paymentsAmount,
         campRegistrations: acc.campRegistrations + day.campRegistrations,
         campRevenue: acc.campRevenue + day.campRevenue,
-        totalRevenue: acc.totalRevenue + day.totalRevenue,
+        billedAmount: acc.billedAmount + day.billedAmount,
+        collectedAmount: acc.collectedAmount + day.collectedAmount,
       }),
-      { invoicesCreated: 0, invoicesAmount: 0, paymentsReceived: 0, paymentsAmount: 0, campRegistrations: 0, campRevenue: 0, totalRevenue: 0 }
+      { invoicesCreated: 0, invoicesAmount: 0, paymentsReceived: 0, paymentsAmount: 0, campRegistrations: 0, campRevenue: 0, billedAmount: 0, collectedAmount: 0 }
     );
 
     rows.push([
@@ -753,7 +805,8 @@ export const financialReportService = {
       totals.paymentsAmount.toFixed(2),
       totals.campRegistrations.toString(),
       totals.campRevenue.toFixed(2),
-      totals.totalRevenue.toFixed(2),
+      totals.billedAmount.toFixed(2),
+      totals.collectedAmount.toFixed(2),
     ]);
 
     const csvContent = [headers.join(','), ...rows.map(row => row.map(cell => `"${cell}"`).join(','))].join('\n');
@@ -1261,7 +1314,7 @@ export const financialReportService = {
     doc.text(`Generated: ${format(new Date(), 'dd MMM yyyy HH:mm')}`, 14, 28);
 
     autoTable(doc, {
-      head: [['Date', 'Invoices', 'Inv. Amt', 'Payments', 'Pmt Amt', 'Camp Regs', 'Camp Rev', 'Total Rev']],
+      head: [['Date', 'Inv. Raised', 'Billed', 'Payments', 'Collected', 'New Regs', 'Camp Coll.', 'Total Billed', 'Total Coll.']],
       body: data.map(day => [
         day.date,
         day.invoicesCreated.toString(),
@@ -1270,7 +1323,8 @@ export const financialReportService = {
         day.paymentsAmount.toLocaleString(),
         day.campRegistrations.toString(),
         day.campRevenue.toLocaleString(),
-        day.totalRevenue.toLocaleString(),
+        day.billedAmount.toLocaleString(),
+        day.collectedAmount.toLocaleString(),
       ]),
       startY: 35,
       styles: { fontSize: 8 },
