@@ -102,8 +102,31 @@ export interface DailySalesData {
   paymentsAmount: number;
   campRegistrations: number;
   campRevenue: number;
+  /** Total amount billed that day (manual invoices + system invoices/quotations raised that day) */
+  billedAmount: number;
+  /** Total amount collected that day (completed payments + paid-camp-reg without payment row) */
+  collectedAmount: number;
+  /** Back-compat: equals billedAmount */
   totalRevenue: number;
 }
+
+/**
+ * Resolve the date a registration was "billed" on. This is the date the invoice or
+ * quotation was actually raised — `converted_to_invoice_at` when the registration
+ * was converted to an invoice (e.g. via check-in), otherwise `created_at`.
+ *
+ * Using this everywhere ensures Camp Registrations, Sales, P&L, and AR Aging all
+ * agree on which day an invoice belongs to.
+ */
+export const billingEventDate = (reg: any): Date | null => {
+  const raw = reg?.converted_to_invoice_at || reg?.created_at;
+  if (!raw) return null;
+  try {
+    return parseISO(raw);
+  } catch {
+    return null;
+  }
+};
 
 export const financialReportService = {
   // Fetch all financial data for a date range with optional activity filter
