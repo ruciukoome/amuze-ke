@@ -382,8 +382,10 @@ export const financialReportService = {
         const balance = Math.max(0, total - paid);
         if (balance <= 0) return;
         // Anchor date = first event date from the registration-anchored helper.
+        // No created_at fallback — skip the row if we can't anchor it to a real billing event.
         const eventDates = getRegistrationEventDates(r);
-        const refDate = eventDates[0] || (r.converted_to_invoice_at ? parseISO(r.converted_to_invoice_at) : (r.created_at ? parseISO(r.created_at) : today));
+        const refDate = eventDates[0] || (r.converted_to_invoice_at ? parseISO(r.converted_to_invoice_at) : null);
+        if (!refDate) return;
         const daysOverdue = differenceInDays(today, refDate);
         const bucket = bucketize(daysOverdue);
         const childName = Array.isArray(r.children) && r.children[0]?.childName ? r.children[0].childName : '';
