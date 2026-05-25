@@ -58,16 +58,23 @@ export const AllRegistrationsTab: React.FC = () => {
       const filters: any = {};
       if (campTypeFilter !== 'all') filters.campType = campTypeFilter;
       if (paymentFilter !== 'all') filters.paymentStatus = paymentFilter;
-      if (dateFrom) filters.startDate = format(dateFrom, 'yyyy-MM-dd');
-      if (dateTo) filters.endDate = format(dateTo, 'yyyy-MM-dd');
+
+      // Date field depends on what user is filtering. For invoice/paid doc types, the
+      // relevant date is the BILLING EVENT (converted_to_invoice_at), not creation. We
+      // do that filter client-side so "today's invoices" matches Accounts / InvoiceManagement.
+      const useBillingDateFilter = docTypeFilter === 'invoice' || docTypeFilter === 'paid';
+      if (!useBillingDateFilter) {
+        if (dateFrom) filters.startDate = format(dateFrom, 'yyyy-MM-dd');
+        if (dateTo) filters.endDate = format(dateTo, 'yyyy-MM-dd');
+      }
 
       let data = await campRegistrationService.getAllRegistrations(filters);
-      
+
       // Apply client-side filters
       if (registrationTypeFilter !== 'all') {
         data = data.filter(reg => reg.registration_type === registrationTypeFilter);
       }
-      
+
       if (locationFilter !== 'all') {
         data = data.filter(reg => (reg.location || 'Kurura Gate F') === locationFilter);
       }
@@ -75,11 +82,23 @@ export const AllRegistrationsTab: React.FC = () => {
       if (docTypeFilter !== 'all') {
         data = data.filter(reg => deriveDocType(reg) === docTypeFilter);
       }
-      
+
+      // Apply billing-event date window for invoice/paid
+      if (useBillingDateFilter && (dateFrom || dateTo)) {
+        const fromMs = dateFrom ? new Date(dateFrom).setHours(0, 0, 0, 0) : -Infinity;
+        const toMs = dateTo ? new Date(dateTo).setHours(23, 59, 59, 999) : Infinity;
+        data = data.filter(reg => {
+          const raw = (reg as any).converted_to_invoice_at || reg.created_at;
+          if (!raw) return false;
+          const t = new Date(raw).getTime();
+          return t >= fromMs && t <= toMs;
+        });
+      }
+
       if (minAmount) {
         data = data.filter(reg => reg.total_amount >= parseFloat(minAmount));
       }
-      
+
       if (maxAmount) {
         data = data.filter(reg => reg.total_amount <= parseFloat(maxAmount));
       }
