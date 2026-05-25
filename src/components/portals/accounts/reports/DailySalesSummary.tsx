@@ -335,10 +335,11 @@ const DailySalesSummary: React.FC<Props> = ({ dateRange, activities }) => {
                 <thead className="bg-muted/50 sticky top-0">
                   <tr>
                     <th className="text-left p-3 text-xs font-medium text-muted-foreground">Date</th>
-                    <th className="text-right p-3 text-xs font-medium text-muted-foreground">Invoices</th>
+                    <th className="text-right p-3 text-xs font-medium text-muted-foreground" title="Invoices raised that day (system + manual)">Invoices Raised</th>
                     <th className="text-right p-3 text-xs font-medium text-muted-foreground">Payments</th>
-                    <th className="text-right p-3 text-xs font-medium text-muted-foreground">Camp Regs</th>
-                    <th className="text-right p-3 text-xs font-medium text-muted-foreground">Total Revenue</th>
+                    <th className="text-right p-3 text-xs font-medium text-muted-foreground" title="Registrations created that day">New Regs</th>
+                    <th className="text-right p-3 text-xs font-medium text-muted-foreground">Billed</th>
+                    <th className="text-right p-3 text-xs font-medium text-muted-foreground">Collected</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -363,7 +364,10 @@ const DailySalesSummary: React.FC<Props> = ({ dateRange, activities }) => {
                         )}
                       </td>
                       <td className="p-3 text-sm text-right font-medium text-foreground">
-                        {day.totalRevenue > 0 ? formatCurrency(day.totalRevenue) : '-'}
+                        {day.billedAmount > 0 ? formatCurrency(day.billedAmount) : '-'}
+                      </td>
+                      <td className="p-3 text-sm text-right font-medium text-accent">
+                        {day.collectedAmount > 0 ? formatCurrency(day.collectedAmount) : '-'}
                       </td>
                     </tr>
                   ))}
