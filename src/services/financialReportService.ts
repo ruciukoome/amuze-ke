@@ -287,6 +287,7 @@ export const financialReportService = {
       campBilled += Number((reg as any).total_amount || 0);
     });
     const totalRevenue = invoiceRevenue + campBilled;
+    const pendingCollection = Math.max(0, totalRevenue - collected);
 
     return {
       revenue: {
