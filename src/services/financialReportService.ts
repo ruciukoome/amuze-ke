@@ -207,14 +207,14 @@ export const financialReportService = {
     const otherPaymentRevenue = paymentRevenue - campPaymentRevenue;
 
     // Add camp registrations marked payment_status='paid' that DO NOT have a corresponding payment row
-    // (avoid double-counting). This matches the Dashboard's source of truth.
+    // (avoid double-counting). Use BILLING EVENT date (converted_to_invoice_at ?? created_at) so a
+    // registration created earlier but paid/converted today lands in today.
     const paidCampRegRevenue = campRegistrations
       .filter(r => {
         if ((r as any).payment_status !== 'paid') return false;
         if (paymentLinkedRegIds.has(r.id!)) return false; // already counted via payments
-        // Filter by created_at within range
-        const createdAt = r.created_at ? parseISO(r.created_at) : null;
-        return createdAt ? isWithinInterval(createdAt, { start: dateRange.startDate, end: dateRange.endDate }) : false;
+        const billDate = billingEventDate(r);
+        return billDate ? isWithinInterval(billDate, { start: dateRange.startDate, end: dateRange.endDate }) : false;
       })
       .reduce((sum, r) => sum + Number((r as any).total_amount || 0), 0);
 
@@ -234,7 +234,7 @@ export const financialReportService = {
     const totalExpenses = Object.values(expensesByCategory).reduce((sum, val) => sum + val, 0);
     const collected = paymentRevenue + paidCampRegRevenue;
 
-    // -- Pending Collection: outstanding balances for invoices/registrations in the period --
+    // -- Pending Collection: outstanding balances for invoices/registrations BILLED in the period --
     // Sum of payments per registration (any status, any date) to derive accurate balance
     const allPaymentsByReg: Record<string, number> = {};
     payments.forEach(p => {
@@ -247,8 +247,8 @@ export const financialReportService = {
       .filter(r => {
         if ((r as any).payment_status === 'paid') return false;
         if ((r as any).status === 'cancelled') return false;
-        const createdAt = r.created_at ? parseISO(r.created_at) : null;
-        return createdAt ? isWithinInterval(createdAt, { start: dateRange.startDate, end: dateRange.endDate }) : false;
+        const billDate = billingEventDate(r);
+        return billDate ? isWithinInterval(billDate, { start: dateRange.startDate, end: dateRange.endDate }) : false;
       })
       .reduce((sum, r) => {
         const total = Number((r as any).total_amount || 0);
