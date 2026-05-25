@@ -129,6 +129,36 @@ export const billingEventDate = (reg: any): Date | null => {
   }
 };
 
+/**
+ * Internal helpers — single source of truth for "regs in window" + "collected".
+ * Every reconcilable card (P&L, Sales, AR Aging) routes through these so the
+ * cards tie out exactly: Collected + Pending == Billed, Billed - Collected == AR Total.
+ */
+const regsInWindow = (regs: any[], dateRange?: DateRange) => {
+  if (!dateRange) return regs;
+  return regs.filter(r =>
+    registrationInDateWindow(r, dateRange.startDate, dateRange.endDate)
+  );
+};
+
+const buildPaymentsByReg = (payments: any[]): Record<string, number> => {
+  const map: Record<string, number> = {};
+  payments.forEach(p => {
+    if (p.registration_id && p.status === 'completed') {
+      map[p.registration_id] = (map[p.registration_id] || 0) + Number(p.amount);
+    }
+  });
+  return map;
+};
+
+/** Paid against a registration: max(sum of completed payments, total if marked paid), capped at total. */
+const paidForReg = (reg: any, paymentsByReg: Record<string, number>): number => {
+  const total = Number(reg?.total_amount || 0);
+  const fromPayments = paymentsByReg[reg?.id] || 0;
+  const fromStatus = reg?.payment_status === 'paid' ? total : 0;
+  return Math.min(total, Math.max(fromPayments, fromStatus));
+};
+
 export const financialReportService = {
   // Fetch all financial data for a date range with optional activity filter
   async fetchFinancialData(dateRange: DateRange, activities?: string[]) {
