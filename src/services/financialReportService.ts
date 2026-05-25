@@ -136,10 +136,10 @@ export const financialReportService = {
       financialService.getPayments(),
       financialService.getExpenses(),
       financialService.getBudgets(),
-      campRegistrationService.getAllRegistrations({
-        startDate: dateRange.startDate.toISOString(),
-        endDate: dateRange.endDate.toISOString(),
-      }),
+      // Fetch ALL camp registrations (no date filter at the source). Downstream functions
+      // filter by the correct date field (billing event vs creation vs payment date) so
+      // registrations created earlier but billed/paid within the range are not lost.
+      campRegistrationService.getAllRegistrations({}),
     ]);
 
     // Apply activity filter if provided (alias-aware)
