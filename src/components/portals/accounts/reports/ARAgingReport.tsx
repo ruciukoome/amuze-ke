@@ -47,11 +47,11 @@ const ARAgingReport: React.FC<ARAgingReportProps> = ({ activities = [], dateRang
   const loadData = async () => {
     setLoading(true);
     try {
-      // Always pass dateRange so AR Aging honors the selected window
-      // (matches P&L Pending Collection by construction).
+      // AR Aging is "as of today, what's outstanding for this activity".
+      // Honor the activity filter, but don't restrict by the narrow date window
+      // (P&L/Sales own the window — AR is a point-in-time view).
       const agingData = await financialReportService.generateARAgingReport(
         activities,
-        dateRange,
       );
       setData(agingData);
     } catch (error) {
