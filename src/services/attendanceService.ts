@@ -190,15 +190,20 @@ export const attendanceService = {
   },
 
   async hasCheckedInOnDate(registrationId: string, childName: string, date: string) {
+    // Use limit(1) instead of maybeSingle because legacy data sometimes contains
+    // duplicate attendance rows for the same child/date (e.g. two staff checking
+    // in concurrently). maybeSingle() throws PGRST116 in that case and would
+    // break the whole "Failed to load registrations" flow.
     const { data, error } = await supabase
       .from('camp_attendance')
       .select('*')
       .eq('registration_id', registrationId)
       .eq('child_name', childName)
       .eq('attendance_date', date)
-      .maybeSingle();
+      .order('check_in_time', { ascending: true })
+      .limit(1);
 
     if (error) throw error;
-    return data as CampAttendance | null;
+    return ((data && data[0]) || null) as CampAttendance | null;
   },
 };
