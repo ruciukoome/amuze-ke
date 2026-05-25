@@ -367,10 +367,22 @@ export const financialReportService = {
         .select('id, registration_number, invoice_number, parent_name, email, phone, camp_type, children, total_amount, created_at, converted_to_invoice_at, payment_status, billing_doc_type, status')
         .eq('billing_doc_type', 'invoice')
         .neq('status', 'cancelled');
+
+      // Build payments-by-registration map so partial payments reduce the balance
+      // (otherwise AR Aging overstates outstanding vs Sales Billed − Collected).
+      const paymentsByReg: Record<string, number> = {};
+      payments.forEach(p => {
+        if (p.registration_id && p.status === 'completed') {
+          paymentsByReg[p.registration_id] =
+            (paymentsByReg[p.registration_id] || 0) + Number(p.amount);
+        }
+      });
+
       ((sysInvoices || []) as any[]).forEach((r: any) => {
         if (r.payment_status === 'paid') return;
-        // Sum payments already recorded for this registration via accounts_action_items
-        const balance = Number(r.total_amount || 0);
+        const total = Number(r.total_amount || 0);
+        const paid = paymentsByReg[r.id] || 0;
+        const balance = Math.max(0, total - paid);
         if (balance <= 0) return;
         const refDate = r.converted_to_invoice_at || r.created_at;
         const created = refDate ? parseISO(refDate) : today;
@@ -386,8 +398,8 @@ export const financialReportService = {
           childName,
           activityName: r.camp_type || '',
           referenceId: r.id,
-          totalAmount: Number(r.total_amount || 0),
-          paidAmount: 0,
+          totalAmount: total,
+          paidAmount: paid,
           balanceDue: balance,
           dueDate: refDate || today.toISOString(),
           daysOverdue: Math.max(0, daysOverdue),
