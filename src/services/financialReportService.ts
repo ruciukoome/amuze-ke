@@ -6,6 +6,7 @@ import { saveAs } from 'file-saver';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { matchesActivity, ACTIVITY_CATEGORIES } from '@/lib/activityCategories';
+import { getRegistrationEventDates, registrationInDateWindow } from '@/utils/registrationDate';
 
 const financialService = FinancialService.getInstance();
 
@@ -128,6 +129,36 @@ export const billingEventDate = (reg: any): Date | null => {
   }
 };
 
+/**
+ * Internal helpers — single source of truth for "regs in window" + "collected".
+ * Every reconcilable card (P&L, Sales, AR Aging) routes through these so the
+ * cards tie out exactly: Collected + Pending == Billed, Billed - Collected == AR Total.
+ */
+const regsInWindow = (regs: any[], dateRange?: DateRange) => {
+  if (!dateRange) return regs;
+  return regs.filter(r =>
+    registrationInDateWindow(r, dateRange.startDate, dateRange.endDate)
+  );
+};
+
+const buildPaymentsByReg = (payments: any[]): Record<string, number> => {
+  const map: Record<string, number> = {};
+  payments.forEach(p => {
+    if (p.registration_id && p.status === 'completed') {
+      map[p.registration_id] = (map[p.registration_id] || 0) + Number(p.amount);
+    }
+  });
+  return map;
+};
+
+/** Paid against a registration: max(sum of completed payments, total if marked paid), capped at total. */
+const paidForReg = (reg: any, paymentsByReg: Record<string, number>): number => {
+  const total = Number(reg?.total_amount || 0);
+  const fromPayments = paymentsByReg[reg?.id] || 0;
+  const fromStatus = reg?.payment_status === 'paid' ? total : 0;
+  return Math.min(total, Math.max(fromPayments, fromStatus));
+};
+
 export const financialReportService = {
   // Fetch all financial data for a date range with optional activity filter
   async fetchFinancialData(dateRange: DateRange, activities?: string[]) {
@@ -169,97 +200,51 @@ export const financialReportService = {
     return { invoices, payments: filteredPayments, expenses: filteredExpenses, budgets, campRegistrations: filteredCampRegistrations };
   },
 
-  // Generate Profit & Loss Statement — uses payments table as source of truth for revenue
+  // Generate Profit & Loss Statement
+  // Registration-anchored rule: a reg counts in window iff any of its event dates
+  // (getRegistrationEventDates) fall in the window. Collected & Pending are derived
+  // from those regs, so the figures tie out exactly with Sales and AR Aging.
   async generateProfitLoss(dateRange: DateRange, activities?: string[]): Promise<ProfitLossData> {
     const { invoices, payments, expenses, campRegistrations } = await this.fetchFinancialData(dateRange, activities);
 
-    // Filter by date range
+    // Manual (non-camp) invoices — bucket by created_at as before
     const filteredInvoices = invoices.filter(inv => {
       const date = parseISO(inv.created_at);
       return isWithinInterval(date, { start: dateRange.startDate, end: dateRange.endDate });
     });
 
-    // Payments table = source of truth for revenue (matches dashboard)
-    const filteredPayments = payments.filter(p => {
-      const date = parseISO(p.payment_date);
-      return isWithinInterval(date, { start: dateRange.startDate, end: dateRange.endDate }) && p.status === 'completed';
-    });
-
     const filteredExpenses = expenses.filter(e => {
       const date = parseISO(e.expense_date);
-      return isWithinInterval(date, { start: dateRange.startDate, end: dateRange.endDate }) && 
+      return isWithinInterval(date, { start: dateRange.startDate, end: dateRange.endDate }) &&
              (e.status === 'approved' || e.status === 'paid');
     });
 
-    // Revenue from payments table
-    const paymentRevenue = filteredPayments.reduce((sum, p) => sum + Number(p.amount), 0);
+    // --- Camp regs in window (single source of truth) ---
+    const inWindowRegs = regsInWindow(campRegistrations, dateRange)
+      .filter(r => (r as any).status !== 'cancelled');
+    const paymentsByReg = buildPaymentsByReg(payments);
 
-    // For breakdown: split payments linked to camp registrations vs other
-    const campRegIds = new Set(campRegistrations.map(r => r.id));
-    const paymentLinkedRegIds = new Set(
-      filteredPayments
-        .filter(p => p.registration_id && campRegIds.has(p.registration_id))
-        .map(p => p.registration_id as string)
-    );
-    const campPaymentRevenue = filteredPayments
-      .filter(p => (p.registration_id && campRegIds.has(p.registration_id)) || p.source === 'camp_registration')
-      .reduce((sum, p) => sum + Number(p.amount), 0);
-    const otherPaymentRevenue = paymentRevenue - campPaymentRevenue;
-
-    // Add camp registrations marked payment_status='paid' that DO NOT have a corresponding payment row
-    // (avoid double-counting). Use BILLING EVENT date (converted_to_invoice_at ?? created_at) so a
-    // registration created earlier but paid/converted today lands in today.
-    const paidCampRegRevenue = campRegistrations
-      .filter(r => {
-        if ((r as any).payment_status !== 'paid') return false;
-        if (paymentLinkedRegIds.has(r.id!)) return false; // already counted via payments
-        const billDate = billingEventDate(r);
-        return billDate ? isWithinInterval(billDate, { start: dateRange.startDate, end: dateRange.endDate }) : false;
-      })
-      .reduce((sum, r) => sum + Number((r as any).total_amount || 0), 0);
-
-    // Combined camp revenue = payments-linked camp + paid registrations not yet in payments
-    const combinedCampRevenue = campPaymentRevenue + paidCampRegRevenue;
-
-    // Invoice revenue for reference only (not counted in total to avoid double-counting)
-    const invoiceRevenue = filteredInvoices.reduce((sum, inv) => sum + Number(inv.total_amount), 0);
-
-    // Calculate expenses by category
-    const expensesByCategory: Record<string, number> = {};
-    filteredExpenses.forEach(exp => {
-      const category = exp.category || 'Uncategorized';
-      expensesByCategory[category] = (expensesByCategory[category] || 0) + Number(exp.amount);
-    });
-
-    const totalExpenses = Object.values(expensesByCategory).reduce((sum, val) => sum + val, 0);
-    const collected = paymentRevenue + paidCampRegRevenue;
-
-    // -- Pending Collection: ONLY invoices that are not yet fully paid.
-    // Quotations are excluded (they are not yet a receivable). This makes the
-    // Pending Collection figure match the Camp Registrations page filtered by
-    // Doc Type = Invoice + Payment Status ≠ Paid.
-    const allPaymentsByReg: Record<string, number> = {};
-    payments.forEach(p => {
-      if (p.registration_id && p.status === 'completed') {
-        allPaymentsByReg[p.registration_id] = (allPaymentsByReg[p.registration_id] || 0) + Number(p.amount);
+    // Camp Collected = sum of paid amount per reg in window
+    let campCollected = 0;
+    let campPending = 0;
+    inWindowRegs.forEach(r => {
+      const total = Number((r as any).total_amount || 0);
+      const paid = paidForReg(r, paymentsByReg);
+      campCollected += paid;
+      // Pending only on regs that are formal invoices (not quotations) and not paid
+      const docType = (r as any).billing_doc_type;
+      const isInvoice = docType === 'invoice';
+      const isPaid = (r as any).payment_status === 'paid';
+      if (isInvoice && !isPaid) {
+        campPending += Math.max(0, total - paid);
       }
     });
 
-    const unpaidCampPending = campRegistrations
-      .filter(r => {
-        const docType = (r as any).billing_doc_type;
-        if (docType !== 'invoice') return false; // exclude quotations & paid
-        if ((r as any).payment_status === 'paid') return false;
-        if ((r as any).status === 'cancelled') return false;
-        const billDate = billingEventDate(r);
-        return billDate ? isWithinInterval(billDate, { start: dateRange.startDate, end: dateRange.endDate }) : false;
-      })
-      .reduce((sum, r) => {
-        const total = Number((r as any).total_amount || 0);
-        const paid = allPaymentsByReg[r.id!] || 0;
-        return sum + Math.max(0, total - paid);
-      }, 0);
-
+    // Manual invoices revenue (reference) + pending
+    const invoiceRevenue = filteredInvoices.reduce((sum, inv) => sum + Number(inv.total_amount), 0);
+    const manualInvoiceCollected = filteredInvoices.reduce(
+      (sum, i) => sum + Number((i as any).amount_paid || 0), 0,
+    );
     const manualInvoicePending = filteredInvoices
       .filter(i => i.status !== 'paid' && i.status !== 'cancelled')
       .reduce((sum, i) => {
@@ -268,14 +253,35 @@ export const financialReportService = {
         return sum + Math.max(0, total - paid);
       }, 0);
 
-    const pendingCollection = unpaidCampPending + manualInvoicePending;
+    // Other (non-camp, non-manual-invoice) payments in window — kept for breakdown only
+    const campRegIds = new Set(campRegistrations.map(r => r.id));
+    const otherPaymentRevenue = payments
+      .filter(p => {
+        if (p.status !== 'completed') return false;
+        const inWin = isWithinInterval(parseISO(p.payment_date), { start: dateRange.startDate, end: dateRange.endDate });
+        if (!inWin) return false;
+        const isCamp = (p.registration_id && campRegIds.has(p.registration_id)) || p.source === 'camp_registration';
+        return !isCamp;
+      })
+      .reduce((sum, p) => sum + Number(p.amount), 0);
+
+    // Expenses
+    const expensesByCategory: Record<string, number> = {};
+    filteredExpenses.forEach(exp => {
+      const category = exp.category || 'Uncategorized';
+      expensesByCategory[category] = (expensesByCategory[category] || 0) + Number(exp.amount);
+    });
+    const totalExpenses = Object.values(expensesByCategory).reduce((sum, val) => sum + val, 0);
+
+    const collected = campCollected + manualInvoiceCollected;
+    const pendingCollection = campPending + manualInvoicePending;
     const totalRevenue = collected + pendingCollection;
 
     return {
       revenue: {
         invoices: invoiceRevenue,
         payments: otherPaymentRevenue,
-        campRegistrations: combinedCampRevenue,
+        campRegistrations: campCollected,
         total: totalRevenue,
         collected,
         pendingCollection,
@@ -352,41 +358,34 @@ export const financialReportService = {
       };
     }).filter(item => item.balanceDue > 0);
 
-    // ---- 2) Build attended-but-unpaid collection items (aged by created_at)
-    //        Source of truth: camp_registrations with billing_doc_type='invoice'
-    //        (system-generated invoices). We also fall back to accounts_action_items
-    //        to capture anything raised manually. Dedupe by registration_id.
+    // ---- 2) Build attended-but-unpaid collection items from camp_registrations
+    //        (single source of truth — `accounts_action_items` is NOT used as an
+    //        independent row source anymore, it was double-counting vs P&L).
+    //        Aging is anchored to getRegistrationEventDates() so it matches
+    //        Sales / P&L windows exactly.
     const collectionItems: ARAgingItem[] = [];
-    const seenRegIds = new Set<string>();
     let attendedUnpaidTotal = 0;
     let attendedUnpaidCount = 0;
     if (isSupabaseAvailable() && supabase) {
-      // 2a) System invoices = unpaid registrations that have attended
       const { data: sysInvoices } = await (supabase as any)
         .from('camp_registrations')
-        .select('id, registration_number, invoice_number, parent_name, email, phone, camp_type, children, total_amount, created_at, converted_to_invoice_at, payment_status, billing_doc_type, status')
+        .select('id, registration_number, invoice_number, parent_name, email, phone, camp_type, children, total_amount, created_at, converted_to_invoice_at, payment_date, payment_status, billing_doc_type, status')
         .eq('billing_doc_type', 'invoice')
         .neq('status', 'cancelled');
 
-      // Build payments-by-registration map so partial payments reduce the balance
-      // (otherwise AR Aging overstates outstanding vs Sales Billed − Collected).
-      const paymentsByReg: Record<string, number> = {};
-      payments.forEach(p => {
-        if (p.registration_id && p.status === 'completed') {
-          paymentsByReg[p.registration_id] =
-            (paymentsByReg[p.registration_id] || 0) + Number(p.amount);
-        }
-      });
+      const paymentsByReg = buildPaymentsByReg(payments);
 
       ((sysInvoices || []) as any[]).forEach((r: any) => {
         if (r.payment_status === 'paid') return;
         const total = Number(r.total_amount || 0);
-        const paid = paymentsByReg[r.id] || 0;
+        if (total <= 0) return;
+        const paid = paidForReg(r, paymentsByReg);
         const balance = Math.max(0, total - paid);
         if (balance <= 0) return;
-        const refDate = r.converted_to_invoice_at || r.created_at;
-        const created = refDate ? parseISO(refDate) : today;
-        const daysOverdue = differenceInDays(today, created);
+        // Anchor date = first event date from the registration-anchored helper.
+        const eventDates = getRegistrationEventDates(r);
+        const refDate = eventDates[0] || (r.converted_to_invoice_at ? parseISO(r.converted_to_invoice_at) : (r.created_at ? parseISO(r.created_at) : today));
+        const daysOverdue = differenceInDays(today, refDate);
         const bucket = bucketize(daysOverdue);
         const childName = Array.isArray(r.children) && r.children[0]?.childName ? r.children[0].childName : '';
         collectionItems.push({
@@ -401,44 +400,13 @@ export const financialReportService = {
           totalAmount: total,
           paidAmount: paid,
           balanceDue: balance,
-          dueDate: refDate || today.toISOString(),
+          dueDate: refDate.toISOString(),
           daysOverdue: Math.max(0, daysOverdue),
           agingBucket: bucket,
           source: 'collection' as const,
-        });
-        seenRegIds.add(r.id);
-      });
-
-      // 2b) Legacy / manual action items not already covered above
-      const { data: collections } = await supabase
-        .from('accounts_action_items' as any)
-        .select('id, registration_id, parent_name, child_name, email, phone, amount_due, amount_paid, created_at, camp_type')
-        .eq('status', 'pending');
-      const rows = (collections || []) as any[];
-      rows.forEach((c: any) => {
-        if (c.registration_id && seenRegIds.has(c.registration_id)) return;
-        const balance = Number(c.amount_due || 0) - Number(c.amount_paid || 0);
-        if (balance <= 0) return;
-        const created = c.created_at ? parseISO(c.created_at) : today;
-        const daysOverdue = differenceInDays(today, created);
-        const bucket = bucketize(daysOverdue);
-        collectionItems.push({
-          invoiceId: c.id,
-          invoiceNumber: `COLL-${String(c.id).slice(0, 8)}`,
-          customerName: c.parent_name || c.child_name || 'Unknown',
-          customerEmail: c.email || '',
-          customerPhone: c.phone || '',
-          childName: c.child_name || '',
-          activityName: c.camp_type || '',
-          referenceId: c.registration_id || c.id,
-          totalAmount: Number(c.amount_due || 0),
-          paidAmount: Number(c.amount_paid || 0),
-          balanceDue: balance,
-          dueDate: c.created_at || today.toISOString(),
-          daysOverdue: Math.max(0, daysOverdue),
-          agingBucket: bucket,
-          source: 'collection' as const,
-        });
+          // Stash the full event-date set for window filtering below
+          _eventDates: eventDates,
+        } as any);
       });
     }
 
@@ -448,11 +416,16 @@ export const financialReportService = {
     if (hasActivityFilter) {
       items = items.filter(it => itemMatchesActivity(it.activityName));
     }
-    // When an activity filter is on AND a date window is provided, also restrict
-    // AR Aging to receivables whose billing reference date falls inside the window.
-    // This makes AR Aging reconcilable with the Sales / P&L cards on the same screen.
-    if (hasActivityFilter && dateRange) {
-      items = items.filter(it => {
+    // Always restrict AR Aging to the selected date window when one is provided.
+    // For camp-reg collection items, use any of the registration event dates;
+    // for manual invoice items, fall back to dueDate.
+    if (dateRange) {
+      items = items.filter((it: any) => {
+        if (it.source === 'collection' && Array.isArray(it._eventDates) && it._eventDates.length > 0) {
+          return it._eventDates.some((d: Date) =>
+            isWithinInterval(d, { start: dateRange.startDate, end: dateRange.endDate })
+          );
+        }
         if (!it.dueDate) return false;
         try {
           const d = parseISO(it.dueDate);
@@ -462,7 +435,13 @@ export const financialReportService = {
         }
       });
     }
+    // Drop the internal _eventDates field before returning
+    items = items.map((it: any) => {
+      const { _eventDates, ...rest } = it;
+      return rest as ARAgingItem;
+    });
     items.sort((a, b) => b.daysOverdue - a.daysOverdue);
+
 
     // Recompute attended-unpaid totals respecting the filter
     items.filter(i => i.source === 'collection').forEach(i => {
