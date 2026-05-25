@@ -37,27 +37,34 @@ export const AttendanceMarkingTab: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [sendEmailNotifications, setSendEmailNotifications] = useState(false);
 
-  // Batch load attendance for all registrations on a date - eliminates N+1 queries
+  // Batch load attendance for all registrations on a date - eliminates N+1 queries.
+  // Chunk the .in(...) lookup so that very large registration lists don't blow
+  // URL/query limits or fail intermittently under concurrent staff usage.
   const loadAttendanceBatch = useCallback(async (regs: CampRegistration[], date: string) => {
     if (regs.length === 0) return {};
 
     const regIds = regs.map(r => r.id).filter(Boolean) as string[];
-    
-    const { data, error } = await supabase
-      .from('camp_attendance')
-      .select('*')
-      .in('registration_id', regIds)
-      .eq('attendance_date', date);
-
-    if (error) {
-      console.error('Error batch loading attendance:', error);
-      return {};
-    }
-
+    const CHUNK = 200;
     const statusMap: Record<string, any> = {};
-    for (const record of (data || [])) {
-      const key = `${record.registration_id}-${record.child_name}-${date}`;
-      statusMap[key] = record;
+
+    for (let i = 0; i < regIds.length; i += CHUNK) {
+      const slice = regIds.slice(i, i + CHUNK);
+      const { data, error } = await supabase
+        .from('camp_attendance')
+        .select('*')
+        .in('registration_id', slice)
+        .eq('attendance_date', date);
+
+      if (error) {
+        console.error('Error batch loading attendance (chunk', i, '):', error);
+        // Don't abort the whole batch — keep partial data
+        continue;
+      }
+
+      for (const record of (data || [])) {
+        const key = `${record.registration_id}-${record.child_name}-${date}`;
+        statusMap[key] = record;
+      }
     }
     return statusMap;
   }, []);
@@ -68,16 +75,34 @@ export const AttendanceMarkingTab: React.FC = () => {
       const filters: any = {};
       if (campTypeFilter !== 'all') filters.campType = campTypeFilter;
 
-      const allRegs = await campRegistrationService.getAllRegistrations(filters);
+      // Retry once on transient failure (network/concurrent load spikes)
+      let allRegs: CampRegistration[] = [];
+      let lastErr: any = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          allRegs = await campRegistrationService.getAllRegistrations(filters);
+          lastErr = null;
+          break;
+        } catch (e) {
+          lastErr = e;
+          await new Promise(r => setTimeout(r, 500));
+        }
+      }
+      if (lastErr) throw lastErr;
+
       const activeRegs = allRegs.filter(r => r.status === 'active');
       setRegistrations(activeRegs);
 
       // Batch load attendance instead of N+1 queries
       const statusMap = await loadAttendanceBatch(activeRegs, selectedDate);
       setAttendanceStatus(statusMap);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error loading registrations:', error);
-      toast.error('Failed to load registrations');
+      toast.error(
+        error?.message
+          ? `Failed to load registrations: ${error.message}`
+          : 'Failed to load registrations. Please refresh the page.'
+      );
     } finally {
       setLoading(false);
       setInitialLoaded(true);
