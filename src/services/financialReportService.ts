@@ -376,6 +376,7 @@ export const financialReportService = {
     //        Aging is anchored to getRegistrationEventDates() so it matches
     //        Sales / P&L windows exactly.
     const collectionItems: ARAgingItem[] = [];
+    const seenRegIds = new Set<string>();
     let attendedUnpaidTotal = 0;
     let attendedUnpaidCount = 0;
     if (isSupabaseAvailable() && supabase) {
@@ -394,11 +395,12 @@ export const financialReportService = {
         const paid = paidForReg(r, paymentsByReg);
         const balance = Math.max(0, total - paid);
         if (balance <= 0) return;
-        // Anchor date = first event date from the registration-anchored helper.
-        // No created_at fallback — skip the row if we can't anchor it to a real billing event.
+        // Anchor date = first event date from the registration-anchored helper,
+        // falling back to converted_to_invoice_at, then created_at.
         const eventDates = getRegistrationEventDates(r);
-        const refDate = eventDates[0] || (r.converted_to_invoice_at ? parseISO(r.converted_to_invoice_at) : null);
-        if (!refDate) return;
+        const refDate = eventDates[0]
+          || (r.converted_to_invoice_at ? parseISO(r.converted_to_invoice_at) : null)
+          || (r.created_at ? parseISO(r.created_at) : today);
         const daysOverdue = differenceInDays(today, refDate);
         const bucket = bucketize(daysOverdue);
         const childName = Array.isArray(r.children) && r.children[0]?.childName ? r.children[0].childName : '';
@@ -418,11 +420,43 @@ export const financialReportService = {
           daysOverdue: Math.max(0, daysOverdue),
           agingBucket: bucket,
           source: 'collection' as const,
-          // Stash the full event-date set for window filtering below
           _eventDates: eventDates,
         } as any);
+        seenRegIds.add(r.id);
+      });
+
+      // Legacy / manual action items not already covered above
+      const { data: collections } = await (supabase as any)
+        .from('accounts_action_items')
+        .select('id, registration_id, parent_name, child_name, email, phone, amount_due, amount_paid, created_at, camp_type')
+        .eq('status', 'pending');
+      ((collections || []) as any[]).forEach((c: any) => {
+        if (c.registration_id && seenRegIds.has(c.registration_id)) return;
+        const balance = Number(c.amount_due || 0) - Number(c.amount_paid || 0);
+        if (balance <= 0) return;
+        const created = c.created_at ? parseISO(c.created_at) : today;
+        const daysOverdue = differenceInDays(today, created);
+        const bucket = bucketize(daysOverdue);
+        collectionItems.push({
+          invoiceId: c.id,
+          invoiceNumber: `COLL-${String(c.id).slice(0, 8)}`,
+          customerName: c.parent_name || c.child_name || 'Unknown',
+          customerEmail: c.email || '',
+          customerPhone: c.phone || '',
+          childName: c.child_name || '',
+          activityName: c.camp_type || '',
+          referenceId: c.registration_id || c.id,
+          totalAmount: Number(c.amount_due || 0),
+          paidAmount: Number(c.amount_paid || 0),
+          balanceDue: balance,
+          dueDate: c.created_at || today.toISOString(),
+          daysOverdue: Math.max(0, daysOverdue),
+          agingBucket: bucket,
+          source: 'collection' as const,
+        });
       });
     }
+
 
 
     // ---- 3) Combine + apply activity filter
