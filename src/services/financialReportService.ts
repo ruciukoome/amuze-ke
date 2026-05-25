@@ -436,6 +436,20 @@ export const financialReportService = {
     if (hasActivityFilter) {
       items = items.filter(it => itemMatchesActivity(it.activityName));
     }
+    // When an activity filter is on AND a date window is provided, also restrict
+    // AR Aging to receivables whose billing reference date falls inside the window.
+    // This makes AR Aging reconcilable with the Sales / P&L cards on the same screen.
+    if (hasActivityFilter && dateRange) {
+      items = items.filter(it => {
+        if (!it.dueDate) return false;
+        try {
+          const d = parseISO(it.dueDate);
+          return isWithinInterval(d, { start: dateRange.startDate, end: dateRange.endDate });
+        } catch {
+          return false;
+        }
+      });
+    }
     items.sort((a, b) => b.daysOverdue - a.daysOverdue);
 
     // Recompute attended-unpaid totals respecting the filter
