@@ -542,12 +542,14 @@ export const financialReportService = {
         paymentsAmount: 0,
         campRegistrations: 0,
         campRevenue: 0,
+        billedAmount: 0,
+        collectedAmount: 0,
         totalRevenue: 0,
       };
       currentDate = new Date(currentDate.getTime() + 24 * 60 * 60 * 1000);
     }
 
-    // Populate with invoice data
+    // 1) Manual invoices (from invoices table) — bucket by created_at
     invoices.forEach(inv => {
       const dateKey = format(parseISO(inv.created_at), 'yyyy-MM-dd');
       if (dailyData[dateKey]) {
@@ -556,8 +558,24 @@ export const financialReportService = {
       }
     });
 
-    // Populate with payment data — payments table is one source of revenue
+    // 2) System invoices/quotations from camp_registrations — bucket by BILLING EVENT date.
+    //    This matches the InvoiceManagement page and the "today's invoices" count in Camp
+    //    Registrations, so a registration created earlier but converted to an invoice today
+    //    (via check-in) lands in today, not its creation day.
     const campRegIds = new Set(campRegistrations.map(r => r.id));
+    campRegistrations.forEach(reg => {
+      const docType = (reg as any).billing_doc_type;
+      // Count invoices + paid (system-issued docs). Quotations are tracked separately below.
+      if (docType !== 'invoice' && docType !== 'paid') return;
+      const billDate = billingEventDate(reg);
+      if (!billDate) return;
+      const dateKey = format(billDate, 'yyyy-MM-dd');
+      if (!dailyData[dateKey]) return;
+      dailyData[dateKey].invoicesCreated++;
+      dailyData[dateKey].invoicesAmount += Number((reg as any).total_amount || 0);
+    });
+
+    // 3) Payments — collected revenue, bucket by payment_date
     const paymentLinkedRegIds = new Set<string>();
     payments.filter(p => p.status === 'completed').forEach(p => {
       const dateKey = format(parseISO(p.payment_date), 'yyyy-MM-dd');
@@ -567,29 +585,38 @@ export const financialReportService = {
       if (dailyData[dateKey]) {
         dailyData[dateKey].paymentsReceived++;
         dailyData[dateKey].paymentsAmount += Number(p.amount);
-        // Track camp-linked payments separately for breakdown
         if ((p.registration_id && campRegIds.has(p.registration_id)) || p.source === 'camp_registration') {
           dailyData[dateKey].campRevenue += Number(p.amount);
         }
       }
     });
 
-    // Track registration count, plus add paid-camp-registration revenue (matches Dashboard)
+    // 4) New registrations created that day (per-creation-date count) + paid-camp-reg
+    //    revenue without a payments row (matches Dashboard cash collected).
     campRegistrations.forEach(reg => {
-      const dateKey = format(parseISO(reg.created_at!), 'yyyy-MM-dd');
-      if (!dailyData[dateKey]) return;
-      dailyData[dateKey].campRegistrations++;
-      // Add paid registration revenue if not already represented in payments
+      if (!reg.created_at) return;
+      const createdKey = format(parseISO(reg.created_at), 'yyyy-MM-dd');
+      if (dailyData[createdKey]) {
+        dailyData[createdKey].campRegistrations++;
+      }
+      // Paid revenue collected via the registration itself (no payments row) — bucket by
+      // BILLING EVENT date so payment day matches what users see in Accounts.
       if ((reg as any).payment_status === 'paid' && !paymentLinkedRegIds.has(reg.id!)) {
+        const billDate = billingEventDate(reg);
+        if (!billDate) return;
+        const billKey = format(billDate, 'yyyy-MM-dd');
+        if (!dailyData[billKey]) return;
         const amt = Number((reg as any).total_amount || 0);
-        dailyData[dateKey].campRevenue += amt;
-        dailyData[dateKey].paymentsAmount += amt;
+        dailyData[billKey].campRevenue += amt;
+        dailyData[billKey].paymentsAmount += amt;
       }
     });
 
-    // Total revenue = payments amount + paid camp registrations (matches Dashboard)
+    // 5) Derived totals — billed vs collected. totalRevenue is now BILLED (matches card label).
     Object.values(dailyData).forEach(day => {
-      day.totalRevenue = day.paymentsAmount;
+      day.billedAmount = day.invoicesAmount;
+      day.collectedAmount = day.paymentsAmount;
+      day.totalRevenue = day.billedAmount;
     });
 
     return Object.values(dailyData).sort((a, b) => a.date.localeCompare(b.date));
