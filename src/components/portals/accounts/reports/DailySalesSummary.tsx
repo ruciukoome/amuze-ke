@@ -197,11 +197,11 @@ const DailySalesSummary: React.FC<Props> = ({ dateRange, activities }) => {
         </Card>
       </div>
 
-      {/* Revenue Trend Chart */}
+      {/* Billed vs Collected Trend */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Revenue Trend</CardTitle>
-          <CardDescription>Daily revenue breakdown over selected period</CardDescription>
+          <CardTitle className="text-base">Billed vs Collected Trend</CardTitle>
+          <CardDescription>Daily billed (invoices raised) compared with cash collected</CardDescription>
         </CardHeader>
         <CardContent>
           {chartData.length > 0 ? (
@@ -209,39 +209,51 @@ const DailySalesSummary: React.FC<Props> = ({ dateRange, activities }) => {
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={chartData}>
                   <defs>
-                    <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id="colorBilled" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
                       <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
                     </linearGradient>
+                    <linearGradient id="colorCollected" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="hsl(var(--accent))" stopOpacity={0.3}/>
+                      <stop offset="95%" stopColor="hsl(var(--accent))" stopOpacity={0}/>
+                    </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                  <XAxis 
-                    dataKey="displayDate" 
+                  <XAxis
+                    dataKey="displayDate"
                     tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
                     tickLine={{ stroke: 'hsl(var(--border))' }}
                     interval={Math.floor(chartData.length / 10)}
                   />
-                  <YAxis 
+                  <YAxis
                     tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`}
                     tick={{ fill: 'hsl(var(--muted-foreground))' }}
                     tickLine={{ stroke: 'hsl(var(--border))' }}
                   />
-                  <Tooltip 
+                  <Tooltip
                     formatter={(value: number, name: string) => [formatCurrency(value), name]}
                     labelFormatter={(label) => `Date: ${label}`}
-                    contentStyle={{ 
-                      backgroundColor: 'hsl(var(--background))', 
-                      border: '1px solid hsl(var(--border))' 
+                    contentStyle={{
+                      backgroundColor: 'hsl(var(--background))',
+                      border: '1px solid hsl(var(--border))'
                     }}
                   />
                   <Legend />
                   <Area
                     type="monotone"
-                    dataKey="totalRevenue"
-                    name="Total Revenue"
+                    dataKey="billedAmount"
+                    name="Billed"
                     stroke="hsl(var(--primary))"
                     fillOpacity={1}
-                    fill="url(#colorRevenue)"
+                    fill="url(#colorBilled)"
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="collectedAmount"
+                    name="Collected"
+                    stroke="hsl(var(--accent))"
+                    fillOpacity={1}
+                    fill="url(#colorCollected)"
                   />
                 </AreaChart>
               </ResponsiveContainer>
