@@ -896,12 +896,16 @@ export const financialReportService = {
       ensure(byActivity, label).actualRevenue += Number(p.amount);
     });
 
-    // Add paid camp registrations not yet linked to a payment row (matches Dashboard logic)
+    // Add paid camp registrations not yet linked to a payment row.
+    // Bucket by BILLING EVENT date (converted_to_invoice_at ?? created_at) — NOT
+    // created_at — so this matches P&L's "Collected" exactly. Previously this
+    // ignored the date window and summed every paid reg in the activity set,
+    // producing Activity P&L Actual = 111,350 vs P&L Collected = 89,350.
     campRegistrations.forEach(r => {
       if ((r as any).payment_status !== 'paid') return;
       if (paymentLinkedRegIds.has(r.id!)) return;
-      const created = r.created_at ? parseISO(r.created_at) : null;
-      if (!created || !isWithinInterval(created, { start: dateRange.startDate, end: dateRange.endDate })) return;
+      const billDate = billingEventDate(r);
+      if (!billDate || !isWithinInterval(billDate, { start: dateRange.startDate, end: dateRange.endDate })) return;
       const label = regActivityMap[r.id!] || 'Other';
       ensure(byActivity, label).actualRevenue += Number((r as any).total_amount || 0);
     });
