@@ -579,14 +579,19 @@ export const financialReportService = {
       dailyData[dateKey].invoicesAmount += Number((reg as any).total_amount || 0);
     });
 
-    // 3) Payments — collected revenue, bucket by payment_date
+    // 3) Payments — collected revenue, bucket by payment_date.
+    // IMPORTANT: only count a reg as "payment-linked" when its payment falls in the
+    // selected window. Otherwise a paid reg whose payment is outside the window is
+    // both excluded here AND from the paid-reg fallback below, under-counting Sales
+    // Collected vs P&L Collected (the bug behind "109,350 vs 89,350").
     const paymentLinkedRegIds = new Set<string>();
     payments.filter(p => p.status === 'completed').forEach(p => {
       const dateKey = format(parseISO(p.payment_date), 'yyyy-MM-dd');
-      if (p.registration_id && campRegIds.has(p.registration_id)) {
+      const inWindow = !!dailyData[dateKey];
+      if (inWindow && p.registration_id && campRegIds.has(p.registration_id)) {
         paymentLinkedRegIds.add(p.registration_id);
       }
-      if (dailyData[dateKey]) {
+      if (inWindow) {
         dailyData[dateKey].paymentsReceived++;
         dailyData[dateKey].paymentsAmount += Number(p.amount);
         if ((p.registration_id && campRegIds.has(p.registration_id)) || p.source === 'camp_registration') {
