@@ -1,81 +1,34 @@
-## Diagnosis
+I found four likely root causes to address together:
 
-All three variances (Camp Registrations "today's invoices", Sales page, P&L page) share one root cause: each page picks a different date column to decide what belongs to "today".
+1. **Paid clients still show as unpaid / receipt not recognized**
+   - The Paystack verification and webhook currently update `payment_status`, but do not fully sync `billing_doc_type`, `invoice_number`, `converted_to_invoice_at`, or make payment inserts robust against duplicate/partial payment constraints.
+   - I will make Paystack verification/webhook reconciliation idempotent and ensure a successful full payment always changes the camp registration to `paid`, records the completed payment, and marks the billing document as `paid`.
 
-### 1. Camp Registrations "today: 15 invoices" vs Attendance "25"
+2. **Register & Pay sometimes behaves like Register Only**
+   - Some forms still have a placeholder “payment integration coming soon” path, and the payment button relies on async React state (`submitType`) which can race and submit as `register`.
+   - I will make the clicked button pass the action directly into submission (`register` vs `pay`) and wire camp payment redirection consistently where Paystack is expected. If Paystack cannot open, the user will get a clear payment-start failure, not a false “paid”/quotation flow.
 
-`AllRegistrationsTab` filters by `camp_registrations.created_at`. So "today + doc type = invoice" only returns registrations **created** today that happen to be invoices.
-The Attendance / Daily Operations view lists today's check-ins, and each check-in converts the registration's `billing_doc_type` from `quotation` → `invoice` (setting `converted_to_invoice_at = now()`). Most of those registrations were created on earlier days, so they don't appear in "today" on All Registrations even though their invoice was effectively raised today. Also: attendance is per-child, invoices are per-registration — so even the same set produces different counts (e.g. 15 invoices ↔ 25 children).
+3. **Two children paid, but only one child visible for attendance**
+   - Attendance only shows children whose `selectedDates` includes the selected attendance date. In the screenshot, one child has `2026-06-02`, while the other has `2026-05-25`, so only the child expected on the selected day appears.
+   - I will improve the attendance view so staff can see when a registration has other children on other dates, and avoid confusion by adding a clear “other registered children/dates” indicator or fallback search result when a parent/registration is searched.
 
-### 2. Sales page (Daily Sales Summary) inaccurate
+4. **“Failed to load registrations” / errors when several staff log in and check in/register children**
+   - Attendance currently loads all active registrations, then all attendance rows for those IDs in one `.in(...)` call. This can fail when the ID list gets large or concurrent staff actions increase load.
+   - I will make the attendance loading resilient by narrowing the query to the selected date where possible, chunking large attendance lookups, adding safer error messages, and preventing duplicate check-in conflicts from breaking the whole workflow.
 
-In `financialReportService.generateDailySalesSummary()`:
-- **"Invoices" column** only counts rows from the `invoices` table by `inv.created_at`. **System-generated invoices** (from `camp_registrations` where `billing_doc_type='invoice'`) — the exact same rows that show up in InvoiceManagement and the user's "15 today" count — are **never counted**.
-- **"Camp Regs" column** is bucketed by `reg.created_at`. A registration created yesterday but checked-in / billed today is attributed to yesterday.
-- **"Total Revenue" card** is set to `day.paymentsAmount` (collected only), but the card label reads "Total Revenue" and the description shows a trend — users read it as billed sales, not cash collected. That mislabel is the main "inaccurate data" complaint.
-- Result: Sales page understates today's invoiced sales and uses a misleading label.
+**Files I expect to update**
+- `src/components/forms/HolidayCampForm.tsx`
+- `src/components/forms/LittleForestProgram.tsx`
+- possibly `src/components/forms/DayCampsProgram.tsx` if it is still accessible despite Day Camps being hidden
+- `src/components/portals/admin/camp/AttendanceMarkingTab.tsx`
+- `src/services/attendanceService.ts`
+- `src/services/campRegistrationService.ts`
+- `supabase/functions/paystack-verify/index.ts`
+- `supabase/functions/paystack-webhook/index.ts`
+- a new database migration if needed for payment idempotency, attendance uniqueness, or safer reconciliation
 
-### 3. P&L "today" inaccurate
-
-`generateProfitLoss()`:
-- `unpaidCampPending` and `paidCampRegRevenue` both filter `r.created_at` within range — so a registration whose invoice was raised today (via check-in) but was created earlier is excluded from today's pending.
-- `totalRevenue = collected + pendingCollection` shares the same blind spot → understated.
-
-## Plan
-
-### A. Add a billing-event-date helper (single source of truth)
-
-Add one helper in `financialReportService.ts`:
-```
-billingEventDate(reg) = reg.converted_to_invoice_at ?? reg.created_at
-```
-Every "today's invoice/sale" check below uses it. No DB change — `converted_to_invoice_at` already exists (migration `20260513_quotes_vs_invoices.sql`).
-
-### B. Fix the Sales page (`generateDailySalesSummary` + `DailySalesSummary.tsx`)
-
-In `financialReportService.generateDailySalesSummary`:
-
-1. **Add system invoices**: for every `campRegistrations` row whose `billing_doc_type IN ('invoice','paid')`, bucket by `billingEventDate(reg)` and add to `invoicesCreated++`, `invoicesAmount += total_amount`. Keep manual invoices as today (also bucket by `inv.created_at`).
-2. **Camp Regs column** stays per-creation-date (it's literally "registrations created that day"), but rename to "New Registrations" in the table header to make that clear.
-3. **Stop overwriting `totalRevenue = paymentsAmount`**. Replace with two separate measures per day:
-   - `billedAmount = invoicesAmount (manual + system) + quotationAmount (new quotes raised that day)`
-   - `collectedAmount = paymentsAmount + paid-camp-reg revenue (matches Dashboard, already computed)`
-4. Extend `DailySalesData` interface with `billedAmount` and `collectedAmount`. Keep `totalRevenue` for backward-compat but set it to `billedAmount` (matches the card label).
-
-In `DailySalesSummary.tsx`:
-
-5. Rename the four cards so labels match what they actually show:
-   - **Total Billed** = sum of `billedAmount` (with a tooltip: "Invoices + quotations raised in this period").
-   - **Collected** = sum of `collectedAmount` (replaces "Payments Collected").
-   - **New Registrations** = `campRegistrations` count + `campRevenue` value (clarify wording).
-   - **Daily Average** stays, but average over `billedAmount`.
-6. Update the table header from "Invoices" → "Invoices Raised" and show combined system+manual count per day. Add a "Quotations" column (optional, behind feature parity with P&L) — or surface it inside the existing Invoices column with a tooltip breakdown.
-7. Update the Area chart legend/series from "Total Revenue" to "Billed" so it matches the card; keep payments and camp-revenue lines on the comparison chart.
-
-### C. Fix the P&L page
-
-In `generateProfitLoss`:
-
-1. Switch `unpaidCampPending` filter from `created_at within range` to `billingEventDate(reg) within range`, with the same status guards.
-2. Same swap for the `paidCampRegRevenue` branch (paid registrations without a payments row).
-3. Redefine the three numbers so they always tie out:
-   - **Total Revenue (Billed)** = sum of `total_amount` for every camp registration whose `billing_doc_type IN ('invoice','quotation','paid')` AND `billingEventDate ∈ range` + every manual invoice with `created_at ∈ range`.
-   - **Collected** = sum of completed payments with `payment_date ∈ range`.
-   - **Pending Collection** = Total − Collected, clamped per-item ≥ 0 (so partial payments still count correctly).
-4. Update card subtitles in `ProfitLossStatement.tsx` ("billed in period", "received in period", "still owed on items billed in period") and the CSV/PDF labels.
-
-### D. Make Camp Registrations "today" match Accounts
-
-In `AllRegistrationsTab.tsx`:
-1. When `docTypeFilter === 'invoice'` and a date range is set, load with a broader range and client-side filter by `converted_to_invoice_at` (fallback `created_at`).
-2. When `docTypeFilter === 'quotation'`, keep `created_at`. When `'paid'`, use `converted_to_invoice_at` (fallback `created_at`).
-3. Add a small "Today: X invoices · Y children · KES Z outstanding" summary chip at the top, computed from the same query so the number visibly ties to InvoiceManagement, Accounts P&L, and the Sales page.
-
-### Files to edit
-
-- `src/services/financialReportService.ts` — add `billingEventDate` helper; fix `generateDailySalesSummary` and `generateProfitLoss`; extend `DailySalesData`; update CSV/PDF labels.
-- `src/components/portals/accounts/reports/DailySalesSummary.tsx` — relabel cards, add billed vs collected, table header tweaks.
-- `src/components/portals/accounts/reports/ProfitLossStatement.tsx` — card subtitles only.
-- `src/components/portals/admin/camp/AllRegistrationsTab.tsx` — date-field swap per docType + summary chip.
-
-No DB migration. No theme/layout changes.
+**Validation after implementation**
+- Confirm Pay Now opens Paystack from the registration form instead of falling back to Register Only.
+- Confirm a verified payment updates registration status to `paid` and records a completed payment without duplicates.
+- Confirm attendance can load without the “Failed to load registrations” toast under larger datasets.
+- Confirm staff can identify all children under the same registration, even when not all are expected on the selected date.
