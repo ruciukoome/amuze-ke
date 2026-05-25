@@ -234,8 +234,10 @@ export const financialReportService = {
     const totalExpenses = Object.values(expensesByCategory).reduce((sum, val) => sum + val, 0);
     const collected = paymentRevenue + paidCampRegRevenue;
 
-    // -- Pending Collection: outstanding balances for invoices/registrations BILLED in the period --
-    // Sum of payments per registration (any status, any date) to derive accurate balance
+    // -- Pending Collection: ONLY invoices that are not yet fully paid.
+    // Quotations are excluded (they are not yet a receivable). This makes the
+    // Pending Collection figure match the Camp Registrations page filtered by
+    // Doc Type = Invoice + Payment Status ≠ Paid.
     const allPaymentsByReg: Record<string, number> = {};
     payments.forEach(p => {
       if (p.registration_id && p.status === 'completed') {
@@ -245,6 +247,8 @@ export const financialReportService = {
 
     const unpaidCampPending = campRegistrations
       .filter(r => {
+        const docType = (r as any).billing_doc_type;
+        if (docType !== 'invoice') return false; // exclude quotations & paid
         if ((r as any).payment_status === 'paid') return false;
         if ((r as any).status === 'cancelled') return false;
         const billDate = billingEventDate(r);
