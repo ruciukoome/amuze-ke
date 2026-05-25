@@ -439,7 +439,28 @@ export const AttendanceMarkingTab: React.FC = () => {
                           <div className="text-xs text-muted-foreground">{item.registration.phone ? item.registration.phone.slice(0, 4) + '****' + item.registration.phone.slice(-2) : '-'}</div>
                         </div>
                       </TableCell>
-                      <TableCell className="font-medium">{item.child.childName}</TableCell>
+                      <TableCell className="font-medium">
+                        <div>{item.child.childName}</div>
+                        {(() => {
+                          const siblings = (item.registration.children || []).filter(
+                            c => c.childName !== item.child.childName
+                          );
+                          const otherToday = siblings.filter(c => (c.selectedDates || []).includes(selectedDate));
+                          const otherOtherDays = siblings.filter(c => !(c.selectedDates || []).includes(selectedDate));
+                          if (siblings.length === 0) return null;
+                          const parts: string[] = [];
+                          if (otherToday.length) parts.push(`${otherToday.length} sibling${otherToday.length > 1 ? 's' : ''} today`);
+                          if (otherOtherDays.length) {
+                            const names = otherOtherDays.map(c => c.childName).join(', ');
+                            parts.push(`${otherOtherDays.length} on other date(s): ${names}`);
+                          }
+                          return (
+                            <div className="text-[10px] text-muted-foreground mt-0.5" title={siblings.map(s => `${s.childName}: ${(s.selectedDates || []).join(', ')}`).join('\n')}>
+                              {parts.join(' · ')}
+                            </div>
+                          );
+                        })()}
+                      </TableCell>
                       <TableCell>{item.child.ageRange}</TableCell>
                       <TableCell>
                         <Badge variant={item.session === 'full' ? 'default' : 'outline'}>
