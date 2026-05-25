@@ -63,7 +63,8 @@ const DailySalesSummary: React.FC<Props> = ({ dateRange, activities }) => {
   // Calculate totals
   const totals = data.reduce(
     (acc, day) => ({
-      totalRevenue: acc.totalRevenue + day.totalRevenue,
+      billedAmount: acc.billedAmount + day.billedAmount,
+      collectedAmount: acc.collectedAmount + day.collectedAmount,
       paymentsAmount: acc.paymentsAmount + day.paymentsAmount,
       paymentsReceived: acc.paymentsReceived + day.paymentsReceived,
       campRevenue: acc.campRevenue + day.campRevenue,
@@ -71,18 +72,18 @@ const DailySalesSummary: React.FC<Props> = ({ dateRange, activities }) => {
       invoicesAmount: acc.invoicesAmount + day.invoicesAmount,
       invoicesCreated: acc.invoicesCreated + day.invoicesCreated,
     }),
-    { totalRevenue: 0, paymentsAmount: 0, paymentsReceived: 0, campRevenue: 0, campRegistrations: 0, invoicesAmount: 0, invoicesCreated: 0 }
+    { billedAmount: 0, collectedAmount: 0, paymentsAmount: 0, paymentsReceived: 0, campRevenue: 0, campRegistrations: 0, invoicesAmount: 0, invoicesCreated: 0 }
   );
 
-  // Calculate daily average
-  const daysWithData = data.filter(d => d.totalRevenue > 0).length;
-  const avgDailyRevenue = daysWithData > 0 ? totals.totalRevenue / daysWithData : 0;
+  // Calculate daily average over BILLED amount (matches the Total Billed card)
+  const daysWithData = data.filter(d => d.billedAmount > 0).length;
+  const avgDailyBilled = daysWithData > 0 ? totals.billedAmount / daysWithData : 0;
 
-  // Find trend (compare first half to second half)
+  // Trend over billed amount (first half vs second half)
   const halfIndex = Math.floor(data.length / 2);
-  const firstHalfRevenue = data.slice(0, halfIndex).reduce((sum, d) => sum + d.totalRevenue, 0);
-  const secondHalfRevenue = data.slice(halfIndex).reduce((sum, d) => sum + d.totalRevenue, 0);
-  const trend = firstHalfRevenue > 0 ? ((secondHalfRevenue - firstHalfRevenue) / firstHalfRevenue) * 100 : 0;
+  const firstHalfBilled = data.slice(0, halfIndex).reduce((sum, d) => sum + d.billedAmount, 0);
+  const secondHalfBilled = data.slice(halfIndex).reduce((sum, d) => sum + d.billedAmount, 0);
+  const trend = firstHalfBilled > 0 ? ((secondHalfBilled - firstHalfBilled) / firstHalfBilled) * 100 : 0;
 
   // Format chart data for better display
   const chartData = data.map(d => ({
