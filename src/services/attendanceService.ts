@@ -103,6 +103,9 @@ export const attendanceService = {
 
     if (error) throw error;
 
+    // Promote quotation → invoice (idempotent client fallback for DB trigger)
+    await promoteRegistrationToInvoiceIfNeeded(registrationId);
+
     // Optionally send notification
     if (sendNotification) {
       sendAttendanceNotification(registrationId, childName, 'check-in', notes);
@@ -126,6 +129,8 @@ export const attendanceService = {
       .single();
 
     if (error) throw error;
+
+    await promoteRegistrationToInvoiceIfNeeded(registrationId);
 
     if (sendNotification) {
       sendAttendanceNotification(registrationId, childName, 'check-in', notes);
