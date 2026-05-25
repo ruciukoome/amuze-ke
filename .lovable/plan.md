@@ -1,94 +1,65 @@
-# Unify Quotation → Invoice Lifecycle & Cross-Page Date Filtering
+## Fix the three report inconsistencies + answer "where do I see today's sales?"
 
-## The core mismatch today
+All three bugs live in `src/services/financialReportService.ts`. No UI, schema, or Paystack changes.
 
-Different pages bucket the same registration by different dates, which is why your "15 vs 25" numbers, Sales report, and Pending Collection never agree:
+### Activity filter clarification (applies to every fix below)
 
+The activity filter is an **exact, specific label** — e.g. `"Mid-Term Camp (May/June)"`, not the generic `"Mid-Term"`. Every fix below must filter using the exact selected value(s) from `selectedActivities` (the same array `FinancialReports.tsx` passes into each report card). No fuzzy/prefix matching, no normalization that collapses `(May/June)` / `(Oct)` / `(Feb-March)` into one bucket. Whatever mapping the rest of the file already uses to go from a `camp_type` enum to its display label (e.g. `mid-term-may-june` ↔ `"Mid-Term Camp (May/June)"`) is the single source of truth — reuse it, do not re-implement it.
 
-| Page                             | What it filters by today                     | What you want                                                              |
-| -------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------- |
-| All Registrations (quotation)    | `created_at` (when booked)                   | **Expected attendance date** (a date in `selectedDates`) and `created_at`  |
-| All Registrations (invoice/paid) | `converted_to_invoice_at`                    | Same – keep                                                                |
-| Attendance tab                   | Selected `attendance_date` ∈ `selectedDates` | Same – keep                                                                |
-| Pending Collection (Accounts)    | Mix of `created_at` / payment_status         | **Expected attendance date** for quotes, billing date for invoices         |
-| Sales / P&L / AR Aging           | `created_at` or payment date                 | Standardize on billing-event date for invoices, attendance date for quotes |
+### 1. Activity P&L "Outstanding" ignores the activity filter
 
+`generatePotentialVsActual` (≈ lines 972–975) sums every row in `accounts_action_items` regardless of the selected activity. That is why Outstanding shows 959,833 for `"Mid-Term Camp (May/June)" + 25 May 2026` — it's the entire org's outstanding.
 
-Also, quote → invoice promotion on check-in is not happening consistently (no DB trigger guarantees it for unpaid attendees), and walk-in auto check-in exists in Ground tab but the resulting record is not always reflected as "invoice" in the All page filter.
+Fix: restrict `accounts_action_items` to `registration_id ∈ (camp_registrations filtered by the exact selected activity label(s) and the same date window the rest of the card uses)`. Join via `registration_id → camp_registrations.camp_type` and apply the exact-label filter — never widen `"Mid-Term Camp (May/June)"` to all mid-term variants.
 
-## Plan
+### 2. Activity P&L "Actual Collected" ignores the date range
 
-### 1. Make "expected date" the canonical bucket for quotations
+Lines ≈ 964–966 sum `total_amount` of every paid registration in the filtered activity set with no date check. That is why it shows 111,350 while P&L (same filter, same window) shows 89,350.
 
-Add a shared helper `getRegistrationEventDate(reg)` that returns:
+Fix:
+- Only count a registration if its billing-event date (`getRegistrationEventDates` in `src/utils/registrationDate.ts`) falls inside `dateRange`.
+- Sum `amount_paid` (not `total_amount`) so partial payments match P&L.
+- Activity filter still uses the exact selected label(s).
 
-- the first/relevant date in `selectedDates` for quotations,
-- `converted_to_invoice_at` for invoices,
-- payment date for paid registrations.
+### 3. Sales "Collected" (109,350) ≠ P&L "Collected" (89,350)
 
-Use it in:
+`generateDailySalesSummary` and `generateProfitLoss` use different in-window rules for the same paid registrations. P&L uses `payments.payment_date`; Sales falls back to `converted_to_invoice_at ?? created_at`, so a payment received today against a reg billed yesterday lands in different buckets.
 
-- `AllRegistrationsTab` date filter (replace `created_at` for quotation rows)
-- `financialReportService` Pending Collection, Sales, P&L, AR Aging
-- `DailySalesSummary`, `RevenueReport`, `ARAgingReport`, `ProfitLossStatement`, `ActivityProfitLoss`
-
-Result: filtering "today" on the All page returns the same set of children expected on the Attendance page for today.
-
-### 2. Promote quotation → invoice automatically on check-in
-
-Add/repair a DB trigger on `camp_attendance` INSERT:
-
-- If parent registration is not `paid`, set
-  - `billing_doc_type = 'invoice'`
-  - `invoice_number = 'INV-…'` (only if not already set)
-  - `converted_to_invoice_at = now()`
-
-Also do the same client-side fallback in `attendanceService.checkIn` / `checkInForDate` so the change is immediate even if the trigger is missing on prod.
-
-### 3. Walk-in registrations: guarantee auto check-in + invoice
-
-Ground/Quick walk-in already calls `checkInForDate`. Wrap that in the same promote-to-invoice logic from step 2 and ensure failures are surfaced (currently swallowed). Add a single transactional helper `registerAndCheckInWalkIn()` used by both `GroundRegistrationTab` and `QuickGroundRegistration` so behavior cannot drift.
-
-### 4. Pending Collection = invoices not fully paid
-
-Redefine in `financialReportService`:
-
+Fix: standardize both cards on the **payments-table rule** for Collected:
 ```
-pendingCollection = sum(total_amount - amount_paid)
-  where billing_doc_type = 'invoice' AND payment_status IN ('unpaid','partial')
+Collected = sum(payments.amount)
+  where payment_date ∈ window
+    AND payments.registration_id ∈ (regs matching the exact selected activity label(s))
 ```
+Keep **Sales Billed** (gross) on the billing-event-date rule. Label the two clearly so they can legitimately differ.
 
-Quotations are excluded (they are not yet a receivable). This matches what the Camp Registrations "Invoice (attended unpaid)" filter shows.
+### Shared helpers introduced inside the service
 
-### 5. Reports parity
+- Reuse `getRegistrationEventDates(reg)` for every "is this reg in the window?" check.
+- Add an internal `sumPaymentsInWindow(regIds, from, to)` — one query against `payments`, single source of truth for "Collected" across P&L, Sales, Revenue, and Activity P&L.
+- Reuse the existing activity-label ↔ `camp_type` mapping already in the service.
 
-- **Sales / Revenue**: use BILLING-EVENT date (`converted_to_invoice_at` for invoices/paid, attendance date if missing). Revenue = sum of `payments.amount` in window; Sales (gross) = sum of invoiced `total_amount` in window. Show both, clearly labeled, so "Total Sales" ≠ "Collected" no longer looks like a bug.
-- **AR Aging**: bucket by days since `converted_to_invoice_at`, only invoices with outstanding balance.
-- **P&L / Activity P&L**: revenue side already corrected last round; switch the date axis to the shared helper for consistency.
+### Validation after the fix
 
-### 6. Validation
+With filter = (`"Mid-Term Camp (May/June)"`, 25 May 2026):
 
-After implementation, confirm on a single day:
+- P&L Collected == Sales Collected == Revenue total
+- Activity P&L Actual Collected == P&L Collected
+- Activity P&L Outstanding == AR Aging total for the same exact label
+- Sales Billed ≥ Collected (difference = invoiced-today, not-yet-paid)
 
-- All page filter (today) child count == Attendance page (today) expected count
-- Pending Collection count == All page filter (Doc Type = Invoice, Status ≠ paid)
-- Sales (today) = sum of invoiced totals shown in All page (today)
-- Revenue (today) = sum of payments table for today
+---
 
-## Files to change
+## Where to look for "sales today"
 
-- `src/utils/registrationDate.ts` (new helper)
-- `src/components/portals/admin/camp/AllRegistrationsTab.tsx`
-- `src/components/portals/admin/camp/AttendanceMarkingTab.tsx`
-- `src/components/portals/admin/camp/GroundRegistrationTab.tsx`
-- `src/components/portals/admin/camp/QuickGroundRegistration.tsx`
-- `src/services/attendanceService.ts`
-- `src/services/campRegistrationService.ts`
-- `src/services/financialReportService.ts`
-- `src/components/portals/accounts/reports/{DailySalesSummary,RevenueReport,ARAgingReport,ProfitLossStatement,ActivityProfitLoss}.tsx`
-- New migration `public/supabase/migrations/20260526_promote_quote_to_invoice_on_checkin.sql`
+Set the date filter to **Today** in Accounts → Reports → **Sales**:
 
-## Out of scope
+| You want…                          | Card on Sales report                                            |
+| ---------------------------------- | --------------------------------------------------------------- |
+| Total sales today (pending + paid) | **Sales Billed** (every invoice + paid reg billed today)        |
+| Paid today only                    | **Collected** (= the Revenue card total for today)              |
+| Pending today only                 | **Outstanding** (= Billed − Collected for today)                |
 
-- No UI redesign; semantic tokens and layout untouched.
-- No changes to Paystack flow (already fixed last round).
+Cross-check the underlying list in Admin → Camp → **All Registrations**, filter date = Today.
+
+**Note:** "Pending Collection" on the Accounts dashboard is the **lifetime** AR figure (all unpaid invoices ever), not a daily number — that is intentional, because AR is a running balance. For today-only pending, use the Sales report's **Outstanding** card.
