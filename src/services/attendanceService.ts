@@ -56,7 +56,7 @@ async function sendAttendanceNotification(
 // already did it (idempotent — only updates rows still marked as quotations).
 async function promoteRegistrationToInvoiceIfNeeded(registrationId: string) {
   try {
-    const { data: reg } = await supabase
+    const { data: reg } = await (supabase as any)
       .from('camp_registrations')
       .select('id, billing_doc_type, payment_status, invoice_number, converted_to_invoice_at')
       .eq('id', registrationId)
@@ -71,7 +71,7 @@ async function promoteRegistrationToInvoiceIfNeeded(registrationId: string) {
     const rand = Math.random().toString(36).slice(2, 8).toUpperCase();
     const invoiceNumber = r.invoice_number || `INV-${time}-${rand}`;
 
-    await supabase
+    await (supabase as any)
       .from('camp_registrations')
       .update({
         billing_doc_type: 'invoice',
