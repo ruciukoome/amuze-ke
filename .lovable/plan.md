@@ -1,34 +1,94 @@
-I found four likely root causes to address together:
+# Unify Quotation → Invoice Lifecycle & Cross-Page Date Filtering
 
-1. **Paid clients still show as unpaid / receipt not recognized**
-   - The Paystack verification and webhook currently update `payment_status`, but do not fully sync `billing_doc_type`, `invoice_number`, `converted_to_invoice_at`, or make payment inserts robust against duplicate/partial payment constraints.
-   - I will make Paystack verification/webhook reconciliation idempotent and ensure a successful full payment always changes the camp registration to `paid`, records the completed payment, and marks the billing document as `paid`.
+## The core mismatch today
 
-2. **Register & Pay sometimes behaves like Register Only**
-   - Some forms still have a placeholder “payment integration coming soon” path, and the payment button relies on async React state (`submitType`) which can race and submit as `register`.
-   - I will make the clicked button pass the action directly into submission (`register` vs `pay`) and wire camp payment redirection consistently where Paystack is expected. If Paystack cannot open, the user will get a clear payment-start failure, not a false “paid”/quotation flow.
+Different pages bucket the same registration by different dates, which is why your "15 vs 25" numbers, Sales report, and Pending Collection never agree:
 
-3. **Two children paid, but only one child visible for attendance**
-   - Attendance only shows children whose `selectedDates` includes the selected attendance date. In the screenshot, one child has `2026-06-02`, while the other has `2026-05-25`, so only the child expected on the selected day appears.
-   - I will improve the attendance view so staff can see when a registration has other children on other dates, and avoid confusion by adding a clear “other registered children/dates” indicator or fallback search result when a parent/registration is searched.
 
-4. **“Failed to load registrations” / errors when several staff log in and check in/register children**
-   - Attendance currently loads all active registrations, then all attendance rows for those IDs in one `.in(...)` call. This can fail when the ID list gets large or concurrent staff actions increase load.
-   - I will make the attendance loading resilient by narrowing the query to the selected date where possible, chunking large attendance lookups, adding safer error messages, and preventing duplicate check-in conflicts from breaking the whole workflow.
+| Page                             | What it filters by today                     | What you want                                                              |
+| -------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------- |
+| All Registrations (quotation)    | `created_at` (when booked)                   | **Expected attendance date** (a date in `selectedDates`) and `created_at`  |
+| All Registrations (invoice/paid) | `converted_to_invoice_at`                    | Same – keep                                                                |
+| Attendance tab                   | Selected `attendance_date` ∈ `selectedDates` | Same – keep                                                                |
+| Pending Collection (Accounts)    | Mix of `created_at` / payment_status         | **Expected attendance date** for quotes, billing date for invoices         |
+| Sales / P&L / AR Aging           | `created_at` or payment date                 | Standardize on billing-event date for invoices, attendance date for quotes |
 
-**Files I expect to update**
-- `src/components/forms/HolidayCampForm.tsx`
-- `src/components/forms/LittleForestProgram.tsx`
-- possibly `src/components/forms/DayCampsProgram.tsx` if it is still accessible despite Day Camps being hidden
+
+Also, quote → invoice promotion on check-in is not happening consistently (no DB trigger guarantees it for unpaid attendees), and walk-in auto check-in exists in Ground tab but the resulting record is not always reflected as "invoice" in the All page filter.
+
+## Plan
+
+### 1. Make "expected date" the canonical bucket for quotations
+
+Add a shared helper `getRegistrationEventDate(reg)` that returns:
+
+- the first/relevant date in `selectedDates` for quotations,
+- `converted_to_invoice_at` for invoices,
+- payment date for paid registrations.
+
+Use it in:
+
+- `AllRegistrationsTab` date filter (replace `created_at` for quotation rows)
+- `financialReportService` Pending Collection, Sales, P&L, AR Aging
+- `DailySalesSummary`, `RevenueReport`, `ARAgingReport`, `ProfitLossStatement`, `ActivityProfitLoss`
+
+Result: filtering "today" on the All page returns the same set of children expected on the Attendance page for today.
+
+### 2. Promote quotation → invoice automatically on check-in
+
+Add/repair a DB trigger on `camp_attendance` INSERT:
+
+- If parent registration is not `paid`, set
+  - `billing_doc_type = 'invoice'`
+  - `invoice_number = 'INV-…'` (only if not already set)
+  - `converted_to_invoice_at = now()`
+
+Also do the same client-side fallback in `attendanceService.checkIn` / `checkInForDate` so the change is immediate even if the trigger is missing on prod.
+
+### 3. Walk-in registrations: guarantee auto check-in + invoice
+
+Ground/Quick walk-in already calls `checkInForDate`. Wrap that in the same promote-to-invoice logic from step 2 and ensure failures are surfaced (currently swallowed). Add a single transactional helper `registerAndCheckInWalkIn()` used by both `GroundRegistrationTab` and `QuickGroundRegistration` so behavior cannot drift.
+
+### 4. Pending Collection = invoices not fully paid
+
+Redefine in `financialReportService`:
+
+```
+pendingCollection = sum(total_amount - amount_paid)
+  where billing_doc_type = 'invoice' AND payment_status IN ('unpaid','partial')
+```
+
+Quotations are excluded (they are not yet a receivable). This matches what the Camp Registrations "Invoice (attended unpaid)" filter shows.
+
+### 5. Reports parity
+
+- **Sales / Revenue**: use BILLING-EVENT date (`converted_to_invoice_at` for invoices/paid, attendance date if missing). Revenue = sum of `payments.amount` in window; Sales (gross) = sum of invoiced `total_amount` in window. Show both, clearly labeled, so "Total Sales" ≠ "Collected" no longer looks like a bug.
+- **AR Aging**: bucket by days since `converted_to_invoice_at`, only invoices with outstanding balance.
+- **P&L / Activity P&L**: revenue side already corrected last round; switch the date axis to the shared helper for consistency.
+
+### 6. Validation
+
+After implementation, confirm on a single day:
+
+- All page filter (today) child count == Attendance page (today) expected count
+- Pending Collection count == All page filter (Doc Type = Invoice, Status ≠ paid)
+- Sales (today) = sum of invoiced totals shown in All page (today)
+- Revenue (today) = sum of payments table for today
+
+## Files to change
+
+- `src/utils/registrationDate.ts` (new helper)
+- `src/components/portals/admin/camp/AllRegistrationsTab.tsx`
 - `src/components/portals/admin/camp/AttendanceMarkingTab.tsx`
+- `src/components/portals/admin/camp/GroundRegistrationTab.tsx`
+- `src/components/portals/admin/camp/QuickGroundRegistration.tsx`
 - `src/services/attendanceService.ts`
 - `src/services/campRegistrationService.ts`
-- `supabase/functions/paystack-verify/index.ts`
-- `supabase/functions/paystack-webhook/index.ts`
-- a new database migration if needed for payment idempotency, attendance uniqueness, or safer reconciliation
+- `src/services/financialReportService.ts`
+- `src/components/portals/accounts/reports/{DailySalesSummary,RevenueReport,ARAgingReport,ProfitLossStatement,ActivityProfitLoss}.tsx`
+- New migration `public/supabase/migrations/20260526_promote_quote_to_invoice_on_checkin.sql`
 
-**Validation after implementation**
-- Confirm Pay Now opens Paystack from the registration form instead of falling back to Register Only.
-- Confirm a verified payment updates registration status to `paid` and records a completed payment without duplicates.
-- Confirm attendance can load without the “Failed to load registrations” toast under larger datasets.
-- Confirm staff can identify all children under the same registration, even when not all are expected on the selected date.
+## Out of scope
+
+- No UI redesign; semantic tokens and layout untouched.
+- No changes to Paystack flow (already fixed last round).
