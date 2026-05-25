@@ -249,10 +249,9 @@ export const financialReportService = {
       (sum, i) => sum + Number((i as any).amount_paid || 0), 0,
     );
 
-    // Pending Collection = AR Aging Total for the same window (single source of truth).
-    // This guarantees P&L Pending == AR Aging Total by construction.
-    const aging = await this.generateARAgingReport(activities, dateRange);
-    const pendingCollection = aging.total;
+    // Pending Collection = Total Billed in window − Collected in window
+    // (computed after campBilled below)
+
 
     // Other (non-camp) payments in window — breakdown only
     const otherPaymentRevenue = payments
