@@ -579,14 +579,19 @@ export const financialReportService = {
       dailyData[dateKey].invoicesAmount += Number((reg as any).total_amount || 0);
     });
 
-    // 3) Payments — collected revenue, bucket by payment_date
+    // 3) Payments — collected revenue, bucket by payment_date.
+    // IMPORTANT: only count a reg as "payment-linked" when its payment falls in the
+    // selected window. Otherwise a paid reg whose payment is outside the window is
+    // both excluded here AND from the paid-reg fallback below, under-counting Sales
+    // Collected vs P&L Collected (the bug behind "109,350 vs 89,350").
     const paymentLinkedRegIds = new Set<string>();
     payments.filter(p => p.status === 'completed').forEach(p => {
       const dateKey = format(parseISO(p.payment_date), 'yyyy-MM-dd');
-      if (p.registration_id && campRegIds.has(p.registration_id)) {
+      const inWindow = !!dailyData[dateKey];
+      if (inWindow && p.registration_id && campRegIds.has(p.registration_id)) {
         paymentLinkedRegIds.add(p.registration_id);
       }
-      if (dailyData[dateKey]) {
+      if (inWindow) {
         dailyData[dateKey].paymentsReceived++;
         dailyData[dateKey].paymentsAmount += Number(p.amount);
         if ((p.registration_id && campRegIds.has(p.registration_id)) || p.source === 'camp_registration') {
@@ -891,12 +896,16 @@ export const financialReportService = {
       ensure(byActivity, label).actualRevenue += Number(p.amount);
     });
 
-    // Add paid camp registrations not yet linked to a payment row (matches Dashboard logic)
+    // Add paid camp registrations not yet linked to a payment row.
+    // Bucket by BILLING EVENT date (converted_to_invoice_at ?? created_at) — NOT
+    // created_at — so this matches P&L's "Collected" exactly. Previously this
+    // ignored the date window and summed every paid reg in the activity set,
+    // producing Activity P&L Actual = 111,350 vs P&L Collected = 89,350.
     campRegistrations.forEach(r => {
       if ((r as any).payment_status !== 'paid') return;
       if (paymentLinkedRegIds.has(r.id!)) return;
-      const created = r.created_at ? parseISO(r.created_at) : null;
-      if (!created || !isWithinInterval(created, { start: dateRange.startDate, end: dateRange.endDate })) return;
+      const billDate = billingEventDate(r);
+      if (!billDate || !isWithinInterval(billDate, { start: dateRange.startDate, end: dateRange.endDate })) return;
       const label = regActivityMap[r.id!] || 'Other';
       ensure(byActivity, label).actualRevenue += Number((r as any).total_amount || 0);
     });
@@ -961,22 +970,44 @@ export const financialReportService = {
       linkedPayments.filter(p => p.registration_id).map(p => p.registration_id as string)
     );
     const paymentRevenue = linkedPayments.reduce((sum, p) => sum + Number(p.amount), 0);
+    // Paid regs whose payment isn't in the payments table: bucket by BILLING EVENT date
+    // (matches P&L). Previously this used no date filter at all → over-counted.
     const paidRegRevenue = campRegistrations
-      .filter(r => (r as any).payment_status === 'paid' && !paymentLinkedRegIds.has(r.id!))
+      .filter(r => {
+        if ((r as any).payment_status !== 'paid') return false;
+        if (paymentLinkedRegIds.has(r.id!)) return false;
+        const billDate = billingEventDate(r);
+        return billDate ? isWithinInterval(billDate, { start: dateRange.startDate, end: dateRange.endDate }) : false;
+      })
       .reduce((sum, r) => sum + Number(r.total_amount || 0), 0);
     const actualRevenue = paymentRevenue + paidRegRevenue;
 
-    // Outstanding = attended-but-unpaid from accounts_action_items (Dashboard source of truth)
+    // Outstanding = attended-but-unpaid from accounts_action_items.
+    // CRITICAL: restrict to the registrations matching the selected activity label
+    // (exact, e.g. "Mid-Term Camp (May/June)"). Previously this summed every
+    // pending action item across the org, ignoring the activity filter.
     let outstanding = 0;
     if (isSupabaseAvailable() && supabase) {
-      const { data: collections } = await supabase
-        .from('accounts_action_items' as any)
-        .select('amount_due, amount_paid')
-        .eq('status', 'pending');
-      outstanding = ((collections || []) as any[]).reduce(
-        (sum: number, c: any) => sum + (Number(c.amount_due || 0) - Number(c.amount_paid || 0)),
-        0
-      );
+      const hasFilter = !!(activities && activities.length > 0);
+      const filteredRegIds = campRegistrations.map(r => r.id).filter(Boolean) as string[];
+
+      if (hasFilter && filteredRegIds.length === 0) {
+        outstanding = 0;
+      } else {
+        let query: any = supabase
+          .from('accounts_action_items' as any)
+          .select('amount_due, amount_paid')
+          .eq('status', 'pending');
+        if (hasFilter) {
+          query = query.in('registration_id', filteredRegIds);
+        }
+        const { data: collections } = await query;
+        outstanding = ((collections || []) as any[]).reduce(
+          (sum: number, c: any) =>
+            sum + Math.max(0, Number(c.amount_due || 0) - Number(c.amount_paid || 0)),
+          0
+        );
+      }
     }
 
     const collectionRate = potentialRevenue > 0 ? (actualRevenue / potentialRevenue) * 100 : 0;
