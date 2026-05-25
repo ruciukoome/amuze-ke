@@ -219,42 +219,42 @@ export const financialReportService = {
              (e.status === 'approved' || e.status === 'paid');
     });
 
-    // --- Camp regs in window (single source of truth) ---
-    const inWindowRegs = regsInWindow(campRegistrations, dateRange)
-      .filter(r => (r as any).status !== 'cancelled');
-    const paymentsByReg = buildPaymentsByReg(payments);
-
-    // Camp Collected = sum of paid amount per reg in window
+    // --- Camp Collected (payment-date anchored — matches Sales exactly) ---
+    const campRegIds = new Set(campRegistrations.map(r => r.id));
+    const paymentLinkedRegIds = new Set<string>();
     let campCollected = 0;
-    let campPending = 0;
-    inWindowRegs.forEach(r => {
-      const total = Number((r as any).total_amount || 0);
-      const paid = paidForReg(r, paymentsByReg);
-      campCollected += paid;
-      // Pending only on regs that are formal invoices (not quotations) and not paid
-      const docType = (r as any).billing_doc_type;
-      const isInvoice = docType === 'invoice';
-      const isPaid = (r as any).payment_status === 'paid';
-      if (isInvoice && !isPaid) {
-        campPending += Math.max(0, total - paid);
-      }
+    payments.forEach(p => {
+      if (p.status !== 'completed') return;
+      const inWin = isWithinInterval(parseISO(p.payment_date), { start: dateRange.startDate, end: dateRange.endDate });
+      if (!inWin) return;
+      const isCamp = (p.registration_id && campRegIds.has(p.registration_id)) || p.source === 'camp_registration';
+      if (!isCamp) return;
+      campCollected += Number(p.amount || 0);
+      if (p.registration_id) paymentLinkedRegIds.add(p.registration_id);
+    });
+    // Fallback: paid camp regs with no payments row — bucket by billing date in window
+    campRegistrations.forEach(reg => {
+      if ((reg as any).status === 'cancelled') return;
+      if ((reg as any).payment_status !== 'paid') return;
+      if (paymentLinkedRegIds.has(reg.id!)) return;
+      const billDate = billingEventDate(reg);
+      if (!billDate) return;
+      if (!isWithinInterval(billDate, { start: dateRange.startDate, end: dateRange.endDate })) return;
+      campCollected += Number((reg as any).total_amount || 0);
     });
 
-    // Manual invoices revenue (reference) + pending
+    // Manual invoices revenue (reference) + collected
     const invoiceRevenue = filteredInvoices.reduce((sum, inv) => sum + Number(inv.total_amount), 0);
     const manualInvoiceCollected = filteredInvoices.reduce(
       (sum, i) => sum + Number((i as any).amount_paid || 0), 0,
     );
-    const manualInvoicePending = filteredInvoices
-      .filter(i => i.status !== 'paid' && i.status !== 'cancelled')
-      .reduce((sum, i) => {
-        const total = Number((i as any).total_amount || 0);
-        const paid = Number((i as any).amount_paid || 0);
-        return sum + Math.max(0, total - paid);
-      }, 0);
 
-    // Other (non-camp, non-manual-invoice) payments in window — kept for breakdown only
-    const campRegIds = new Set(campRegistrations.map(r => r.id));
+    // Pending Collection = AR Aging Total for the same window (single source of truth).
+    // This guarantees P&L Pending == AR Aging Total by construction.
+    const aging = await this.generateARAgingReport(activities, dateRange);
+    const pendingCollection = aging.total;
+
+    // Other (non-camp) payments in window — breakdown only
     const otherPaymentRevenue = payments
       .filter(p => {
         if (p.status !== 'completed') return false;
@@ -274,7 +274,6 @@ export const financialReportService = {
     const totalExpenses = Object.values(expensesByCategory).reduce((sum, val) => sum + val, 0);
 
     const collected = campCollected + manualInvoiceCollected;
-    const pendingCollection = campPending + manualInvoicePending;
     const totalRevenue = collected + pendingCollection;
 
     return {
