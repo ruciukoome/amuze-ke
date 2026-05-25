@@ -769,7 +769,7 @@ export const financialReportService = {
   },
 
   exportDailySalesToCSV(data: DailySalesData[], filename?: string) {
-    const headers = ['Date', 'Invoices Created', 'Invoice Amount', 'Payments', 'Payment Amount', 'Camp Registrations', 'Camp Revenue', 'Total Revenue'];
+    const headers = ['Date', 'Invoices Raised', 'Invoice Amount (Billed)', 'Payments Received', 'Collected Amount', 'New Registrations', 'Camp Collected', 'Total Billed', 'Total Collected'];
     const rows = data.map(day => [
       day.date,
       day.invoicesCreated.toString(),
@@ -778,7 +778,8 @@ export const financialReportService = {
       day.paymentsAmount.toFixed(2),
       day.campRegistrations.toString(),
       day.campRevenue.toFixed(2),
-      day.totalRevenue.toFixed(2),
+      day.billedAmount.toFixed(2),
+      day.collectedAmount.toFixed(2),
     ]);
 
     // Add totals
@@ -790,9 +791,10 @@ export const financialReportService = {
         paymentsAmount: acc.paymentsAmount + day.paymentsAmount,
         campRegistrations: acc.campRegistrations + day.campRegistrations,
         campRevenue: acc.campRevenue + day.campRevenue,
-        totalRevenue: acc.totalRevenue + day.totalRevenue,
+        billedAmount: acc.billedAmount + day.billedAmount,
+        collectedAmount: acc.collectedAmount + day.collectedAmount,
       }),
-      { invoicesCreated: 0, invoicesAmount: 0, paymentsReceived: 0, paymentsAmount: 0, campRegistrations: 0, campRevenue: 0, totalRevenue: 0 }
+      { invoicesCreated: 0, invoicesAmount: 0, paymentsReceived: 0, paymentsAmount: 0, campRegistrations: 0, campRevenue: 0, billedAmount: 0, collectedAmount: 0 }
     );
 
     rows.push([
@@ -803,7 +805,8 @@ export const financialReportService = {
       totals.paymentsAmount.toFixed(2),
       totals.campRegistrations.toString(),
       totals.campRevenue.toFixed(2),
-      totals.totalRevenue.toFixed(2),
+      totals.billedAmount.toFixed(2),
+      totals.collectedAmount.toFixed(2),
     ]);
 
     const csvContent = [headers.join(','), ...rows.map(row => row.map(cell => `"${cell}"`).join(','))].join('\n');
