@@ -20,6 +20,7 @@ import { RegistrationDetailsDialog } from './RegistrationDetailsDialog';
 import { exportService } from '@/services/exportService';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { registrationInDateWindow } from '@/utils/registrationDate';
 
 type DocType = 'quotation' | 'invoice' | 'paid';
 const deriveDocType = (reg: CampRegistration): DocType => {
@@ -59,14 +60,11 @@ export const AllRegistrationsTab: React.FC = () => {
       if (campTypeFilter !== 'all') filters.campType = campTypeFilter;
       if (paymentFilter !== 'all') filters.paymentStatus = paymentFilter;
 
-      // Date field depends on what user is filtering. For invoice/paid doc types, the
-      // relevant date is the BILLING EVENT (converted_to_invoice_at), not creation. We
-      // do that filter client-side so "today's invoices" matches Accounts / InvoiceManagement.
-      const useBillingDateFilter = docTypeFilter === 'invoice' || docTypeFilter === 'paid';
-      if (!useBillingDateFilter) {
-        if (dateFrom) filters.startDate = format(dateFrom, 'yyyy-MM-dd');
-        if (dateTo) filters.endDate = format(dateTo, 'yyyy-MM-dd');
-      }
+      // IMPORTANT: We always do the date filter client-side using
+      // `registrationInDateWindow` because the "event date" depends on doc type:
+      //   - quotations bucket by `children[*].selectedDates` (expected attendance day)
+      //   - invoices/paid bucket by `converted_to_invoice_at`
+      // This is what makes "today" on the All page match the Attendance page.
 
       let data = await campRegistrationService.getAllRegistrations(filters);
 
@@ -83,16 +81,8 @@ export const AllRegistrationsTab: React.FC = () => {
         data = data.filter(reg => deriveDocType(reg) === docTypeFilter);
       }
 
-      // Apply billing-event date window for invoice/paid
-      if (useBillingDateFilter && (dateFrom || dateTo)) {
-        const fromMs = dateFrom ? new Date(dateFrom).setHours(0, 0, 0, 0) : -Infinity;
-        const toMs = dateTo ? new Date(dateTo).setHours(23, 59, 59, 999) : Infinity;
-        data = data.filter(reg => {
-          const raw = (reg as any).converted_to_invoice_at || reg.created_at;
-          if (!raw) return false;
-          const t = new Date(raw).getTime();
-          return t >= fromMs && t <= toMs;
-        });
+      if (dateFrom || dateTo) {
+        data = data.filter(reg => registrationInDateWindow(reg, dateFrom, dateTo));
       }
 
       if (minAmount) {
