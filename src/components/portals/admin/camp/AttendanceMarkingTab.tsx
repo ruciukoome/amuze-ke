@@ -7,6 +7,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Search, CheckCircle, XCircle, Clock, QrCode, Calendar, Users, CalendarDays, Mail, Download, FileText } from 'lucide-react';
 import { campRegistrationService } from '@/services/campRegistrationService';
 import { attendanceService } from '@/services/attendanceService';
@@ -36,6 +46,8 @@ export const AttendanceMarkingTab: React.FC = () => {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [sendEmailNotifications, setSendEmailNotifications] = useState(false);
+  const [confirmCheckoutOpen, setConfirmCheckoutOpen] = useState(false);
+  const [pendingCheckout, setPendingCheckout] = useState<{ attendanceId: string; childName: string; registrationId: string } | null>(null);
 
   // Batch load attendance for all registrations on a date - eliminates N+1 queries.
   // Chunk the .in(...) lookup so that very large registration lists don't blow
@@ -209,7 +221,9 @@ export const AttendanceMarkingTab: React.FC = () => {
     }
   };
 
-  const handleCheckOut = async (attendanceId: string, childName: string, registrationId: string) => {
+  const handleCheckOut = async () => {
+    if (!pendingCheckout) return;
+    const { attendanceId, childName, registrationId } = pendingCheckout;
     try {
       const key = `${registrationId}-${childName}-${selectedDate}`;
       setAttendanceStatus(prev => ({
@@ -228,7 +242,15 @@ export const AttendanceMarkingTab: React.FC = () => {
       console.error('Error checking out:', error);
       toast.error('Failed to check out');
       loadRegistrations();
+    } finally {
+      setPendingCheckout(null);
+      setConfirmCheckoutOpen(false);
     }
+  };
+
+  const promptCheckOut = (attendanceId: string, childName: string, registrationId: string) => {
+    setPendingCheckout({ attendanceId, childName, registrationId });
+    setConfirmCheckoutOpen(true);
   };
 
   const handleQRScan = async (qrCodeData: string) => {
@@ -522,7 +544,7 @@ export const AttendanceMarkingTab: React.FC = () => {
                             Check In
                           </Button>
                         ) : !checkedOut ? (
-                          <Button size="sm" variant="outline" onClick={() => handleCheckOut(attendance.id, item.child.childName, item.registration.id!)}>
+                          <Button size="sm" variant="outline" onClick={() => promptCheckOut(attendance.id, item.child.childName, item.registration.id!)}>
                             Check Out
                           </Button>
                         ) : (
@@ -648,6 +670,21 @@ export const AttendanceMarkingTab: React.FC = () => {
       </Card>
 
       <QRScannerDialog open={scannerOpen} onClose={() => setScannerOpen(false)} onScanSuccess={handleQRScan} />
+
+      <AlertDialog open={confirmCheckoutOpen} onOpenChange={setConfirmCheckoutOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm Check-Out</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to check out <strong>{pendingCheckout?.childName}</strong>? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => { setPendingCheckout(null); }}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleCheckOut}>Check Out</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {loading ? (
         <div className="text-center py-8 text-muted-foreground">Loading attendance data...</div>
