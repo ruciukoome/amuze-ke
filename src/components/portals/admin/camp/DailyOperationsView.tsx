@@ -48,6 +48,8 @@ export const DailyOperationsView: React.FC = () => {
   const [attendanceStatus, setAttendanceStatus] = useState<Record<string, any>>({});
   const [scannerOpen, setScannerOpen] = useState(false);
   const [groundRegOpen, setGroundRegOpen] = useState(false);
+  const [confirmCheckoutOpen, setConfirmCheckoutOpen] = useState(false);
+  const [pendingCheckout, setPendingCheckout] = useState<{ attendanceId: string; childName: string; registrationId: string } | null>(null);
 
   const loadTodaysRegistrations = async () => {
     try {
