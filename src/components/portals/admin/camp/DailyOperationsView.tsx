@@ -157,10 +157,12 @@ export const DailyOperationsView: React.FC = () => {
     }
   };
 
-  const handleCheckOut = async (attendanceId: string, childName: string, registrationId: string) => {
+  const handleCheckOut = async () => {
+    if (!pendingCheckout) return;
+    const { attendanceId, childName, registrationId } = pendingCheckout;
     try {
       const key = `${registrationId}-${childName}`;
-      
+
       setAttendanceStatus(prev => ({
         ...prev,
         [key]: { ...prev[key], check_out_time: new Date().toISOString() }
@@ -168,14 +170,22 @@ export const DailyOperationsView: React.FC = () => {
 
       await attendanceService.checkOut(attendanceId);
       toast.success(`${childName} checked out`);
-      
+
       const attendance = await attendanceService.hasCheckedInToday(registrationId, childName);
       setAttendanceStatus(prev => ({ ...prev, [key]: attendance }));
     } catch (error) {
       console.error('Error checking out:', error);
       toast.error('Check-out failed');
       loadTodaysRegistrations();
+    } finally {
+      setPendingCheckout(null);
+      setConfirmCheckoutOpen(false);
     }
+  };
+
+  const promptCheckOut = (attendanceId: string, childName: string, registrationId: string) => {
+    setPendingCheckout({ attendanceId, childName, registrationId });
+    setConfirmCheckoutOpen(true);
   };
 
   const handleQuickPaymentUpdate = async (regId: string, newStatus: 'paid' | 'partial' | 'unpaid') => {
