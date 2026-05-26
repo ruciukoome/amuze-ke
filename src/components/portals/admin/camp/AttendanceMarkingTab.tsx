@@ -221,7 +221,9 @@ export const AttendanceMarkingTab: React.FC = () => {
     }
   };
 
-  const handleCheckOut = async (attendanceId: string, childName: string, registrationId: string) => {
+  const handleCheckOut = async () => {
+    if (!pendingCheckout) return;
+    const { attendanceId, childName, registrationId } = pendingCheckout;
     try {
       const key = `${registrationId}-${childName}-${selectedDate}`;
       setAttendanceStatus(prev => ({
@@ -240,7 +242,15 @@ export const AttendanceMarkingTab: React.FC = () => {
       console.error('Error checking out:', error);
       toast.error('Failed to check out');
       loadRegistrations();
+    } finally {
+      setPendingCheckout(null);
+      setConfirmCheckoutOpen(false);
     }
+  };
+
+  const promptCheckOut = (attendanceId: string, childName: string, registrationId: string) => {
+    setPendingCheckout({ attendanceId, childName, registrationId });
+    setConfirmCheckoutOpen(true);
   };
 
   const handleQRScan = async (qrCodeData: string) => {
