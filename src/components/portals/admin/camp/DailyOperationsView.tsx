@@ -490,7 +490,7 @@ export const DailyOperationsView: React.FC = () => {
                             <Button
                               size="sm"
                               variant="outline"
-                              onClick={() => handleCheckOut(attendance.id, child.childName, reg.id!)}
+                              onClick={() => promptCheckOut(attendance.id, child.childName, reg.id!)}
                             >
                               Check Out
                             </Button>
