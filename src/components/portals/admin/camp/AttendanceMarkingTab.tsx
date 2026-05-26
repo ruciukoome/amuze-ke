@@ -544,7 +544,7 @@ export const AttendanceMarkingTab: React.FC = () => {
                             Check In
                           </Button>
                         ) : !checkedOut ? (
-                          <Button size="sm" variant="outline" onClick={() => handleCheckOut(attendance.id, item.child.childName, item.registration.id!)}>
+                          <Button size="sm" variant="outline" onClick={() => promptCheckOut(attendance.id, item.child.childName, item.registration.id!)}>
                             Check Out
                           </Button>
                         ) : (
