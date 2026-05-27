@@ -1,119 +1,42 @@
-## Goal
+## Why the numbers don't match
 
-Fix Accounts → Reports so that:
+The two views answer **different questions** about the same date filter.
 
-1. **Today** and **Yesterday** appear above **Last 7 days** and apply full-day filtering.
-2. Figures no longer include payments / outstanding items from **deleted registrations or deleted invoices**.
-3. The confusing “miscellaneous / other” amounts caused by orphaned records disappear from report totals.
+**Attendance — "Wednesday, May 27, 2026"**
+- Iterates every registration's `children[*].selectedDates` and counts kids **booked to attend** on that day.
+- A child registered last week for today shows up here.
+- Result on screen: **Expected: 75** (children booked for today).
 
-## Root cause
+**Camp Analytics — "Today"**
+- Filters registrations by `reg.created_at` (when the booking was made, not when the child attends).
+- Counts registrations and their total `children` regardless of which day those kids are booked for.
+- Result on screen: **38 registrations / 53 children enrolled** (bookings created today).
 
-The report service currently loads:
+So the same "Today" filter is comparing apples (kids attending today) to oranges (bookings made today). The project already has a shared helper for this exact problem — `getRegistrationEventDates` / `registrationInDateWindow` in `src/utils/registrationDate.ts` — which the Attendance/Reports flows are supposed to use so every page agrees on which day a registration belongs to.
 
-- all invoices,
-- all payments,
-- all expenses,
-- all camp registrations,
-- some pending action items.
+## Fix
 
-But some report calculations count payments just because `source === 'camp_registration'`, even when the original `registration_id` no longer exists because that registration was deleted. That leaves orphan payments/action items in the report. Since the deleted registration is gone, the report can no longer resolve the activity/camp name, so those amounts appear as **Other / Miscellaneous** or inflate totals.
+Make Camp Analytics bucket by **event date** (the day the child is booked to attend) instead of `created_at`, so its totals match Attendance for the same window.
 
-## Implementation plan
+### `src/components/portals/admin/camp/CampReportsTab.tsx`
 
-### 1. Add Today / Yesterday to the Reports date picker
+1. Replace the inline `filterByDateRange` (which uses `reg.created_at`) with the shared helper:
+   - Import `registrationInDateWindow` and `getRegistrationEventDates` from `@/utils/registrationDate`.
+   - `filterByDateRange(regs, start, end)` → `regs.filter(r => registrationInDateWindow(r, start, end))`.
+   - This aligns the registration list with Attendance Marking.
 
-File: `src/components/portals/accounts/FinancialReports.tsx`
+2. Fix the **children count** so "X children enrolled" only counts children whose `selectedDates` fall inside the active window (matches Attendance's `Expected`). For registrations without `selectedDates` (legacy rows), fall back to counting all `children` only when the registration's `created_at` itself sits in the window — same fallback used by `getRegistrationEventDates`.
+   - New helper inside the file: `countChildrenInWindow(reg, start, end)`.
+   - Pass that count into the metrics instead of relying on `exportService.calculateSummary`'s `totalChildren`.
 
-- Add **Today** and **Yesterday** above **Last 7 days** in Quick Select.
-- Use full-day boundaries:
-  - Today: `startOfDay(today)` → `endOfDay(today)`
-  - Yesterday: `startOfDay(yesterday)` → `endOfDay(yesterday)`
-- Normalize custom calendar selections to full days too, so selecting 26 May – 27 May includes the entire 27th.
+3. Update the filter card copy from "Filter analytics by registration date" to "Filter analytics by **attendance date**" and tweak the "Current: 38 registrations (…)" subtitle to read "registrations booked for this period" so the meaning is explicit.
 
-### 2. Normalize date ranges inside the report service
+4. The "Total Registrations — 53 children enrolled" subtitle stays, but now the 53 will be the same as Attendance's Expected when the same date is chosen.
 
-File: `src/services/financialReportService.ts`
+No DB, RLS, services, or Attendance code changes — Attendance is already the source of truth and stays untouched. Only `CampReportsTab.tsx` is modified.
 
-Add a small internal helper so every report uses the same date window:
+### Verification after build
 
-```ts
-const normalizeDateRange = (range) => ({
-  startDate: startOfDay(range.startDate),
-  endDate: endOfDay(range.endDate),
-});
-```
-
-Apply this before P&L, Sales, Revenue, Activity P&L, AR Aging, and Expenses calculations.
-
-### 3. Exclude deleted-registration data from all report totals
-
-File: `src/services/financialReportService.ts`
-
-Create active ID sets after loading data:
-
-```ts
-activeRegistrationIds = non-cancelled camp_registrations ids
-activeInvoiceIds = non-cancelled invoice ids
-```
-
-Then filter payments before calculations:
-
-- Keep normal manual payments with no deleted parent.
-- Keep invoice payments only if `invoice_id` still exists and is not cancelled.
-- Keep camp-registration payments only if `registration_id` still exists and the registration is not cancelled.
-- Exclude orphaned camp payments where `source === 'camp_registration'` but the registration has been deleted.
-
-This prevents deleted records from contributing to:
-
-- P&L Collected
-- Sales Collected
-- Revenue Report totals
-- Activity P&L Actual Collected
-- charts, CSV exports, and PDF exports generated from those calculations
-
-### 4. Exclude deleted-registration action items from outstanding reports
-
-File: `src/services/financialReportService.ts`
-
-For AR Aging and Activity P&L outstanding:
-
-- Ignore `accounts_action_items` rows if they have a `registration_id` that no longer exists in active `camp_registrations`.
-- Continue showing valid pending collections linked to active registrations.
-
-This removes stale outstanding amounts left behind after a registration was deleted.
-
-### 5. Remove misleading “Other / Miscellaneous” activity buckets
-
-File: `src/services/financialReportService.ts`
-
-For activity breakdowns:
-
-- Do not classify deleted/orphaned registration payments as `Other`.
-- Only use `Other` for legitimate manual/unlinked payments that are not tied to a deleted camp record.
-- For camp-related reports, require a valid registration before assigning the amount to an activity.
-
-### 6. Make labels clearer so reports do not contradict each other
-
-Files:
-
-- `src/components/portals/accounts/reports/ProfitLossStatement.tsx`
-- `src/components/portals/accounts/reports/DailySalesSummary.tsx`
-- `src/components/portals/accounts/reports/RevenueReport.tsx`
-- `src/components/portals/accounts/reports/ActivityProfitLoss.tsx`
-- `src/components/portals/accounts/reports/ARAgingReport.tsx`
-
-Small wording-only updates, no design changes:
-
-- Sales “Collected” → clarify it means valid received payments in the selected period.
-- Revenue Report → clarify it excludes deleted/orphaned source records.
-- Activity P&L “Outstanding” → clarify it is valid active-registration outstanding only.
-- AR Aging → clarify totals exclude deleted registrations/invoices.
-
-## What will not change
-
-- No database migration.
-- No deletion of existing payment records.
-- No UI redesign.
-- No changes to colors, typography, layout, or design system.
-
-The fix only changes report filtering and explanatory labels so deleted source records stop affecting report numbers.
+- Pick "Today" in Camp Analytics → `Total Registrations` and `children enrolled` should match Attendance's `Expected` for today.
+- Pick a custom range covering several days → same alignment.
+- "All time" still works (no window → every registration counted, every child counted).

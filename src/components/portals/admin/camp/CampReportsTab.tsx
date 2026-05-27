@@ -17,6 +17,44 @@ import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { registrationInDateWindow } from '@/utils/registrationDate';
+import { parseLocalDate } from '@/utils/dateUtils';
+
+// Count children whose booked attendance dates (selectedDates) fall inside the
+// window. Mirrors AttendanceMarkingTab's "Expected" logic so totals agree.
+const countChildrenInWindow = (reg: CampRegistration, start?: Date, end?: Date): number => {
+  const children = Array.isArray((reg as any).children) ? (reg as any).children : [];
+  if (!start && !end) {
+    // No window → count every child on every registration.
+    return children.reduce((sum: number, c: any) => sum + 1, 0);
+  }
+  const fromMs = start ? startOfDay(start).getTime() : -Infinity;
+  const toMs = end ? endOfDay(end).getTime() : Infinity;
+
+  let total = 0;
+  let sawAnySelectedDates = false;
+  for (const c of children) {
+    const selected: string[] = Array.isArray(c?.selectedDates) ? c.selectedDates : [];
+    if (selected.length > 0) {
+      sawAnySelectedDates = true;
+      const inWindow = selected.some(d => {
+        if (typeof d !== 'string') return false;
+        const t = parseLocalDate(d).getTime();
+        return t >= fromMs && t <= toMs;
+      });
+      if (inWindow) total += 1;
+    }
+  }
+  // Legacy fallback: registration has no selectedDates anywhere → bucket by created_at
+  if (!sawAnySelectedDates) {
+    const createdMs = reg.created_at ? new Date(reg.created_at).getTime() : NaN;
+    if (!Number.isNaN(createdMs) && createdMs >= fromMs && createdMs <= toMs) {
+      return children.length;
+    }
+    return 0;
+  }
+  return total;
+};
 
 const COLORS = ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#14b8a6'];
 
@@ -32,7 +70,11 @@ interface PeriodMetrics {
   averagePerRegistration: number;
 }
 
-const calculatePeriodMetrics = (registrations: CampRegistration[]): PeriodMetrics => {
+const calculatePeriodMetrics = (
+  registrations: CampRegistration[],
+  start?: Date,
+  end?: Date,
+): PeriodMetrics => {
   if (registrations.length === 0) {
     return {
       totalRevenue: 0,
@@ -45,16 +87,23 @@ const calculatePeriodMetrics = (registrations: CampRegistration[]): PeriodMetric
     };
   }
   const summary = exportService.calculateSummary(registrations);
+  // Count children whose booked attendance dates fall in the window — keeps
+  // this in sync with AttendanceMarkingTab's "Expected" count.
+  const totalChildren = registrations.reduce(
+    (sum, reg) => sum + countChildrenInWindow(reg, start, end),
+    0,
+  );
   return {
     totalRevenue: summary?.totalRevenue || 0,
     totalRegistrations: summary?.totalRegistrations || 0,
-    totalChildren: summary?.totalChildren || 0,
+    totalChildren,
     paidRevenue: summary?.paidRevenue || 0,
     unpaidRevenue: summary?.unpaidRevenue || 0,
     partialRevenue: summary?.partialRevenue || 0,
     averagePerRegistration: summary?.averagePerRegistration || 0,
   };
 };
+
 
 const getPercentageChange = (current: number, previous: number): number => {
   if (previous === 0) return current > 0 ? 100 : 0;
@@ -156,17 +205,9 @@ export const CampReportsTab: React.FC = () => {
 
   const filterByDateRange = (regs: CampRegistration[], start?: Date, end?: Date) => {
     if (!start && !end) return regs;
-    const s = start ? startOfDay(start) : undefined;
-    const e = end ? endOfDay(end) : undefined;
-    return regs.filter(reg => {
-      const regDate = reg.created_at ? new Date(reg.created_at) : null;
-      if (!regDate) return false;
-      if (s && e) return isWithinInterval(regDate, { start: s, end: e });
-      if (s) return regDate >= s;
-      if (e) return regDate <= e;
-      return true;
-    });
+    return regs.filter(reg => registrationInDateWindow(reg, start, end));
   };
+
 
   const filteredRegistrations = useMemo(() => 
     filterByDateRange(registrations, startDate, endDate),
@@ -178,8 +219,8 @@ export const CampReportsTab: React.FC = () => {
     [registrations, previousPeriod]
   );
 
-  const currentMetrics = useMemo(() => calculatePeriodMetrics(filteredRegistrations), [filteredRegistrations]);
-  const previousMetrics = useMemo(() => calculatePeriodMetrics(previousRegistrations), [previousRegistrations]);
+  const currentMetrics = useMemo(() => calculatePeriodMetrics(filteredRegistrations, startDate, endDate), [filteredRegistrations, startDate, endDate]);
+  const previousMetrics = useMemo(() => calculatePeriodMetrics(previousRegistrations, previousPeriod.start, previousPeriod.end), [previousRegistrations, previousPeriod]);
 
   const summary = useMemo(() => {
     if (filteredRegistrations.length === 0) return null;
@@ -257,7 +298,7 @@ export const CampReportsTab: React.FC = () => {
             <Filter className="h-5 w-5" />
             Date Range Filter
           </CardTitle>
-          <CardDescription>Filter analytics by registration date</CardDescription>
+          <CardDescription>Filter analytics by attendance date (matches the Attendance page)</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-wrap gap-4 items-end">
@@ -323,12 +364,12 @@ export const CampReportsTab: React.FC = () => {
           {(startDate || endDate) && (
             <div className="mt-3 space-y-1">
               <div className="text-sm text-muted-foreground">
-                <span className="font-medium text-foreground">Current:</span> {filteredRegistrations.length} registrations
+                <span className="font-medium text-foreground">Current:</span> {filteredRegistrations.length} registrations booked for this period
                 {startDate && endDate && ` (${format(startDate, "MMM d")} - ${format(endDate, "MMM d, yyyy")})`}
               </div>
               {canShowComparison && previousPeriod.start && previousPeriod.end && (
                 <div className="text-sm text-muted-foreground">
-                  <span className="font-medium text-foreground">Previous:</span> {previousRegistrations.length} registrations
+                  <span className="font-medium text-foreground">Previous:</span> {previousRegistrations.length} registrations booked for the previous period
                   {` (${format(previousPeriod.start, "MMM d")} - ${format(previousPeriod.end, "MMM d, yyyy")})`}
                 </div>
               )}
