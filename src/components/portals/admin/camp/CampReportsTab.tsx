@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { format, startOfMonth, endOfMonth, subMonths, startOfYear, endOfYear, isWithinInterval, subDays, differenceInDays } from 'date-fns';
+import { format, startOfDay, endOfDay, startOfMonth, endOfMonth, subMonths, startOfYear, endOfYear, isWithinInterval, subDays, differenceInDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
@@ -20,7 +20,7 @@ import { Label } from '@/components/ui/label';
 
 const COLORS = ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#14b8a6'];
 
-type DatePreset = 'all' | 'this-month' | 'last-month' | 'last-3-months' | 'this-year' | 'custom';
+type DatePreset = 'all' | 'today' | 'yesterday' | 'this-month' | 'last-month' | 'last-3-months' | 'this-year' | 'custom';
 
 interface PeriodMetrics {
   totalRevenue: number;
@@ -87,7 +87,7 @@ const ChangeIndicator: React.FC<{ current: number; previous: number }> = ({ curr
 export const CampReportsTab: React.FC = () => {
   const [registrations, setRegistrations] = useState<CampRegistration[]>([]);
   const [loading, setLoading] = useState(true);
-  const [datePreset, setDatePreset] = useState<DatePreset>('all');
+  const [datePreset, setDatePreset] = useState<DatePreset>('today');
   const [startDate, setStartDate] = useState<Date | undefined>();
   const [endDate, setEndDate] = useState<Date | undefined>();
   const [showComparison, setShowComparison] = useState(true);
@@ -112,22 +112,32 @@ export const CampReportsTab: React.FC = () => {
   useEffect(() => {
     const now = new Date();
     switch (datePreset) {
+      case 'today':
+        setStartDate(startOfDay(now));
+        setEndDate(endOfDay(now));
+        break;
+      case 'yesterday': {
+        const y = subDays(now, 1);
+        setStartDate(startOfDay(y));
+        setEndDate(endOfDay(y));
+        break;
+      }
       case 'this-month':
         setStartDate(startOfMonth(now));
-        setEndDate(endOfMonth(now));
+        setEndDate(endOfDay(endOfMonth(now)));
         break;
       case 'last-month':
         const lastMonth = subMonths(now, 1);
         setStartDate(startOfMonth(lastMonth));
-        setEndDate(endOfMonth(lastMonth));
+        setEndDate(endOfDay(endOfMonth(lastMonth)));
         break;
       case 'last-3-months':
         setStartDate(startOfMonth(subMonths(now, 2)));
-        setEndDate(endOfMonth(now));
+        setEndDate(endOfDay(endOfMonth(now)));
         break;
       case 'this-year':
         setStartDate(startOfYear(now));
-        setEndDate(endOfYear(now));
+        setEndDate(endOfDay(endOfYear(now)));
         break;
       case 'all':
         setStartDate(undefined);
@@ -146,12 +156,14 @@ export const CampReportsTab: React.FC = () => {
 
   const filterByDateRange = (regs: CampRegistration[], start?: Date, end?: Date) => {
     if (!start && !end) return regs;
+    const s = start ? startOfDay(start) : undefined;
+    const e = end ? endOfDay(end) : undefined;
     return regs.filter(reg => {
       const regDate = reg.created_at ? new Date(reg.created_at) : null;
       if (!regDate) return false;
-      if (start && end) return isWithinInterval(regDate, { start, end });
-      if (start) return regDate >= start;
-      if (end) return regDate <= end;
+      if (s && e) return isWithinInterval(regDate, { start: s, end: e });
+      if (s) return regDate >= s;
+      if (e) return regDate <= e;
       return true;
     });
   };
@@ -257,6 +269,8 @@ export const CampReportsTab: React.FC = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Time</SelectItem>
+                  <SelectItem value="today">Today</SelectItem>
+                  <SelectItem value="yesterday">Yesterday</SelectItem>
                   <SelectItem value="this-month">This Month</SelectItem>
                   <SelectItem value="last-month">Last Month</SelectItem>
                   <SelectItem value="last-3-months">Last 3 Months</SelectItem>
