@@ -219,8 +219,8 @@ export const CampReportsTab: React.FC = () => {
     [registrations, previousPeriod]
   );
 
-  const currentMetrics = useMemo(() => calculatePeriodMetrics(filteredRegistrations), [filteredRegistrations]);
-  const previousMetrics = useMemo(() => calculatePeriodMetrics(previousRegistrations), [previousRegistrations]);
+  const currentMetrics = useMemo(() => calculatePeriodMetrics(filteredRegistrations, startDate, endDate), [filteredRegistrations, startDate, endDate]);
+  const previousMetrics = useMemo(() => calculatePeriodMetrics(previousRegistrations, previousPeriod.start, previousPeriod.end), [previousRegistrations, previousPeriod]);
 
   const summary = useMemo(() => {
     if (filteredRegistrations.length === 0) return null;
