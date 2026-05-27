@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { registrationInDateWindow, getRegistrationEventDates } from '@/utils/registrationDate';
+import { registrationInDateWindow } from '@/utils/registrationDate';
 import { parseLocalDate } from '@/utils/dateUtils';
 
 // Count children whose booked attendance dates (selectedDates) fall inside the
