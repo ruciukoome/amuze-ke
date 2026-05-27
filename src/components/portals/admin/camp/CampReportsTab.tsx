@@ -17,6 +17,44 @@ import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { registrationInDateWindow, getRegistrationEventDates } from '@/utils/registrationDate';
+import { parseLocalDate } from '@/utils/dateUtils';
+
+// Count children whose booked attendance dates (selectedDates) fall inside the
+// window. Mirrors AttendanceMarkingTab's "Expected" logic so totals agree.
+const countChildrenInWindow = (reg: CampRegistration, start?: Date, end?: Date): number => {
+  const children = Array.isArray((reg as any).children) ? (reg as any).children : [];
+  if (!start && !end) {
+    // No window → count every child on every registration.
+    return children.reduce((sum: number, c: any) => sum + 1, 0);
+  }
+  const fromMs = start ? startOfDay(start).getTime() : -Infinity;
+  const toMs = end ? endOfDay(end).getTime() : Infinity;
+
+  let total = 0;
+  let sawAnySelectedDates = false;
+  for (const c of children) {
+    const selected: string[] = Array.isArray(c?.selectedDates) ? c.selectedDates : [];
+    if (selected.length > 0) {
+      sawAnySelectedDates = true;
+      const inWindow = selected.some(d => {
+        if (typeof d !== 'string') return false;
+        const t = parseLocalDate(d).getTime();
+        return t >= fromMs && t <= toMs;
+      });
+      if (inWindow) total += 1;
+    }
+  }
+  // Legacy fallback: registration has no selectedDates anywhere → bucket by created_at
+  if (!sawAnySelectedDates) {
+    const createdMs = reg.created_at ? new Date(reg.created_at).getTime() : NaN;
+    if (!Number.isNaN(createdMs) && createdMs >= fromMs && createdMs <= toMs) {
+      return children.length;
+    }
+    return 0;
+  }
+  return total;
+};
 
 const COLORS = ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#14b8a6'];
 
