@@ -517,9 +517,9 @@ export const CampReportsTab: React.FC = () => {
               </div>
               <div className="text-center p-3 bg-background rounded-lg">
                 <div className="text-xs text-muted-foreground mb-1">Children Change</div>
-                <div className={cn("text-xl font-bold", getPercentageChange(currentMetrics.totalChildren, previousMetrics.totalChildren) >= 0 ? "text-green-600" : "text-red-600")}>
-                  {getPercentageChange(currentMetrics.totalChildren, previousMetrics.totalChildren) >= 0 ? '+' : ''}
-                  {getPercentageChange(currentMetrics.totalChildren, previousMetrics.totalChildren).toFixed(1)}%
+                <div className={cn("text-xl font-bold", getPercentageChange(currentExpectedChildren, previousExpectedChildren) >= 0 ? "text-green-600" : "text-red-600")}>
+                  {getPercentageChange(currentExpectedChildren, previousExpectedChildren) >= 0 ? '+' : ''}
+                  {getPercentageChange(currentExpectedChildren, previousExpectedChildren).toFixed(1)}%
                 </div>
               </div>
               <div className="text-center p-3 bg-background rounded-lg">
