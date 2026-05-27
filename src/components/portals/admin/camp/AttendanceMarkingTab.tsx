@@ -394,7 +394,7 @@ export const AttendanceMarkingTab: React.FC = () => {
       console.error('PDF export error:', error);
       toast.error('Failed to generate PDF');
     }
-  }, [filteredExpectedChildren, attendanceStatus, selectedDate, totalExpected, totalPresent, paidExpectedCount, unpaidExpectedCount]);
+  }, [filteredExpectedChildren, attendanceStatus, selectedDate, totalExpected, totalPresent, totalAbsent, paidExpectedCount, unpaidExpectedCount]);
 
   const formatChildDates = (child: CampChild): string => {
     const dates = child.selectedDates || [];
