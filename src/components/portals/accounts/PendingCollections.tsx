@@ -413,6 +413,9 @@ export const PendingCollections: React.FC = () => {
               <div className="text-xs text-muted-foreground">Completed Today</div>
             </Card>
           </div>
+          <p className="text-[11px] text-muted-foreground mt-2">
+            Raw pending-queue total. May exceed AR Aging "Total Outstanding" because it includes items from cancelled or orphaned registrations.
+          </p>
         </CardContent>
       </Card>
 

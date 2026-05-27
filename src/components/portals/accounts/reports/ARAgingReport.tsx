@@ -278,7 +278,7 @@ const ARAgingReport: React.FC<ARAgingReportProps> = ({ activities = [], dateRang
             <p className="text-sm font-medium text-muted-foreground">Total Outstanding</p>
             <p className="text-3xl font-bold text-destructive">{formatCurrency(data.total)}</p>
             <p className="text-xs text-muted-foreground mt-1">
-              All overdue items combined (matches Dashboard). Differs from P&L "Billed − Collected" because that is a period timing figure, not real AR.
+              Matches Dashboard "Total Outstanding". Excludes cancelled registrations, quote-stage bookings, and orphaned action items, which is why Pending Collections may show a higher raw count. Differs from P&L "Billed − Collected" because that is a period timing figure, not real AR.
             </p>
           </CardContent>
         </Card>
