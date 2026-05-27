@@ -27,6 +27,13 @@ interface Props {
 const DailySalesSummary: React.FC<Props> = ({ dateRange, activities }) => {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<DailySalesData[]>([]);
+  const [campTotals, setCampTotals] = useState<{
+    totalRevenue: number;
+    paidRevenue: number;
+    outstandingRevenue: number;
+    registrations: number;
+    childrenExpected: number;
+  } | null>(null);
 
   useEffect(() => {
     loadData();
@@ -35,8 +42,12 @@ const DailySalesSummary: React.FC<Props> = ({ dateRange, activities }) => {
   const loadData = async () => {
     setLoading(true);
     try {
-      const salesData = await financialReportService.generateDailySalesSummary(dateRange, activities);
+      const [salesData, camp] = await Promise.all([
+        financialReportService.generateDailySalesSummary(dateRange, activities),
+        financialReportService.getCampPeriodTotals(dateRange, activities),
+      ]);
       setData(salesData);
+      setCampTotals(camp);
     } catch (error) {
       console.error('Error loading daily sales data:', error);
     } finally {
