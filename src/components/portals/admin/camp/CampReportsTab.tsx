@@ -20,7 +20,7 @@ import { Label } from '@/components/ui/label';
 
 const COLORS = ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#14b8a6'];
 
-type DatePreset = 'all' | 'this-month' | 'last-month' | 'last-3-months' | 'this-year' | 'custom';
+type DatePreset = 'all' | 'today' | 'yesterday' | 'this-month' | 'last-month' | 'last-3-months' | 'this-year' | 'custom';
 
 interface PeriodMetrics {
   totalRevenue: number;
