@@ -507,8 +507,18 @@ export const financialReportService = {
       });
 
       // Build active reg-id set so legacy action items whose source registration
-      // was deleted/cancelled never contribute to AR aging totals.
+      // was deleted/cancelled feed the ORPHAN list instead of inflating aging.
       const activeRegIdSet = new Set(((sysInvoices || []) as any[]).map(r => r.id));
+
+      // Also load cancelled registrations so we can label orphans precisely.
+      const { data: cancelledRegs } = await (supabase as any)
+        .from('camp_registrations')
+        .select('id, billing_doc_type, status')
+        .or('status.eq.cancelled,billing_doc_type.neq.invoice');
+      const cancelledRegMap = new Map<string, { status: string; billing_doc_type: string }>();
+      ((cancelledRegs || []) as any[]).forEach((r: any) => {
+        cancelledRegMap.set(r.id, { status: r.status, billing_doc_type: r.billing_doc_type });
+      });
 
       // Legacy / manual action items not already covered above
       const { data: collections } = await (supabase as any)
@@ -517,13 +527,47 @@ export const financialReportService = {
         .eq('status', 'pending');
       ((collections || []) as any[]).forEach((c: any) => {
         if (c.registration_id && seenRegIds.has(c.registration_id)) return;
-        // Drop legacy items pointing at deleted/cancelled registrations.
-        if (c.registration_id && !activeRegIdSet.has(c.registration_id)) return;
         const balance = Number(c.amount_due || 0) - Number(c.amount_paid || 0);
         if (balance <= 0) return;
         const created = c.created_at ? parseISO(c.created_at) : today;
-        const daysOverdue = differenceInDays(today, created);
-        const bucket = bucketize(daysOverdue);
+        const daysOld = differenceInDays(today, created);
+
+        // Orphan check: missing reg link, deleted reg, cancelled reg, or quote-stage
+        const linkedActive = c.registration_id && activeRegIdSet.has(c.registration_id);
+        if (!linkedActive) {
+          let reason: AROrphanItem['reason'] = 'no-registration-link';
+          let reasonLabel = 'No registration link';
+          if (c.registration_id) {
+            const meta = cancelledRegMap.get(c.registration_id);
+            if (!meta) {
+              reason = 'registration-missing';
+              reasonLabel = 'Registration deleted';
+            } else if (meta.status === 'cancelled') {
+              reason = 'registration-cancelled';
+              reasonLabel = 'Registration cancelled';
+            } else if (meta.billing_doc_type !== 'invoice') {
+              reason = 'quote-stage';
+              reasonLabel = 'Quote — not invoiced';
+            }
+          }
+          orphanedItems.push({
+            id: c.id,
+            registrationId: c.registration_id || null,
+            customerName: c.parent_name || c.child_name || 'Unknown',
+            customerEmail: c.email || '',
+            customerPhone: c.phone || '',
+            childName: c.child_name || '',
+            activityName: c.camp_type || '',
+            balanceDue: balance,
+            createdAt: c.created_at || today.toISOString(),
+            daysOld: Math.max(0, daysOld),
+            reason,
+            reasonLabel,
+          });
+          return;
+        }
+
+        const bucket = bucketize(daysOld);
         collectionItems.push({
           invoiceId: c.id,
           invoiceNumber: `COLL-${String(c.id).slice(0, 8)}`,
@@ -537,7 +581,7 @@ export const financialReportService = {
           paidAmount: Number(c.amount_paid || 0),
           balanceDue: balance,
           dueDate: c.created_at || today.toISOString(),
-          daysOverdue: Math.max(0, daysOverdue),
+          daysOverdue: Math.max(0, daysOld),
           agingBucket: bucket,
           source: 'collection' as const,
         });
