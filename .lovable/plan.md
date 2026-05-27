@@ -1,54 +1,47 @@
-## Where "46 children enrolled" comes from
+## Problem
 
-The card lives in the admin **Camp Reports / Analytics** tab (`src/components/portals/admin/camp/CampReportsTab.tsx`, line 405). It counts children from **both** site and walk‑in (ground) registrations — the source is the unified `camp_registrations` table.
+The P&L "Pending Collection" card (Ksh 929,650) and the AR Aging "Total Outstanding" card (Ksh 26,500) look like the same number but are computed from different definitions:
 
-The number differs from Attendance because of how each page buckets a registration into a date window:
+- **P&L Pending Collection** = `Total Billed in window − Collected in window`. A period-timing figure. Includes camp registrations that were billed in the window but paid outside the window (or vice versa). Ignores actual `payment_status`.
+- **AR Aging Total Outstanding** = sum of open invoices + system invoices with `payment_status ≠ 'paid'` and `balance > 0`, as of today. A true point-in-time receivable.
 
-| Page | Per registration, the "date" used is… |
-|------|---------------------------------------|
-| Attendance (Expected: 75) | every `children[*].selectedDates` entry — i.e. the day the child is **booked to attend** |
-| Camp Analytics (46 children) | only registrations whose **billing event** is in the window: `selectedDates` for quotations, but `converted_to_invoice_at` / `payment_date` for invoiced or paid registrations |
+So a registration billed in Jan and paid in Mar adds Ksh X to P&L pending (Jan-Feb window) but is **not** in AR Aging. That's exactly what produced the 929,650 vs 26,500 gap.
 
-So a parent who paid on May 15 for a child attending May 27 is:
-- counted by Attendance on May 27 (correct — the child is expected that day), but
-- excluded from Analytics on May 27, because the registration's billing event is May 15.
+## Goal
 
-That gap is the entire 46 vs 75 (and the 64 you counted) difference. Nothing is being filtered by online vs walk‑in.
+Keep both numbers (they answer different real questions) but make the difference obvious in the UI, and add a true AR figure to P&L so users can cross-check against AR Aging in one place.
 
-## Fix 1 — Make "children enrolled" mean exactly what Attendance means
+## Changes (UI + labels only, no business-logic rewrites)
 
-`src/components/portals/admin/camp/CampReportsTab.tsx`
+### 1) Rename the P&L card so it stops looking like AR
+`src/components/portals/accounts/FinancialReports.tsx` (P&L tab card grid)
 
-1. Compute `totalChildren` from the **unfiltered** `registrations` list (not `filteredRegistrations`) using the existing `countChildrenInWindow(reg, startDate, endDate)` helper. This way every child whose `selectedDates` falls in the window is counted, regardless of when the parent paid.
-2. Same change for the previous‑period comparison.
-3. Tweak the card subtitle from "{N} children enrolled" to "{N} children expected (attendance)" so the meaning is unambiguous and clearly tied to the Attendance page.
-4. Leave `totalRegistrations`, revenue, paid, outstanding etc. alone — those are correctly bucketed by billing date and you've confirmed they look right.
+- Card title: `Pending Collection` → `Billed minus Collected (period)`
+- Subtitle: `Still owed on invoices billed in period` → `Timing gap: billed in window minus collected in window. Not the same as AR.`
 
-Result: this number will match Attendance's **Expected** (e.g. 75) for any day, and Total Registrations stays the financial figure (34).
+### 2) Add a true "Open AR (as of today)" card on the P&L tab
+Same file. Reuse `financialReportService.generateARAgingReport(activities)` (already filterable by activity, point-in-time, no date window) and show its `total`.
 
-## Fix 2 — Add a camp‑only KPI strip to Daily Sales Summary
+- Card title: `Open AR (as of today)`
+- Value: ARAgingSummary.total
+- Subtitle: `Matches AR Aging tab • Click to view aging buckets` (links/scrolls to AR Aging tab)
 
-`src/components/portals/accounts/reports/DailySalesSummary.tsx` + `src/services/financialReportService.ts`
+This gives the user the same number in both places and immediately explains the gap.
 
-Goal: on the Sales tab, beside the existing whole‑business cards (Total Billed, Collected, New Registrations, Daily Average Billed), show a second row of 4 cards scoped to **camps only** so the same words ("Total Revenue", "Paid Revenue", "Outstanding") can be compared side by side with the Analytics page.
+### 3) Add a one-line reconciliation caption under the P&L KPI strip
+> "Billed − Collected" is a period timing figure. "Open AR" is what customers actually still owe today. They differ when payments land in a different month than the bill.
 
-1. Add a new service method `getCampPeriodTotals(dateRange, activities)` that:
-   - Reuses `fetchFinancialData` to get `campRegistrations` already filtered by the same window/activities used elsewhere.
-   - Returns `{ totalRevenue, paidRevenue, outstandingRevenue, registrations, children }` using the same `billingEventDate` / `registrationInDateWindow` / `countChildrenInWindow` logic the Analytics page uses, so the numbers line up exactly.
-2. In `DailySalesSummary`, fetch this alongside the existing daily series and render a second 4‑card grid titled **"Camp Activity (this period)"**:
-   - Camp Total Revenue
-   - Camp Paid Revenue (+ "% of total" like the dashboard)
-   - Camp Outstanding (+ "Unpaid + Partial")
-   - Children Expected (mirrors Attendance)
-3. Add a one‑line caption above the new strip explaining the difference, e.g. *"Whole‑business figures above include manual invoices, vendor bills and non‑camp payments. The strip below is camp registrations only — matches the Camp Analytics tab and Attendance."*
-4. CSV/PDF exports stay unchanged (still whole‑business). No DB, RLS or schema changes.
+### 4) Tiny tooltip on the AR Aging "Total Outstanding" card
+`src/components/portals/accounts/reports/ARAgingReport.tsx` — extend the existing helper text to: `All overdue items combined (matches Dashboard). Differs from P&L "Billed − Collected" because that is a period timing figure, not real AR.`
 
-### Files touched
+## Files touched
 
-```text
-src/components/portals/admin/camp/CampReportsTab.tsx     (children count + label)
-src/services/financialReportService.ts                   (new getCampPeriodTotals)
-src/components/portals/accounts/reports/DailySalesSummary.tsx  (extra KPI strip + caption)
-```
+- `src/components/portals/accounts/FinancialReports.tsx` — relabel card, add Open AR card, add caption
+- `src/components/portals/accounts/reports/ARAgingReport.tsx` — extend Total Outstanding helper text
+- `src/services/financialReportService.ts` — **no logic changes**; only consumed by the new card
 
-No edits to Attendance, no DB migrations, no UI redesign — colors, typography and card styling stay as‑is.
+## Out of scope
+
+- Changing the P&L formula itself (the timing-gap figure is genuinely useful for cash-flow reading; we just stop calling it "Pending Collection").
+- Touching Sales / Camp Analytics / Attendance.
+- DB / migrations.
