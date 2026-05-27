@@ -953,16 +953,22 @@ export const financialReportService = {
     netProfit: number;        // actual - expenses
     potentialNetProfit: number; // potential - expenses
   }>> {
-    const { payments, expenses, campRegistrations } = await this.fetchFinancialData(dateRange, activities);
+    dateRange = normalizeDateRange(dateRange);
+    const { payments, expenses, campRegistrations, activeRegIds } = await this.fetchFinancialData(dateRange, activities);
 
-    // Pull pending collections (attended-but-unpaid) for outstanding by activity
-    let pendingCollections: Array<{ camp_type: string | null; amount_due: number; amount_paid: number }> = [];
+    // Pull pending collections (attended-but-unpaid) for outstanding by activity.
+    // Exclude rows whose registration_id no longer exists in active camp_registrations
+    // (i.e. the source registration was deleted/cancelled) — those amounts must not
+    // contribute to report totals.
+    let pendingCollections: Array<{ camp_type: string | null; amount_due: number; amount_paid: number; registration_id?: string | null }> = [];
     if (isSupabaseAvailable() && supabase) {
       const { data } = await supabase
         .from('accounts_action_items' as any)
-        .select('camp_type, amount_due, amount_paid')
+        .select('camp_type, amount_due, amount_paid, registration_id')
         .eq('status', 'pending');
-      pendingCollections = (data || []) as any[];
+      pendingCollections = ((data || []) as any[]).filter(
+        c => !c.registration_id || activeRegIds.has(c.registration_id),
+      );
     }
 
     // Resolve a raw activity value (e.g. "mid-term-feb-march") to the friendly
