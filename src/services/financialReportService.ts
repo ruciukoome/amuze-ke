@@ -484,6 +484,10 @@ export const financialReportService = {
         seenRegIds.add(r.id);
       });
 
+      // Build active reg-id set so legacy action items whose source registration
+      // was deleted/cancelled never contribute to AR aging totals.
+      const activeRegIdSet = new Set(((sysInvoices || []) as any[]).map(r => r.id));
+
       // Legacy / manual action items not already covered above
       const { data: collections } = await (supabase as any)
         .from('accounts_action_items')
@@ -491,6 +495,8 @@ export const financialReportService = {
         .eq('status', 'pending');
       ((collections || []) as any[]).forEach((c: any) => {
         if (c.registration_id && seenRegIds.has(c.registration_id)) return;
+        // Drop legacy items pointing at deleted/cancelled registrations.
+        if (c.registration_id && !activeRegIdSet.has(c.registration_id)) return;
         const balance = Number(c.amount_due || 0) - Number(c.amount_paid || 0);
         if (balance <= 0) return;
         const created = c.created_at ? parseISO(c.created_at) : today;
@@ -953,16 +959,22 @@ export const financialReportService = {
     netProfit: number;        // actual - expenses
     potentialNetProfit: number; // potential - expenses
   }>> {
-    const { payments, expenses, campRegistrations } = await this.fetchFinancialData(dateRange, activities);
+    dateRange = normalizeDateRange(dateRange);
+    const { payments, expenses, campRegistrations, activeRegIds } = await this.fetchFinancialData(dateRange, activities);
 
-    // Pull pending collections (attended-but-unpaid) for outstanding by activity
-    let pendingCollections: Array<{ camp_type: string | null; amount_due: number; amount_paid: number }> = [];
+    // Pull pending collections (attended-but-unpaid) for outstanding by activity.
+    // Exclude rows whose registration_id no longer exists in active camp_registrations
+    // (i.e. the source registration was deleted/cancelled) — those amounts must not
+    // contribute to report totals.
+    let pendingCollections: Array<{ camp_type: string | null; amount_due: number; amount_paid: number; registration_id?: string | null }> = [];
     if (isSupabaseAvailable() && supabase) {
       const { data } = await supabase
         .from('accounts_action_items' as any)
-        .select('camp_type, amount_due, amount_paid')
+        .select('camp_type, amount_due, amount_paid, registration_id')
         .eq('status', 'pending');
-      pendingCollections = (data || []) as any[];
+      pendingCollections = ((data || []) as any[]).filter(
+        c => !c.registration_id || activeRegIds.has(c.registration_id),
+      );
     }
 
     // Resolve a raw activity value (e.g. "mid-term-feb-march") to the friendly
@@ -1069,7 +1081,8 @@ export const financialReportService = {
   // Generate Potential vs Actual revenue analysis
   // Outstanding now uses accounts_action_items (matches Dashboard "Total Outstanding")
   async generatePotentialVsActual(dateRange: DateRange, activities?: string[]): Promise<{ potentialRevenue: number; actualRevenue: number; outstanding: number; collectionRate: number }> {
-    const { payments, campRegistrations } = await this.fetchFinancialData(dateRange, activities);
+    dateRange = normalizeDateRange(dateRange);
+    const { payments, campRegistrations, activeRegIds } = await this.fetchFinancialData(dateRange, activities);
 
     // Potential = total_amount of ALL registrations in period
     const potentialRevenue = campRegistrations.reduce((sum, r) => sum + r.total_amount, 0);
@@ -1109,17 +1122,20 @@ export const financialReportService = {
       } else {
         let query: any = supabase
           .from('accounts_action_items' as any)
-          .select('amount_due, amount_paid')
+          .select('amount_due, amount_paid, registration_id')
           .eq('status', 'pending');
         if (hasFilter) {
           query = query.in('registration_id', filteredRegIds);
         }
         const { data: collections } = await query;
-        outstanding = ((collections || []) as any[]).reduce(
-          (sum: number, c: any) =>
-            sum + Math.max(0, Number(c.amount_due || 0) - Number(c.amount_paid || 0)),
-          0
-        );
+        // Exclude rows whose source registration was deleted/cancelled.
+        outstanding = ((collections || []) as any[])
+          .filter((c: any) => !c.registration_id || activeRegIds.has(c.registration_id))
+          .reduce(
+            (sum: number, c: any) =>
+              sum + Math.max(0, Number(c.amount_due || 0) - Number(c.amount_paid || 0)),
+            0
+          );
       }
     }
 
@@ -1130,6 +1146,7 @@ export const financialReportService = {
 
   // Generate Revenue Report — detailed breakdown of all revenue sources
   async generateRevenueReport(dateRange: DateRange, activities?: string[]): Promise<RevenueReportData> {
+    dateRange = normalizeDateRange(dateRange);
     const { payments, campRegistrations } = await this.fetchFinancialData(dateRange, activities);
 
     const inRange = (d: Date) => isWithinInterval(d, { start: dateRange.startDate, end: dateRange.endDate });
@@ -1247,6 +1264,7 @@ export const financialReportService = {
 
   // Generate Expense Report — detailed breakdown of all expenses
   async generateExpenseReport(dateRange: DateRange, activities?: string[]): Promise<ExpenseReportData> {
+    dateRange = normalizeDateRange(dateRange);
     const { expenses } = await this.fetchFinancialData(dateRange, activities);
     const inRange = (d: Date) => isWithinInterval(d, { start: dateRange.startDate, end: dateRange.endDate });
 
