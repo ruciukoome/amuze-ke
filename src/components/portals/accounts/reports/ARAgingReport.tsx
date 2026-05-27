@@ -278,7 +278,7 @@ const ARAgingReport: React.FC<ARAgingReportProps> = ({ activities = [], dateRang
             <p className="text-sm font-medium text-muted-foreground">Total Outstanding</p>
             <p className="text-3xl font-bold text-destructive">{formatCurrency(data.total)}</p>
             <p className="text-xs text-muted-foreground mt-1">
-              All overdue items combined (matches Dashboard)
+              All overdue items combined (matches Dashboard). Differs from P&L "Billed − Collected" because that is a period timing figure, not real AR.
             </p>
           </CardContent>
         </Card>
