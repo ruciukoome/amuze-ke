@@ -364,12 +364,12 @@ export const CampReportsTab: React.FC = () => {
           {(startDate || endDate) && (
             <div className="mt-3 space-y-1">
               <div className="text-sm text-muted-foreground">
-                <span className="font-medium text-foreground">Current:</span> {filteredRegistrations.length} registrations
+                <span className="font-medium text-foreground">Current:</span> {filteredRegistrations.length} registrations booked for this period
                 {startDate && endDate && ` (${format(startDate, "MMM d")} - ${format(endDate, "MMM d, yyyy")})`}
               </div>
               {canShowComparison && previousPeriod.start && previousPeriod.end && (
                 <div className="text-sm text-muted-foreground">
-                  <span className="font-medium text-foreground">Previous:</span> {previousRegistrations.length} registrations
+                  <span className="font-medium text-foreground">Previous:</span> {previousRegistrations.length} registrations booked for the previous period
                   {` (${format(previousPeriod.start, "MMM d")} - ${format(previousPeriod.end, "MMM d, yyyy")})`}
                 </div>
               )}
