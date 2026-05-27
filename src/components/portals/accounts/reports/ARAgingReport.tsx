@@ -271,17 +271,39 @@ const ARAgingReport: React.FC<ARAgingReportProps> = ({ activities = [], dateRang
         </Card>
       </div>
 
-      {/* Total Outstanding (matches Dashboard) + invoice/collection breakdown */}
+      {/* Reconciliation row: Aging total + Orphan exemption + Grand total */}
       <div className="grid gap-3 sm:gap-4 md:grid-cols-3">
-        <Card className="bg-muted/30 border-destructive/50 md:col-span-1">
+        <Card className="bg-muted/30 border-destructive/50">
           <CardContent className="py-4">
-            <p className="text-sm font-medium text-muted-foreground">Total Outstanding</p>
+            <p className="text-sm font-medium text-muted-foreground">AR Aging Total (Active)</p>
             <p className="text-3xl font-bold text-destructive">{formatCurrency(data.total)}</p>
             <p className="text-xs text-muted-foreground mt-1">
-              Matches Dashboard "Total Outstanding". Excludes cancelled registrations, quote-stage bookings, and orphaned action items, which is why Pending Collections may show a higher raw count. Differs from P&L "Billed − Collected" because that is a period timing figure, not real AR.
+              Sum of aging buckets above. Built from active, non-cancelled registrations and their pending collections.
             </p>
           </CardContent>
         </Card>
+        <Card className="bg-muted/30 border-yellow-500/40">
+          <CardContent className="py-4">
+            <p className="text-sm font-medium text-muted-foreground">Orphaned / Exempt</p>
+            <p className="text-3xl font-bold text-yellow-600">{formatCurrency(data.orphanedTotal)}</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {data.orphanedItems.length} item{data.orphanedItems.length === 1 ? '' : 's'} from cancelled, deleted, or quote-stage registrations. Listed below — not aged.
+            </p>
+          </CardContent>
+        </Card>
+        <Card className="bg-muted/30 border-primary/50">
+          <CardContent className="py-4">
+            <p className="text-sm font-medium text-muted-foreground">Grand Total Outstanding</p>
+            <p className="text-3xl font-bold text-primary">{formatCurrency(data.grandTotal)}</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Aging + Orphaned. Reconciles to the Accounts Dashboard "Total Outstanding".
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Invoice/collection composition of the active aging total */}
+      <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
         <Card className="bg-muted/30">
           <CardContent className="py-4">
             <p className="text-sm font-medium text-muted-foreground">Invoiced AR</p>
@@ -302,7 +324,7 @@ const ARAgingReport: React.FC<ARAgingReportProps> = ({ activities = [], dateRang
         </Card>
       </div>
       <p className="text-xs text-muted-foreground -mt-2 px-1">
-        Aging buckets above include both invoiced AR and attended-unpaid collections, aged from invoice due date or collection creation date.
+        Aging buckets include both invoiced AR and attended-unpaid collections, aged from invoice due date or collection creation date. Orphaned items are listed separately so unpaid balances are never hidden.
       </p>
 
       {/* Chart and Details */}
