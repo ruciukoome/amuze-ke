@@ -484,6 +484,10 @@ export const financialReportService = {
         seenRegIds.add(r.id);
       });
 
+      // Build active reg-id set so legacy action items whose source registration
+      // was deleted/cancelled never contribute to AR aging totals.
+      const activeRegIdSet = new Set(((sysInvoices || []) as any[]).map(r => r.id));
+
       // Legacy / manual action items not already covered above
       const { data: collections } = await (supabase as any)
         .from('accounts_action_items')
@@ -491,6 +495,8 @@ export const financialReportService = {
         .eq('status', 'pending');
       ((collections || []) as any[]).forEach((c: any) => {
         if (c.registration_id && seenRegIds.has(c.registration_id)) return;
+        // Drop legacy items pointing at deleted/cancelled registrations.
+        if (c.registration_id && !activeRegIdSet.has(c.registration_id)) return;
         const balance = Number(c.amount_due || 0) - Number(c.amount_paid || 0);
         if (balance <= 0) return;
         const created = c.created_at ? parseISO(c.created_at) : today;
