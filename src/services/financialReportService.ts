@@ -1116,17 +1116,20 @@ export const financialReportService = {
       } else {
         let query: any = supabase
           .from('accounts_action_items' as any)
-          .select('amount_due, amount_paid')
+          .select('amount_due, amount_paid, registration_id')
           .eq('status', 'pending');
         if (hasFilter) {
           query = query.in('registration_id', filteredRegIds);
         }
         const { data: collections } = await query;
-        outstanding = ((collections || []) as any[]).reduce(
-          (sum: number, c: any) =>
-            sum + Math.max(0, Number(c.amount_due || 0) - Number(c.amount_paid || 0)),
-          0
-        );
+        // Exclude rows whose source registration was deleted/cancelled.
+        outstanding = ((collections || []) as any[])
+          .filter((c: any) => !c.registration_id || activeRegIds.has(c.registration_id))
+          .reduce(
+            (sum: number, c: any) =>
+              sum + Math.max(0, Number(c.amount_due || 0) - Number(c.amount_paid || 0)),
+            0
+          );
       }
     }
 
