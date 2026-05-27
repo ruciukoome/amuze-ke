@@ -262,6 +262,7 @@ export const financialReportService = {
   // (getRegistrationEventDates) fall in the window. Collected & Pending are derived
   // from those regs, so the figures tie out exactly with Sales and AR Aging.
   async generateProfitLoss(dateRange: DateRange, activities?: string[]): Promise<ProfitLossData> {
+    dateRange = normalizeDateRange(dateRange);
     const { invoices, payments, expenses, campRegistrations } = await this.fetchFinancialData(dateRange, activities);
 
     // Manual (non-camp) invoices — bucket by created_at as before
