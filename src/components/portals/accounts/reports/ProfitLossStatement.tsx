@@ -38,6 +38,7 @@ interface Props {
 const ProfitLossStatement: React.FC<Props> = ({ dateRange, activities }) => {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<ProfitLossData | null>(null);
+  const [openAR, setOpenAR] = useState<number | null>(null);
 
   useEffect(() => {
     loadData();
@@ -46,8 +47,12 @@ const ProfitLossStatement: React.FC<Props> = ({ dateRange, activities }) => {
   const loadData = async () => {
     setLoading(true);
     try {
-      const plData = await financialReportService.generateProfitLoss(dateRange, activities);
+      const [plData, arData] = await Promise.all([
+        financialReportService.generateProfitLoss(dateRange, activities),
+        financialReportService.generateARAgingReport(activities).catch(() => null),
+      ]);
       setData(plData);
+      setOpenAR(arData ? arData.total : null);
     } catch (error) {
       console.error('Error loading P&L data:', error);
     } finally {
