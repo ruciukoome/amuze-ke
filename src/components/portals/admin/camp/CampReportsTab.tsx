@@ -87,7 +87,7 @@ const ChangeIndicator: React.FC<{ current: number; previous: number }> = ({ curr
 export const CampReportsTab: React.FC = () => {
   const [registrations, setRegistrations] = useState<CampRegistration[]>([]);
   const [loading, setLoading] = useState(true);
-  const [datePreset, setDatePreset] = useState<DatePreset>('all');
+  const [datePreset, setDatePreset] = useState<DatePreset>('today');
   const [startDate, setStartDate] = useState<Date | undefined>();
   const [endDate, setEndDate] = useState<Date | undefined>();
   const [showComparison, setShowComparison] = useState(true);
