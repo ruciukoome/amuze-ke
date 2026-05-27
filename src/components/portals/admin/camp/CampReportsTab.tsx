@@ -70,7 +70,11 @@ interface PeriodMetrics {
   averagePerRegistration: number;
 }
 
-const calculatePeriodMetrics = (registrations: CampRegistration[]): PeriodMetrics => {
+const calculatePeriodMetrics = (
+  registrations: CampRegistration[],
+  start?: Date,
+  end?: Date,
+): PeriodMetrics => {
   if (registrations.length === 0) {
     return {
       totalRevenue: 0,
@@ -83,16 +87,23 @@ const calculatePeriodMetrics = (registrations: CampRegistration[]): PeriodMetric
     };
   }
   const summary = exportService.calculateSummary(registrations);
+  // Count children whose booked attendance dates fall in the window — keeps
+  // this in sync with AttendanceMarkingTab's "Expected" count.
+  const totalChildren = registrations.reduce(
+    (sum, reg) => sum + countChildrenInWindow(reg, start, end),
+    0,
+  );
   return {
     totalRevenue: summary?.totalRevenue || 0,
     totalRegistrations: summary?.totalRegistrations || 0,
-    totalChildren: summary?.totalChildren || 0,
+    totalChildren,
     paidRevenue: summary?.paidRevenue || 0,
     unpaidRevenue: summary?.unpaidRevenue || 0,
     partialRevenue: summary?.partialRevenue || 0,
     averagePerRegistration: summary?.averagePerRegistration || 0,
   };
 };
+
 
 const getPercentageChange = (current: number, previous: number): number => {
   if (previous === 0) return current > 0 ? 100 : 0;
