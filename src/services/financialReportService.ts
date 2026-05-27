@@ -1075,7 +1075,8 @@ export const financialReportService = {
   // Generate Potential vs Actual revenue analysis
   // Outstanding now uses accounts_action_items (matches Dashboard "Total Outstanding")
   async generatePotentialVsActual(dateRange: DateRange, activities?: string[]): Promise<{ potentialRevenue: number; actualRevenue: number; outstanding: number; collectionRate: number }> {
-    const { payments, campRegistrations } = await this.fetchFinancialData(dateRange, activities);
+    dateRange = normalizeDateRange(dateRange);
+    const { payments, campRegistrations, activeRegIds } = await this.fetchFinancialData(dateRange, activities);
 
     // Potential = total_amount of ALL registrations in period
     const potentialRevenue = campRegistrations.reduce((sum, r) => sum + r.total_amount, 0);
