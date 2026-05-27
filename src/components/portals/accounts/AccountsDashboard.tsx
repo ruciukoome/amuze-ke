@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { DollarSign, FileText, Receipt, TrendingUp, TrendingDown, AlertTriangle, Clock, Target, BarChart3 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
+import { financialReportService } from "@/services/financialReportService";
 
 interface DashboardData {
   totalRevenue: number;
@@ -41,7 +42,7 @@ const AccountsDashboard: React.FC = () => {
       const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString();
       const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0).toISOString();
 
-      const [invoicesRes, paymentsRes, expensesRes, budgetsRes, collectionsRes, lastMonthPaymentsRes, lastMonthExpensesRes, campPaidRes, campAllRes] = await Promise.all([
+      const [invoicesRes, paymentsRes, expensesRes, budgetsRes, collectionsRes, lastMonthPaymentsRes, lastMonthExpensesRes, campPaidRes, campAllRes, arAgingRes] = await Promise.all([
         supabase.from('invoices' as any).select('*'),
         supabase.from('payments' as any).select('*').eq('status', 'completed'),
         supabase.from('expenses' as any).select('*'),
@@ -51,6 +52,8 @@ const AccountsDashboard: React.FC = () => {
         supabase.from('expenses' as any).select('amount').gte('expense_date', startOfLastMonth).lte('expense_date', endOfLastMonth),
         supabase.from('camp_registrations' as any).select('total_amount').eq('payment_status', 'paid'),
         supabase.from('camp_registrations' as any).select('total_amount, payment_status'),
+        // True point-in-time open AR — same source of truth as the AR Aging tab.
+        financialReportService.generateARAgingReport([]).catch(() => null),
       ]);
 
       const invoices = (invoicesRes.data || []) as any[];
@@ -77,8 +80,14 @@ const AccountsDashboard: React.FC = () => {
       const lastMonthExpenseTotal = (lastMonthExpensesRes.data || []).reduce((sum: number, e: any) => sum + Number(e.amount), 0);
       const expenseChange = lastMonthExpenseTotal > 0 ? ((monthlyExpenses - lastMonthExpenseTotal) / lastMonthExpenseTotal) * 100 : 0;
 
-      // Total outstanding from pending collections (attended but unpaid)
-      const totalOutstanding = collections.reduce((sum: number, c: any) => sum + Number(c.amount_due || 0) - Number(c.amount_paid || 0), 0);
+      // Total outstanding = true point-in-time AR (matches AR Aging tab).
+      // Excludes cancelled regs, quote-stage bookings, and orphaned action items
+      // — that's why this can be much lower than the raw pending-collections count.
+      const arAging = arAgingRes as { total: number; items: any[] } | null;
+      const totalOutstanding = arAging ? arAging.total : 0;
+      const totalOutstandingCount = arAging ? arAging.items.length : 0;
+      // Keep raw pending-queue count available for any callers that need it.
+      void collections;
 
       // Potential vs Actual revenue
       const allCampRegs = (campAllRes.data || []) as any[];
@@ -133,7 +142,7 @@ const AccountsDashboard: React.FC = () => {
         monthlyExpenses,
         expenseChange: Math.round(expenseChange * 10) / 10,
         totalOutstanding,
-        totalOutstandingCount: collections.length,
+        totalOutstandingCount,
         potentialRevenue,
         collectionRate: Math.round(collectionRate * 10) / 10,
         recentTransactions: recentTransactions.slice(0, 5),
@@ -253,7 +262,7 @@ const AccountsDashboard: React.FC = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatCurrency(data.totalOutstanding)}</div>
-            <p className="text-xs text-muted-foreground">{data.totalOutstandingCount} attended but unpaid</p>
+            <p className="text-xs text-muted-foreground">{data.totalOutstandingCount} open item{data.totalOutstandingCount === 1 ? '' : 's'} • matches AR Aging</p>
           </CardContent>
         </Card>
       </div>
