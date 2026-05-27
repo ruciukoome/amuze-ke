@@ -1258,6 +1258,7 @@ export const financialReportService = {
 
   // Generate Expense Report — detailed breakdown of all expenses
   async generateExpenseReport(dateRange: DateRange, activities?: string[]): Promise<ExpenseReportData> {
+    dateRange = normalizeDateRange(dateRange);
     const { expenses } = await this.fetchFinancialData(dateRange, activities);
     const inRange = (d: Date) => isWithinInterval(d, { start: dateRange.startDate, end: dateRange.endDate });
 
