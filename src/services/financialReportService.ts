@@ -457,6 +457,7 @@ export const financialReportService = {
     //        Aging is anchored to getRegistrationEventDates() so it matches
     //        Sales / P&L windows exactly.
     const collectionItems: ARAgingItem[] = [];
+    const orphanedItems: AROrphanItem[] = [];
     const seenRegIds = new Set<string>();
     let attendedUnpaidTotal = 0;
     let attendedUnpaidCount = 0;
@@ -631,6 +632,12 @@ export const financialReportService = {
     const filteredInvoiceItems = items.filter(i => i.source === 'invoice');
     const invoicedTotal = filteredInvoiceItems.reduce((s, i) => s + i.balanceDue, 0);
 
+    // Apply activity filter to orphans too, so totals make sense per-activity
+    const filteredOrphans = hasActivityFilter
+      ? orphanedItems.filter(o => itemMatchesActivity(o.activityName))
+      : orphanedItems;
+    const orphanedTotal = filteredOrphans.reduce((s, o) => s + o.balanceDue, 0);
+
     const summary: ARAgingSummary = {
       current: 0,
       days1to30: 0,
@@ -643,6 +650,9 @@ export const financialReportService = {
       attendedUnpaidCount,
       invoicedTotal,
       invoicedCount: filteredInvoiceItems.length,
+      orphanedItems: filteredOrphans,
+      orphanedTotal,
+      grandTotal: 0,
     };
 
     items.forEach(item => {
@@ -655,6 +665,7 @@ export const financialReportService = {
         case '90+': summary.days90plus += item.balanceDue; break;
       }
     });
+    summary.grandTotal = summary.total + summary.orphanedTotal;
 
     return summary;
   },
