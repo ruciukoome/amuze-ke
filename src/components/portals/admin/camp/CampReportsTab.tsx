@@ -414,7 +414,7 @@ export const CampReportsTab: React.FC = () => {
           <CardContent>
             <div className="text-2xl font-bold">{currentMetrics.totalRegistrations}</div>
             {canShowComparison && <ChangeIndicator current={currentMetrics.totalRegistrations} previous={previousMetrics.totalRegistrations} />}
-            <p className="text-xs text-muted-foreground mt-1">{currentMetrics.totalChildren} children enrolled</p>
+            <p className="text-xs text-muted-foreground mt-1">{currentExpectedChildren} children expected (attendance)</p>
           </CardContent>
         </Card>
 
