@@ -112,22 +112,32 @@ export const CampReportsTab: React.FC = () => {
   useEffect(() => {
     const now = new Date();
     switch (datePreset) {
+      case 'today':
+        setStartDate(startOfDay(now));
+        setEndDate(endOfDay(now));
+        break;
+      case 'yesterday': {
+        const y = subDays(now, 1);
+        setStartDate(startOfDay(y));
+        setEndDate(endOfDay(y));
+        break;
+      }
       case 'this-month':
         setStartDate(startOfMonth(now));
-        setEndDate(endOfMonth(now));
+        setEndDate(endOfDay(endOfMonth(now)));
         break;
       case 'last-month':
         const lastMonth = subMonths(now, 1);
         setStartDate(startOfMonth(lastMonth));
-        setEndDate(endOfMonth(lastMonth));
+        setEndDate(endOfDay(endOfMonth(lastMonth)));
         break;
       case 'last-3-months':
         setStartDate(startOfMonth(subMonths(now, 2)));
-        setEndDate(endOfMonth(now));
+        setEndDate(endOfDay(endOfMonth(now)));
         break;
       case 'this-year':
         setStartDate(startOfYear(now));
-        setEndDate(endOfYear(now));
+        setEndDate(endOfDay(endOfYear(now)));
         break;
       case 'all':
         setStartDate(undefined);
