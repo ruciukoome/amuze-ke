@@ -191,9 +191,9 @@ const FinancialReports: React.FC = () => {
                     selected={{ from: dateRange.startDate, to: dateRange.endDate }}
                     onSelect={(range) => {
                       if (range?.from && range?.to) {
-                        setDateRange({ startDate: range.from, endDate: range.to });
+                        setDateRange({ startDate: startOfDay(range.from), endDate: endOfDay(range.to) });
                       } else if (range?.from) {
-                        setDateRange({ startDate: range.from, endDate: range.from });
+                        setDateRange({ startDate: startOfDay(range.from), endDate: endOfDay(range.from) });
                       }
                     }}
                     numberOfMonths={1}
