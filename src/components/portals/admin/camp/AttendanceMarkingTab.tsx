@@ -356,7 +356,7 @@ export const AttendanceMarkingTab: React.FC = () => {
       doc.setFontSize(16);
       doc.text(`Attendance - ${format(parseISO(selectedDate), 'EEEE, MMMM d, yyyy')}`, 14, 20);
       doc.setFontSize(10);
-      doc.text(`Expected: ${totalExpected} | Present: ${totalPresent} | Paid: ${paidExpectedCount} | Unpaid: ${unpaidExpectedCount}`, 14, 28);
+      doc.text(`Expected: ${totalExpected} | Present: ${totalPresent} | Absent: ${Math.max(0, totalExpected - totalPresent)} | Paid: ${paidExpectedCount} | Unpaid: ${unpaidExpectedCount}`, 14, 28);
 
       const tableData = items.map(item => {
         const key = `${item.registration.id}-${item.child.childName}-${selectedDate}`;
@@ -565,7 +565,7 @@ export const AttendanceMarkingTab: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header with stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         <Card>
           <CardContent className="pt-6">
             <div className="text-3xl font-bold text-primary">{totalExpected}</div>
@@ -576,6 +576,12 @@ export const AttendanceMarkingTab: React.FC = () => {
           <CardContent className="pt-6">
             <div className="text-3xl font-bold text-green-600">{totalPresent}</div>
             <div className="text-sm text-muted-foreground">Present Now</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-3xl font-bold text-orange-600">{Math.max(0, totalExpected - totalPresent)}</div>
+            <div className="text-sm text-muted-foreground">Absent Today</div>
           </CardContent>
         </Card>
         <Card>
