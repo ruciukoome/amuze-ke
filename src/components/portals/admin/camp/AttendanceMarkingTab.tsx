@@ -187,6 +187,10 @@ export const AttendanceMarkingTab: React.FC = () => {
     const attendance = attendanceStatus[key];
     return attendance && !attendance.check_out_time;
   }).length;
+  const totalAbsent = allExpected.filter(item => {
+    const key = `${item.registration.id}-${item.child.childName}-${selectedDate}`;
+    return !attendanceStatus[key];
+  }).length;
   const paidExpectedCount = allExpected.filter(e => e.registration.payment_status === 'paid').length;
   const unpaidExpectedCount = allExpected.filter(e => e.registration.payment_status !== 'paid').length;
 
