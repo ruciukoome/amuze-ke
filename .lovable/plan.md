@@ -1,47 +1,44 @@
 ## Problem
 
-The P&L "Pending Collection" card (Ksh 929,650) and the AR Aging "Total Outstanding" card (Ksh 26,500) look like the same number but are computed from different definitions:
+Dashboard "Total Outstanding" = Ksh 1,004,833 (178 items) but AR Aging "Total Outstanding" = Ksh 26,500 (4 items). They read from different queries:
 
-- **P&L Pending Collection** = `Total Billed in window − Collected in window`. A period-timing figure. Includes camp registrations that were billed in the window but paid outside the window (or vice versa). Ignores actual `payment_status`.
-- **AR Aging Total Outstanding** = sum of open invoices + system invoices with `payment_status ≠ 'paid'` and `balance > 0`, as of today. A true point-in-time receivable.
+- **Dashboard** (`AccountsDashboard.tsx:80-81`): raw sum of every `accounts_action_items` row with `status='pending'`. No filter for cancelled regs, orphaned items, quote-only regs, or date window.
+- **AR Aging** (`financialReportService.ts:437-563`): rebuilds AR from `camp_registrations` where `billing_doc_type='invoice'` AND `status != 'cancelled'` AND `payment_status != 'paid'`, plus legacy action items that still point at an active reg. Honors the activity + date filters.
 
-So a registration billed in Jan and paid in Mar adds Ksh X to P&L pending (Jan-Feb window) but is **not** in AR Aging. That's exactly what produced the 929,650 vs 26,500 gap.
+The AR Aging logic is the more correct one (drops cancelled, deleted, quote-stage, and orphaned items). The Dashboard query is over-counting.
 
 ## Goal
 
-Keep both numbers (they answer different real questions) but make the difference obvious in the UI, and add a true AR figure to P&L so users can cross-check against AR Aging in one place.
+Make the Dashboard "Total Outstanding" card show the same number as AR Aging's "Total Outstanding" (with no date filter — Dashboard is a true point-in-time KPI). Then both screens agree, and the AR Aging tab is the single source of truth.
 
-## Changes (UI + labels only, no business-logic rewrites)
+## Changes (no business-logic rewrites, just point Dashboard at the existing helper)
 
-### 1) Rename the P&L card so it stops looking like AR
-`src/components/portals/accounts/FinancialReports.tsx` (P&L tab card grid)
+### 1) `src/components/portals/accounts/AccountsDashboard.tsx`
+- Remove the `accounts_action_items`-based `totalOutstanding` calculation (lines 80-81, 135-136).
+- Call `financialReportService.generateARAgingReport([])` (no activity filter, no date range) in the same `Promise.all` batch that loads dashboard data.
+- Set `totalOutstanding = arAging.total` and `totalOutstandingCount = arAging.items.length`.
+- Update card subtitle from "178 attended but unpaid" to "Open AR as of today • matches AR Aging".
 
-- Card title: `Pending Collection` → `Billed minus Collected (period)`
-- Subtitle: `Still owed on invoices billed in period` → `Timing gap: billed in window minus collected in window. Not the same as AR.`
+### 2) Sanity check: `src/components/portals/accounts/PendingCollections.tsx` (line 407) and `src/components/portals/accounts/ClientStatements.tsx` (line 397, 760)
+These also sum raw `accounts_action_items`. They are scoped views ("what's in my pending queue") so they can legitimately differ, but I'll add a one-line caption under each so users aren't surprised that those totals exceed the AR Aging total. No logic change.
 
-### 2) Add a true "Open AR (as of today)" card on the P&L tab
-Same file. Reuse `financialReportService.generateARAgingReport(activities)` (already filterable by activity, point-in-time, no date window) and show its `total`.
-
-- Card title: `Open AR (as of today)`
-- Value: ARAgingSummary.total
-- Subtitle: `Matches AR Aging tab • Click to view aging buckets` (links/scrolls to AR Aging tab)
-
-This gives the user the same number in both places and immediately explains the gap.
-
-### 3) Add a one-line reconciliation caption under the P&L KPI strip
-> "Billed − Collected" is a period timing figure. "Open AR" is what customers actually still owe today. They differ when payments land in a different month than the bill.
-
-### 4) Tiny tooltip on the AR Aging "Total Outstanding" card
-`src/components/portals/accounts/reports/ARAgingReport.tsx` — extend the existing helper text to: `All overdue items combined (matches Dashboard). Differs from P&L "Billed − Collected" because that is a period timing figure, not real AR.`
+### 3) AR Aging tab caption tweak (`ARAgingReport.tsx`)
+Extend the existing helper text on "Total Outstanding" to: "Matches Dashboard. Excludes cancelled registrations, quote-stage bookings, and orphaned action items, which is why Pending Collections may show a higher raw count."
 
 ## Files touched
 
-- `src/components/portals/accounts/FinancialReports.tsx` — relabel card, add Open AR card, add caption
-- `src/components/portals/accounts/reports/ARAgingReport.tsx` — extend Total Outstanding helper text
-- `src/services/financialReportService.ts` — **no logic changes**; only consumed by the new card
+- `src/components/portals/accounts/AccountsDashboard.tsx` — swap data source for the Total Outstanding card
+- `src/components/portals/accounts/PendingCollections.tsx` — add caption only
+- `src/components/portals/accounts/ClientStatements.tsx` — add caption only
+- `src/components/portals/accounts/reports/ARAgingReport.tsx` — refine caption only
 
 ## Out of scope
 
-- Changing the P&L formula itself (the timing-gap figure is genuinely useful for cash-flow reading; we just stop calling it "Pending Collection").
-- Touching Sales / Camp Analytics / Attendance.
+- Changing AR Aging math (already correct).
+- Cleaning up stale `accounts_action_items` rows in the DB (separate hygiene task — can be a follow-up if you want).
+- Sales / Camp Analytics / Attendance.
 - DB / migrations.
+
+## Open question for you
+
+Do you want the Dashboard card to **also** show the raw "178 pending in queue" number somewhere (e.g., as a small subtitle: "Open AR: Ksh 26,500 • 178 items in pending queue"), or should the queue count just disappear from the dashboard and live only on the Pending Collections page? I'll default to the second option (cleaner) unless you say otherwise.
