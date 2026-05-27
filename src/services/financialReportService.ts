@@ -642,6 +642,7 @@ export const financialReportService = {
 
   // Generate Daily Sales Summary
   async generateDailySalesSummary(dateRange: DateRange, activities?: string[]): Promise<DailySalesData[]> {
+    dateRange = normalizeDateRange(dateRange);
     const { invoices, payments, campRegistrations } = await this.fetchFinancialData(dateRange, activities);
 
     // Create a map for each day in range
