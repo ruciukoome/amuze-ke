@@ -412,6 +412,54 @@ const ARAgingReport: React.FC<ARAgingReportProps> = ({ activities = [], dateRang
         </Card>
       </div>
 
+      {/* Orphaned / exempt receivables — unpaid balances that don't fit an active aging bucket */}
+      {data.orphanedItems.length > 0 && (
+        <Card className="border-yellow-500/40">
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-yellow-600" />
+              Orphaned / Exempt Receivables
+            </CardTitle>
+            <CardDescription>
+              Pending balances linked to cancelled, deleted, or quote-stage registrations.
+              Excluded from aging buckets but still owed — review and either re-link, write off, or convert to invoice.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-0">
+            <ScrollArea className="h-[300px]">
+              <div className="divide-y divide-border">
+                {data.orphanedItems.map((item) => (
+                  <div key={item.id} className="p-4 hover:bg-muted/50 transition-colors">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-medium text-foreground">{item.customerName}</span>
+                          <Badge variant="outline" className="bg-yellow-500/10 text-yellow-700 border-yellow-500/30">
+                            {item.reasonLabel}
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground truncate">
+                          {item.childName ? `${item.childName} • ` : ''}{item.activityName || 'No activity'}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Created: {format(parseISO(item.createdAt), 'dd MMM yyyy')} • {item.daysOld} day{item.daysOld === 1 ? '' : 's'} old
+                          {item.customerPhone ? ` • ${item.customerPhone}` : ''}
+                        </p>
+                      </div>
+                      <div className="text-right flex-shrink-0">
+                        <p className="font-bold text-yellow-700">{formatCurrency(item.balanceDue)}</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </ScrollArea>
+          </CardContent>
+        </Card>
+      )}
+
+
+
       <AgingBucketDialog
         open={openBucket !== null}
         onOpenChange={(v) => !v && setOpenBucket(null)}
