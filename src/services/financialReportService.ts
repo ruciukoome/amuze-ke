@@ -58,6 +58,21 @@ export interface ARAgingItem {
   source: 'invoice' | 'collection';
 }
 
+export interface AROrphanItem {
+  id: string;
+  registrationId: string | null;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  childName: string;
+  activityName: string;
+  balanceDue: number;
+  createdAt: string;
+  daysOld: number;
+  reason: 'registration-missing' | 'registration-cancelled' | 'quote-stage' | 'no-registration-link';
+  reasonLabel: string;
+}
+
 export interface ARAgingSummary {
   current: number;
   days1to30: number;
@@ -72,6 +87,13 @@ export interface ARAgingSummary {
   // Invoice-only subtotal (formal AR)
   invoicedTotal: number;
   invoicedCount: number;
+  // Orphaned receivables — pending action items pointing at missing/cancelled
+  // registrations or quote-stage bookings. Excluded from aging buckets, but
+  // surfaced as an exemption section so totals reconcile with the Dashboard.
+  orphanedItems: AROrphanItem[];
+  orphanedTotal: number;
+  // total + orphanedTotal — reconciles to Dashboard "Total Outstanding"
+  grandTotal: number;
 }
 
 export interface RevenueReportData {
