@@ -298,7 +298,7 @@ export const CampReportsTab: React.FC = () => {
             <Filter className="h-5 w-5" />
             Date Range Filter
           </CardTitle>
-          <CardDescription>Filter analytics by registration date</CardDescription>
+          <CardDescription>Filter analytics by attendance date (matches the Attendance page)</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-wrap gap-4 items-end">
