@@ -159,6 +159,39 @@ const paidForReg = (reg: any, paymentsByReg: Record<string, number>): number => 
   return Math.min(total, Math.max(fromPayments, fromStatus));
 };
 
+/**
+ * Normalize a date range so both ends span full local days. Without this, a
+ * single-day pick lands at 00:00…00:00 and `isWithinInterval` excludes every
+ * record created later in the day.
+ */
+const normalizeDateRange = (range: DateRange): DateRange => ({
+  startDate: startOfDay(range.startDate),
+  endDate: endOfDay(range.endDate),
+});
+
+/**
+ * Drop payments whose parent record has been deleted or cancelled, so reports
+ * never count orphaned amounts. A payment is kept when:
+ *   - it links to a still-active invoice, OR
+ *   - it links to a still-active camp registration, OR
+ *   - it has no parent link at all (truly manual / standalone payment).
+ * Camp-tagged payments (`source === 'camp_registration'`) with no matching
+ * registration are dropped — that registration was deleted.
+ */
+const dropOrphanedPayments = (
+  payments: Payment[],
+  activeInvoiceIds: Set<string>,
+  activeRegIds: Set<string>,
+): Payment[] => {
+  return payments.filter(p => {
+    if (p.invoice_id) return activeInvoiceIds.has(p.invoice_id);
+    if (p.registration_id) return activeRegIds.has(p.registration_id);
+    // Camp-tagged payment with no surviving registration → orphaned
+    if (p.source === 'camp_registration') return false;
+    return true;
+  });
+};
+
 export const financialReportService = {
   // Fetch all financial data for a date range with optional activity filter
   async fetchFinancialData(dateRange: DateRange, activities?: string[]) {
@@ -179,8 +212,24 @@ export const financialReportService = {
       ? campRegistrations.filter(r => matchesActivity((r as any).camp_type, activities!))
       : campRegistrations;
 
+    // Build "active" ID sets so we can drop payments / action items whose
+    // parent invoice or registration was deleted or cancelled.
+    const activeInvoiceIds = new Set(
+      invoices.filter(i => i.status !== 'cancelled').map(i => i.id),
+    );
+    const activeRegIds = new Set(
+      filteredCampRegistrations
+        .filter(r => (r as any).status !== 'cancelled')
+        .map(r => r.id!)
+        .filter(Boolean),
+    );
+
+    // First drop orphaned payments (deleted/cancelled parent), then apply
+    // the optional activity filter.
+    const nonOrphanPayments = dropOrphanedPayments(payments, activeInvoiceIds, activeRegIds);
+
     const filteredPayments = hasActivityFilter
-      ? payments.filter(p => {
+      ? nonOrphanPayments.filter(p => {
           // Include payments linked to filtered registrations, or matching program_name
           if (p.registration_id) {
             return filteredCampRegistrations.some(r => r.id === p.registration_id);
@@ -191,13 +240,21 @@ export const financialReportService = {
           // Include unlinked payments only when no activity filter
           return false;
         })
-      : payments;
+      : nonOrphanPayments;
 
     const filteredExpenses = hasActivityFilter
       ? expenses.filter(e => matchesActivity(e.category, activities!))
       : expenses;
 
-    return { invoices, payments: filteredPayments, expenses: filteredExpenses, budgets, campRegistrations: filteredCampRegistrations };
+    return {
+      invoices,
+      payments: filteredPayments,
+      expenses: filteredExpenses,
+      budgets,
+      campRegistrations: filteredCampRegistrations,
+      activeInvoiceIds,
+      activeRegIds,
+    };
   },
 
   // Generate Profit & Loss Statement
@@ -205,6 +262,7 @@ export const financialReportService = {
   // (getRegistrationEventDates) fall in the window. Collected & Pending are derived
   // from those regs, so the figures tie out exactly with Sales and AR Aging.
   async generateProfitLoss(dateRange: DateRange, activities?: string[]): Promise<ProfitLossData> {
+    dateRange = normalizeDateRange(dateRange);
     const { invoices, payments, expenses, campRegistrations } = await this.fetchFinancialData(dateRange, activities);
 
     // Manual (non-camp) invoices — bucket by created_at as before
@@ -310,6 +368,7 @@ export const financialReportService = {
   // Generate AR Aging Report — combines invoice-based AR + attended-but-unpaid collections,
   // each aged into proper buckets so 90+ days reflects real overdue items
   async generateARAgingReport(activities?: string[], dateRange?: DateRange): Promise<ARAgingSummary> {
+    if (dateRange) dateRange = normalizeDateRange(dateRange);
     const bucketize = (daysOverdue: number): ARAgingItem['agingBucket'] => {
       if (daysOverdue <= 0) return 'current';
       if (daysOverdue <= 30) return '1-30';
@@ -583,6 +642,7 @@ export const financialReportService = {
 
   // Generate Daily Sales Summary
   async generateDailySalesSummary(dateRange: DateRange, activities?: string[]): Promise<DailySalesData[]> {
+    dateRange = normalizeDateRange(dateRange);
     const { invoices, payments, campRegistrations } = await this.fetchFinancialData(dateRange, activities);
 
     // Create a map for each day in range
