@@ -584,7 +584,7 @@ export const AttendanceMarkingTab: React.FC = () => {
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <div className="text-3xl font-bold text-orange-600">{Math.max(0, totalExpected - totalPresent)}</div>
+            <div className="text-3xl font-bold text-orange-600">{totalAbsent}</div>
             <div className="text-sm text-muted-foreground">Absent Today</div>
           </CardContent>
         </Card>
