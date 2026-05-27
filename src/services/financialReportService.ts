@@ -1140,6 +1140,7 @@ export const financialReportService = {
 
   // Generate Revenue Report — detailed breakdown of all revenue sources
   async generateRevenueReport(dateRange: DateRange, activities?: string[]): Promise<RevenueReportData> {
+    dateRange = normalizeDateRange(dateRange);
     const { payments, campRegistrations } = await this.fetchFinancialData(dateRange, activities);
 
     const inRange = (d: Date) => isWithinInterval(d, { start: dateRange.startDate, end: dateRange.endDate });
