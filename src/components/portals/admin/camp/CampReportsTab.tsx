@@ -222,6 +222,18 @@ export const CampReportsTab: React.FC = () => {
   const currentMetrics = useMemo(() => calculatePeriodMetrics(filteredRegistrations, startDate, endDate), [filteredRegistrations, startDate, endDate]);
   const previousMetrics = useMemo(() => calculatePeriodMetrics(previousRegistrations, previousPeriod.start, previousPeriod.end), [previousRegistrations, previousPeriod]);
 
+  // Children EXPECTED (attendance) — counted across ALL registrations whose
+  // children[*].selectedDates falls in the window, regardless of when the
+  // registration was billed/paid. Matches AttendanceMarkingTab's "Expected".
+  const currentExpectedChildren = useMemo(
+    () => registrations.reduce((sum, reg) => sum + countChildrenInWindow(reg, startDate, endDate), 0),
+    [registrations, startDate, endDate]
+  );
+  const previousExpectedChildren = useMemo(
+    () => registrations.reduce((sum, reg) => sum + countChildrenInWindow(reg, previousPeriod.start, previousPeriod.end), 0),
+    [registrations, previousPeriod]
+  );
+
   const summary = useMemo(() => {
     if (filteredRegistrations.length === 0) return null;
     return exportService.calculateSummary(filteredRegistrations);
@@ -402,7 +414,7 @@ export const CampReportsTab: React.FC = () => {
           <CardContent>
             <div className="text-2xl font-bold">{currentMetrics.totalRegistrations}</div>
             {canShowComparison && <ChangeIndicator current={currentMetrics.totalRegistrations} previous={previousMetrics.totalRegistrations} />}
-            <p className="text-xs text-muted-foreground mt-1">{currentMetrics.totalChildren} children enrolled</p>
+            <p className="text-xs text-muted-foreground mt-1">{currentExpectedChildren} children expected (attendance)</p>
           </CardContent>
         </Card>
 
@@ -505,9 +517,9 @@ export const CampReportsTab: React.FC = () => {
               </div>
               <div className="text-center p-3 bg-background rounded-lg">
                 <div className="text-xs text-muted-foreground mb-1">Children Change</div>
-                <div className={cn("text-xl font-bold", getPercentageChange(currentMetrics.totalChildren, previousMetrics.totalChildren) >= 0 ? "text-green-600" : "text-red-600")}>
-                  {getPercentageChange(currentMetrics.totalChildren, previousMetrics.totalChildren) >= 0 ? '+' : ''}
-                  {getPercentageChange(currentMetrics.totalChildren, previousMetrics.totalChildren).toFixed(1)}%
+                <div className={cn("text-xl font-bold", getPercentageChange(currentExpectedChildren, previousExpectedChildren) >= 0 ? "text-green-600" : "text-red-600")}>
+                  {getPercentageChange(currentExpectedChildren, previousExpectedChildren) >= 0 ? '+' : ''}
+                  {getPercentageChange(currentExpectedChildren, previousExpectedChildren).toFixed(1)}%
                 </div>
               </div>
               <div className="text-center p-3 bg-background rounded-lg">

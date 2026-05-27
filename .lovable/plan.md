@@ -1,42 +1,54 @@
-## Why the numbers don't match
+## Where "46 children enrolled" comes from
 
-The two views answer **different questions** about the same date filter.
+The card lives in the admin **Camp Reports / Analytics** tab (`src/components/portals/admin/camp/CampReportsTab.tsx`, line 405). It counts children from **both** site and walk‑in (ground) registrations — the source is the unified `camp_registrations` table.
 
-**Attendance — "Wednesday, May 27, 2026"**
-- Iterates every registration's `children[*].selectedDates` and counts kids **booked to attend** on that day.
-- A child registered last week for today shows up here.
-- Result on screen: **Expected: 75** (children booked for today).
+The number differs from Attendance because of how each page buckets a registration into a date window:
 
-**Camp Analytics — "Today"**
-- Filters registrations by `reg.created_at` (when the booking was made, not when the child attends).
-- Counts registrations and their total `children` regardless of which day those kids are booked for.
-- Result on screen: **38 registrations / 53 children enrolled** (bookings created today).
+| Page | Per registration, the "date" used is… |
+|------|---------------------------------------|
+| Attendance (Expected: 75) | every `children[*].selectedDates` entry — i.e. the day the child is **booked to attend** |
+| Camp Analytics (46 children) | only registrations whose **billing event** is in the window: `selectedDates` for quotations, but `converted_to_invoice_at` / `payment_date` for invoiced or paid registrations |
 
-So the same "Today" filter is comparing apples (kids attending today) to oranges (bookings made today). The project already has a shared helper for this exact problem — `getRegistrationEventDates` / `registrationInDateWindow` in `src/utils/registrationDate.ts` — which the Attendance/Reports flows are supposed to use so every page agrees on which day a registration belongs to.
+So a parent who paid on May 15 for a child attending May 27 is:
+- counted by Attendance on May 27 (correct — the child is expected that day), but
+- excluded from Analytics on May 27, because the registration's billing event is May 15.
 
-## Fix
+That gap is the entire 46 vs 75 (and the 64 you counted) difference. Nothing is being filtered by online vs walk‑in.
 
-Make Camp Analytics bucket by **event date** (the day the child is booked to attend) instead of `created_at`, so its totals match Attendance for the same window.
+## Fix 1 — Make "children enrolled" mean exactly what Attendance means
 
-### `src/components/portals/admin/camp/CampReportsTab.tsx`
+`src/components/portals/admin/camp/CampReportsTab.tsx`
 
-1. Replace the inline `filterByDateRange` (which uses `reg.created_at`) with the shared helper:
-   - Import `registrationInDateWindow` and `getRegistrationEventDates` from `@/utils/registrationDate`.
-   - `filterByDateRange(regs, start, end)` → `regs.filter(r => registrationInDateWindow(r, start, end))`.
-   - This aligns the registration list with Attendance Marking.
+1. Compute `totalChildren` from the **unfiltered** `registrations` list (not `filteredRegistrations`) using the existing `countChildrenInWindow(reg, startDate, endDate)` helper. This way every child whose `selectedDates` falls in the window is counted, regardless of when the parent paid.
+2. Same change for the previous‑period comparison.
+3. Tweak the card subtitle from "{N} children enrolled" to "{N} children expected (attendance)" so the meaning is unambiguous and clearly tied to the Attendance page.
+4. Leave `totalRegistrations`, revenue, paid, outstanding etc. alone — those are correctly bucketed by billing date and you've confirmed they look right.
 
-2. Fix the **children count** so "X children enrolled" only counts children whose `selectedDates` fall inside the active window (matches Attendance's `Expected`). For registrations without `selectedDates` (legacy rows), fall back to counting all `children` only when the registration's `created_at` itself sits in the window — same fallback used by `getRegistrationEventDates`.
-   - New helper inside the file: `countChildrenInWindow(reg, start, end)`.
-   - Pass that count into the metrics instead of relying on `exportService.calculateSummary`'s `totalChildren`.
+Result: this number will match Attendance's **Expected** (e.g. 75) for any day, and Total Registrations stays the financial figure (34).
 
-3. Update the filter card copy from "Filter analytics by registration date" to "Filter analytics by **attendance date**" and tweak the "Current: 38 registrations (…)" subtitle to read "registrations booked for this period" so the meaning is explicit.
+## Fix 2 — Add a camp‑only KPI strip to Daily Sales Summary
 
-4. The "Total Registrations — 53 children enrolled" subtitle stays, but now the 53 will be the same as Attendance's Expected when the same date is chosen.
+`src/components/portals/accounts/reports/DailySalesSummary.tsx` + `src/services/financialReportService.ts`
 
-No DB, RLS, services, or Attendance code changes — Attendance is already the source of truth and stays untouched. Only `CampReportsTab.tsx` is modified.
+Goal: on the Sales tab, beside the existing whole‑business cards (Total Billed, Collected, New Registrations, Daily Average Billed), show a second row of 4 cards scoped to **camps only** so the same words ("Total Revenue", "Paid Revenue", "Outstanding") can be compared side by side with the Analytics page.
 
-### Verification after build
+1. Add a new service method `getCampPeriodTotals(dateRange, activities)` that:
+   - Reuses `fetchFinancialData` to get `campRegistrations` already filtered by the same window/activities used elsewhere.
+   - Returns `{ totalRevenue, paidRevenue, outstandingRevenue, registrations, children }` using the same `billingEventDate` / `registrationInDateWindow` / `countChildrenInWindow` logic the Analytics page uses, so the numbers line up exactly.
+2. In `DailySalesSummary`, fetch this alongside the existing daily series and render a second 4‑card grid titled **"Camp Activity (this period)"**:
+   - Camp Total Revenue
+   - Camp Paid Revenue (+ "% of total" like the dashboard)
+   - Camp Outstanding (+ "Unpaid + Partial")
+   - Children Expected (mirrors Attendance)
+3. Add a one‑line caption above the new strip explaining the difference, e.g. *"Whole‑business figures above include manual invoices, vendor bills and non‑camp payments. The strip below is camp registrations only — matches the Camp Analytics tab and Attendance."*
+4. CSV/PDF exports stay unchanged (still whole‑business). No DB, RLS or schema changes.
 
-- Pick "Today" in Camp Analytics → `Total Registrations` and `children enrolled` should match Attendance's `Expected` for today.
-- Pick a custom range covering several days → same alignment.
-- "All time" still works (no window → every registration counted, every child counted).
+### Files touched
+
+```text
+src/components/portals/admin/camp/CampReportsTab.tsx     (children count + label)
+src/services/financialReportService.ts                   (new getCampPeriodTotals)
+src/components/portals/accounts/reports/DailySalesSummary.tsx  (extra KPI strip + caption)
+```
+
+No edits to Attendance, no DB migrations, no UI redesign — colors, typography and card styling stay as‑is.

@@ -750,6 +750,72 @@ export const financialReportService = {
     return Object.values(dailyData).sort((a, b) => a.date.localeCompare(b.date));
   },
 
+  /**
+   * Camp-only KPI totals for the period — mirrors the admin Camp Analytics tab so
+   * the Sales tab can show camp-scoped Total / Paid / Outstanding side by side
+   * with the whole-business figures.
+   *
+   *  - registrations / revenue / paid: bucketed by registration billing event
+   *    (`registrationInDateWindow` — same as P&L and AR Aging).
+   *  - childrenExpected: counts every child whose `selectedDates` falls in the
+   *    window, regardless of when the registration was billed — matches
+   *    AttendanceMarkingTab's "Expected" count.
+   */
+  async getCampPeriodTotals(dateRange: DateRange, activities?: string[]) {
+    dateRange = normalizeDateRange(dateRange);
+    const { payments, campRegistrations } = await this.fetchFinancialData(dateRange, activities);
+
+    // Same rule as P&L / AR Aging.
+    const regsInRange = campRegistrations.filter(r =>
+      (r as any).status !== 'cancelled' &&
+      registrationInDateWindow(r, dateRange.startDate, dateRange.endDate)
+    );
+
+    const paymentsByReg = buildPaymentsByReg(payments as any[]);
+
+    let totalRevenue = 0;
+    let paidRevenue = 0;
+    regsInRange.forEach(reg => {
+      const total = Number((reg as any).total_amount || 0);
+      totalRevenue += total;
+      paidRevenue += paidForReg(reg, paymentsByReg);
+    });
+    const outstandingRevenue = Math.max(0, totalRevenue - paidRevenue);
+
+    // Children expected — across ALL active registrations regardless of bill date.
+    const fromMs = startOfDay(dateRange.startDate).getTime();
+    const toMs = endOfDay(dateRange.endDate).getTime();
+    let childrenExpected = 0;
+    campRegistrations.forEach(reg => {
+      if ((reg as any).status === 'cancelled') return;
+      const kids = Array.isArray((reg as any).children) ? (reg as any).children : [];
+      for (const c of kids) {
+        const selected: string[] = Array.isArray(c?.selectedDates) ? c.selectedDates : [];
+        if (selected.length === 0) continue;
+        const hit = selected.some(d => {
+          if (typeof d !== 'string') return false;
+          // Parse YYYY-MM-DD as local date to avoid EAT tz drift.
+          const [y, m, day] = d.split('-').map(Number);
+          if (!y || !m || !day) return false;
+          const t = new Date(y, m - 1, day).getTime();
+          return t >= fromMs && t <= toMs;
+        });
+        if (hit) childrenExpected += 1;
+      }
+    });
+
+    return {
+      totalRevenue,
+      paidRevenue,
+      outstandingRevenue,
+      registrations: regsInRange.length,
+      childrenExpected,
+      period: dateRange,
+    };
+  },
+
+
+
   // Export functions
   exportProfitLossToCSV(data: ProfitLossData, filename?: string) {
     const rows = [
