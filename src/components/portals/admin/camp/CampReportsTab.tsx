@@ -194,17 +194,9 @@ export const CampReportsTab: React.FC = () => {
 
   const filterByDateRange = (regs: CampRegistration[], start?: Date, end?: Date) => {
     if (!start && !end) return regs;
-    const s = start ? startOfDay(start) : undefined;
-    const e = end ? endOfDay(end) : undefined;
-    return regs.filter(reg => {
-      const regDate = reg.created_at ? new Date(reg.created_at) : null;
-      if (!regDate) return false;
-      if (s && e) return isWithinInterval(regDate, { start: s, end: e });
-      if (s) return regDate >= s;
-      if (e) return regDate <= e;
-      return true;
-    });
+    return regs.filter(reg => registrationInDateWindow(reg, start, end));
   };
+
 
   const filteredRegistrations = useMemo(() => 
     filterByDateRange(registrations, startDate, endDate),
