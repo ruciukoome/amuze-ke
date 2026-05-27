@@ -222,6 +222,18 @@ export const CampReportsTab: React.FC = () => {
   const currentMetrics = useMemo(() => calculatePeriodMetrics(filteredRegistrations, startDate, endDate), [filteredRegistrations, startDate, endDate]);
   const previousMetrics = useMemo(() => calculatePeriodMetrics(previousRegistrations, previousPeriod.start, previousPeriod.end), [previousRegistrations, previousPeriod]);
 
+  // Children EXPECTED (attendance) — counted across ALL registrations whose
+  // children[*].selectedDates falls in the window, regardless of when the
+  // registration was billed/paid. Matches AttendanceMarkingTab's "Expected".
+  const currentExpectedChildren = useMemo(
+    () => registrations.reduce((sum, reg) => sum + countChildrenInWindow(reg, startDate, endDate), 0),
+    [registrations, startDate, endDate]
+  );
+  const previousExpectedChildren = useMemo(
+    () => registrations.reduce((sum, reg) => sum + countChildrenInWindow(reg, previousPeriod.start, previousPeriod.end), 0),
+    [registrations, previousPeriod]
+  );
+
   const summary = useMemo(() => {
     if (filteredRegistrations.length === 0) return null;
     return exportService.calculateSummary(filteredRegistrations);
