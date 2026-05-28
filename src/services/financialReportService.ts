@@ -667,7 +667,9 @@ export const financialReportService = {
         case '90+': summary.days90plus += item.balanceDue; break;
       }
     });
-    summary.grandTotal = summary.total + summary.orphanedTotal;
+    // Orphans are already included in `items` (aged into buckets); the orphan
+    // list is informational only, so grandTotal == aging total — no double-count.
+    summary.grandTotal = summary.total;
 
     return summary;
   },
