@@ -1,36 +1,33 @@
 ## Goal
-Unpaid is unpaid — the Accounts Dashboard must show the full outstanding balance, never a filtered subset. Only the AR Aging report should distinguish "linked to active registrations" vs "orphaned" items, and orphans must be visible (not hidden).
 
-## Changes
+The AR Aging buckets show mostly zeros because every orphaned pending item (cancelled / deleted / quote-stage registrations — ~215 items, KES 1,085,583.33) is shunted to the separate "Orphaned / Exempt" list and excluded from aging. The user wants the buckets to age the *same* universe of pending items shown on the Pending Collections page, so timelines (Current / 1–30 / 31–60 / 61–90 / 90+) reflect reality.
 
-### 1. Revert `AccountsDashboard.tsx`
-- Remove the `financialReportService.generateARAgingReport` call added previously.
-- Restore `totalOutstanding` to the raw sum of `accounts_action_items` with `status='pending'` (the original 1,004,833.33 / 178 items figure).
-- Restore the original card caption ("X attended but unpaid" or equivalent).
-- Remove the `void collections` workaround; keep `collections` flowing as before.
+## Change (single file: `src/services/financialReportService.ts`)
 
-### 2. Revert helper captions
-- `PendingCollections.tsx`: remove the "may exceed AR Aging" caption.
-- `ClientStatements.tsx`: remove the "may exceed AR Aging" caption.
-- These pages return to showing raw outstanding without apology.
+In `generateARAgingReport`:
 
-### 3. Update only `ARAgingReport.tsx` (reports page)
-Treat orphaned / cancelled-registration items as an **exemption bucket** that is still surfaced, not silently dropped:
-- Keep the current aging buckets (0–30 / 31–60 / 61–90 / 90+) built from items linked to active, non-cancelled registrations.
-- Add a new **"Unlinked / Orphaned Receivables"** section below the aging table, listing every pending `accounts_action_items` row whose registration is missing, cancelled, or quote-stage. Show client, amount, age, and reason (e.g. "Registration cancelled", "Registration deleted", "Quote — not invoiced").
-- Add a top-line summary so totals reconcile to the Dashboard:
-  - Aging Total (active AR)
-  - Orphaned Total (exemption)
-  - **Grand Total Outstanding = Aging + Orphaned** → must equal Dashboard "Total Outstanding"
-- Update helper text: AR Aging Total excludes orphans by design; the Grand Total matches the Dashboard.
+1. When processing `accounts_action_items` (the legacy/orphan loop, ~line 529), **always push the item into `collectionItems**` and age it by `daysOld` (from `created_at`) — regardless of whether the linked registration is active, cancelled, missing, or quote-stage.
+2. Still build the `orphanedItems` list for informational display (so the AR Aging page can keep showing *why* certain items are orphaned), but no longer subtract their amounts from the aging buckets.
+3. Update the totals accordingly:
+  - `summary.total` (Aging Total Active) will now equal the Pending Collections total (KES 1,085,583.33 in the screenshot).
+  - `orphanedTotal` becomes a **diagnostic overlay**, not an additive bucket.
+  - `grandTotal = summary.total` (no longer `total + orphanedTotal`) so we don't double-count.
+
+## UI follow-up (`ARAgingReport.tsx`)
+
+- Update the five reconciliation cards' captions to reflect the new meaning:
+  - "AR Aging Total (Active)" → matches Dashboard & Pending Collections total.
+  - "Orphaned / Exempt" → "Included in aging above — flagged for review (cancelled / deleted / quote-stage registrations)."
+  - "Grand Total Outstanding" → equals AR Aging Total (kept for continuity; no longer adds orphans).
+- Keep the Orphaned list table as-is for review/triage.
 
 ## Out of scope
-- No DB / migration / financialReportService logic changes beyond what AR Aging needs to expose the orphan list.
-- No changes to P&L, Sales Dashboard, Camp Reports, or attendance.
+
+- No DB / migration changes.
+- No changes to P&L, Sales, Dashboard, or Pending Collections logic.
+- No change to invoice-based AR handling.
 
 ## Files touched
-- `src/components/portals/accounts/AccountsDashboard.tsx` (revert)
-- `src/components/portals/accounts/PendingCollections.tsx` (revert caption)
-- `src/components/portals/accounts/ClientStatements.tsx` (revert caption)
-- `src/components/portals/accounts/reports/ARAgingReport.tsx` (add orphan section + grand total)
-- `src/services/financialReportService.ts` (extend `generateARAgingReport` to also return `orphanedItems` alongside the aging buckets — read-only addition, no behavior change for existing callers)
+
+- `src/services/financialReportService.ts`
+- `src/components/portals/accounts/reports/ARAgingReport.tsx` (caption copy only)
