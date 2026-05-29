@@ -86,7 +86,7 @@ const GoogleOneTap = ({ onDismiss }: GoogleOneTapProps) => {
       window.google.accounts.id.initialize({
         client_id: GOOGLE_CLIENT_ID,
         nonce: hashedNonce,
-        use_fedcm_for_prompt: true,
+        use_fedcm_for_prompt: false,
         callback: async (response: { credential: string }) => {
           try {
             await signInWithIdToken(response.credential, rawNonce);
