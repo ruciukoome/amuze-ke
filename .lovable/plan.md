@@ -1,33 +1,42 @@
-## Goal
+# Fix Google One Tap sign-up
 
-The AR Aging buckets show mostly zeros because every orphaned pending item (cancelled / deleted / quote-stage registrations — ~215 items, KES 1,085,583.33) is shunted to the separate "Orphaned / Exempt" list and excluded from aging. The user wants the buckets to age the *same* universe of pending items shown on the Pending Collections page, so timelines (Current / 1–30 / 31–60 / 61–90 / 90+) reflect reality.
+## What's likely going on
 
-## Change (single file: `src/services/financialReportService.ts`)
+The One Tap component (`src/components/GoogleOneTap.tsx`) loads the GSI script and calls `prompt()`, but the prompt is failing silently for a few stackable reasons:
 
-In `generateARAgingReport`:
+1. **Preview iframe restrictions.** Lovable's preview runs inside a sandboxed iframe on a `*.lovable.app` subdomain. Google's One Tap (and FedCM) refuses to render in cross-origin iframes unless explicitly allowed, and the preview origin isn't registered in your Google Cloud OAuth client's **Authorized JavaScript origins**. This alone makes the prompt invisible in preview while still working on the published domain.
+2. **`sessionStorage` "dismissed" flag is sticky.** Once `isNotDisplayed()` / `isSkippedMoment()` fires (which happens every time on preview), we write `google_one_tap_dismissed=true` and never try again for the whole session — even after the user signs out or navigates. So the user has no way to see it again without clearing storage.
+3. **Missing FedCM opt-in.** Google has migrated One Tap to FedCM. Without `use_fedcm_for_prompt: true`, Chrome increasingly suppresses the prompt and the `notification` callback returns dismissed/skipped immediately.
+4. **No nonce on `signInWithIdToken`.** Supabase's `signInWithIdToken` for Google requires a nonce that matches the one passed to GSI's `initialize`. Without it, even if One Tap shows and the user taps it, the exchange can be rejected.
+5. **Only mounted on routes inside `<ClientAuthProvider>`.** `GoogleOneTap` is rendered inside `App.tsx` which is fine, but it bails if `GOOGLE_CLIENT_ID` looks like a placeholder. The configured ID looks real, so this is just worth confirming.
 
-1. When processing `accounts_action_items` (the legacy/orphan loop, ~line 529), **always push the item into `collectionItems**` and age it by `daysOld` (from `created_at`) — regardless of whether the linked registration is active, cancelled, missing, or quote-stage.
-2. Still build the `orphanedItems` list for informational display (so the AR Aging page can keep showing *why* certain items are orphaned), but no longer subtract their amounts from the aging buckets.
-3. Update the totals accordingly:
-  - `summary.total` (Aging Total Active) will now equal the Pending Collections total (KES 1,085,583.33 in the screenshot).
-  - `orphanedTotal` becomes a **diagnostic overlay**, not an additive bucket.
-  - `grandTotal = summary.total` (no longer `total + orphanedTotal`) so we don't double-count.
+## Plan
 
-## UI follow-up (`ARAgingReport.tsx`)
+### 1. Verify the environment first (no code change)
+Ask the user to:
+- Open the **published** URL and confirm whether One Tap appears there. If yes → it's purely a preview-iframe / Google Cloud origins issue, and the rest below still helps but the "fix" is adding the preview origin to Google Cloud Console → OAuth client → Authorized JavaScript origins (`https://id-preview--92601e35-7fdd-439f-9870-89512bd7cbd2.lovable.app` and `https://92601e35-7fdd-439f-9870-89512bd7cbd2.lovable.app`).
+- This is a config step we can't do from code.
 
-- Update the five reconciliation cards' captions to reflect the new meaning:
-  - "AR Aging Total (Active)" → matches Dashboard & Pending Collections total.
-  - "Orphaned / Exempt" → "Included in aging above — flagged for review (cancelled / deleted / quote-stage registrations)."
-  - "Grand Total Outstanding" → equals AR Aging Total (kept for continuity; no longer adds orphans).
-- Keep the Orphaned list table as-is for review/triage.
+### 2. Make `GoogleOneTap.tsx` more robust
+- Add `use_fedcm_for_prompt: true` to `google.accounts.id.initialize(...)`.
+- Generate a cryptographic `nonce` + its SHA-256 hash; pass the hashed nonce to `initialize`, pass the raw nonce to `signInWithIdToken` via `useClientAuth`.
+- Stop writing the "dismissed" flag on `isNotDisplayed()` (that's an environment failure, not a user dismissal). Only persist dismissal on `isDismissedMoment()`. Use `sessionStorage` keyed per-route so navigation can re-trigger.
+- Log the actual failure reason from `notification.getNotDisplayedReason()` / `getSkippedReason()` to the console so we can see *why* Google refused in preview.
+- Skip mounting entirely when the app is running inside an iframe whose top origin differs (preview), to avoid noisy console errors — but keep it active on the real domain.
 
-## Out of scope
+### 3. Extend `signInWithIdToken` in `useClientAuth.tsx`
+- Accept an optional `nonce` parameter and forward it to `supabase.auth.signInWithIdToken({ provider: 'google', token, nonce })`.
 
-- No DB / migration changes.
-- No changes to P&L, Sales, Dashboard, or Pending Collections logic.
-- No change to invoice-based AR handling.
+### 4. Tell the user what to configure in Google Cloud
+The code changes above won't make One Tap show in preview unless the preview origins are added to the OAuth client. We'll surface that as a clear instruction with the exact origins to paste.
 
 ## Files touched
 
-- `src/services/financialReportService.ts`
-- `src/components/portals/accounts/reports/ARAgingReport.tsx` (caption copy only)
+- `src/components/GoogleOneTap.tsx` — FedCM opt-in, nonce, better dismissal logic, iframe guard, diagnostic logging.
+- `src/hooks/useClientAuth.tsx` — accept optional `nonce` on `signInWithIdToken`.
+
+## Out of scope
+
+- No changes to Supabase auth provider settings, redirect URIs, or the OAuth client ID itself.
+- No changes to email/password signup, profile creation trigger, or the `account_type='client'` flow (those work; the recent `'not_required'` CHECK fix stands).
+- No UI/styling changes.
