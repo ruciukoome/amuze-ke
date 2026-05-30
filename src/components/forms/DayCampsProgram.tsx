@@ -62,6 +62,11 @@ const calculateAgeRange = (dateOfBirth: Date): '3-below' | '4-6' | '7-10' | '11-
 const DayCampsProgram = ({ campTitle }: DayCampsProgramProps) => {
   const { config, isLoading } = useCampFormConfig('day-camps');
   const [selectedLocation, setSelectedLocation] = useState('');
+  const { dates: locationScopedDates } = useCampDatesForLocation(
+    'day-camps',
+    selectedLocation,
+    config?.availableDates
+  );
 
   const calculatePrice = (selectedDates: string[], sessionTypes: Record<string, 'half' | 'full'>, activityType: 'camp' | 'archery' = 'camp', location?: string): number => {
     if (!config) return 0;
