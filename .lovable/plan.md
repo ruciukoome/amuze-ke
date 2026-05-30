@@ -1,40 +1,64 @@
-## Goal
+## Problem
 
-1. Give the **Accounts** team access to attendance data — without a new sidebar entry. Add it as a sub‑tab inside the existing **Reports** page in the Accounts portal.
-2. Make sure **Camp Type** appears in the attendance PDF/CSV downloads on either side (admin and accounts).
+Each camp form pulls a single `availableDates` list (via `getCalendarDatesForCampType`) and shows the same dates regardless of which location the parent picks. So when Karura's Easter Camp runs in April but Ngong's runs in June, both location options show the union — clients see Ngong dates while "Karura" is selected, and a Ngong session scheduled 2 months later either collides visually with Karura's or never appears as distinct. There is no per-location date scoping.
 
----
+The good news: `calendar_events` already has a `location` column and the events service already returns `location` on every event. We just aren't using it downstream.
 
-## 1. Add an "Attendance" sub‑tab to Accounts → Reports
+## Solution: scope camp dates by selected location
 
-The Accounts portal already has a `reports` route that renders `FinancialReports`, which is a `Tabs` component with 6 triggers (Profit & Loss, Activity P&L, AR Aging, Daily Sales, Revenue, Expenses).
+Make "location" the primary filter for which dates a parent (or admin doing ground reg) can pick. Each calendar event already belongs to one location; the registration form asks the calendar "what dates exist for this camp type at *this* location?" and re-asks whenever the location dropdown changes.
 
-**`src/components/portals/accounts/FinancialReports.tsx`**
-- Import `CampRegistrationsManager` from `../admin/CampRegistrationsManager`.
-- Import an icon (`ClipboardList` from lucide-react) for the new trigger.
-- Change `TabsList` from `grid-cols-6` to `grid-cols-7`.
-- Add a 7th `TabsTrigger` with value `attendance`, label "Attendance".
-- Add a matching `TabsContent value="attendance"` that renders:
-  ```tsx
-  <CampRegistrationsManager visibleTabs={['daily','attendance','history']} />
-  ```
-  That re‑uses the existing Daily Ops + Attendance Marking + History tabs the admin/coach portals already render — accounts gets the same components, filters, and PDF/CSV download buttons, with no divergence.
-- The date‑range and activity filter controls above the `TabsList` are financial‑only; leave them as they are (they'll simply be ignored by the attendance sub‑view, which has its own filters).
+This also fixes the "starts 2 months later" case automatically — Ngong's June event lives as its own calendar entry with its own dates, and only surfaces once the parent selects Ngong.
 
-No sidebar changes. No `AccountsPortal.tsx` changes. No new routes.
+### Behaviour after the change
 
-## 2. Add Camp Type to the Attendance exports
+- Parent opens Easter Camp form → location defaults to first option (Kurura Gate F) → date picker shows only Kurura's Easter dates.
+- Parent switches to Ngong Sanctuary → date picker reloads and shows only Ngong's Easter dates (which may be months later, or empty if not yet published).
+- If a location has no upcoming dates for that camp type, show an inline notice ("Ngong Sanctuary dates for Easter Camp are not yet published — check back soon") instead of an empty picker.
+- Admin Ground Registration follows the same rule.
+- Public Calendar and Programs pages are unchanged — they still show all locations together.
 
-The All‑Registrations PDF already shows Camp Type (via `src/services/exportService.ts → exportToPDF` / `exportDetailedPDF`), so no change there. The Attendance Marking export does not.
+### CMS side (Marketing → Calendar event editor)
 
-**`src/components/portals/admin/camp/AttendanceMarkingTab.tsx`**
-- `exportCSV` (lines ~313–347): add `'Camp Type'` to the `headers` array (after `'Reg #'`) and insert `item.registration.camp_type` in the matching row position.
-- `exportPDF` (lines ~349–397): add `'Camp'` to the `autoTable` `head` (after `'Reg #'`) and insert `item.registration.camp_type` in the matching cell of each row.
+No schema change needed. The event editor already lets marketing pick a `location` per event. We will:
+- Make `location` required when the event type is a camp.
+- Add a small hint on the Camp Form Editor's Dates tab: "Dates are now managed per-location in the Calendar. Add one calendar event per location."
+- The flat `availableDates` array stays as a fallback for camp types that don't yet have any location-scoped events, so nothing breaks for existing data.
 
-Because this is the same component now shown to admins, coaches, and (after change #1) accounts, the camp type appears in every PDF/CSV downloaded "from either side".
+## Files to change
+
+```text
+src/services/calendarService.ts
+  - getCalendarDatesForCampType(campFormKey, location?) accepts an optional
+    location; when provided, filter matchingEvents by event.location === location
+    (case-insensitive trim). Returns [] when no events match that location.
+
+src/hooks/useCampFormConfig.tsx
+  - Add useCampDatesForLocation(campType, location) that calls the updated
+    service and returns { dates, isLoading }. Refetches when location changes.
+
+src/components/forms/HolidayCampForm.tsx
+  - Replace `config.availableDates` passed to <DateSelector> with the
+    location-scoped list.
+  - Clear already-picked dates when location changes.
+  - Render a muted "no dates published yet" notice when the list is empty.
+
+src/components/forms/DayCampsProgram.tsx
+src/components/forms/LittleForestProgram.tsx
+  - Same treatment: scope dates to selectedLocation.
+
+src/components/portals/admin/camp/QuickGroundRegistration.tsx
+src/components/portals/admin/camp/GroundRegistrationTab.tsx
+  - Same: when admin picks a location, reload dates for that location only.
+
+src/components/portals/marketing/editors/CampFormEditor.tsx
+  - Add an info banner on the Dates tab pointing marketing to the Calendar
+    for location-specific scheduling. Flat fallback unchanged.
+```
 
 ## Out of scope
 
-- No DB, RLS, types, or business‑logic changes.
-- No edits to `AttendanceHistoryTab` UI (it already displays the camp type column and has no PDF export today).
-- No changes to permissions on registration mutations — accounts retains the same edit capabilities granted by existing service guards.
+- No DB migration (calendar_events.location already exists).
+- No changes to pricing, payment flow, attendance, or PDF exports.
+- No change to the public Calendar or Programs pages.
+- No change to email confirmation templates (they already render the chosen location).
