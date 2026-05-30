@@ -194,7 +194,70 @@ export const campRegistrationService = {
     if (status === 'paid' && (!method || method === 'pending')) {
       throw new Error('Payment method is required when marking a registration as paid. Choose mpesa, card, cash_ground, or bank_transfer.');
     }
-...
+
+    const updates: Partial<CampRegistration> = { payment_status: status };
+    if (method) updates.payment_method = method;
+    if (reference) updates.payment_reference = reference;
+
+    const result = await this.updateRegistration(id, updates);
+
+    // Create unified payment record if requested and status is paid
+    if (options?.createPaymentRecord && status === 'paid' && options.totalAmount) {
+      try {
+        await financialService.createPaymentFromRegistration({
+          registrationId: id,
+          registrationType: 'camp',
+          source: 'camp_registration',
+          customerName: options.parentName || 'Unknown',
+          programName: options.campType || 'Camp',
+          amount: options.totalAmount,
+          paymentMethod: (method === 'pending' ? 'other' : method) || 'mpesa',
+          paymentReference: reference,
+          notes: 'Payment recorded from camp registration',
+          createdBy: options.createdBy
+        });
+      } catch (error) {
+        console.error('Error creating unified payment record:', error);
+      }
+    }
+
+    return result;
+  },
+
+  /**
+   * Get total amount paid for a registration from the payments table.
+   */
+  async getAmountPaidForRegistration(registrationId: string): Promise<number> {
+    const { data, error } = await (supabase as any)
+      .from('payments')
+      .select('amount')
+      .eq('registration_id', registrationId);
+
+    if (error) {
+      console.error('Error fetching payments for registration:', error);
+      return 0;
+    }
+
+    return (data || []).reduce((sum: number, p: any) => sum + (p.amount || 0), 0);
+  },
+
+  /**
+   * Update payment with a specific amount paid. Auto-derives status, syncs payments table & action items.
+   */
+  async updatePaymentWithAmount(
+    id: string,
+    amountPaid: number,
+    totalAmount: number,
+    method?: 'pending' | 'card' | 'mpesa' | 'cash_ground' | 'bank_transfer',
+    reference?: string,
+    context?: {
+      parentName?: string;
+      campType?: string;
+      children?: { childName: string; price: number }[];
+    }
+  ) {
+    // Derive status
+    let status: 'unpaid' | 'paid' | 'partial' = 'unpaid';
     if (amountPaid >= totalAmount) status = 'paid';
     else if (amountPaid > 0) status = 'partial';
 
