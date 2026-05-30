@@ -1,42 +1,43 @@
-# Fix Google One Tap sign-up
+## Two related leaks to close
 
-## What's likely going on
+### Leak A — Registration Details edit dialog (from previous screenshot)
+`RegistrationDetailsDialog.tsx` calls `updatePaymentWithAmount`, which has **no guard**, and its Payment Method dropdown still offers "Pending". An admin can save `paid | pending` from this screen today.
 
-The One Tap component (`src/components/GoogleOneTap.tsx`) loads the GSI script and calls `prompt()`, but the prompt is failing silently for a few stackable reasons:
+### Leak B — Walk-in / Ground Registration (this message)
+`GroundRegistrationTab.tsx` **hardcodes `payment_method: 'cash_ground'`** for every walk-in (lines 320, 350, 431) — even when the parent actually paid via M-Pesa Paybill, Card, or Bank Transfer at the gate. The form only asks for the cash amount; there is no way to record the real payment channel.
 
-1. **Preview iframe restrictions.** Lovable's preview runs inside a sandboxed iframe on a `*.lovable.app` subdomain. Google's One Tap (and FedCM) refuses to render in cross-origin iframes unless explicitly allowed, and the preview origin isn't registered in your Google Cloud OAuth client's **Authorized JavaScript origins**. This alone makes the prompt invisible in preview while still working on the published domain.
-2. **`sessionStorage` "dismissed" flag is sticky.** Once `isNotDisplayed()` / `isSkippedMoment()` fires (which happens every time on preview), we write `google_one_tap_dismissed=true` and never try again for the whole session — even after the user signs out or navigates. So the user has no way to see it again without clearing storage.
-3. **Missing FedCM opt-in.** Google has migrated One Tap to FedCM. Without `use_fedcm_for_prompt: true`, Chrome increasingly suppresses the prompt and the `notification` callback returns dismissed/skipped immediately.
-4. **No nonce on `signInWithIdToken`.** Supabase's `signInWithIdToken` for Google requires a nonce that matches the one passed to GSI's `initialize`. Without it, even if One Tap shows and the user taps it, the exchange can be rejected.
-5. **Only mounted on routes inside `<ClientAuthProvider>`.** `GoogleOneTap` is rendered inside `App.tsx` which is fine, but it bails if `GOOGLE_CLIENT_ID` looks like a placeholder. The configured ID looks real, so this is just worth confirming.
+## Fix (frontend + service guard, no DB/schema changes)
 
-## Plan
+### 1. `src/components/portals/admin/camp/GroundRegistrationTab.tsx` (walk-in)
+- Add `paymentMethod` to the Zod schema as a required enum when `amountPaid > 0`: `'cash_ground' | 'mpesa' | 'card' | 'bank_transfer'` (default `'cash_ground'`).
+- In the "Payment Information" section (around line 777), add a **Payment Method `<Select>`** next to "Amount Paid", with options:
+  - Cash (at gate)
+  - M-Pesa (Paybill / Till)
+  - Card (Paystack/POS)
+  - Bank Transfer
+- Rename the "Amount Paid (Cash)" label to "Amount Paid" (since it's no longer cash-only).
+- When `amountPaid > 0`, the field is required; when `amountPaid === 0`, it can stay default and is irrelevant (registration is unpaid).
+- Replace the three hardcoded `'cash_ground'` literals (lines 320, 350, 431) with `data.paymentMethod`.
+- Update `payment_reference` prefix to reflect the channel (`MPESA-…`, `CARD-…`, `BANK-…`, `GROUND-…`) so it stays human-readable in reports.
 
-### 1. Verify the environment first (no code change)
-Ask the user to:
-- Open the **published** URL and confirm whether One Tap appears there. If yes → it's purely a preview-iframe / Google Cloud origins issue, and the rest below still helps but the "fix" is adding the preview origin to Google Cloud Console → OAuth client → Authorized JavaScript origins (`https://id-preview--92601e35-7fdd-439f-9870-89512bd7cbd2.lovable.app` and `https://92601e35-7fdd-439f-9870-89512bd7cbd2.lovable.app`).
-- This is a config step we can't do from code.
+### 2. `src/components/portals/admin/camp/RegistrationDetailsDialog.tsx` (edit dialog)
+- Remove "Pending" from the Payment Method `<Select>` (lines 256–261). Keep Card / M-Pesa / Cash (Ground); add Bank Transfer to stay consistent with walk-in.
+- If the registration's stored method is `'pending'`, default the local state to `''` so the admin must pick one when entering edit mode.
+- In `handleSavePayment`, before calling the service: if `derivedStatus` is `paid` or `partial` and `paymentMethod` is empty/`pending`, show a toast and abort.
 
-### 2. Make `GoogleOneTap.tsx` more robust
-- Add `use_fedcm_for_prompt: true` to `google.accounts.id.initialize(...)`.
-- Generate a cryptographic `nonce` + its SHA-256 hash; pass the hashed nonce to `initialize`, pass the raw nonce to `signInWithIdToken` via `useClientAuth`.
-- Stop writing the "dismissed" flag on `isNotDisplayed()` (that's an environment failure, not a user dismissal). Only persist dismissal on `isDismissedMoment()`. Use `sessionStorage` keyed per-route so navigation can re-trigger.
-- Log the actual failure reason from `notification.getNotDisplayedReason()` / `getSkippedReason()` to the console so we can see *why* Google refused in preview.
-- Skip mounting entirely when the app is running inside an iframe whose top origin differs (preview), to avoid noisy console errors — but keep it active on the real domain.
+### 3. `src/services/campRegistrationService.ts` (single source of truth)
+- Mirror the existing `updatePaymentStatus` guard inside `updatePaymentWithAmount`: if derived `status === 'paid' || 'partial'` and (`!method || method === 'pending'`), throw `'Payment method is required for paid/partial registrations. Choose mpesa, card, cash_ground, or bank_transfer.'`
+- This blocks any future caller (admin, coach, script) from re-introducing the ambiguity.
 
-### 3. Extend `signInWithIdToken` in `useClientAuth.tsx`
-- Accept an optional `nonce` parameter and forward it to `supabase.auth.signInWithIdToken({ provider: 'google', token, nonce })`.
+### 4. `src/utils/promptPaymentMethod.ts`
+- Add option `4 = Bank Transfer` to keep the bulk-action and quick-update prompts aligned with the new dropdown choices.
 
-### 4. Tell the user what to configure in Google Cloud
-The code changes above won't make One Tap show in preview unless the preview origins are added to the OAuth client. We'll surface that as a clear instruction with the exact origins to paste.
+### 5. Sanity sweep
+- `rg "cash_ground"` / `rg "payment_method.*pending"` to confirm no other hardcoded write-paths remain.
 
-## Files touched
+## What changes for the admin/coach
 
-- `src/components/GoogleOneTap.tsx` — FedCM opt-in, nonce, better dismissal logic, iframe guard, diagnostic logging.
-- `src/hooks/useClientAuth.tsx` — accept optional `nonce` on `signInWithIdToken`.
-
-## Out of scope
-
-- No changes to Supabase auth provider settings, redirect URIs, or the OAuth client ID itself.
-- No changes to email/password signup, profile creation trigger, or the `account_type='client'` flow (those work; the recent `'not_required'` CHECK fix stands).
-- No UI/styling changes.
+- **Walk-in form**: when they enter any Amount Paid > 0, they must pick how it was received (Cash / M-Pesa / Card / Bank). No more blanket "cash_ground" lie.
+- **Edit dialog**: "Pending" is gone from the dropdown; saving a paid/partial registration without a real method is blocked.
+- **Service layer**: any other code path that tries to save paid + pending now throws.
+- No DB/schema changes; no UI redesign — only one new field on the walk-in form and a cleaner dropdown elsewhere.

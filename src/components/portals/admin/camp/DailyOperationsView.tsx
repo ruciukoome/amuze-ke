@@ -190,7 +190,7 @@ export const DailyOperationsView: React.FC = () => {
   };
 
   const handleQuickPaymentUpdate = async (regId: string, newStatus: 'paid' | 'partial' | 'unpaid') => {
-    let method: 'mpesa' | 'card' | 'cash_ground' | undefined;
+    let method: 'mpesa' | 'card' | 'cash_ground' | 'bank_transfer' | undefined;
     if (newStatus === 'paid') {
       const picked = promptForPaymentMethod();
       if (!picked) return; // cancelled or invalid
