@@ -27,6 +27,7 @@ import { toast } from 'sonner';
 import { useSupabaseAuth } from '@/hooks/useSupabaseAuth';
 import { QRScannerDialog } from '@/components/attendance/QRScannerDialog';
 import { QuickGroundRegistration } from './QuickGroundRegistration';
+import { promptForPaymentMethod } from '@/utils/promptPaymentMethod';
 
 const CAMP_TYPES = [
   { value: 'all', label: 'All Camps' },
