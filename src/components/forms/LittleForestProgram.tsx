@@ -543,13 +543,21 @@ const LittleForestProgram = () => {
 
                     {/* SimpleDateSelector Component */}
                     <div>
-                      <SimpleDateSelector
-                        availableDates={config.availableDates || []}
-                        selectedDates={watchChildren[index]?.selectedDates || []}
-                        onDatesChange={(dates) => handleDatesChange(index, dates)}
-                        sessionRate={config.pricing.sessionRate}
-                        currency={config.pricing.currency}
-                      />
+                      {locationScopedDates.length === 0 ? (
+                        <div className="rounded-lg border border-dashed border-muted-foreground/30 bg-muted/30 p-4 text-sm text-muted-foreground">
+                          {selectedLocation
+                            ? `${selectedLocation} dates for Little Forest are not yet published. Please check back soon or pick another location.`
+                            : 'No upcoming Little Forest dates have been published yet.'}
+                        </div>
+                      ) : (
+                        <SimpleDateSelector
+                          availableDates={locationScopedDates}
+                          selectedDates={watchChildren[index]?.selectedDates || []}
+                          onDatesChange={(dates) => handleDatesChange(index, dates)}
+                          sessionRate={config.pricing.sessionRate}
+                          currency={config.pricing.currency}
+                        />
+                      )}
                       {errors.children?.[index]?.selectedDates && (
                         <p className="text-destructive text-sm mt-1">
                           {errors.children[index]?.selectedDates?.message}
