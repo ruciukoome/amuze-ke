@@ -458,7 +458,10 @@ const LittleForestProgram = () => {
                 <LocationSelector
                   locations={config.locations}
                   value={selectedLocation}
-                  onChange={setSelectedLocation}
+                  onChange={(loc) => {
+                    setSelectedLocation(loc);
+                    watchChildren.forEach((_, idx) => handleDatesChange(idx, []));
+                  }}
                 />
               )}
 
