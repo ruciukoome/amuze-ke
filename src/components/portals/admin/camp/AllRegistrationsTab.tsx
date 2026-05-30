@@ -186,9 +186,16 @@ export const AllRegistrationsTab: React.FC = () => {
       return;
     }
 
+    let method: 'mpesa' | 'card' | 'cash_ground' | undefined;
+    if (status === 'paid') {
+      const picked = promptForPaymentMethod();
+      if (!picked) return; // cancelled or invalid
+      method = picked;
+    }
+
     try {
       for (const reg of selected) {
-        await campRegistrationService.updatePaymentStatus(reg.id!, status);
+        await campRegistrationService.updatePaymentStatus(reg.id!, status, method);
       }
       toast.success(`Updated ${selected.length} registration(s) to ${status}`);
       setSelectedIds(new Set());
