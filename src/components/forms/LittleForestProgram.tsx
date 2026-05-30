@@ -69,6 +69,11 @@ const LittleForestProgram = () => {
   const [registrationResult, setRegistrationResult] = useState<CampRegistration | null>(null);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
   const [selectedLocation, setSelectedLocation] = useState('');
+  const { dates: locationScopedDates } = useCampDatesForLocation(
+    'little-forest',
+    selectedLocation,
+    config?.availableDates
+  );
 
   // Set default location
   useEffect(() => {
