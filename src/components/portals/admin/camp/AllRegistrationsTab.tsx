@@ -186,7 +186,7 @@ export const AllRegistrationsTab: React.FC = () => {
       return;
     }
 
-    let method: 'mpesa' | 'card' | 'cash_ground' | undefined;
+    let method: 'mpesa' | 'card' | 'cash_ground' | 'bank_transfer' | undefined;
     if (status === 'paid') {
       const picked = promptForPaymentMethod();
       if (!picked) return; // cancelled or invalid
