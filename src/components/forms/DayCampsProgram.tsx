@@ -294,7 +294,13 @@ const DayCampsProgram = ({ campTitle }: DayCampsProgramProps) => {
           <LocationSelector
             locations={config.locations}
             value={selectedLocation}
-            onChange={setSelectedLocation}
+            onChange={(loc) => {
+              setSelectedLocation(loc);
+              watchedChildren.forEach((_, idx) => {
+                setValue(`children.${idx}.selectedDates`, [], { shouldValidate: false });
+                setValue(`children.${idx}.sessionTypes`, {}, { shouldValidate: false });
+              });
+            }}
           />
         )}
 
