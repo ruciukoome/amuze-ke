@@ -43,7 +43,11 @@ const groundRegistrationSchema = z.object({
   campType: z.string().min(1, 'Please select a camp type'),
   children: z.array(childSchema).min(1, 'Add at least one child'),
   amountPaid: z.number().min(0, 'Amount must be positive'),
+  paymentMethod: z.enum(['cash_ground', 'mpesa', 'card', 'bank_transfer']).default('cash_ground'),
   paymentNotes: z.string().max(500, 'Notes too long').optional()
+}).refine(
+  (data) => data.amountPaid === 0 || !!data.paymentMethod,
+  { message: 'Select a payment method when recording a payment', path: ['paymentMethod'] }
 });
 
 type GroundRegistrationForm = z.infer<typeof groundRegistrationSchema>;
