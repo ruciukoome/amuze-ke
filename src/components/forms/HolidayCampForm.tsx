@@ -655,9 +655,15 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
                 )}
 
                 {/* Date & Session selection — hide session picker for archery */}
-                {watchedChildren[index]?.activityType !== 'archery' ? (
+                {locationScopedDates.length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-muted-foreground/30 bg-muted/30 p-4 text-sm text-muted-foreground">
+                    {selectedLocation
+                      ? `${selectedLocation} dates for ${campTitle} are not yet published. Please check back soon or pick another location.`
+                      : `No upcoming dates for ${campTitle} have been published yet.`}
+                  </div>
+                ) : watchedChildren[index]?.activityType !== 'archery' ? (
                   <DateSelector
-                    availableDates={config.availableDates || []}
+                    availableDates={locationScopedDates}
                     selectedDates={watchedChildren[index]?.selectedDates || []}
                     sessionTypes={isNgongSanctuary ? {} : (watchedChildren[index]?.sessionTypes || {})}
                     onDatesChange={(dates) => setValue(`children.${index}.selectedDates`, dates, { shouldValidate: true })}
@@ -674,7 +680,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
                   />
                 ) : (
                   <DateSelector
-                    availableDates={config.availableDates || []}
+                    availableDates={locationScopedDates}
                     selectedDates={watchedChildren[index]?.selectedDates || []}
                     sessionTypes={{}}
                     onDatesChange={(dates) => setValue(`children.${index}.selectedDates`, dates, { shouldValidate: true })}
