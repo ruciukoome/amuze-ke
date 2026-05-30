@@ -270,7 +270,7 @@ export const PendingCollections: React.FC = () => {
             await campRegistrationService.updatePaymentStatus(
               item.registration_id,
               isItemFullyPaid ? 'paid' : 'partial',
-              undefined,
+              isItemFullyPaid ? 'mpesa' : undefined,
               paymentRef
             );
           }
