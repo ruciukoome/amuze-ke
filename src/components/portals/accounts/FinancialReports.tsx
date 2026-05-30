@@ -6,7 +6,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { TrendingUp, PieChart, BarChart3, Calendar as CalendarIcon, FileText, Clock, Activity, Filter, X } from 'lucide-react';
+import { TrendingUp, PieChart, BarChart3, Calendar as CalendarIcon, FileText, Clock, Activity, Filter, X, ClipboardList } from 'lucide-react';
+import { CampRegistrationsManager } from '../admin/CampRegistrationsManager';
 import { format, subDays, startOfMonth, endOfMonth, subMonths, startOfDay, endOfDay } from 'date-fns';
 import { DateRange } from '@/services/financialReportService';
 import { ACTIVITY_CATEGORIES } from '@/lib/activityCategories';
