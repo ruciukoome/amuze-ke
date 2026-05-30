@@ -541,7 +541,14 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
           <LocationSelector
             locations={config.locations}
             value={selectedLocation}
-            onChange={setSelectedLocation}
+            onChange={(loc) => {
+              setSelectedLocation(loc);
+              // Clear any dates already picked — they may not belong to the new location
+              watchedChildren.forEach((_, index) => {
+                setValue(`children.${index}.selectedDates`, [], { shouldValidate: false });
+                setValue(`children.${index}.sessionTypes`, {}, { shouldValidate: false });
+              });
+            }}
           />
         )}
 
