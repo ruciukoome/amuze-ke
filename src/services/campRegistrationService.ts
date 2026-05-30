@@ -189,6 +189,12 @@ export const campRegistrationService = {
       createdBy?: string;
     }
   ) {
+    // Guard: a paid registration must record a real payment method.
+    // Reject 'pending' or missing method so the row never ends up as paid|pending.
+    if (status === 'paid' && (!method || method === 'pending')) {
+      throw new Error('Payment method is required when marking a registration as paid. Choose mpesa, card, or cash_ground.');
+    }
+
     const updates: Partial<CampRegistration> = { payment_status: status };
     if (method) updates.payment_method = method;
     if (reference) updates.payment_reference = reference;
