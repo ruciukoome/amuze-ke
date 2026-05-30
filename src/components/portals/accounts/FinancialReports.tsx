@@ -274,6 +274,10 @@ const FinancialReports: React.FC = () => {
         <TabsContent value="expenses">
           <ExpenseReport dateRange={dateRange} activities={selectedActivities} />
         </TabsContent>
+
+        <TabsContent value="attendance">
+          <CampRegistrationsManager visibleTabs={['daily', 'attendance', 'history']} />
+        </TabsContent>
       </Tabs>
     </div>
   );
