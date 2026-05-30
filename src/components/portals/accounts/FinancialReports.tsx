@@ -220,7 +220,7 @@ const FinancialReports: React.FC = () => {
       )}
 
       <Tabs defaultValue="profit-loss" className="space-y-4">
-        <TabsList className="grid grid-cols-6 w-full">
+        <TabsList className="grid grid-cols-7 w-full">
           <TabsTrigger value="profit-loss" className="flex items-center justify-center gap-1 px-1 sm:px-3">
             <FileText className="h-4 w-4" />
             <span className="hidden sm:inline text-xs sm:text-sm">P&L</span>
@@ -244,6 +244,10 @@ const FinancialReports: React.FC = () => {
           <TabsTrigger value="expenses" className="flex items-center justify-center gap-1 px-1 sm:px-3">
             <PieChart className="h-4 w-4" />
             <span className="hidden sm:inline text-xs sm:text-sm">Expenses</span>
+          </TabsTrigger>
+          <TabsTrigger value="attendance" className="flex items-center justify-center gap-1 px-1 sm:px-3">
+            <ClipboardList className="h-4 w-4" />
+            <span className="hidden sm:inline text-xs sm:text-sm">Attendance</span>
           </TabsTrigger>
         </TabsList>
 
