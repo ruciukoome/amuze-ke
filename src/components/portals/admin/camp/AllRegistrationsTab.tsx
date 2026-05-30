@@ -21,6 +21,7 @@ import { exportService } from '@/services/exportService';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { registrationInDateWindow } from '@/utils/registrationDate';
+import { promptForPaymentMethod } from '@/utils/promptPaymentMethod';
 
 type DocType = 'quotation' | 'invoice' | 'paid';
 const deriveDocType = (reg: CampRegistration): DocType => {
