@@ -74,6 +74,11 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
   // (e.g., 'mid-term-february' only gets mid-term-feb dates, not all mid-term dates)
   const { config, isLoading } = useCampFormConfig(campType);
   const [selectedLocation, setSelectedLocation] = useState('');
+  const { dates: locationScopedDates } = useCampDatesForLocation(
+    campType,
+    selectedLocation,
+    config?.availableDates
+  );
   const [showBenefitsDialog, setShowBenefitsDialog] = useState(false);
   
   // Client auth for auto-fill
