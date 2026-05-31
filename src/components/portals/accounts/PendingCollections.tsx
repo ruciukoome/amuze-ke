@@ -356,7 +356,14 @@ export const PendingCollections: React.FC = () => {
     );
   });
 
-  const totalPending = items.filter(i => i.status === 'pending').reduce((sum, i) => sum + (i.amount_due - i.amount_paid), 0);
+  const hasActiveFilters = !!(dateFrom || dateTo || searchTerm || statusFilter !== 'all');
+  const statsSource = hasActiveFilters ? filteredItems : items;
+  const totalPending = statsSource.filter(i => i.status === 'pending').reduce((sum, i) => sum + (i.amount_due - i.amount_paid), 0);
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const completedTodayCount = hasActiveFilters
+    ? statsSource.filter(i => i.status === 'completed').length
+    : items.filter(i => i.status === 'completed' && (i.completed_at || '').slice(0, 10) === todayStr).length;
+  const completedLabel = hasActiveFilters ? 'Completed (filtered)' : 'Completed Today';
 
   return (
     <div className="space-y-4">
@@ -453,21 +460,21 @@ export const PendingCollections: React.FC = () => {
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
             <Card className="p-3 bg-orange-50 dark:bg-orange-950/20">
               <div className="text-xl font-bold text-orange-600">
-                {items.filter(i => i.status === 'pending').length}
+                {statsSource.filter(i => i.status === 'pending').length}
               </div>
-              <div className="text-xs text-muted-foreground">Pending Items</div>
+              <div className="text-xs text-muted-foreground">Pending Items{hasActiveFilters ? ' (filtered)' : ''}</div>
             </Card>
             <Card className="p-3 bg-blue-50 dark:bg-blue-950/20">
               <div className="text-xl font-bold text-blue-600">
                 KES {totalPending.toLocaleString()}
               </div>
-              <div className="text-xs text-muted-foreground">Total Outstanding</div>
+              <div className="text-xs text-muted-foreground">Total Outstanding{hasActiveFilters ? ' (filtered)' : ''}</div>
             </Card>
             <Card className="p-3 bg-green-50 dark:bg-green-950/20 col-span-2 sm:col-span-1">
               <div className="text-xl font-bold text-green-600">
-                {items.filter(i => i.status === 'completed').length}
+                {completedTodayCount}
               </div>
-              <div className="text-xs text-muted-foreground">Completed Today</div>
+              <div className="text-xs text-muted-foreground">{completedLabel}</div>
             </Card>
           </div>
         </CardContent>
