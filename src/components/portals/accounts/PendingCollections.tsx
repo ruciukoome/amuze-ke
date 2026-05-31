@@ -356,7 +356,14 @@ export const PendingCollections: React.FC = () => {
     );
   });
 
-  const totalPending = items.filter(i => i.status === 'pending').reduce((sum, i) => sum + (i.amount_due - i.amount_paid), 0);
+  const hasActiveFilters = !!(dateFrom || dateTo || searchTerm || statusFilter !== 'all');
+  const statsSource = hasActiveFilters ? filteredItems : items;
+  const totalPending = statsSource.filter(i => i.status === 'pending').reduce((sum, i) => sum + (i.amount_due - i.amount_paid), 0);
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const completedTodayCount = hasActiveFilters
+    ? statsSource.filter(i => i.status === 'completed').length
+    : items.filter(i => i.status === 'completed' && (i.completed_at || '').slice(0, 10) === todayStr).length;
+  const completedLabel = hasActiveFilters ? 'Completed (filtered)' : 'Completed Today';
 
   return (
     <div className="space-y-4">
