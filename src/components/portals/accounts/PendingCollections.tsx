@@ -35,6 +35,9 @@ export const PendingCollections: React.FC = () => {
   const [selectedParentKey, setSelectedParentKey] = useState<string | null>(null);
   // Payment amount input for partial payment support
   const [paymentAmount, setPaymentAmount] = useState<string>('');
+  // Date range filter (filters by attendance/check-in date = created_at)
+  const [dateFrom, setDateFrom] = useState<string>('');
+  const [dateTo, setDateTo] = useState<string>('');
 
   const handleSendTestDigest = async () => {
     try {
