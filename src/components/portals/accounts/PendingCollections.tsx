@@ -404,6 +404,51 @@ export const PendingCollections: React.FC = () => {
             </Select>
           </div>
 
+          {/* Date range filter — by attendance/check-in date */}
+          <div className="flex flex-col sm:flex-row gap-2 mb-4 items-start sm:items-end">
+            <div className="flex-1 w-full sm:w-auto">
+              <Label className="text-xs text-muted-foreground">Attended from</Label>
+              <Input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+                max={dateTo || undefined}
+              />
+            </div>
+            <div className="flex-1 w-full sm:w-auto">
+              <Label className="text-xs text-muted-foreground">Attended to</Label>
+              <Input
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                min={dateFrom || undefined}
+              />
+            </div>
+            <div className="flex gap-2 flex-wrap">
+              <Button variant="outline" size="sm" onClick={() => {
+                const t = new Date().toISOString().slice(0, 10);
+                setDateFrom(t); setDateTo(t);
+              }}>Today</Button>
+              <Button variant="outline" size="sm" onClick={() => {
+                const now = new Date();
+                const start = new Date(now); start.setDate(now.getDate() - now.getDay());
+                setDateFrom(start.toISOString().slice(0, 10));
+                setDateTo(now.toISOString().slice(0, 10));
+              }}>This Week</Button>
+              <Button variant="outline" size="sm" onClick={() => {
+                const now = new Date();
+                const start = new Date(now.getFullYear(), now.getMonth(), 1);
+                setDateFrom(start.toISOString().slice(0, 10));
+                setDateTo(now.toISOString().slice(0, 10));
+              }}>This Month</Button>
+              {(dateFrom || dateTo) && (
+                <Button variant="ghost" size="sm" onClick={() => { setDateFrom(''); setDateTo(''); }}>
+                  Clear
+                </Button>
+              )}
+            </div>
+          </div>
+
           {/* Summary */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
             <Card className="p-3 bg-orange-50 dark:bg-orange-950/20">
