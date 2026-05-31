@@ -334,6 +334,15 @@ export const PendingCollections: React.FC = () => {
   };
 
   const filteredItems = items.filter(item => {
+    // Date range filter (created_at ≈ check-in/attendance date)
+    if (dateFrom) {
+      const from = new Date(dateFrom); from.setHours(0, 0, 0, 0);
+      if (new Date(item.created_at) < from) return false;
+    }
+    if (dateTo) {
+      const to = new Date(dateTo); to.setHours(23, 59, 59, 999);
+      if (new Date(item.created_at) > to) return false;
+    }
     if (!searchTerm) return true;
     const search = searchTerm.toLowerCase();
     return (
