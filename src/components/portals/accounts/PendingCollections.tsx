@@ -35,6 +35,9 @@ export const PendingCollections: React.FC = () => {
   const [selectedParentKey, setSelectedParentKey] = useState<string | null>(null);
   // Payment amount input for partial payment support
   const [paymentAmount, setPaymentAmount] = useState<string>('');
+  // Date range filter (filters by attendance/check-in date = created_at)
+  const [dateFrom, setDateFrom] = useState<string>('');
+  const [dateTo, setDateTo] = useState<string>('');
 
   const handleSendTestDigest = async () => {
     try {
@@ -334,6 +337,15 @@ export const PendingCollections: React.FC = () => {
   };
 
   const filteredItems = items.filter(item => {
+    // Date range filter (created_at ≈ check-in/attendance date)
+    if (dateFrom) {
+      const from = new Date(dateFrom); from.setHours(0, 0, 0, 0);
+      if (new Date(item.created_at) < from) return false;
+    }
+    if (dateTo) {
+      const to = new Date(dateTo); to.setHours(23, 59, 59, 999);
+      if (new Date(item.created_at) > to) return false;
+    }
     if (!searchTerm) return true;
     const search = searchTerm.toLowerCase();
     return (
@@ -390,6 +402,51 @@ export const PendingCollections: React.FC = () => {
                 <SelectItem value="completed">Completed</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+
+          {/* Date range filter — by attendance/check-in date */}
+          <div className="flex flex-col sm:flex-row gap-2 mb-4 items-start sm:items-end">
+            <div className="flex-1 w-full sm:w-auto">
+              <Label className="text-xs text-muted-foreground">Attended from</Label>
+              <Input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+                max={dateTo || undefined}
+              />
+            </div>
+            <div className="flex-1 w-full sm:w-auto">
+              <Label className="text-xs text-muted-foreground">Attended to</Label>
+              <Input
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                min={dateFrom || undefined}
+              />
+            </div>
+            <div className="flex gap-2 flex-wrap">
+              <Button variant="outline" size="sm" onClick={() => {
+                const t = new Date().toISOString().slice(0, 10);
+                setDateFrom(t); setDateTo(t);
+              }}>Today</Button>
+              <Button variant="outline" size="sm" onClick={() => {
+                const now = new Date();
+                const start = new Date(now); start.setDate(now.getDate() - now.getDay());
+                setDateFrom(start.toISOString().slice(0, 10));
+                setDateTo(now.toISOString().slice(0, 10));
+              }}>This Week</Button>
+              <Button variant="outline" size="sm" onClick={() => {
+                const now = new Date();
+                const start = new Date(now.getFullYear(), now.getMonth(), 1);
+                setDateFrom(start.toISOString().slice(0, 10));
+                setDateTo(now.toISOString().slice(0, 10));
+              }}>This Month</Button>
+              {(dateFrom || dateTo) && (
+                <Button variant="ghost" size="sm" onClick={() => { setDateFrom(''); setDateTo(''); }}>
+                  Clear
+                </Button>
+              )}
+            </div>
           </div>
 
           {/* Summary */}
