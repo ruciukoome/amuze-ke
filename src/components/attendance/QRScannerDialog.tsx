@@ -203,7 +203,7 @@ export const QRScannerDialog = ({ open, onClose, onScanSuccess }: QRScannerDialo
               await startWithSource(fallback.id);
               startedRef.current = true;
               setActiveCameraId(fallback.id);
-              try { localStorage.setItem(LS_CAMERA, fallback.id); } catch {}
+              setStoredValue(LS_CAMERA, fallback.id);
               setStatus('running');
               return;
             }
@@ -288,8 +288,8 @@ export const QRScannerDialog = ({ open, onClose, onScanSuccess }: QRScannerDialo
     } finally {
       try {
         await instance.clear();
-      } catch {
-        return;
+      } catch (clearErr) {
+        console.warn('QR scanner image reader cleanup failed', clearErr);
       }
       html5QrRef.current = null;
     }
