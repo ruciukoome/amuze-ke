@@ -258,18 +258,18 @@ export const QRScannerDialog = ({ open, onClose, onScanSuccess }: QRScannerDialo
     setMode('upload');
     setErrorMsg('');
     setStatus('idle');
-    try { localStorage.setItem(LS_MODE, 'upload'); } catch {}
+    setStoredValue(LS_MODE, 'upload');
   };
 
   const switchToCamera = async () => {
     setMode('camera');
-    try { localStorage.setItem(LS_MODE, 'camera'); } catch {}
+    setStoredValue(LS_MODE, 'camera');
     await startCamera(activeCameraId);
   };
 
   const changeCamera = async (id: string) => {
     setActiveCameraId(id);
-    try { localStorage.setItem(LS_CAMERA, id); } catch {}
+    setStoredValue(LS_CAMERA, id);
     await startCamera(id);
   };
 
@@ -282,11 +282,15 @@ export const QRScannerDialog = ({ open, onClose, onScanSuccess }: QRScannerDialo
     try {
       const result = await instance.scanFile(file, false);
       void handleDecoded(result);
-    } catch (err: any) {
+    } catch {
       setStatus('error');
       setErrorMsg('Could not read a QR code from that image. Try another photo.');
     } finally {
-      try { await instance.clear(); } catch {}
+      try {
+        await instance.clear();
+      } catch {
+        return;
+      }
       html5QrRef.current = null;
     }
   };
