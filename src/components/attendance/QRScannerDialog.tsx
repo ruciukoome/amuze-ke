@@ -124,13 +124,9 @@ export const QRScannerDialog = ({ open, onClose, onScanSuccess }: QRScannerDialo
       const config = {
         fps: 10,
         qrbox: { width: 250, height: 250 },
-        aspectRatio: 1.0,
       };
 
-      const source: MediaTrackConstraints | string =
-        cameraId || { facingMode: { ideal: 'environment' } } as MediaTrackConstraints;
-
-      try {
+      const startWithSource = async (source: MediaTrackConstraints | string) => {
         await instance.start(
           source as any,
           config,
@@ -141,46 +137,82 @@ export const QRScannerDialog = ({ open, onClose, onScanSuccess }: QRScannerDialo
             // per-frame errors ignored
           },
         );
+      };
+
+      const applyCameraList = async (preferredId?: string | null) => {
+        const devices = await Html5Qrcode.getCameras();
+        if (!devices || !devices.length) return [];
+
+        setCameras(devices.map((d) => ({ id: d.id, label: d.label || 'Camera' })));
+        const selected = preferredId
+          ? devices.find((d) => d.id === preferredId)
+          : devices.find((d) => /back|rear|environment/i.test(d.label)) || devices[devices.length - 1];
+
+        if (selected) {
+          setActiveCameraId(selected.id);
+          try { localStorage.setItem(LS_CAMERA, selected.id); } catch {}
+        }
+
+        return devices;
+      };
+
+      try {
+        if (!cameraAllowedByFramePolicy()) {
+          throw new Error('Camera access is blocked by the browser permissions policy for this page.');
+        }
+
+        await startWithSource(cameraId || ({ facingMode: 'environment' } as MediaTrackConstraints));
         startedRef.current = true;
         setStatus('running');
 
         // Populate camera list (after permission is granted device labels become available)
         try {
-          const devices = await Html5Qrcode.getCameras();
-          if (devices && devices.length) {
-            setCameras(devices.map((d) => ({ id: d.id, label: d.label || 'Camera' })));
-            // Track the camera actually in use when we used facingMode
-            if (!cameraId) {
-              const rear =
-                devices.find((d) => /back|rear|environment/i.test(d.label)) || devices[devices.length - 1];
-              if (rear) {
-                setActiveCameraId(rear.id);
-                try { localStorage.setItem(LS_CAMERA, rear.id); } catch {}
-              }
-            } else {
-              setActiveCameraId(cameraId);
-            }
-          }
+          await applyCameraList(cameraId);
         } catch {
           // ignore - enumeration is best-effort
         }
       } catch (err: any) {
+        const firstError = getErrorDetails(err);
+        console.error('QR scanner camera start failed', err);
+        try { localStorage.removeItem(LS_CAMERA); } catch {}
+
+        if (!cameraId && !isPolicyBlocked(firstError.message)) {
+          try {
+            const devices = await applyCameraList(null);
+            const fallback =
+              devices.find((d) => /back|rear|environment/i.test(d.label)) || devices[devices.length - 1] || devices[0];
+
+            if (fallback?.id) {
+              await startWithSource(fallback.id);
+              startedRef.current = true;
+              setActiveCameraId(fallback.id);
+              try { localStorage.setItem(LS_CAMERA, fallback.id); } catch {}
+              setStatus('running');
+              return;
+            }
+          } catch (retryErr) {
+            console.error('QR scanner fallback camera start failed', retryErr);
+            err = retryErr;
+          }
+        }
+
         startedRef.current = false;
         html5QrRef.current = null;
         setStatus('error');
-        const name = err?.name || '';
-        if (name === 'NotAllowedError' || /permission/i.test(String(err))) {
-          setErrorMsg('Camera blocked. Enable camera access in your browser settings, then try again.');
-        } else if (name === 'NotFoundError' || /no camera|requested device not found/i.test(String(err))) {
-          // Clear saved camera id and fall back to upload
-          try { localStorage.removeItem(LS_CAMERA); } catch {}
-          setErrorMsg('No camera found. Upload an image of the QR code instead.');
+        const { name, message, details } = getErrorDetails(err);
+        const extra = details ? ` (${details})` : '';
+        if (isPolicyBlocked(message)) {
+          setErrorMsg(`Camera access is blocked in this preview or browser. Open the published site, use Safari/Chrome directly, or upload an image instead.${extra}`);
+        } else if (name === 'NotAllowedError' || /permission|denied|notallowed/i.test(message)) {
+          setErrorMsg(`Camera blocked. Enable camera access in your browser settings, then try again.${extra}`);
+        } else if (name === 'NotFoundError' || /no camera|requested device not found|notfound/i.test(message)) {
+          setErrorMsg(`No camera found. Upload an image of the QR code instead.${extra}`);
           setMode('upload');
           try { localStorage.setItem(LS_MODE, 'upload'); } catch {}
         } else if (name === 'NotReadableError') {
-          setErrorMsg('Camera is in use by another app. Close it and try again.');
+          setErrorMsg(`Camera is in use by another app. Close it and try again.${extra}`);
         } else {
-          setErrorMsg(err?.message || 'Could not start the camera.');
+          setErrorMsg(`Could not start the camera. Upload an image instead or try a different browser.${extra}`);
         }
       }
     },
