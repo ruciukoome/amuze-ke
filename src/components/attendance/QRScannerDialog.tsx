@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
+import { Html5Qrcode, Html5QrcodeSupportedFormats, type Html5QrcodeCameraScanConfig } from 'html5-qrcode';
 import {
   Dialog,
   DialogContent,
@@ -38,6 +38,22 @@ const getErrorDetails = (err: unknown) => {
 
 const isPolicyBlocked = (message: string) =>
   /permissions policy|permission policy|feature policy|not allowed by the user agent|disallowed by permissions/i.test(message);
+
+const setStoredValue = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    return;
+  }
+};
+
+const removeStoredValue = (key: string) => {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    return;
+  }
+};
 
 const cameraAllowedByFramePolicy = () => {
   const doc = document as Document & {
