@@ -28,6 +28,33 @@ const LS_MODE = 'qrScan.mode';
 const LS_CAMERA = 'qrScan.cameraId';
 const READER_ID = 'qr-reader-live';
 
+const getErrorDetails = (err: unknown) => {
+  const maybeError = err as { name?: string; message?: string } | undefined;
+  const name = maybeError?.name || '';
+  const message = maybeError?.message || String(err || '');
+  const details = [name, message].filter(Boolean).join(': ');
+  return { name, message, details };
+};
+
+const isPolicyBlocked = (message: string) =>
+  /permissions policy|permission policy|feature policy|not allowed by the user agent|disallowed by permissions/i.test(message);
+
+const cameraAllowedByFramePolicy = () => {
+  const doc = document as Document & {
+    featurePolicy?: { allowsFeature?: (feature: string) => boolean };
+    permissionsPolicy?: { allowsFeature?: (feature: string) => boolean };
+  };
+
+  try {
+    if (doc.permissionsPolicy?.allowsFeature) return doc.permissionsPolicy.allowsFeature('camera');
+    if (doc.featurePolicy?.allowsFeature) return doc.featurePolicy.allowsFeature('camera');
+  } catch {
+    return true;
+  }
+
+  return true;
+};
+
 export const QRScannerDialog = ({ open, onClose, onScanSuccess }: QRScannerDialogProps) => {
   const html5QrRef = useRef<Html5Qrcode | null>(null);
   const startedRef = useRef(false);
