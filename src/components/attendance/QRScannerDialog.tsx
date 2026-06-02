@@ -137,14 +137,14 @@ export const QRScannerDialog = ({ open, onClose, onScanSuccess }: QRScannerDialo
       });
       html5QrRef.current = instance;
 
-      const config = {
+      const config: Html5QrcodeCameraScanConfig = {
         fps: 10,
         qrbox: { width: 250, height: 250 },
       };
 
       const startWithSource = async (source: MediaTrackConstraints | string) => {
         await instance.start(
-          source as any,
+          source,
           config,
           (decodedText) => {
             void handleDecoded(decodedText);
@@ -166,7 +166,7 @@ export const QRScannerDialog = ({ open, onClose, onScanSuccess }: QRScannerDialo
 
         if (selected) {
           setActiveCameraId(selected.id);
-          try { localStorage.setItem(LS_CAMERA, selected.id); } catch {}
+          setStoredValue(LS_CAMERA, selected.id);
         }
 
         return devices;
@@ -187,10 +187,11 @@ export const QRScannerDialog = ({ open, onClose, onScanSuccess }: QRScannerDialo
         } catch {
           // ignore - enumeration is best-effort
         }
-      } catch (err: any) {
-        const firstError = getErrorDetails(err);
-        console.error('QR scanner camera start failed', err);
-        try { localStorage.removeItem(LS_CAMERA); } catch {}
+      } catch (err: unknown) {
+        let cameraError: unknown = err;
+        const firstError = getErrorDetails(cameraError);
+        console.error('QR scanner camera start failed', cameraError);
+        removeStoredValue(LS_CAMERA);
 
         if (!cameraId && !isPolicyBlocked(firstError.message)) {
           try {
@@ -208,14 +209,14 @@ export const QRScannerDialog = ({ open, onClose, onScanSuccess }: QRScannerDialo
             }
           } catch (retryErr) {
             console.error('QR scanner fallback camera start failed', retryErr);
-            err = retryErr;
+            cameraError = retryErr;
           }
         }
 
         startedRef.current = false;
         html5QrRef.current = null;
         setStatus('error');
-        const { name, message, details } = getErrorDetails(err);
+        const { name, message, details } = getErrorDetails(cameraError);
         const extra = details ? ` (${details})` : '';
         if (isPolicyBlocked(message)) {
           setErrorMsg(`Camera access is blocked in this preview or browser. Open the published site, use Safari/Chrome directly, or upload an image instead.${extra}`);
@@ -224,7 +225,7 @@ export const QRScannerDialog = ({ open, onClose, onScanSuccess }: QRScannerDialo
         } else if (name === 'NotFoundError' || /no camera|requested device not found|notfound/i.test(message)) {
           setErrorMsg(`No camera found. Upload an image of the QR code instead.${extra}`);
           setMode('upload');
-          try { localStorage.setItem(LS_MODE, 'upload'); } catch {}
+          setStoredValue(LS_MODE, 'upload');
         } else if (name === 'NotReadableError') {
           setErrorMsg(`Camera is in use by another app. Close it and try again.${extra}`);
         } else {
