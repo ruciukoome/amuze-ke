@@ -264,47 +264,114 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
 
           {/* Children Information */}
           <div>
-            <h3 className="text-lg font-semibold mb-3">Children Registered</h3>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-lg font-semibold">Children Registered</h3>
+              {!editing && (
+                <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+                  Edit Registration
+                </Button>
+              )}
+            </div>
             <div className="space-y-4">
-              {registration.children.map((child, index) => (
-                <div key={index} className="border rounded-lg p-4 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-medium">{child.childName}</h4>
-                    <Badge>{child.ageRange}</Badge>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 text-sm">
-                    <div>
-                      <span className="text-muted-foreground">Days: </span>
-                      {child.selectedDays.map((day, idx) => {
-                        const dateStr = child.selectedDates?.[idx];
-                        return dateStr 
-                          ? `${day} (${formatShortDate(dateStr)})`
-                          : day;
-                      }).join(', ')}
+              {(editing ? editedChildren : registration.children).map((child, index) => {
+                const dates = child.selectedDates || [];
+                const sessionsMap: Record<string, 'half' | 'full'> = Array.isArray(child.selectedSessions)
+                  ? dates.reduce((acc, d, i) => {
+                      acc[d] = ((child.selectedSessions as any)[i] as 'half' | 'full') || 'half';
+                      return acc;
+                    }, {} as Record<string, 'half' | 'full'>)
+                  : (child.selectedSessions as Record<string, 'half' | 'full'>);
+
+                return (
+                  <div key={index} className="border rounded-lg p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-medium">{child.childName}</h4>
+                      <Badge>{child.ageRange}</Badge>
                     </div>
-                    <div>
-                      <span className="text-muted-foreground">Sessions: </span>
-                      {Array.isArray(child.selectedSessions) 
-                        ? child.selectedSessions.join(', ')
-                        : Object.entries(child.selectedSessions as Record<string, 'half' | 'full'>)
-                            .map(([date, session]) => `${date}: ${session}`)
-                            .join(', ')
-                      }
-                    </div>
-                    <div>
-                      <span className="text-muted-foreground">Price: </span>
-                      KES {child.price.toFixed(2)}
-                    </div>
-                    {child.specialNeeds && (
-                      <div className="col-span-2">
-                        <span className="text-muted-foreground">Special Needs: </span>
-                        {child.specialNeeds}
+
+                    {editing && !isFlatRateCamp && child.activityType !== 'archery' && dates.length > 0 ? (
+                      <div className="space-y-2">
+                        <Label className="text-xs text-muted-foreground">
+                          Sessions per day (toggle Half / Full to adjust price)
+                        </Label>
+                        <div className="space-y-1.5">
+                          {dates.map((dateStr, i) => {
+                            const current = sessionsMap?.[dateStr] || 'half';
+                            const dayLabel = child.selectedDays?.[i] || formatShortDate(dateStr);
+                            return (
+                              <div key={dateStr} className="flex items-center justify-between gap-2 text-sm">
+                                <span className="min-w-[140px]">
+                                  {dayLabel} <span className="text-muted-foreground">({formatShortDate(dateStr)})</span>
+                                </span>
+                                <div className="flex items-center gap-1">
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant={current === 'half' ? 'default' : 'outline'}
+                                    onClick={() => handleSessionChange(index, dateStr, 'half')}
+                                  >
+                                    Half (1,500)
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant={current === 'full' ? 'default' : 'outline'}
+                                    onClick={() => handleSessionChange(index, dateStr, 'full')}
+                                  >
+                                    Full (2,500)
+                                  </Button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <div className="flex justify-between text-sm pt-1 border-t">
+                          <span className="text-muted-foreground">Child subtotal</span>
+                          <span className="font-semibold">KES {Number(child.price).toFixed(2)}</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2 text-sm">
+                        <div>
+                          <span className="text-muted-foreground">Days: </span>
+                          {child.selectedDays.map((day, idx) => {
+                            const dateStr = child.selectedDates?.[idx];
+                            return dateStr
+                              ? `${day} (${formatShortDate(dateStr)})`
+                              : day;
+                          }).join(', ')}
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground">Sessions: </span>
+                          {Array.isArray(child.selectedSessions)
+                            ? child.selectedSessions.join(', ')
+                            : Object.entries(child.selectedSessions as Record<string, 'half' | 'full'>)
+                                .map(([date, session]) => `${formatShortDate(date)}: ${session}`)
+                                .join(', ')
+                          }
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground">Price: </span>
+                          KES {Number(child.price).toFixed(2)}
+                        </div>
+                        {child.specialNeeds && (
+                          <div className="col-span-2">
+                            <span className="text-muted-foreground">Special Needs: </span>
+                            {child.specialNeeds}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
+            {editing && (
+              <div className="flex justify-end mt-3 text-sm">
+                <span className="text-muted-foreground mr-2">Registration total:</span>
+                <span className="font-semibold">KES {editedTotal.toFixed(2)}</span>
+              </div>
+            )}
           </div>
 
           <Separator />
