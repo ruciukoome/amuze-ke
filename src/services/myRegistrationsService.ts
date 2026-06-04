@@ -56,11 +56,14 @@ export const myRegistrationsService = {
 
     if (payErr) {
       console.warn('Could not fetch payments for registrations:', payErr);
-      return rows.map((r) => ({
-        ...r,
-        amount_paid: 0,
-        amount_remaining: Number(r.total_amount) || 0,
-      }));
+      return rows.map((r) => {
+        const net = Math.max(0, (Number(r.total_amount) || 0) - (Number(r.discount_amount) || 0));
+        return {
+          ...r,
+          amount_paid: 0,
+          amount_remaining: net,
+        };
+      });
     }
 
     const paidByReg: Record<string, number> = {};
@@ -76,10 +79,12 @@ export const myRegistrationsService = {
     return rows.map((r) => {
       const paid = paidByReg[r.id] || 0;
       const total = Number(r.total_amount) || 0;
+      const discount = Number(r.discount_amount) || 0;
+      const net = Math.max(0, total - discount);
       return {
         ...r,
         amount_paid: paid,
-        amount_remaining: Math.max(0, total - paid),
+        amount_remaining: Math.max(0, net - paid),
       };
     });
   },
