@@ -386,18 +386,61 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label>Amount Paid (KES)</Label>
+                    <Label>Discount (KES)</Label>
                     <Input
                       type="number"
                       min={0}
                       max={totalAmount}
+                      step={1}
+                      value={discountAmount}
+                      onChange={(e) => setDiscountAmount(Math.max(0, Number(e.target.value)))}
+                      placeholder="0"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Net total: KES {netTotal.toFixed(2)}
+                    </p>
+                  </div>
+                  <div>
+                    <Label>Discount reason (optional)</Label>
+                    <Input
+                      value={discountReason}
+                      onChange={(e) => setDiscountReason(e.target.value)}
+                      placeholder="e.g. sibling discount, loyalty"
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-md bg-muted p-3 text-sm space-y-1">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Gross total</span>
+                    <span>KES {totalAmount.toFixed(2)}</span>
+                  </div>
+                  {Number(discountAmount) > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Discount</span>
+                      <span>− KES {Number(discountAmount).toFixed(2)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between font-semibold border-t pt-1">
+                    <span>Net total</span>
+                    <span>KES {netTotal.toFixed(2)}</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label>Amount Paid (KES)</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={netTotal}
                       step={1}
                       value={amountPaid}
                       onChange={(e) => setAmountPaid(Math.max(0, Number(e.target.value)))}
                       placeholder="0"
                     />
                     <p className="text-xs text-muted-foreground mt-1">
-                      Total: KES {totalAmount.toFixed(2)}
+                      Balance: KES {balanceDue.toFixed(2)}
                     </p>
                   </div>
                   <div>
@@ -451,9 +494,23 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
             ) : (
               <div className="space-y-2">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Total Amount:</span>
+                  <span className="text-muted-foreground">Gross Total:</span>
                   <span className="font-bold text-lg">KES {totalAmount.toFixed(2)}</span>
                 </div>
+                {Number((registration as any).discount_amount) > 0 && (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Discount:</span>
+                      <span className="font-semibold">
+                        − KES {Number((registration as any).discount_amount).toFixed(2)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Net Total:</span>
+                      <span className="font-bold">KES {netTotal.toFixed(2)}</span>
+                    </div>
+                  </>
+                )}
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Amount Paid:</span>
                   <span className="font-bold">
@@ -483,7 +540,7 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
                   </div>
                 )}
                 <Button variant="outline" onClick={() => setEditing(true)} className="mt-2">
-                  Edit Payment Info
+                  Edit Registration
                 </Button>
               </div>
             )}
