@@ -21,20 +21,21 @@ export interface MyRegistrationRow {
   quote_number?: string | null;
   invoice_number?: string | null;
   converted_to_invoice_at?: string | null;
+  discount_amount?: number;
 }
 
 export const myRegistrationsService = {
   /**
    * Fetch all camp registrations for the signed-in user, matched by email,
    * and enrich each with the total amount already paid (sum of completed
-   * payments) and the remaining balance.
+   * payments) and the remaining balance (net of any discount).
    */
   async listByEmail(email: string): Promise<MyRegistrationRow[]> {
     if (!email) return [];
     const { data, error } = await supabase
       .from('camp_registrations')
       .select(
-        'id, registration_number, camp_type, parent_name, email, phone, children, total_amount, payment_status, payment_method, payment_reference, registration_type, status, created_at, billing_doc_type, quote_number, invoice_number, converted_to_invoice_at'
+        'id, registration_number, camp_type, parent_name, email, phone, children, total_amount, payment_status, payment_method, payment_reference, registration_type, status, created_at, billing_doc_type, quote_number, invoice_number, converted_to_invoice_at, discount_amount'
       )
       .ilike('email', email)
       .order('created_at', { ascending: false });
