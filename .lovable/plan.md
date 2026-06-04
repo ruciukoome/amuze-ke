@@ -1,44 +1,93 @@
-# Fix QR Scanner UX
-
-## Problem
-
-`QRScannerDialog` uses `Html5QrcodeScanner`, which renders its own "Request Camera Permission → choose file / drop image / scan via camera" UI. After picking "Scan via camera," it re-prompts for permission instead of opening the camera, because the `getUserMedia` call happens after several async UI steps and loses the user-gesture context (a known browser security behavior).
-
 ## Goal
 
-One tap on "Scan QR" opens the back camera directly. Remember the staff member's chosen input mode (camera vs upload) and the selected camera so subsequent scans skip every chooser. Provide a small "Change camera / Upload image instead" link for the edge cases.
+In Admin → Camp Registrations → All → Edit, allow the operator to:
 
-## Changes
+1. Enter a **discount** (KES) so a registration is marked **PAID** when the *discounted* total is fully paid (no more false "partial").
+2. **Adjust a child's session** (half ↔ full) per date, with auto **price recalculation** for the affected dates.
 
-### 1. Rewrite `src/components/attendance/QRScannerDialog.tsx`
+Both edits must propagate everywhere the registration is read (payment status, balance due, action items / unpaid check‑ins, billing doc type quotation/invoice/paid, statements, daily ops, attendance views).
 
-- Drop `Html5QrcodeScanner` (which owns the chooser UI). Use the lower-level `Html5Qrcode` class directly so we control rendering.
-- On dialog open:
-  1. Read `localStorage` keys `qrScan.mode` (`'camera' | 'upload'`) and `qrScan.cameraId`.
-  2. If mode is `camera` (default): proactively check `navigator.permissions.query({ name: 'camera' })`. If `granted`, immediately call `Html5Qrcode.start(savedCameraId ?? { facingMode: { ideal: 'environment' } }, …)`. If `prompt`, the same call will trigger the native browser prompt once — no intermediate UI.
-  3. If mode is `upload`: render only the file input.
-- Persist the working camera id after a successful start so subsequent opens skip enumeration.
-- Show a compact footer with: "Using camera ▾" dropdown (lists available cameras from `Html5Qrcode.getCameras()`) and an "Upload image instead" link. Selecting either updates `localStorage` and restarts the scanner in the new mode.
-- Handle errors with friendly messages: `NotAllowedError` → "Camera blocked. Enable it in your browser settings."; `NotFoundError` → "No camera found — upload an image instead." (auto-switches to upload mode); `NotReadableError` → "Camera is in use by another app."
-- On unmount / close / successful scan: `html5Qrcode.stop().then(() => html5Qrcode.clear())`. Guard against double-stop.
-- Keep the existing `onScanSuccess(decodedText)` contract so `DailyOperationsView` and `AttendanceMarkingTab` need no changes.
+---
 
-### 2. Preserve user-gesture chain at call sites
+## UX changes — `RegistrationDetailsDialog.tsx`
 
-Audit `DailyOperationsView.tsx` and `AttendanceMarkingTab.tsx` to confirm the "Scan QR" button's `onClick` opens the dialog synchronously (no `await` before `setOpen(true)`). If any awaits exist before opening, hoist them so the dialog opens immediately and any data fetch happens in parallel. This keeps the eventual `getUserMedia` call attributable to the original gesture on browsers that enforce it.
+Edit section ("Edit Payment Info" → rename to "Edit Registration") gains two new blocks above the existing payment block.
 
-### 3. localStorage keys
+### A. Sessions & pricing per child
 
-- `qrScan.mode`: `'camera' | 'upload'` (default `'camera'`)
-- `qrScan.cameraId`: string device id of last working camera
-- Reset `cameraId` automatically if `Html5Qrcode.start` fails with `NotFoundError` for that id.
+For each child, render the list of selected dates with a `half / full` toggle and the per‑date price (read‑only, auto computed). Show:
+
+```
+[Child name]  age 6–9
+  Mon 14 Apr  ( ) Half  (•) Full   KES 2,500
+  Tue 15 Apr  (•) Half  ( ) Full   KES 1,500
+                                ─────────
+                       Child subtotal  KES 4,000
+```
+
+Rules:
+- Half = KES 1,500, Full = KES 2,500 (use existing per‑camp pricing source already in use for ground/online registration; do not hard‑code in the dialog — read from the same util the booking forms use).
+- Changing a session recomputes that child's `price`, the registration `total_amount`, and the displayed balance instantly.
+- Days array is unchanged; only `selectedSessions` (keyed map `{date: 'half'|'full'}`) and `price` change.
+
+### B. Discount
+
+New fields below sessions:
+
+```
+Discount (KES) [____]      Reason / Note [_______________]
+Original total:  KES 7,500
+Discount:       −KES 1,000
+Net total:       KES 6,500
+```
+
+- `discount_amount` saved on `camp_registrations` (column already exists).
+- Optional reason appended to `admin_notes` with timestamp + user.
+- Payment status is now derived against **net total = total_amount − discount_amount**:
+  - `amount_paid >= net_total` → **paid**
+  - `0 < amount_paid < net_total` → **partial**
+  - else → **unpaid**.
+
+### C. Payment block
+
+Reuses existing fields. Status badge and balance now use **net total**.
+
+---
+
+## Service / data changes — `campRegistrationService.ts`
+
+1. New method `updateChildrenAndTotal(id, children, newTotal)` — updates `children` JSONB and `total_amount`.
+2. Extend `updatePaymentWithAmount` (or add `updatePaymentWithDiscount`) to accept `discountAmount` and persist `discount_amount`; derive status from `effectiveTotal = totalAmount - discountAmount`.
+3. When status becomes `paid`, also flip `billing_doc_type` to `'paid'` if a check‑in already promoted it to `'invoice'` (mirrors existing logic in `20260526_promote_quote_to_invoice_on_checkin.sql`).
+4. Action items: per‑child `amount_due` recomputed from new child prices minus pro‑rated discount; mark `completed` when child fully paid against net.
+
+No new tables needed. `discount_amount` and `discount_id` already exist on `camp_registrations`.
+
+---
+
+## Propagation checklist (read paths to verify)
+
+- `myRegistrationsService.ts` — show `amount_remaining` against `total_amount − discount_amount`.
+- `AllRegistrationsTab.tsx` — status pill / amount column use net total.
+- `DailyOperationsView.tsx`, `AttendanceMarkingTab.tsx`, `AttendanceHistoryTab.tsx` — display net + paid.
+- Accounts: action items, client statements, dashboard metrics (revenue based on `payments.amount`, outstanding based on net total).
+- Email confirmations: existing send paths unchanged (no resend on edit, just toast).
+
+---
 
 ## Out of scope
 
-No design/color changes. No backend changes. `RegistrationScan.tsx` (the page the QR resolves to) and `attendanceService` are untouched.
+- No design changes (forms reuse existing `Input`, `Label`, `RadioGroup`, `Badge`).
+- No new discount‑codes UI — this is a manual one‑off discount per registration.
+- Pricing tiers for Little Forest / archery flat rates: respect existing per‑camp price lookup; do not override flat‑rate camps.
 
-## Technical notes
+---
 
-- `Html5Qrcode` (not `Html5QrcodeScanner`) is already in the installed `html5-qrcode` package — no new dependency.
-- Use `{ facingMode: { ideal: 'environment' } }` as the default constraint so mobile defaults to the rear camera.
-- Render the live video into a `<div id="qr-reader-live" />` sized via Tailwind; html5-qrcode injects its own `<video>` inside.
+## Files to touch
+
+- `src/components/portals/admin/camp/RegistrationDetailsDialog.tsx` — edit UI for sessions + discount.
+- `src/services/campRegistrationService.ts` — `updateChildrenAndTotal`, discount‑aware status derivation, action‑item sync.
+- `src/services/myRegistrationsService.ts` — net‑total balance.
+- Light read‑side touch‑ups in `AllRegistrationsTab.tsx` (status/amount columns) if they currently ignore `discount_amount`.
+
+No migration required.
