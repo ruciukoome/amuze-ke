@@ -48,7 +48,52 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
   const [saving, setSaving] = useState(false);
   const [loadingPayment, setLoadingPayment] = useState(false);
 
-  const totalAmount = registration.total_amount || 0;
+  // Editable copies of children + discount
+  const [editedChildren, setEditedChildren] = useState(registration.children);
+  const [discountAmount, setDiscountAmount] = useState<number>(
+    Number((registration as any).discount_amount) || 0
+  );
+  const [discountReason, setDiscountReason] = useState('');
+
+  // Flat-rate camps: do not auto-recalculate from half/full toggles
+  const isFlatRateCamp =
+    registration.camp_type === 'little-forest' ||
+    registration.children?.some((c) => c.activityType === 'archery');
+
+  const HALF_PRICE = 1500;
+  const FULL_PRICE = 2500;
+
+  const recomputeChildPrice = (child: typeof editedChildren[number]): number => {
+    if (isFlatRateCamp || child.activityType === 'archery') return Number(child.price) || 0;
+    const sessions = child.selectedSessions;
+    if (Array.isArray(sessions)) {
+      // Legacy uniform: derive from each entry
+      return sessions.reduce((sum, s) => sum + (s === 'full' ? FULL_PRICE : HALF_PRICE), 0);
+    }
+    if (sessions && typeof sessions === 'object') {
+      return Object.values(sessions as Record<string, 'half' | 'full'>).reduce(
+        (sum, s) => sum + (s === 'full' ? FULL_PRICE : HALF_PRICE),
+        0
+      );
+    }
+    return Number(child.price) || 0;
+  };
+
+  const editedTotal = useMemo(
+    () => editedChildren.reduce((s, c) => s + (Number(c.price) || 0), 0),
+    [editedChildren]
+  );
+  const totalAmount = editing ? editedTotal : registration.total_amount || 0;
+  const netTotal = Math.max(0, totalAmount - (Number(discountAmount) || 0));
+
+  // Reset edits when dialog reopens
+  useEffect(() => {
+    if (open) {
+      setEditedChildren(registration.children);
+      setDiscountAmount(Number((registration as any).discount_amount) || 0);
+      setDiscountReason('');
+    }
+  }, [open, registration]);
 
   // Load existing payment amount when dialog opens or editing starts
   useEffect(() => {
@@ -59,7 +104,6 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
         const amount = await campRegistrationService.getAmountPaidForRegistration(registration.id!);
         setAmountPaid(amount);
       } catch {
-        // Fallback: derive from status
         if (registration.payment_status === 'paid') setAmountPaid(totalAmount);
         else if (registration.payment_status === 'partial') setAmountPaid(0);
         else setAmountPaid(0);
@@ -68,39 +112,89 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
       }
     };
     loadExistingPayment();
-  }, [open, registration.id, registration.payment_status, totalAmount]);
+  }, [open, registration.id, registration.payment_status]);
 
-  const derivedStatus = useMemo(() => derivePaymentStatus(amountPaid, totalAmount), [amountPaid, totalAmount]);
-  const balanceDue = Math.max(0, totalAmount - amountPaid);
+  const derivedStatus = useMemo(() => derivePaymentStatus(amountPaid, netTotal), [amountPaid, netTotal]);
+  const balanceDue = Math.max(0, netTotal - amountPaid);
 
   const statusBadgeVariant = derivedStatus === 'paid' ? 'default' : derivedStatus === 'partial' ? 'secondary' : 'destructive';
 
+  const handleSessionChange = (childIdx: number, dateKey: string, newSession: 'half' | 'full') => {
+    setEditedChildren((prev) => {
+      const next = [...prev];
+      const child = { ...next[childIdx] };
+      const sessions = child.selectedSessions;
+      let updatedSessions: Record<string, 'half' | 'full'>;
+      if (Array.isArray(sessions)) {
+        // Convert legacy array to keyed map using selectedDates
+        const map: Record<string, 'half' | 'full'> = {};
+        (child.selectedDates || []).forEach((d, i) => {
+          map[d] = (sessions[i] as 'half' | 'full') || 'half';
+        });
+        updatedSessions = { ...map, [dateKey]: newSession };
+      } else {
+        updatedSessions = { ...(sessions as Record<string, 'half' | 'full'>), [dateKey]: newSession };
+      }
+      child.selectedSessions = updatedSessions;
+      child.price = recomputeChildPrice(child);
+      next[childIdx] = child;
+      return next;
+    });
+  };
+
   const handleSavePayment = async () => {
-    // Block paid/partial without a real payment method
     if ((derivedStatus === 'paid' || derivedStatus === 'partial') && (!paymentMethod || paymentMethod === 'pending')) {
       toast.error('Select a payment method (Card, M-Pesa, Cash, or Bank Transfer) before saving.');
       return;
     }
     try {
       setSaving(true);
+
+      // 1. Save children + total if anything was edited
+      const childrenChanged =
+        JSON.stringify(editedChildren) !== JSON.stringify(registration.children) ||
+        editedTotal !== (registration.total_amount || 0);
+      if (childrenChanged) {
+        await campRegistrationService.updateChildrenAndTotal(
+          registration.id!,
+          editedChildren,
+          editedTotal
+        );
+      }
+
+      // 2. Save payment + discount
       await campRegistrationService.updatePaymentWithAmount(
         registration.id!,
         amountPaid,
-        totalAmount,
+        editedTotal || totalAmount,
         paymentMethod || undefined,
         paymentReference || undefined,
         {
           parentName: registration.parent_name,
           campType: registration.camp_type,
-          children: registration.children,
+          children: editedChildren,
+          discountAmount: Number(discountAmount) || 0,
         }
       );
-      toast.success('Payment info updated');
+
+      // 3. Audit discount in admin notes
+      const previousDiscount = Number((registration as any).discount_amount) || 0;
+      if ((Number(discountAmount) || 0) !== previousDiscount) {
+        const reason = discountReason.trim()
+          ? ` – ${discountReason.trim()}`
+          : '';
+        await campRegistrationService.addAdminNote(
+          registration.id!,
+          `Discount set to KES ${Number(discountAmount) || 0}${reason}`
+        );
+      }
+
+      toast.success('Registration updated');
       onUpdate();
       setEditing(false);
     } catch (error) {
-      console.error('Error updating payment:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to update payment');
+      console.error('Error updating registration:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to update registration');
     } finally {
       setSaving(false);
     }
