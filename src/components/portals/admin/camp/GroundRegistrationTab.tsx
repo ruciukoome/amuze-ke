@@ -182,10 +182,10 @@ export const GroundRegistrationTab: React.FC = () => {
   };
 
   const toggleSession = (childIndex: number, session: string) => {
+    // Single-select: clicking a session replaces the selection. onSubmit only persists
+    // selectedSessions[0], so keeping a single value here prevents stale/ambiguous state.
     const currentSessions = children[childIndex].selectedSessions || [];
-    const newSessions = currentSessions.includes(session)
-      ? currentSessions.filter(s => s !== session)
-      : [...currentSessions, session];
+    const newSessions = currentSessions[0] === session ? [] : [session];
     setValue(`children.${childIndex}.selectedSessions`, newSessions);
     updateChildPrice(childIndex);
   };
@@ -194,6 +194,20 @@ export const GroundRegistrationTab: React.FC = () => {
     const price = calculateChildPrice(childIndex);
     setValue(`children.${childIndex}.price`, price);
   };
+
+  // When camp type or location changes, drop any session selections that no longer
+  // belong to the active catalog (e.g. 'half' lingering after switching to Little Explorers).
+  useEffect(() => {
+    const validValues = getSessionsForLocation().map(s => s.value);
+    (children || []).forEach((child, idx) => {
+      const filtered = (child?.selectedSessions || []).filter(s => validValues.includes(s));
+      if (filtered.length !== (child?.selectedSessions || []).length) {
+        setValue(`children.${idx}.selectedSessions`, filtered);
+      }
+      updateChildPrice(idx);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [campType, selectedLocation]);
 
   // Client lookup
   const handleClientLookup = async () => {
