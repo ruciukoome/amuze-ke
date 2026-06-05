@@ -152,16 +152,16 @@ export const GroundRegistrationTab: React.FC = () => {
       return total;
     }
 
-    // Single date: use selected sessions as before
-    const datesCount = 1;
-    const sessionPrices = child.selectedSessions?.map(s =>
-      sessions.find(session => session.value === s)?.price || 0
-    ) || [];
-    const avgSessionPrice = sessionPrices.length > 0
-      ? sessionPrices.reduce((a, b) => a + b, 0) / sessionPrices.length
-      : 0;
+    // Single date: price = first VALID selected session (matches what onSubmit persists at [0]).
+    // Filter out stale values that don't belong to the current sessions catalog
+    // (prevents 0-priced ghosts like 'half' on Little Explorers from being averaged in).
+    const validSelections = (child.selectedSessions || []).filter(s =>
+      sessions.some(session => session.value === s)
+    );
+    const firstValid = validSelections[0] ?? sessions[0]?.value;
+    const sessionPrice = sessions.find(session => session.value === firstValid)?.price || 0;
 
-    return datesCount * avgSessionPrice;
+    return sessionPrice;
   };
 
   const calculateTotalAmount = () => {
