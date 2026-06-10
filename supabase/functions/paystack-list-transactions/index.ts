@@ -31,6 +31,7 @@ Deno.serve(async (req) => {
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
     const paystackSecretKey =
       Deno.env.get('PAYSTACK_SECRET_KEY') ||
+      Deno.env.get('PAYSTACK_SECRET_API') ||
       Deno.env.get('PAYSTACK_LIVE_SECRET_KEY') ||
       Deno.env.get('PAYSTACK_SECRET')
 
