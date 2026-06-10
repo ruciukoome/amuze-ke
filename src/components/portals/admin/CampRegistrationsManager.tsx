@@ -70,6 +70,9 @@ export const CampRegistrationsManager: React.FC<CampRegistrationsManagerProps> =
         <TabsContent value="reports">
           <CampReportsTab />
         </TabsContent>
+        <TabsContent value="payments">
+          <PaymentHistoryTab />
+        </TabsContent>
       </Tabs>
     </div>
   );
