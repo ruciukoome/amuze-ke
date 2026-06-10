@@ -1,0 +1,102 @@
+import { supabase } from '@/integrations/supabase/client';
+
+export interface PaymentHistoryRow {
+  id: string;
+  payment_reference: string | null;
+  amount: number;
+  payment_method: string | null;
+  payment_date: string | null;
+  status: string | null;
+  source: string | null;
+  customer_name: string | null;
+  program_name: string | null;
+  notes: string | null;
+  created_at: string | null;
+  registration_id: string | null;
+  registration_number: string | null;
+  parent_name: string | null;
+}
+
+export interface ListLocalPaymentsParams {
+  scope: 'all' | 'camp';
+  search?: string;
+  from?: string; // YYYY-MM-DD
+  to?: string;
+  page: number;
+  pageSize: number;
+}
+
+export const paystackPaymentsService = {
+  async listLocalPayments(
+    params: ListLocalPaymentsParams
+  ): Promise<{ rows: PaymentHistoryRow[]; total: number }> {
+    const { scope, search, from, to, page, pageSize } = params;
+    const fromIdx = (page - 1) * pageSize;
+    const toIdx = fromIdx + pageSize - 1;
+
+    let query = (supabase as any)
+      .from('payments')
+      .select(
+        `id, payment_reference, amount, payment_method, payment_date, status, source,
+         customer_name, program_name, notes, created_at, registration_id,
+         camp_registrations!payments_registration_id_fkey ( registration_number, parent_name )`,
+        { count: 'exact' }
+      )
+      .order('payment_date', { ascending: false })
+      .order('created_at', { ascending: false });
+
+    if (scope === 'camp') {
+      query = query.not('registration_id', 'is', null);
+    }
+    if (from) query = query.gte('payment_date', from);
+    if (to) query = query.lte('payment_date', to);
+    if (search && search.trim()) {
+      const s = `%${search.trim()}%`;
+      query = query.or(
+        `payment_reference.ilike.${s},customer_name.ilike.${s},program_name.ilike.${s}`
+      );
+    }
+
+    const { data, count, error } = await query.range(fromIdx, toIdx);
+    if (error) throw error;
+
+    const rows: PaymentHistoryRow[] = (data || []).map((r: any) => ({
+      id: r.id,
+      payment_reference: r.payment_reference,
+      amount: Number(r.amount) || 0,
+      payment_method: r.payment_method,
+      payment_date: r.payment_date,
+      status: r.status,
+      source: r.source,
+      customer_name: r.customer_name,
+      program_name: r.program_name,
+      notes: r.notes,
+      created_at: r.created_at,
+      registration_id: r.registration_id,
+      registration_number: r.camp_registrations?.registration_number || null,
+      parent_name: r.camp_registrations?.parent_name || null,
+    }));
+
+    return { rows, total: count || 0 };
+  },
+
+  async syncFromPaystack(opts: { from?: string; to?: string; page?: number; perPage?: number }) {
+    const { data, error } = await supabase.functions.invoke('paystack-list-transactions', {
+      body: {
+        from: opts.from || '',
+        to: opts.to || '',
+        page: opts.page || 1,
+        perPage: opts.perPage || 100,
+      },
+    });
+    if (error) throw error;
+    return data as {
+      fetched: number;
+      inserted: number;
+      skipped: number;
+      page: number;
+      perPage: number;
+      meta?: any;
+    };
+  },
+};
