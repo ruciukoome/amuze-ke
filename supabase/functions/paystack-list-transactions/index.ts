@@ -24,10 +24,16 @@ Deno.serve(async (req) => {
       })
     }
 
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
-    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')
+    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
     const PAYSTACK_SECRET_KEY = Deno.env.get('PAYSTACK_SECRET_KEY')
+
+    if (!supabaseUrl || !serviceKey) {
+      return new Response(
+        JSON.stringify({ error: 'Server configuration error: missing database credentials' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
 
     if (!PAYSTACK_SECRET_KEY) {
       return new Response(
@@ -36,20 +42,17 @@ Deno.serve(async (req) => {
       )
     }
 
-    const userClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
-    })
     const token = authHeader.replace('Bearer ', '')
-    const { data: claims, error: claimsErr } = await userClient.auth.getClaims(token)
-    if (claimsErr || !claims?.claims) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+    const admin = createClient(supabaseUrl, serviceKey)
+    const { data: userData, error: userErr } = await admin.auth.getUser(token)
+    if (userErr || !userData?.user) {
+      console.error('token validation failed:', userErr?.message || 'No user returned')
+      return new Response(JSON.stringify({ error: 'Invalid or expired authentication token' }), {
         status: 401,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
-    const userId = claims.claims.sub as string
-
-    const admin = createClient(supabaseUrl, serviceKey)
+    const userId = userData.user.id
 
     // Authorize: admin OR accounts role (query directly to avoid enum mismatch in has_role)
     const { data: roles, error: rolesErr } = await admin
@@ -93,8 +96,15 @@ Deno.serve(async (req) => {
 
     const psResp = await fetch(`https://api.paystack.co/transaction?${params}`, {
       headers: { Authorization: `Bearer ${PAYSTACK_SECRET_KEY}` },
+      signal: AbortSignal.timeout(20000),
     })
-    const psJson = await psResp.json()
+    const psText = await psResp.text()
+    let psJson: any = null
+    try {
+      psJson = psText ? JSON.parse(psText) : null
+    } catch {
+      psJson = { message: psText || 'Paystack returned a non-JSON response' }
+    }
     if (!psResp.ok || !psJson?.status) {
       return new Response(
         JSON.stringify({ error: 'Paystack API error', detail: psJson }),

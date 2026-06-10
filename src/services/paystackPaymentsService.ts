@@ -98,15 +98,46 @@ export const paystackPaymentsService = {
 
 
   async syncFromPaystack(opts: { from?: string; to?: string; page?: number; perPage?: number }) {
-    const { data, error } = await supabase.functions.invoke('paystack-list-transactions', {
-      body: {
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token;
+    if (!token) {
+      throw new Error('You are not signed in. Please log in again and retry.');
+    }
+
+    const supabaseClient = supabase as any;
+    const functionsBaseUrl = (supabaseClient.functionsUrl?.href || `${supabaseClient.supabaseUrl}/functions/v1`).replace(/\/$/, '');
+    const response = await fetch(`${functionsBaseUrl}/paystack-list-transactions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+        apikey: supabaseClient.supabaseKey,
+      },
+      body: JSON.stringify({
         from: opts.from || '',
         to: opts.to || '',
         page: opts.page || 1,
         perPage: opts.perPage || 100,
-      },
+      }),
     });
-    if (error) throw error;
+
+    const text = await response.text();
+    let data: any = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      data = { error: text };
+    }
+
+    if (!response.ok || data?.success === false) {
+      const detail = typeof data?.detail === 'string'
+        ? data.detail
+        : data?.detail
+          ? JSON.stringify(data.detail)
+          : '';
+      throw new Error(data?.error ? `${data.error}${detail ? `: ${detail}` : ''}` : `Paystack sync failed with status ${response.status}`);
+    }
+
     return data as {
       fetched: number;
       inserted: number;
