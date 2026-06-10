@@ -51,13 +51,22 @@ Deno.serve(async (req) => {
 
     const admin = createClient(supabaseUrl, serviceKey)
 
-    // Authorize: admin OR accounts role
-    const [{ data: isAdmin }, { data: isAccounts }] = await Promise.all([
-      admin.rpc('has_role', { _user_id: userId, _role: 'admin' }),
-      admin.rpc('has_role', { _user_id: userId, _role: 'accounts' }),
-    ])
-    if (!isAdmin && !isAccounts) {
-      return new Response(JSON.stringify({ error: 'Forbidden' }), {
+    // Authorize: admin OR accounts role (query directly to avoid enum mismatch in has_role)
+    const { data: roles, error: rolesErr } = await admin
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', userId)
+    if (rolesErr) {
+      console.error('roles lookup failed:', rolesErr.message)
+      return new Response(JSON.stringify({ error: 'Forbidden', detail: rolesErr.message }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+    const roleNames = (roles || []).map((r: any) => String(r.role))
+    const allowed = roleNames.some((r) => ['admin', 'accounts', 'ceo'].includes(r))
+    if (!allowed) {
+      return new Response(JSON.stringify({ error: 'Forbidden', roles: roleNames }), {
         status: 403,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
