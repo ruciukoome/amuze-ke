@@ -1,0 +1,187 @@
+// List Paystack transactions and upsert any missing ones into the local payments table.
+// Admin/accounts only. Requires PAYSTACK_SECRET_KEY.
+
+import { createClient } from 'npm:@supabase/supabase-js@2'
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers':
+    'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders })
+  }
+
+  try {
+    const authHeader = req.headers.get('Authorization')
+    if (!authHeader?.startsWith('Bearer ')) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
+    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    const PAYSTACK_SECRET_KEY = Deno.env.get('PAYSTACK_SECRET_KEY')
+
+    if (!PAYSTACK_SECRET_KEY) {
+      return new Response(
+        JSON.stringify({ error: 'PAYSTACK_SECRET_KEY not configured' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+    })
+    const token = authHeader.replace('Bearer ', '')
+    const { data: claims, error: claimsErr } = await userClient.auth.getClaims(token)
+    if (claimsErr || !claims?.claims) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+    const userId = claims.claims.sub as string
+
+    const admin = createClient(supabaseUrl, serviceKey)
+
+    // Authorize: admin OR accounts role
+    const [{ data: isAdmin }, { data: isAccounts }] = await Promise.all([
+      admin.rpc('has_role', { _user_id: userId, _role: 'admin' }),
+      admin.rpc('has_role', { _user_id: userId, _role: 'accounts' }),
+    ])
+    if (!isAdmin && !isAccounts) {
+      return new Response(JSON.stringify({ error: 'Forbidden' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    let body: any = {}
+    try {
+      body = await req.json()
+    } catch {
+      body = {}
+    }
+    const perPage = Math.min(Math.max(Number(body.perPage) || 100, 1), 200)
+    const page = Math.max(Number(body.page) || 1, 1)
+    const from = body.from ? String(body.from) : ''
+    const to = body.to ? String(body.to) : ''
+
+    const params = new URLSearchParams({
+      perPage: String(perPage),
+      page: String(page),
+      status: 'success',
+    })
+    if (from) params.set('from', from)
+    if (to) params.set('to', to)
+
+    const psResp = await fetch(`https://api.paystack.co/transaction?${params}`, {
+      headers: { Authorization: `Bearer ${PAYSTACK_SECRET_KEY}` },
+    })
+    const psJson = await psResp.json()
+    if (!psResp.ok || !psJson?.status) {
+      return new Response(
+        JSON.stringify({ error: 'Paystack API error', detail: psJson }),
+        { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const txs: any[] = Array.isArray(psJson.data) ? psJson.data : []
+    let inserted = 0
+    let skipped = 0
+
+    for (const tx of txs) {
+      const reference = String(tx?.reference || '').trim()
+      if (!reference) {
+        skipped++
+        continue
+      }
+
+      const { data: existing } = await admin
+        .from('payments')
+        .select('id')
+        .eq('payment_reference', reference)
+        .maybeSingle()
+
+      if (existing) {
+        skipped++
+        continue
+      }
+
+      const amountKES = Math.round((Number(tx.amount) || 0) / 100)
+      const channel = String(tx.channel || '').toLowerCase()
+      const paymentMethod =
+        channel === 'mobile_money' ? 'mpesa' : channel === 'card' ? 'card' : 'card'
+
+      const metadata = tx.metadata || {}
+      const registrationId =
+        String(metadata.registrationId || metadata.registration_id || '').trim() || null
+
+      let regRow: any = null
+      if (registrationId) {
+        const { data } = await admin
+          .from('camp_registrations')
+          .select('id, parent_name, camp_type')
+          .eq('id', registrationId)
+          .maybeSingle()
+        regRow = data
+      }
+
+      const customerEmail =
+        tx?.customer?.email || metadata.email || null
+      const customerName =
+        regRow?.parent_name ||
+        [tx?.customer?.first_name, tx?.customer?.last_name].filter(Boolean).join(' ').trim() ||
+        customerEmail ||
+        'Paystack Customer'
+
+      const paidAt = tx.paid_at || tx.transaction_date || new Date().toISOString()
+
+      const { error: insErr } = await admin.from('payments').insert({
+        registration_id: regRow?.id || null,
+        registration_type: regRow ? 'camp' : null,
+        source: regRow ? 'camp_registration' : 'paystack_external',
+        customer_name: customerName,
+        program_name: regRow?.camp_type || 'Paystack Transaction',
+        amount: amountKES,
+        payment_method: paymentMethod,
+        payment_reference: reference,
+        payment_date: String(paidAt).slice(0, 10),
+        status: 'completed',
+        notes: `Synced from Paystack (${channel || 'online'})`,
+      })
+
+      if (insErr) {
+        console.error('Insert failed for', reference, insErr.message)
+        skipped++
+      } else {
+        inserted++
+      }
+    }
+
+    return new Response(
+      JSON.stringify({
+        fetched: txs.length,
+        inserted,
+        skipped,
+        page,
+        perPage,
+        meta: psJson.meta || null,
+      }),
+      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
+  } catch (err) {
+    console.error('paystack-list-transactions error:', err)
+    return new Response(
+      JSON.stringify({ error: err instanceof Error ? err.message : 'unknown' }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
+  }
+})
