@@ -69,6 +69,7 @@ export const PaymentHistoryTab: React.FC = () => {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(search), 350);
@@ -107,6 +108,7 @@ export const PaymentHistoryTab: React.FC = () => {
 
   const handleSync = async () => {
     setSyncing(true);
+    setSyncError(null);
     try {
       const res = await paystackPaymentsService.syncFromPaystack({
         from: from || undefined,
@@ -120,7 +122,9 @@ export const PaymentHistoryTab: React.FC = () => {
       await load();
     } catch (err: any) {
       console.error(err);
-      toast.error(err?.message || 'Failed to sync from Paystack');
+      const message = err?.message || 'Failed to sync from Paystack';
+      setSyncError(message);
+      toast.error(message);
     } finally {
       setSyncing(false);
     }
@@ -147,6 +151,12 @@ export const PaymentHistoryTab: React.FC = () => {
           {syncing ? 'Syncing…' : 'Sync from Paystack'}
         </Button>
       </div>
+
+      {syncError && (
+        <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {syncError}
+        </div>
+      )}
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:flex-wrap">
         <div className="flex-1 min-w-[220px]">

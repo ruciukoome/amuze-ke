@@ -10,6 +10,12 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
+const jsonResponse = (body: Record<string, unknown>, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  })
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -18,28 +24,27 @@ Deno.serve(async (req) => {
   try {
     const authHeader = req.headers.get('Authorization')
     if (!authHeader?.startsWith('Bearer ')) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
+      return jsonResponse({ error: 'Unauthorized' }, 401)
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-    const PAYSTACK_SECRET_KEY = Deno.env.get('PAYSTACK_SECRET_KEY')
+    const paystackSecretKey =
+      Deno.env.get('PAYSTACK_SECRET_KEY') ||
+      Deno.env.get('PAYSTACK_LIVE_SECRET_KEY') ||
+      Deno.env.get('PAYSTACK_SECRET')
 
     if (!supabaseUrl || !serviceKey) {
-      return new Response(
-        JSON.stringify({ error: 'Server configuration error: missing database credentials' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
+      return jsonResponse({ error: 'Server configuration error: missing database credentials' }, 500)
     }
 
-    if (!PAYSTACK_SECRET_KEY) {
-      return new Response(
-        JSON.stringify({ error: 'PAYSTACK_SECRET_KEY not configured' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
+    if (!paystackSecretKey) {
+      console.error('Paystack sync unavailable: missing PAYSTACK_SECRET_KEY')
+      return jsonResponse({
+        success: false,
+        code: 'PAYSTACK_SECRET_MISSING',
+        error: 'Paystack sync is not configured. Add or update the PAYSTACK_SECRET_KEY secret, then retry sync.',
+      })
     }
 
     const token = authHeader.replace('Bearer ', '')
@@ -47,10 +52,7 @@ Deno.serve(async (req) => {
     const { data: userData, error: userErr } = await admin.auth.getUser(token)
     if (userErr || !userData?.user) {
       console.error('token validation failed:', userErr?.message || 'No user returned')
-      return new Response(JSON.stringify({ error: 'Invalid or expired authentication token' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
+      return jsonResponse({ error: 'Invalid or expired authentication token' }, 401)
     }
     const userId = userData.user.id
 
@@ -61,18 +63,12 @@ Deno.serve(async (req) => {
       .eq('user_id', userId)
     if (rolesErr) {
       console.error('roles lookup failed:', rolesErr.message)
-      return new Response(JSON.stringify({ error: 'Forbidden', detail: rolesErr.message }), {
-        status: 403,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
+      return jsonResponse({ error: 'Forbidden', detail: rolesErr.message }, 403)
     }
     const roleNames = (roles || []).map((r: any) => String(r.role))
     const allowed = roleNames.some((r) => ['admin', 'accounts', 'ceo'].includes(r))
     if (!allowed) {
-      return new Response(JSON.stringify({ error: 'Forbidden', roles: roleNames }), {
-        status: 403,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
+      return jsonResponse({ error: 'Forbidden', roles: roleNames }, 403)
     }
 
     let body: any = {}
@@ -95,7 +91,7 @@ Deno.serve(async (req) => {
     if (to) params.set('to', to)
 
     const psResp = await fetch(`https://api.paystack.co/transaction?${params}`, {
-      headers: { Authorization: `Bearer ${PAYSTACK_SECRET_KEY}` },
+      headers: { Authorization: `Bearer ${paystackSecretKey}` },
       signal: AbortSignal.timeout(20000),
     })
     const psText = await psResp.text()
