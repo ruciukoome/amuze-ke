@@ -39,7 +39,7 @@ export const paystackPaymentsService = {
       .select(
         `id, payment_reference, amount, payment_method, payment_date, status, source,
          customer_name, program_name, notes, created_at, registration_id,
-         camp_registrations!payments_registration_id_fkey ( registration_number, parent_name )`,
+         camp_registrations ( registration_number, parent_name )`,
         { count: 'exact' }
       )
       .order('payment_date', { ascending: false })
