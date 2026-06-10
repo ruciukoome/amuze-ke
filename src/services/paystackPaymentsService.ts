@@ -38,8 +38,7 @@ export const paystackPaymentsService = {
       .from('payments')
       .select(
         `id, payment_reference, amount, payment_method, payment_date, status, source,
-         customer_name, program_name, notes, created_at, registration_id,
-         camp_registrations ( registration_number, parent_name )`,
+         customer_name, program_name, notes, created_at, registration_id`,
         { count: 'exact' }
       )
       .order('payment_date', { ascending: false })
@@ -60,6 +59,23 @@ export const paystackPaymentsService = {
     const { data, count, error } = await query.range(fromIdx, toIdx);
     if (error) throw error;
 
+    const regIds = Array.from(
+      new Set((data || []).map((r: any) => r.registration_id).filter(Boolean))
+    );
+    let regMap: Record<string, { registration_number: string | null; parent_name: string | null }> = {};
+    if (regIds.length) {
+      const { data: regs } = await (supabase as any)
+        .from('camp_registrations')
+        .select('id, registration_number, parent_name')
+        .in('id', regIds);
+      regMap = Object.fromEntries(
+        (regs || []).map((r: any) => [
+          r.id,
+          { registration_number: r.registration_number, parent_name: r.parent_name },
+        ])
+      );
+    }
+
     const rows: PaymentHistoryRow[] = (data || []).map((r: any) => ({
       id: r.id,
       payment_reference: r.payment_reference,
@@ -73,12 +89,13 @@ export const paystackPaymentsService = {
       notes: r.notes,
       created_at: r.created_at,
       registration_id: r.registration_id,
-      registration_number: r.camp_registrations?.registration_number || null,
-      parent_name: r.camp_registrations?.parent_name || null,
+      registration_number: r.registration_id ? regMap[r.registration_id]?.registration_number || null : null,
+      parent_name: r.registration_id ? regMap[r.registration_id]?.parent_name || null : null,
     }));
 
     return { rows, total: count || 0 };
   },
+
 
   async syncFromPaystack(opts: { from?: string; to?: string; page?: number; perPage?: number }) {
     const { data, error } = await supabase.functions.invoke('paystack-list-transactions', {
