@@ -189,13 +189,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         await auditLogService.logLogin(userObject.username || email);
         
         console.log('Login successful:', userObject);
-        return true;
+        return { success: true };
       }
 
-      return false;
-    } catch (error) {
+      return { success: false, error: 'Login failed' };
+    } catch (error: any) {
       console.error('Login failed:', error);
-      return false;
+      return { success: false, error: error?.message || 'An unexpected error occurred' };
+    }
+  };
+
+  const signInWithGoogle = async (): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/admin`,
+        },
+      });
+      if (error) {
+        console.error('Google sign-in error:', error);
+        return { success: false, error: error.message };
+      }
+      return { success: true };
+    } catch (error: any) {
+      console.error('Google sign-in failed:', error);
+      return { success: false, error: error?.message || 'Google sign-in failed' };
     }
   };
 
@@ -247,6 +266,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     isLoading,
     login,
     signup,
+    signInWithGoogle,
     logout,
     isAuthenticated: !!user && !!session,
     isSuperAdmin
