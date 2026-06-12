@@ -15,7 +15,7 @@ import { getRoleDisplayName } from "@/services/roleService";
 import AuthSystemSetup from "@/components/admin/AuthSystemSetup";
 const Admin = () => {
   const navigate = useNavigate();
-  const { isAuthenticated, isLoading: authLoading, user, login, signup, logout } = useAuth();
+  const { isAuthenticated, isLoading: authLoading, user, login, signup, signInWithGoogle, logout } = useAuth();
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -38,12 +38,13 @@ const Admin = () => {
     e.preventDefault();
     setError("");
     try {
-      const success = await login(email, password);
-      if (!success) {
-        setError("Invalid email or password");
+      const result = await login(email, password);
+      if (!result.success) {
+        const message = result.error || "Invalid email or password";
+        setError(message);
         toast({
           title: "Login Failed",
-          description: "Invalid email or password",
+          description: message,
           variant: "destructive",
         });
       } else {
@@ -61,6 +62,16 @@ const Admin = () => {
         description: errorMessage,
         variant: "destructive",
       });
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setError("");
+    const result = await signInWithGoogle();
+    if (!result.success) {
+      const message = result.error || "Google sign-in failed";
+      setError(message);
+      toast({ title: "Google Sign-In Failed", description: message, variant: "destructive" });
     }
   };
   const handleSignup = async (e: React.FormEvent) => {
