@@ -52,6 +52,10 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ activeTab }) => {
         return <AuditLogsViewer />;
       case 'coach-availability':
         return <CoachAvailabilityView />;
+      case 'budget':
+        return <BudgetManagement />;
+      case 'expenses':
+        return <ExpenseManagement />;
       case 'my-profile':
         return <ProfileEditor />;
       default:
