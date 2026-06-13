@@ -16,8 +16,9 @@ import { Separator } from '@/components/ui/separator';
 import { CampRegistration } from '@/types/campRegistration';
 import { campRegistrationService } from '@/services/campRegistrationService';
 import { toast } from 'sonner';
-import { Save, User, Mail, Phone, Calendar, DollarSign, FileText, ShieldCheck, ShieldX } from 'lucide-react';
+import { Save, User, Mail, Phone, Calendar, DollarSign, FileText, ShieldCheck, ShieldX, Printer } from 'lucide-react';
 import { formatShortDate } from '@/utils/dateMapper';
+import { printCampReceipt } from '@/utils/printReceipt';
 
 interface RegistrationDetailsDialogProps {
   open: boolean;
