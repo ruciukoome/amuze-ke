@@ -16,8 +16,9 @@ import { Separator } from '@/components/ui/separator';
 import { CampRegistration } from '@/types/campRegistration';
 import { campRegistrationService } from '@/services/campRegistrationService';
 import { toast } from 'sonner';
-import { Save, User, Mail, Phone, Calendar, DollarSign, FileText, ShieldCheck, ShieldX } from 'lucide-react';
+import { Save, User, Mail, Phone, Calendar, DollarSign, FileText, ShieldCheck, ShieldX, Printer } from 'lucide-react';
 import { formatShortDate } from '@/utils/dateMapper';
+import { printCampReceipt } from '@/utils/printReceipt';
 
 interface RegistrationDetailsDialogProps {
   open: boolean;
@@ -539,9 +540,28 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
                     <span className="font-mono text-sm">{registration.payment_reference}</span>
                   </div>
                 )}
-                <Button variant="outline" onClick={() => setEditing(true)} className="mt-2">
-                  Edit Registration
-                </Button>
+                <div className="flex gap-2 mt-2">
+                  <Button variant="outline" onClick={() => setEditing(true)}>
+                    Edit Registration
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={() =>
+                      printCampReceipt({
+                        registration,
+                        amountPaid,
+                        totalAmount,
+                        discountAmount: Number((registration as any).discount_amount) || 0,
+                        paymentMethod: registration.payment_method,
+                        paymentReference: registration.payment_reference || undefined,
+                      })
+                    }
+                    disabled={loadingPayment}
+                  >
+                    <Printer className="h-4 w-4 mr-2" />
+                    Print Receipt
+                  </Button>
+                </div>
               </div>
             )}
           </div>
