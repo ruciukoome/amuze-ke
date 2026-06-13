@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 import { Save, User, Mail, Phone, Calendar, DollarSign, FileText, ShieldCheck, ShieldX, Printer } from 'lucide-react';
 import { formatShortDate } from '@/utils/dateMapper';
 import { printCampReceipt } from '@/utils/printReceipt';
+import { resolveCampAmountPaid } from '@/utils/campPayment';
 
 interface RegistrationDetailsDialogProps {
   open: boolean;
@@ -104,21 +105,17 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
       const gross = registration.total_amount || 0;
       const disc = Number((registration as any).discount_amount) || 0;
       const net = Math.max(0, gross - disc);
-      const fallback = registration.payment_status === 'paid' ? net : 0;
       try {
         const amount = await campRegistrationService.getAmountPaidForRegistration(registration.id!);
-        // Backfill: if payments table has nothing but the registration itself is marked paid,
-        // trust the registration so the dialog stops contradicting the list view.
-        if (amount > 0) setAmountPaid(amount);
-        else setAmountPaid(fallback);
+        setAmountPaid(resolveCampAmountPaid(registration, amount, net));
       } catch {
-        setAmountPaid(fallback);
+        setAmountPaid(resolveCampAmountPaid(registration, 0, net));
       } finally {
         setLoadingPayment(false);
       }
     };
     loadExistingPayment();
-  }, [open, registration.id, registration.payment_status, registration.total_amount]);
+  }, [open, registration.id, registration.payment_status, registration.billing_doc_type, registration.admin_notes, registration.total_amount]);
 
   const derivedStatus = useMemo(() => derivePaymentStatus(amountPaid, netTotal), [amountPaid, netTotal]);
   const balanceDue = Math.max(0, netTotal - amountPaid);
