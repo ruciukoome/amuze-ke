@@ -16,6 +16,8 @@ import SecurityPanel from './admin/SecurityPanel';
 import CompanyConfigPanel from './admin/CompanyConfigPanel';
 import ProfileEditor from './profile/ProfileEditor';
 import CoachAvailabilityView from './admin/CoachAvailabilityView';
+import BudgetManagement from './portals/accounts/BudgetManagement';
+import ExpenseManagement from './portals/accounts/ExpenseManagement';
 
 interface AdminDashboardProps {
   activeTab: string;
