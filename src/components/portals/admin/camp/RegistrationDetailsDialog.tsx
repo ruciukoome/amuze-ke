@@ -384,10 +384,30 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
 
           {/* Payment Information */}
           <div>
-            <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
-              <DollarSign className="h-5 w-5" />
-              Payment Information
-            </h3>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-lg font-semibold flex items-center gap-2">
+                <DollarSign className="h-5 w-5" />
+                Payment Information
+              </h3>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  printCampReceipt({
+                    registration,
+                    amountPaid,
+                    totalAmount,
+                    discountAmount: Number((registration as any).discount_amount) || 0,
+                    paymentMethod: registration.payment_method,
+                    paymentReference: registration.payment_reference || undefined,
+                  })
+                }
+                disabled={loadingPayment}
+              >
+                <Printer className="h-4 w-4 mr-2" />
+                Print Receipt
+              </Button>
+            </div>
             {editing ? (
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
