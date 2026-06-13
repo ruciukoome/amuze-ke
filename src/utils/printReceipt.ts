@@ -1,4 +1,5 @@
 import { CampRegistration } from '@/types/campRegistration';
+import { resolveCampAmountPaid } from '@/utils/campPayment';
 import { formatShortDate } from '@/utils/dateMapper';
 
 interface ReceiptOptions {
@@ -13,8 +14,9 @@ interface ReceiptOptions {
 export function printCampReceipt(opts: ReceiptOptions) {
   const { registration, amountPaid, totalAmount, discountAmount, paymentMethod, paymentReference } = opts;
   const netTotal = Math.max(0, totalAmount - (discountAmount || 0));
-  const balance = Math.max(0, netTotal - amountPaid);
-  const status = amountPaid <= 0 ? 'UNPAID' : amountPaid >= netTotal ? 'PAID' : 'PARTIAL';
+  const resolvedAmountPaid = resolveCampAmountPaid(registration, amountPaid, netTotal);
+  const balance = Math.max(0, netTotal - resolvedAmountPaid);
+  const status = resolvedAmountPaid <= 0 ? 'UNPAID' : resolvedAmountPaid >= netTotal ? 'PAID' : 'PARTIAL';
   const receiptNo = `RCPT-${(registration.registration_number || '').replace(/\W+/g, '')}-${Date.now().toString(36).toUpperCase().slice(-5)}`;
   const issuedAt = new Date().toLocaleString();
   const method = (paymentMethod || registration.payment_method || '').replace('_', ' ');
@@ -105,7 +107,7 @@ export function printCampReceipt(opts: ReceiptOptions) {
     <div><span>Gross Total</span><span>KES ${totalAmount.toFixed(2)}</span></div>
     ${discountAmount > 0 ? `<div><span>Discount</span><span>− KES ${discountAmount.toFixed(2)}</span></div>` : ''}
     <div><span>Net Total</span><span>KES ${netTotal.toFixed(2)}</span></div>
-    <div><span>Amount Paid</span><span>KES ${amountPaid.toFixed(2)}</span></div>
+    <div><span>Amount Paid</span><span>KES ${resolvedAmountPaid.toFixed(2)}</span></div>
     <div class="grand"><span>${balance > 0 ? 'Balance Due' : 'Settled'}</span><span>KES ${balance.toFixed(2)}</span></div>
   </div>
 
