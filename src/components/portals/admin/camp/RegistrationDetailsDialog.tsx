@@ -101,19 +101,24 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
     if (!open) return;
     const loadExistingPayment = async () => {
       setLoadingPayment(true);
+      const gross = registration.total_amount || 0;
+      const disc = Number((registration as any).discount_amount) || 0;
+      const net = Math.max(0, gross - disc);
+      const fallback = registration.payment_status === 'paid' ? net : 0;
       try {
         const amount = await campRegistrationService.getAmountPaidForRegistration(registration.id!);
-        setAmountPaid(amount);
+        // Backfill: if payments table has nothing but the registration itself is marked paid,
+        // trust the registration so the dialog stops contradicting the list view.
+        if (amount > 0) setAmountPaid(amount);
+        else setAmountPaid(fallback);
       } catch {
-        if (registration.payment_status === 'paid') setAmountPaid(totalAmount);
-        else if (registration.payment_status === 'partial') setAmountPaid(0);
-        else setAmountPaid(0);
+        setAmountPaid(fallback);
       } finally {
         setLoadingPayment(false);
       }
     };
     loadExistingPayment();
-  }, [open, registration.id, registration.payment_status]);
+  }, [open, registration.id, registration.payment_status, registration.total_amount]);
 
   const derivedStatus = useMemo(() => derivePaymentStatus(amountPaid, netTotal), [amountPaid, netTotal]);
   const balanceDue = Math.max(0, netTotal - amountPaid);
@@ -379,10 +384,30 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
 
           {/* Payment Information */}
           <div>
-            <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
-              <DollarSign className="h-5 w-5" />
-              Payment Information
-            </h3>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-lg font-semibold flex items-center gap-2">
+                <DollarSign className="h-5 w-5" />
+                Payment Information
+              </h3>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  printCampReceipt({
+                    registration,
+                    amountPaid,
+                    totalAmount,
+                    discountAmount: Number((registration as any).discount_amount) || 0,
+                    paymentMethod: registration.payment_method,
+                    paymentReference: registration.payment_reference || undefined,
+                  })
+                }
+                disabled={loadingPayment}
+              >
+                <Printer className="h-4 w-4 mr-2" />
+                Print Receipt
+              </Button>
+            </div>
             {editing ? (
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
@@ -543,23 +568,6 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
                 <div className="flex gap-2 mt-2">
                   <Button variant="outline" onClick={() => setEditing(true)}>
                     Edit Registration
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    onClick={() =>
-                      printCampReceipt({
-                        registration,
-                        amountPaid,
-                        totalAmount,
-                        discountAmount: Number((registration as any).discount_amount) || 0,
-                        paymentMethod: registration.payment_method,
-                        paymentReference: registration.payment_reference || undefined,
-                      })
-                    }
-                    disabled={loadingPayment}
-                  >
-                    <Printer className="h-4 w-4 mr-2" />
-                    Print Receipt
                   </Button>
                 </div>
               </div>

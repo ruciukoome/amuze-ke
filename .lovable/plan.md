@@ -1,49 +1,41 @@
-## Goal
+## Problem
 
-Add a new "Payment History" sub-tab inside the Camp Registrations admin area. It shows Paystack transactions in a table, defaulting to the local `payments` table (already populated by the existing `paystack-webhook` edge function) and offering a "Sync from Paystack" button that pulls the latest charges live from the Paystack API and upserts any missing rows.
+On the "All" tab under Camp Registrations:
 
-Visible to Admins and Accounts roles only.
+1. Some rows show **Doc Type = PAID** and **Status = PAID** in the list, but when opened the dialog shows **Amount Paid = 0** and **Auto Status = UNPAID**.
+2. The **Print Receipt** button (added previously) is not visible in the view shown in the screenshot.
 
-## Scope of changes
+## Root Cause
 
-### 1. New edge function: `supabase/functions/paystack-list-transactions/index.ts`
-- Secured: requires a valid JWT, then checks the caller has `admin` or `accounts` role via `has_role()`.
-- Uses `PAYSTACK_SECRET_KEY` (already configured for the webhook) to call `GET https://api.paystack.co/transaction?perPage=100&page=N` (optionally with `from`/`to` date filters).
-- Maps each successful transaction to a payment row shape: `reference, amount (KES), channel, status, paid_at, customer_email, customer_name, metadata.registrationId`.
-- For any reference not already in the `payments` table, inserts a row (`source = 'camp_registration'` when `registrationId` resolves to a `camp_registrations` row, otherwise `source = 'paystack_external'`).
-- Idempotent — relies on existing unique index `(registration_id, payment_reference)` and a pre-insert lookup on `payment_reference` to avoid duplicates on external payments.
-- Returns `{ fetched, inserted, updated, skipped }` plus the live transaction list for the current page.
+1. `RegistrationDetailsDialog.loadExistingPayment()` sets `amountPaid` to the sum of rows in the `payments` table for that registration. Older/ground registrations were marked `payment_status = 'paid'` directly on `camp_registrations` (and the admin note even says "Paid: KES 2500/2500"), but no matching row was ever inserted into `payments`. The dialog then reads `0`, derives `UNPAID`, and overrides the truth. The catch-fallback only fires on a thrown error, not on a successful empty result.
+2. `Print Receipt` only renders inside the non-editing branch of the Payment Information block. In the screenshot the dialog is in edit mode (Save Changes / Cancel are shown), so the button is hidden.
 
-### 2. New service: `src/services/paystackPaymentsService.ts`
-- `listLocalPayments({ scope, search, dateRange, page })` — reads from Supabase `payments` joined with `camp_registrations` (registration_number, parent_name) when `registration_id` is present. Filters by `scope = 'all' | 'camp'`.
-- `syncFromPaystack({ from, to })` — invokes the new edge function via `supabase.functions.invoke`.
+## Fix
 
-### 3. New component: `src/components/portals/admin/camp/PaymentHistoryTab.tsx`
-- Table columns: Date, Customer, Amount (KES), Channel, Reference, Status, Registration #, Parent.
-- Top bar: scope toggle (All / Camp only), search box (reference, email, parent name), date range, "Sync from Paystack" button (shows toast with counts on success).
-- Row click on a camp-linked payment opens the existing `RegistrationDetailsDialog` for that registration (reuse, no changes).
-- Status pill uses existing badge tokens; channel rendered with a small icon mapping (`mobile_money → Smartphone`, `card → CreditCard`, `bank/bank_transfer → Landmark`).
-- Pagination: 50 per page, server-side via Supabase range.
-- Skeleton loader while fetching (consistent with other tabs).
+Edit `src/components/portals/admin/camp/RegistrationDetailsDialog.tsx`:
 
-### 4. Wire the tab into `CampRegistrationsManager.tsx`
-- Add `{ id: 'payments', label: 'Payments', shortLabel: 'Pay', icon: Receipt }` to `ALL_TABS`.
-- Render `<PaymentHistoryTab />` in a new `TabsContent value="payments"`.
+### 1. Backfill `amountPaid` from the registration when `payments` has nothing
 
-### 5. Access control in `coachAccessService.ts`
-- Extend `CampTabId` union with `'payments'`.
-- In the visibility map, expose `payments` only to roles that already see `reports` (admin, accounts). Do not grant to coaches.
+In `loadExistingPayment`, after the query returns:
+
+- If `amount > 0` → use it.
+- Else if `registration.payment_status === 'paid'` → use `netTotal` (gross − discount).
+- Else if `registration.payment_status === 'partial'` → leave `0` (operator can enter the real figure).
+- Else → `0`.
+
+Also pass this fallback through the read-only "Status" line so it stops flashing `UNPAID` for known-paid records. The header already falls back to `registration.payment_status` while loading; extend the same fallback when `amountPaid === 0` but `registration.payment_status === 'paid'`.
+
+### 2. Make the Print Receipt button always available
+
+Move the Print Receipt button out of the non-editing branch into a small action row rendered above the editing/non-editing fork (just under the "Payment Information" heading). It uses the same `printCampReceipt(...)` call already wired up, with `amountPaid` resolved through the same fallback above so the printed receipt matches the row's true paid state.
+
+No schema, service, or list-page changes. No styling changes beyond placing the existing button.
 
 ## Out of scope
-- No changes to the existing `paystack-webhook` function — it keeps writing payments as charges complete.
-- No schema changes. `payments` table and its unique index already support this flow.
-- No edits to `RegistrationDetailsDialog`, services for editing registrations, design tokens, colors, or fonts.
-- No public-facing UI changes.
 
-## Verification
-- Open Admin → Camp Registrations → Payments tab. Table loads local payments instantly.
-- Click "Sync from Paystack". Toast reports counts; new external payments appear with `source = paystack_external` and no registration link.
-- Toggle "Camp only" — list filters to rows with a `registration_id`.
-- Search by reference / email — list narrows.
-- Click a camp-linked row → registration details dialog opens.
-- Non-admin/non-accounts users do not see the Payments tab.
+- Backfilling missing rows into the `payments` table for historical ground registrations (can be a follow-up data migration if you want the Accounts ledger to reflect them).
+- Any change to how new payments are written — `updatePaymentWithAmount` already inserts into `payments`, so newly-edited registrations stay in sync.
+
+## Files touched
+
+- `src/components/portals/admin/camp/RegistrationDetailsDialog.tsx` (edit only)
