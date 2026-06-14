@@ -100,10 +100,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
     if (activityType === 'archery') {
       return selectedDates.length * (config.archeryRate || 1000);
     }
-    // Ngong Sanctuary uses flat day rate (no half/full day)
-    if (location === 'Ngong Sanctuary') {
-      return selectedDates.length * (config.pricing.ngongDayRate || 2000);
-    }
+    // Ngong Sanctuary now mirrors Karura's Half/Full Day pricing
     return selectedDates.reduce((sum, date) => {
       const sessionType = sessionTypes[date] || 'full';
       return sum + (sessionType === 'half' ? config.pricing.halfDayRate : config.pricing.fullDayRate);
