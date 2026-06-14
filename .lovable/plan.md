@@ -1,41 +1,41 @@
-## Problem
+# Align Ngong Sanctuary timings & pricing with Karura
 
-On the "All" tab under Camp Registrations:
+## Goal
+Make Ngong Sanctuary use the same Half Day / Full Day session structure and pricing as Kurura Gate F (Karura), while:
+- Keeping the standalone Archery option (Ngong-only).
+- Keeping Ngong's separate calendar dates intact (no changes to Karura's dates or behaviour).
 
-1. Some rows show **Doc Type = PAID** and **Status = PAID** in the list, but when opened the dialog shows **Amount Paid = 0** and **Auto Status = UNPAID**.
-2. The **Print Receipt** button (added previously) is not visible in the view shown in the screenshot.
+## Current behaviour
+In `src/components/forms/HolidayCampForm.tsx`:
+- When location = `Ngong Sanctuary`, the form forces a flat day rate (`config.pricing.ngongDayRate`) and hides the Half/Full Day session picker (`isNgongSanctuary ? {} : ...`, `flatRate={...}`).
+- Karura uses `halfDayRate` / `fullDayRate` with per-date session-type selection.
+- Dates are already scoped per location via `useCampDatesForLocation` (calendar events) — this stays.
 
-## Root Cause
+## Changes (frontend only)
 
-1. `RegistrationDetailsDialog.loadExistingPayment()` sets `amountPaid` to the sum of rows in the `payments` table for that registration. Older/ground registrations were marked `payment_status = 'paid'` directly on `camp_registrations` (and the admin note even says "Paid: KES 2500/2500"), but no matching row was ever inserted into `payments`. The dialog then reads `0`, derives `UNPAID`, and overrides the truth. The catch-fallback only fires on a thrown error, not on a successful empty result.
-2. `Print Receipt` only renders inside the non-editing branch of the Payment Information block. In the screenshot the dialog is in edit mode (Save Changes / Cancel are shown), so the button is hidden.
+### 1. `src/components/forms/HolidayCampForm.tsx`
+- In `calculatePrice`, remove the `if (location === 'Ngong Sanctuary')` flat-rate branch so Ngong falls through to the same half/full per-date calculation as Karura. Leave the `activityType === 'archery'` branch untouched.
+- Stop treating Ngong as flat-rate for the date/session picker:
+  - Pass `sessionTypes={watchedChildren[index]?.sessionTypes || {}}` regardless of location (no `isNgongSanctuary ? {} : ...`).
+  - Remove the `flatRate={isNgongSanctuary ? ... : undefined}` override so the picker shows Half/Full Day controls for Ngong too.
+  - Allow session-type updates for Ngong (drop the `if (!isNgongSanctuary)` guard around the session-type setter).
+- Keep `isNgongSanctuary` only for what still depends on it:
+  - Rendering the `ActivityTypeSelector` (camp vs archery) — Ngong-only.
+  - The archery reset effect when leaving Ngong.
+  - Archery pricing/labels.
+- No changes to date selection — `useCampDatesForLocation` already returns Ngong's own dates.
 
-## Fix
-
-Edit `src/components/portals/admin/camp/RegistrationDetailsDialog.tsx`:
-
-### 1. Backfill `amountPaid` from the registration when `payments` has nothing
-
-In `loadExistingPayment`, after the query returns:
-
-- If `amount > 0` → use it.
-- Else if `registration.payment_status === 'paid'` → use `netTotal` (gross − discount).
-- Else if `registration.payment_status === 'partial'` → leave `0` (operator can enter the real figure).
-- Else → `0`.
-
-Also pass this fallback through the read-only "Status" line so it stops flashing `UNPAID` for known-paid records. The header already falls back to `registration.payment_status` while loading; extend the same fallback when `amountPaid === 0` but `registration.payment_status === 'paid'`.
-
-### 2. Make the Print Receipt button always available
-
-Move the Print Receipt button out of the non-editing branch into a small action row rendered above the editing/non-editing fork (just under the "Payment Information" heading). It uses the same `printCampReceipt(...)` call already wired up, with `amountPaid` resolved through the same fallback above so the printed receipt matches the row's true paid state.
-
-No schema, service, or list-page changes. No styling changes beyond placing the existing button.
+### 2. (Optional, cosmetic) `src/utils/defaultCampConfigs.ts`
+- Leave `ngongDayRate` in the type/defaults so existing CMS records don't error, but it becomes unused by the form. No edits required unless we want to clean it up later — out of scope for this change.
 
 ## Out of scope
+- Karura form logic, prices, or dates.
+- Calendar event data for either location (dates remain CMS/calendar-driven).
+- Backend, schema, receipts, admin views.
+- Archery pricing — unchanged (`config.archeryRate`).
 
-- Backfilling missing rows into the `payments` table for historical ground registrations (can be a follow-up data migration if you want the Accounts ledger to reflect them).
-- Any change to how new payments are written — `updatePaymentWithAmount` already inserts into `payments`, so newly-edited registrations stay in sync.
-
-## Files touched
-
-- `src/components/portals/admin/camp/RegistrationDetailsDialog.tsx` (edit only)
+## Verification
+- Select Ngong Sanctuary on a camp form → Half Day / Full Day picker appears per selected date, totals match Karura's per-day math for the same selections.
+- Switch to Archery on Ngong → archery-only pricing still applies, session picker hidden.
+- Select Karura → behaviour unchanged (no archery option, same half/full pricing as before).
+- Ngong's available dates differ from Karura's (driven by calendar events) — confirm both lists are independent.
