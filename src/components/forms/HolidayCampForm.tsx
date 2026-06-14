@@ -670,18 +670,15 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
                   <DateSelector
                     availableDates={locationScopedDates}
                     selectedDates={watchedChildren[index]?.selectedDates || []}
-                    sessionTypes={isNgongSanctuary ? {} : (watchedChildren[index]?.sessionTypes || {})}
+                    sessionTypes={watchedChildren[index]?.sessionTypes || {}}
                     onDatesChange={(dates) => setValue(`children.${index}.selectedDates`, dates, { shouldValidate: true })}
                     onSessionTypeChange={(date, type) => {
-                      if (!isNgongSanctuary) {
-                        const currentTypes = watchedChildren[index]?.sessionTypes || {};
-                        setValue(`children.${index}.sessionTypes`, { ...currentTypes, [date]: type }, { shouldValidate: true });
-                      }
+                      const currentTypes = watchedChildren[index]?.sessionTypes || {};
+                      setValue(`children.${index}.sessionTypes`, { ...currentTypes, [date]: type }, { shouldValidate: true });
                     }}
                     halfDayRate={config.pricing.halfDayRate}
                     fullDayRate={config.pricing.fullDayRate}
                     currency={config.pricing.currency}
-                    flatRate={isNgongSanctuary ? (config.pricing.ngongDayRate || 2000) : undefined}
                   />
                 ) : (
                   <DateSelector
