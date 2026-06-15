@@ -160,7 +160,8 @@ export const campRegistrationService = {
       .single();
 
     if (error) throw error;
-    return fromDb(data);
+    const [registration] = await withResolvedPaymentStatuses([fromDb(data)]);
+    return registration;
   },
 
   async getRegistrationByQRCode(qrCode: string) {
@@ -171,7 +172,8 @@ export const campRegistrationService = {
       .single();
 
     if (error) throw error;
-    return fromDb(data);
+    const [registration] = await withResolvedPaymentStatuses([fromDb(data)]);
+    return registration;
   },
 
   async getRegistrationByNumber(registrationNumber: string) {
@@ -182,7 +184,8 @@ export const campRegistrationService = {
       .single();
 
     if (error) throw error;
-    return fromDb(data);
+    const [registration] = await withResolvedPaymentStatuses([fromDb(data)]);
+    return registration;
   },
 
   async getAllRegistrations(filters?: {
