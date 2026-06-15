@@ -23,7 +23,7 @@ const isCompletedPayment = (payment: any) => {
   return source !== 'camp_registration_attempt' && (status === 'completed' || status === 'paid' || status === '');
 };
 
-const withResolvedPaymentStatuses = async (registrations: CampRegistration[]) => {
+const withResolvedPaymentStatuses = async (registrations: CampRegistration[]): Promise<CampRegistration[]> => {
   const ids = registrations.map((reg) => reg.id).filter(Boolean) as string[];
   if (!ids.length) return registrations;
 
@@ -52,7 +52,7 @@ const withResolvedPaymentStatuses = async (registrations: CampRegistration[]) =>
     }
   });
 
-  return registrations.map((registration) => {
+  return registrations.map((registration): CampRegistration => {
     const paidAmount = totals.get(registration.id || '') || 0;
     if (paidAmount <= 0) return registration;
 
@@ -63,8 +63,8 @@ const withResolvedPaymentStatuses = async (registrations: CampRegistration[]) =>
     if (paidAmount >= netTotal) {
       return {
         ...registration,
-        payment_status: 'paid',
-        billing_doc_type: 'paid',
+        payment_status: 'paid' as const,
+        billing_doc_type: 'paid' as const,
         payment_method: (payment?.method as CampRegistration['payment_method']) || registration.payment_method,
         payment_reference: payment?.reference || registration.payment_reference,
       };
@@ -73,7 +73,7 @@ const withResolvedPaymentStatuses = async (registrations: CampRegistration[]) =>
     if (registration.payment_status !== 'paid') {
       return {
         ...registration,
-        payment_status: 'partial',
+        payment_status: 'partial' as const,
         payment_method: (payment?.method as CampRegistration['payment_method']) || registration.payment_method,
         payment_reference: payment?.reference || registration.payment_reference,
       };
