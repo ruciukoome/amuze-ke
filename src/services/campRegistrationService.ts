@@ -297,7 +297,7 @@ export const campRegistrationService = {
   async getAmountPaidForRegistration(registrationId: string): Promise<number> {
     const { data, error } = await (supabase as any)
       .from('payments')
-      .select('amount')
+      .select('amount, status, source')
       .eq('registration_id', registrationId);
 
     if (error) {
