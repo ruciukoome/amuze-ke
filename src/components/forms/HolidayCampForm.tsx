@@ -448,7 +448,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
       supabase.functions.invoke('send-confirmation-email', {
         body: {
           email: data.email,
-          programType: 'holiday-camp',
+          programType: campType,
           registrationDetails: {
             parentName: data.parentName,
             campTitle: campTitle,
