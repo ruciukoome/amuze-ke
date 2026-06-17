@@ -326,7 +326,13 @@ const EmailSegmentsTab: React.FC = () => {
                       <p className="text-sm text-muted-foreground mt-1">{segment.description}</p>
                     )}
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-1">
+                    <Button variant="ghost" size="sm" onClick={() => handleExportCSV(segment)} title="Download CSV">
+                      <Download className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => handleExportPDF(segment)} title="Download PDF">
+                      <FileText className="h-4 w-4" />
+                    </Button>
                     <Button variant="ghost" size="sm" onClick={() => handleEdit(segment)}>
                       <Edit className="h-4 w-4" />
                     </Button>
