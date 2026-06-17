@@ -131,6 +131,63 @@ const EmailSegmentsTab: React.FC = () => {
     resetForm();
   };
 
+  const sanitizeFilename = (s: string) =>
+    s.replace(/[^a-z0-9-_]+/gi, '_').replace(/^_+|_+$/g, '') || 'segment';
+
+  const handleExportCSV = async (segment: EmailSegment) => {
+    const recipients = await emailManagementService.resolveSegmentRecipients(segment.id);
+    if (!recipients.length) {
+      toast({ title: "No recipients", description: "This segment has no eligible recipients.", variant: "destructive" });
+      return;
+    }
+    const headers = ['Full Name', 'Email', 'Lead ID'];
+    const rows = recipients.map(r => [r.full_name || '', r.email, r.lead_id]);
+    const escape = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
+    const csv = [headers, ...rows].map(r => r.map(escape).join(',')).join('\n');
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${sanitizeFilename(segment.name)}_recipients.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast({ title: "CSV exported", description: `${recipients.length} recipients exported.` });
+  };
+
+  const handleExportPDF = async (segment: EmailSegment) => {
+    const recipients = await emailManagementService.resolveSegmentRecipients(segment.id);
+    if (!recipients.length) {
+      toast({ title: "No recipients", description: "This segment has no eligible recipients.", variant: "destructive" });
+      return;
+    }
+    const doc = new jsPDF();
+    doc.setFontSize(16);
+    doc.text(`Email Segment: ${segment.name}`, 14, 18);
+    doc.setFontSize(10);
+    doc.setTextColor(100);
+    if (segment.description) doc.text(segment.description, 14, 25);
+    const filterText = Object.entries(segment.filters || {})
+      .filter(([, v]) => v)
+      .map(([k, v]) => `${k}: ${v}`)
+      .join('  |  ') || 'No filters';
+    doc.text(`Filters: ${filterText}`, 14, segment.description ? 31 : 25);
+    doc.text(`Total recipients: ${recipients.length}`, 14, segment.description ? 37 : 31);
+    doc.text(`Generated: ${new Date().toLocaleString()}`, 14, segment.description ? 43 : 37);
+
+    autoTable(doc, {
+      startY: segment.description ? 50 : 44,
+      head: [['#', 'Full Name', 'Email']],
+      body: recipients.map((r, i) => [i + 1, r.full_name || '—', r.email]),
+      styles: { fontSize: 9 },
+      headStyles: { fillColor: [34, 139, 34] },
+    });
+
+    doc.save(`${sanitizeFilename(segment.name)}_recipients.pdf`);
+    toast({ title: "PDF exported", description: `${recipients.length} recipients exported.` });
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
