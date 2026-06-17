@@ -183,6 +183,7 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
           { id: 'system', label: 'System Admin', icon: Database, description: 'Database management, backups, and system maintenance tools' },
           { id: 'settings', label: 'System Settings', icon: Settings, description: 'Configure global system settings and feature toggles' },
           { id: 'audit-logs', label: 'Audit Logs', icon: FileText, description: 'View a chronological record of all system actions and changes' },
+          { id: 'lead-audit', label: 'Lead Source Audit', icon: FileText, description: 'Audit which public forms write the correct program_type into leads, and find missing/unknown values' },
           { id: 'company', label: 'Company Config', icon: Building, description: 'Set up company details, branding, and organisational structure' },
           { id: 'security', label: 'Security', icon: Shield, description: 'Manage authentication policies, permissions, and security rules' },
           { id: 'coach-availability', label: 'Coach Availability', icon: CalendarOff, description: 'View and manage coach availability schedules across programmes' },
