@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
 import { cmsService, ContentItem } from '@/services/cmsService';
-import RichTextEditor from '@/components/content/RichTextEditor';
+import CreativeBlogEditor from './CreativeBlogEditor';
 import MediaUploader from './MediaUploader';
 
 interface BlogPostEditorProps {
