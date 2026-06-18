@@ -168,7 +168,7 @@ export const BlogPostEditor: React.FC<BlogPostEditorProps> = ({ isOpen, onClose,
 
             <div className="space-y-2">
               <Label>Content</Label>
-              <RichTextEditor value={content} onChange={setContent} />
+              <CreativeBlogEditor value={content} onChange={setContent} height={500} />
             </div>
 
             <div className="space-y-2">
