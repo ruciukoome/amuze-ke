@@ -85,15 +85,31 @@ interface BannerData {
   overlay: number; // 0-100
   color: string;
   height: number; // px
+  headingFont?: string; // slug from FONT_OPTIONS
+  headingSize?: number; // px
+  subFont?: string;
+  subSize?: number; // px
 }
+
+const fontCssFromSlug = (slug?: string) => {
+  if (!slug) return '';
+  const f = FONT_OPTIONS.find(o => o.slug === slug);
+  return f ? f.css : '';
+};
 
 const renderBannerInner = (d: BannerData) => {
   const overlayRgba = `rgba(0,0,0,${(d.overlay / 100).toFixed(2)})`;
+  const hFont = fontCssFromSlug(d.headingFont);
+  const sFont = fontCssFromSlug(d.subFont);
+  const hSize = d.headingSize || 32;
+  const sSize = d.subSize || 17;
+  const hStyle = `color:${d.color}; margin:0 0 .5rem; font-size:${hSize}px; line-height:1.15;${hFont ? ` font-family:${hFont};` : ''}`;
+  const pStyle = `color:${d.color}; margin:0; font-size:${sSize}px; opacity:.95;${sFont ? ` font-family:${sFont};` : ''}`;
   return (
     `<div style="position:absolute; inset:0; background:${overlayRgba}; pointer-events:none;"></div>` +
     `<div class="blog-banner-content" style="position:relative; padding:2.25rem 2rem; max-width:720px; color:${d.color}; text-align:${d.align}; pointer-events:none;">` +
-      `<h2 style="color:${d.color}; margin:0 0 .5rem; font-size:2rem; line-height:1.15;">${d.heading || ''}</h2>` +
-      (d.sub ? `<p style="color:${d.color}; margin:0; font-size:1.05rem; opacity:.95;">${d.sub}</p>` : '') +
+      `<h2 data-h-font="${d.headingFont || ''}" data-h-size="${hSize}" style="${hStyle}">${d.heading || ''}</h2>` +
+      (d.sub ? `<p data-s-font="${d.subFont || ''}" data-s-size="${sSize}" style="${pStyle}">${d.sub}</p>` : '') +
     `</div>`
   );
 };
