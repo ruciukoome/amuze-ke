@@ -587,18 +587,58 @@ const CreativeBlogEditor: React.FC<Props> = ({ value, onChange, placeholder = 'W
                 <div className="space-y-1">
                   <Label>Height: {bannerHeight}px</Label>
                   <Slider value={[bannerHeight]} min={200} max={640} step={20} onValueChange={v => setBannerHeight(v[0])} />
+                  <p className="text-xs text-muted-foreground">Controls banner height on the published post.</p>
+                </div>
+
+                <div className="pt-2 border-t space-y-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label>Heading font</Label>
+                      <Select value={bannerHeadingFont} onValueChange={setBannerHeadingFont}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {FONT_OPTIONS.map(f => (
+                            <SelectItem key={f.slug} value={f.slug} style={{ fontFamily: f.css }}>{f.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label>Heading size: {bannerHeadingSize}px</Label>
+                      <Slider value={[bannerHeadingSize]} min={20} max={72} step={1} onValueChange={v => setBannerHeadingSize(v[0])} />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label>Subtext font</Label>
+                      <Select value={bannerSubFont} onValueChange={setBannerSubFont}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {FONT_OPTIONS.map(f => (
+                            <SelectItem key={f.slug} value={f.slug} style={{ fontFamily: f.css }}>{f.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label>Subtext size: {bannerSubSize}px</Label>
+                      <Slider value={[bannerSubSize]} min={12} max={32} step={1} onValueChange={v => setBannerSubSize(v[0])} />
+                    </div>
+                  </div>
                 </div>
               </div>
 
               <div className="space-y-2">
                 <Label>Preview</Label>
-                <div className="border rounded-md overflow-hidden" style={{ minHeight: 200 }}>
-                  <div style={{ cssText: previewStyle } as any}
-                       ref={(el) => { if (el) el.setAttribute('style', previewStyle); }}>
+                <div className="border rounded-md overflow-hidden">
+                  <div
+                    ref={(el) => { if (el) el.setAttribute('style', previewStyle); }}
+                    style={{ minHeight: Math.min(bannerHeight, 420) }}
+                  >
                     <div style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${(bannerOverlay/100).toFixed(2)})` }} />
                     <div style={{ position: 'relative', padding: '2rem', maxWidth: 720, color: bannerColor, textAlign: bannerAlign }}>
-                      <h2 style={{ color: bannerColor, margin: '0 0 .5rem', fontSize: '1.75rem', lineHeight: 1.15 }}>{bannerHeading}</h2>
-                      {bannerSub && <p style={{ color: bannerColor, margin: 0, opacity: .95 }}>{bannerSub}</p>}
+                      <h2 style={{ color: bannerColor, margin: '0 0 .5rem', fontSize: `${bannerHeadingSize}px`, lineHeight: 1.15, fontFamily: fontCssFromSlug(bannerHeadingFont) || undefined }}>{bannerHeading}</h2>
+                      {bannerSub && <p style={{ color: bannerColor, margin: 0, fontSize: `${bannerSubSize}px`, opacity: .95, fontFamily: fontCssFromSlug(bannerSubFont) || undefined }}>{bannerSub}</p>}
                     </div>
                   </div>
                 </div>
