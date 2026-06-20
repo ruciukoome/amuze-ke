@@ -273,12 +273,16 @@ const CreativeBlogEditor: React.FC<Props> = ({ value, onChange, placeholder = 'W
     setBannerImg(''); setBannerHeading('Your bold headline');
     setBannerSub('A short supporting line that sits on top of the picture.');
     setBannerAlign('center'); setBannerOverlay(40); setBannerColor('#ffffff'); setBannerHeight(360);
+    setBannerHeadingFont('playfair-display'); setBannerHeadingSize(36);
+    setBannerSubFont('inter'); setBannerSubSize(17);
     setBannerOpen(true);
   };
 
   const currentBannerData = (): BannerData => ({
     img: bannerImg, heading: bannerHeading, sub: bannerSub,
     align: bannerAlign, overlay: bannerOverlay, color: bannerColor, height: bannerHeight,
+    headingFont: bannerHeadingFont, headingSize: bannerHeadingSize,
+    subFont: bannerSubFont, subSize: bannerSubSize,
   });
 
   const saveBanner = () => {
@@ -308,6 +312,10 @@ const CreativeBlogEditor: React.FC<Props> = ({ value, onChange, placeholder = 'W
     setBannerEditing(el);
     setBannerImg(d.img); setBannerHeading(d.heading); setBannerSub(d.sub);
     setBannerAlign(d.align); setBannerOverlay(d.overlay); setBannerColor(d.color); setBannerHeight(d.height);
+    setBannerHeadingFont(d.headingFont || 'playfair-display');
+    setBannerHeadingSize(d.headingSize || 36);
+    setBannerSubFont(d.subFont || 'inter');
+    setBannerSubSize(d.subSize || 17);
     setBannerOpen(true);
   };
 
