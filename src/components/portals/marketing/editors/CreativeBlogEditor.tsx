@@ -150,13 +150,14 @@ if (!(BannerBlot as any).__lov_registered) {
 const parseBannerFromDom = (el: HTMLElement): BannerData => {
   const style = el.getAttribute('style') || '';
   const bgMatch = style.match(/background-image:\s*url\(['"]?([^'")]+)['"]?\)/);
-  const h2 = el.querySelector('h2');
-  const p = el.querySelector('p');
+  const h2 = el.querySelector('h2') as HTMLElement | null;
+  const p = el.querySelector('p') as HTMLElement | null;
   const content = el.querySelector('.blog-banner-content') as HTMLElement | null;
   const ta = (content?.style.textAlign as 'left' | 'center' | 'right') || 'center';
   const overlayDiv = el.querySelector('div') as HTMLElement | null;
   const rgba = overlayDiv?.style.background?.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)/);
   const mh = parseInt(el.style.minHeight || '360', 10);
+  const parsePx = (s?: string) => { const n = parseInt(s || '', 10); return isNaN(n) ? undefined : n; };
   return {
     img: bgMatch?.[1] || '',
     heading: h2?.textContent || '',
@@ -165,6 +166,10 @@ const parseBannerFromDom = (el: HTMLElement): BannerData => {
     overlay: rgba ? Math.round(parseFloat(rgba[1]) * 100) : 40,
     color: (h2?.style.color as string) || '#ffffff',
     height: isNaN(mh) ? 360 : mh,
+    headingFont: h2?.getAttribute('data-h-font') || undefined,
+    headingSize: parsePx(h2?.getAttribute('data-h-size') || h2?.style.fontSize) || 32,
+    subFont: p?.getAttribute('data-s-font') || undefined,
+    subSize: parsePx(p?.getAttribute('data-s-size') || p?.style.fontSize) || 17,
   };
 };
 
