@@ -85,15 +85,31 @@ interface BannerData {
   overlay: number; // 0-100
   color: string;
   height: number; // px
+  headingFont?: string; // slug from FONT_OPTIONS
+  headingSize?: number; // px
+  subFont?: string;
+  subSize?: number; // px
 }
+
+const fontCssFromSlug = (slug?: string) => {
+  if (!slug) return '';
+  const f = FONT_OPTIONS.find(o => o.slug === slug);
+  return f ? f.css : '';
+};
 
 const renderBannerInner = (d: BannerData) => {
   const overlayRgba = `rgba(0,0,0,${(d.overlay / 100).toFixed(2)})`;
+  const hFont = fontCssFromSlug(d.headingFont);
+  const sFont = fontCssFromSlug(d.subFont);
+  const hSize = d.headingSize || 32;
+  const sSize = d.subSize || 17;
+  const hStyle = `color:${d.color}; margin:0 0 .5rem; font-size:${hSize}px; line-height:1.15;${hFont ? ` font-family:${hFont};` : ''}`;
+  const pStyle = `color:${d.color}; margin:0; font-size:${sSize}px; opacity:.95;${sFont ? ` font-family:${sFont};` : ''}`;
   return (
     `<div style="position:absolute; inset:0; background:${overlayRgba}; pointer-events:none;"></div>` +
     `<div class="blog-banner-content" style="position:relative; padding:2.25rem 2rem; max-width:720px; color:${d.color}; text-align:${d.align}; pointer-events:none;">` +
-      `<h2 style="color:${d.color}; margin:0 0 .5rem; font-size:2rem; line-height:1.15;">${d.heading || ''}</h2>` +
-      (d.sub ? `<p style="color:${d.color}; margin:0; font-size:1.05rem; opacity:.95;">${d.sub}</p>` : '') +
+      `<h2 data-h-font="${d.headingFont || ''}" data-h-size="${hSize}" style="${hStyle}">${d.heading || ''}</h2>` +
+      (d.sub ? `<p data-s-font="${d.subFont || ''}" data-s-size="${sSize}" style="${pStyle}">${d.sub}</p>` : '') +
     `</div>`
   );
 };
@@ -134,13 +150,14 @@ if (!(BannerBlot as any).__lov_registered) {
 const parseBannerFromDom = (el: HTMLElement): BannerData => {
   const style = el.getAttribute('style') || '';
   const bgMatch = style.match(/background-image:\s*url\(['"]?([^'")]+)['"]?\)/);
-  const h2 = el.querySelector('h2');
-  const p = el.querySelector('p');
+  const h2 = el.querySelector('h2') as HTMLElement | null;
+  const p = el.querySelector('p') as HTMLElement | null;
   const content = el.querySelector('.blog-banner-content') as HTMLElement | null;
   const ta = (content?.style.textAlign as 'left' | 'center' | 'right') || 'center';
   const overlayDiv = el.querySelector('div') as HTMLElement | null;
   const rgba = overlayDiv?.style.background?.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)/);
   const mh = parseInt(el.style.minHeight || '360', 10);
+  const parsePx = (s?: string) => { const n = parseInt(s || '', 10); return isNaN(n) ? undefined : n; };
   return {
     img: bgMatch?.[1] || '',
     heading: h2?.textContent || '',
@@ -149,6 +166,10 @@ const parseBannerFromDom = (el: HTMLElement): BannerData => {
     overlay: rgba ? Math.round(parseFloat(rgba[1]) * 100) : 40,
     color: (h2?.style.color as string) || '#ffffff',
     height: isNaN(mh) ? 360 : mh,
+    headingFont: h2?.getAttribute('data-h-font') || undefined,
+    headingSize: parsePx(h2?.getAttribute('data-h-size') || h2?.style.fontSize) || 32,
+    subFont: p?.getAttribute('data-s-font') || undefined,
+    subSize: parsePx(p?.getAttribute('data-s-size') || p?.style.fontSize) || 17,
   };
 };
 
@@ -222,6 +243,10 @@ const CreativeBlogEditor: React.FC<Props> = ({ value, onChange, placeholder = 'W
   const [bannerOverlay, setBannerOverlay] = useState(40);
   const [bannerColor, setBannerColor] = useState('#ffffff');
   const [bannerHeight, setBannerHeight] = useState(360);
+  const [bannerHeadingFont, setBannerHeadingFont] = useState<string>('playfair-display');
+  const [bannerHeadingSize, setBannerHeadingSize] = useState<number>(36);
+  const [bannerSubFont, setBannerSubFont] = useState<string>('inter');
+  const [bannerSubSize, setBannerSubSize] = useState<number>(17);
 
   const insertImageAtCursor = useCallback((url: string) => {
     const editor = quillRef.current?.getEditor();
@@ -248,12 +273,16 @@ const CreativeBlogEditor: React.FC<Props> = ({ value, onChange, placeholder = 'W
     setBannerImg(''); setBannerHeading('Your bold headline');
     setBannerSub('A short supporting line that sits on top of the picture.');
     setBannerAlign('center'); setBannerOverlay(40); setBannerColor('#ffffff'); setBannerHeight(360);
+    setBannerHeadingFont('playfair-display'); setBannerHeadingSize(36);
+    setBannerSubFont('inter'); setBannerSubSize(17);
     setBannerOpen(true);
   };
 
   const currentBannerData = (): BannerData => ({
     img: bannerImg, heading: bannerHeading, sub: bannerSub,
     align: bannerAlign, overlay: bannerOverlay, color: bannerColor, height: bannerHeight,
+    headingFont: bannerHeadingFont, headingSize: bannerHeadingSize,
+    subFont: bannerSubFont, subSize: bannerSubSize,
   });
 
   const saveBanner = () => {
@@ -283,6 +312,10 @@ const CreativeBlogEditor: React.FC<Props> = ({ value, onChange, placeholder = 'W
     setBannerEditing(el);
     setBannerImg(d.img); setBannerHeading(d.heading); setBannerSub(d.sub);
     setBannerAlign(d.align); setBannerOverlay(d.overlay); setBannerColor(d.color); setBannerHeight(d.height);
+    setBannerHeadingFont(d.headingFont || 'playfair-display');
+    setBannerHeadingSize(d.headingSize || 36);
+    setBannerSubFont(d.subFont || 'inter');
+    setBannerSubSize(d.subSize || 17);
     setBannerOpen(true);
   };
 
@@ -554,18 +587,58 @@ const CreativeBlogEditor: React.FC<Props> = ({ value, onChange, placeholder = 'W
                 <div className="space-y-1">
                   <Label>Height: {bannerHeight}px</Label>
                   <Slider value={[bannerHeight]} min={200} max={640} step={20} onValueChange={v => setBannerHeight(v[0])} />
+                  <p className="text-xs text-muted-foreground">Controls banner height on the published post.</p>
+                </div>
+
+                <div className="pt-2 border-t space-y-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label>Heading font</Label>
+                      <Select value={bannerHeadingFont} onValueChange={setBannerHeadingFont}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {FONT_OPTIONS.map(f => (
+                            <SelectItem key={f.slug} value={f.slug} style={{ fontFamily: f.css }}>{f.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label>Heading size: {bannerHeadingSize}px</Label>
+                      <Slider value={[bannerHeadingSize]} min={20} max={72} step={1} onValueChange={v => setBannerHeadingSize(v[0])} />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label>Subtext font</Label>
+                      <Select value={bannerSubFont} onValueChange={setBannerSubFont}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {FONT_OPTIONS.map(f => (
+                            <SelectItem key={f.slug} value={f.slug} style={{ fontFamily: f.css }}>{f.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label>Subtext size: {bannerSubSize}px</Label>
+                      <Slider value={[bannerSubSize]} min={12} max={32} step={1} onValueChange={v => setBannerSubSize(v[0])} />
+                    </div>
+                  </div>
                 </div>
               </div>
 
               <div className="space-y-2">
                 <Label>Preview</Label>
-                <div className="border rounded-md overflow-hidden" style={{ minHeight: 200 }}>
-                  <div style={{ cssText: previewStyle } as any}
-                       ref={(el) => { if (el) el.setAttribute('style', previewStyle); }}>
+                <div className="border rounded-md overflow-hidden">
+                  <div
+                    ref={(el) => { if (el) el.setAttribute('style', previewStyle); }}
+                    style={{ minHeight: Math.min(bannerHeight, 420) }}
+                  >
                     <div style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${(bannerOverlay/100).toFixed(2)})` }} />
                     <div style={{ position: 'relative', padding: '2rem', maxWidth: 720, color: bannerColor, textAlign: bannerAlign }}>
-                      <h2 style={{ color: bannerColor, margin: '0 0 .5rem', fontSize: '1.75rem', lineHeight: 1.15 }}>{bannerHeading}</h2>
-                      {bannerSub && <p style={{ color: bannerColor, margin: 0, opacity: .95 }}>{bannerSub}</p>}
+                      <h2 style={{ color: bannerColor, margin: '0 0 .5rem', fontSize: `${bannerHeadingSize}px`, lineHeight: 1.15, fontFamily: fontCssFromSlug(bannerHeadingFont) || undefined }}>{bannerHeading}</h2>
+                      {bannerSub && <p style={{ color: bannerColor, margin: 0, fontSize: `${bannerSubSize}px`, opacity: .95, fontFamily: fontCssFromSlug(bannerSubFont) || undefined }}>{bannerSub}</p>}
                     </div>
                   </div>
                 </div>
