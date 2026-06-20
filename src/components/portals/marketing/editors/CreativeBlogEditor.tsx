@@ -243,6 +243,10 @@ const CreativeBlogEditor: React.FC<Props> = ({ value, onChange, placeholder = 'W
   const [bannerOverlay, setBannerOverlay] = useState(40);
   const [bannerColor, setBannerColor] = useState('#ffffff');
   const [bannerHeight, setBannerHeight] = useState(360);
+  const [bannerHeadingFont, setBannerHeadingFont] = useState<string>('playfair-display');
+  const [bannerHeadingSize, setBannerHeadingSize] = useState<number>(36);
+  const [bannerSubFont, setBannerSubFont] = useState<string>('inter');
+  const [bannerSubSize, setBannerSubSize] = useState<number>(17);
 
   const insertImageAtCursor = useCallback((url: string) => {
     const editor = quillRef.current?.getEditor();
