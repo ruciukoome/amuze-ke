@@ -16,7 +16,12 @@ export function printCampReceipt(opts: ReceiptOptions) {
   const netTotal = Math.max(0, totalAmount - (discountAmount || 0));
   const resolvedAmountPaid = resolveCampAmountPaid(registration, amountPaid, netTotal);
   const balance = Math.max(0, netTotal - resolvedAmountPaid);
-  const status = resolvedAmountPaid <= 0 ? 'UNPAID' : resolvedAmountPaid >= netTotal ? 'PAID' : 'PARTIAL';
+  const refundDue = Math.max(0, resolvedAmountPaid - netTotal);
+  const status = resolvedAmountPaid <= 0
+    ? 'UNPAID'
+    : resolvedAmountPaid > netTotal
+      ? 'OVERPAID'
+      : resolvedAmountPaid >= netTotal ? 'PAID' : 'PARTIAL';
   const receiptNo = `RCPT-${(registration.registration_number || '').replace(/\W+/g, '')}-${Date.now().toString(36).toUpperCase().slice(-5)}`;
   const issuedAt = new Date().toLocaleString();
   const method = (paymentMethod || registration.payment_method || '').replace('_', ' ');
