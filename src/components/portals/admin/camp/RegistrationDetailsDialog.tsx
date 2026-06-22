@@ -198,6 +198,18 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
         );
       }
 
+      // 4. Audit refund-due when sessions change drops net total below amount paid
+      if (childrenChanged) {
+        const newNet = Math.max(0, (editedTotal || totalAmount) - (Number(discountAmount) || 0));
+        const refund = Math.max(0, amountPaid - newNet);
+        if (refund > 0) {
+          await campRegistrationService.addAdminNote(
+            registration.id!,
+            `Sessions changed: new net total KES ${newNet.toFixed(2)}, previously paid KES ${amountPaid.toFixed(2)}. Refund due to client: KES ${refund.toFixed(2)}.`
+          );
+        }
+      }
+
       toast.success('Registration updated');
       onUpdate();
       setEditing(false);
