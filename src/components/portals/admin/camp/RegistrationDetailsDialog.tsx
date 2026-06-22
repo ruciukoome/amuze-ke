@@ -28,8 +28,9 @@ interface RegistrationDetailsDialogProps {
   onUpdate: () => void;
 }
 
-const derivePaymentStatus = (amountPaid: number, totalAmount: number): 'unpaid' | 'partial' | 'paid' => {
+const derivePaymentStatus = (amountPaid: number, totalAmount: number): 'unpaid' | 'partial' | 'paid' | 'overpaid' => {
   if (amountPaid <= 0) return 'unpaid';
+  if (amountPaid > totalAmount) return 'overpaid';
   if (amountPaid >= totalAmount) return 'paid';
   return 'partial';
 };
