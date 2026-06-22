@@ -572,6 +572,14 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
                     <span className="font-semibold text-destructive">KES {balanceDue.toFixed(2)}</span>
                   </div>
                 )}
+                {refundDue > 0 && !loadingPayment && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Refund Due to Client:</span>
+                    <span className="font-semibold text-amber-700 dark:text-amber-400">
+                      KES {refundDue.toFixed(2)}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Status:</span>
                   <Badge variant={statusBadgeVariant}>
