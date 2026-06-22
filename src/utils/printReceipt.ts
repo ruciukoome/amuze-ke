@@ -72,6 +72,7 @@ export function printCampReceipt(opts: ReceiptOptions) {
   .badge.PAID { background:#d8efdf; color:#1f7a3a; }
   .badge.PARTIAL { background:#fff2cf; color:#8a6500; }
   .badge.UNPAID { background:#fadcdc; color:#8a1f1f; }
+  .badge.OVERPAID { background:#ffe4b5; color:#8a4500; }
   .footer { margin-top: 28px; text-align:center; font-size: 11px; color:#666; border-top:1px dashed #ccc; padding-top: 10px; }
   .sign { margin-top: 36px; display:flex; justify-content: space-between; font-size: 12px; }
   .sign div { width: 45%; border-top: 1px solid #999; padding-top: 4px; text-align:center; color:#555; }
