@@ -454,6 +454,16 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
                     <span>Net total</span>
                     <span>KES {netTotal.toFixed(2)}</span>
                   </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Previously paid</span>
+                    <span>KES {amountPaid.toFixed(2)}</span>
+                  </div>
+                  {refundDue > 0 && (
+                    <div className="flex justify-between font-semibold border-t pt-1 text-amber-700 dark:text-amber-400">
+                      <span>Refund due to client</span>
+                      <span>KES {refundDue.toFixed(2)}</span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
@@ -462,16 +472,40 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
                     <Input
                       type="number"
                       min={0}
-                      max={netTotal}
                       step={1}
                       value={amountPaid}
                       onChange={(e) => setAmountPaid(Math.max(0, Number(e.target.value)))}
                       placeholder="0"
                     />
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Balance: KES {balanceDue.toFixed(2)}
-                    </p>
+                    {refundDue > 0 ? (
+                      <p className="text-xs text-amber-700 dark:text-amber-400 mt-1 font-medium">
+                        Refund due: KES {refundDue.toFixed(2)}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Balance: KES {balanceDue.toFixed(2)}
+                      </p>
+                    )}
                   </div>
+                  <div>
+                    <Label>Auto Status</Label>
+                    <div className="mt-2 flex items-center gap-2">
+                      <Badge variant={statusBadgeVariant} className="text-sm">
+                        {derivedStatus.toUpperCase()}
+                      </Badge>
+                      {derivedStatus === 'partial' && (
+                        <span className="text-sm text-muted-foreground">
+                          Balance: KES {balanceDue.toFixed(2)}
+                        </span>
+                      )}
+                      {derivedStatus === 'overpaid' && (
+                        <span className="text-sm text-amber-700 dark:text-amber-400">
+                          Refund: KES {refundDue.toFixed(2)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
                   <div>
                     <Label>Auto Status</Label>
                     <div className="mt-2 flex items-center gap-2">
