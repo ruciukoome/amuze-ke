@@ -114,7 +114,9 @@ export function printCampReceipt(opts: ReceiptOptions) {
     ${discountAmount > 0 ? `<div><span>Discount</span><span>− KES ${discountAmount.toFixed(2)}</span></div>` : ''}
     <div><span>Net Total</span><span>KES ${netTotal.toFixed(2)}</span></div>
     <div><span>Amount Paid</span><span>KES ${resolvedAmountPaid.toFixed(2)}</span></div>
-    <div class="grand"><span>${balance > 0 ? 'Balance Due' : 'Settled'}</span><span>KES ${balance.toFixed(2)}</span></div>
+    ${refundDue > 0
+      ? `<div class="grand" style="color:#8a4500;border-top-color:#8a4500;"><span>Refund Due</span><span>KES ${refundDue.toFixed(2)}</span></div>`
+      : `<div class="grand"><span>${balance > 0 ? 'Balance Due' : 'Settled'}</span><span>KES ${balance.toFixed(2)}</span></div>`}
   </div>
 
   <div class="sign">
