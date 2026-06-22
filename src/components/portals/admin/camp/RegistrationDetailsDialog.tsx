@@ -120,8 +120,13 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
 
   const derivedStatus = useMemo(() => derivePaymentStatus(amountPaid, netTotal), [amountPaid, netTotal]);
   const balanceDue = Math.max(0, netTotal - amountPaid);
+  const refundDue = Math.max(0, amountPaid - netTotal);
 
-  const statusBadgeVariant = derivedStatus === 'paid' ? 'default' : derivedStatus === 'partial' ? 'secondary' : 'destructive';
+  const statusBadgeVariant =
+    derivedStatus === 'paid' ? 'default'
+    : derivedStatus === 'overpaid' ? 'secondary'
+    : derivedStatus === 'partial' ? 'secondary'
+    : 'destructive';
 
   const handleSessionChange = (childIdx: number, dateKey: string, newSession: 'half' | 'full') => {
     setEditedChildren((prev) => {
