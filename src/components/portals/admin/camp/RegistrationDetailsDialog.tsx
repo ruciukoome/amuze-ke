@@ -506,20 +506,6 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
                     </div>
                   </div>
                 </div>
-                  <div>
-                    <Label>Auto Status</Label>
-                    <div className="mt-2 flex items-center gap-2">
-                      <Badge variant={statusBadgeVariant} className="text-sm">
-                        {derivedStatus.toUpperCase()}
-                      </Badge>
-                      {derivedStatus === 'partial' && (
-                        <span className="text-sm text-muted-foreground">
-                          Balance: KES {balanceDue.toFixed(2)}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label>Payment Method</Label>
