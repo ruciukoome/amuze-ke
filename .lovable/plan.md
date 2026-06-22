@@ -1,27 +1,66 @@
-## Banner: height purpose + font choices
+## Goal
 
-### Why "Height" exists
-The Height slider controls the banner's `min-height` (e.g. 320–720px). It changes how tall the banner appears on the **published blog page**, not in the editor preview — which is why your submitted banner looked the same regardless of value. The preview pane is also fixed-size, so dragging the slider doesn't visibly change it there.
+When an admin edits a paid registration and the new net total drops below what was already paid (e.g. 24 Full Days → 24 Half Days reduces the price from KES 60,000 to KES 36,000), the dialog and the printed receipt should clearly surface the resulting **overpayment / refund due to client** (KES 24,000 in this example), and the saved record should keep a trail of it.
 
-Two fixes for this:
-1. Make the dialog **preview reflect the chosen height** live (scale the preview's min-height to the slider value, capped to fit the dialog).
-2. Add a small helper text under the slider: "Controls banner height on the published post."
+Today the dialog caps `Amount Paid` at the new net total and shows nothing about a refund, so after saving the changes look invisible from a finance perspective. We will not auto-process any refund — we just make the obligation visible and audited.
 
-If you'd rather drop the control entirely, we can remove it and ship a single sensible default (e.g. 480px). Let me know which you prefer.
+## Scope
 
-### Font choices for heading + subtext
-Add two new selectors in the banner dialog:
-- **Heading font** (dropdown) + **Heading size** (slider or preset: M/L/XL/2XL)
-- **Subtext font** (dropdown) + **Subtext size** (preset: S/M/L)
+Single file: `src/components/portals/admin/camp/RegistrationDetailsDialog.tsx` (plus a small tweak to `src/utils/printReceipt.ts` so the receipt shows the refund line).
 
-Font list reuses the same whitelist already registered for the editor (Inter, Playfair Display, Merriweather, Lora, Poppins, Montserrat, Oswald, Raleway, Georgia, etc.) so output stays consistent with the rest of the post.
+No schema changes. The overpayment is derived from existing fields (`amount_paid` vs. new `total_amount − discount_amount`). The audit lives in `admin_notes` (already used for discount audits).
 
-### Technical notes
-- Extend `BannerBlot`'s `__bannerData` with `headingFont`, `headingSize`, `subFont`, `subSize`.
-- Apply via inline `style="font-family: '<font>'; font-size: <px>"` on the `<h2>` and `<p>` so it survives sanitize (style already allowed).
-- Update `saveBanner`, `editExistingBanner`, and the live preview to read/write these fields.
-- Update preview container `min-height` binding so the Height slider is visible in the dialog.
-- No changes to `sanitize.ts` needed (style + font-family already permitted).
+## Changes
 
-### Files to change
-- `src/components/portals/marketing/editors/CreativeBlogEditor.tsx` (only)
+### 1. Compute refund-due everywhere
+
+In `RegistrationDetailsDialog.tsx`:
+
+- Add `const refundDue = Math.max(0, amountPaid - netTotal);` next to the existing `balanceDue`.
+- Remove the `max={netTotal}` cap on the `Amount Paid` input and stop clamping in `onChange` — admins must be able to see "Paid 60,000 / Net 36,000" instead of the field silently snapping down.
+- Update the `derivedStatus` helper so `amountPaid > netTotal` yields a new `'overpaid'` status (badge label `OVERPAID`, `secondary` variant in amber). `paid` only when exactly equal, `partial` when less, `unpaid` when zero.
+
+### 2. Show the refund in the dialog
+
+In both the editing view and the read-only view of the Payment Information section:
+
+- Below `Amount Paid`, when `refundDue > 0`, render a clear line: `Refund Due to Client: KES 24,000.00` in destructive/amber styling.
+- Add the `OVERPAID` badge wherever the status badge currently renders.
+- In the editing summary box (the muted `Gross / Discount / Net` panel), append a `Previously Paid` row and, when applicable, a `Refund Due` row so the admin sees the delta before clicking Save.
+
+### 3. Audit on save
+
+In `handleSavePayment`, after the existing discount-audit `addAdminNote` block:
+
+- If `childrenChanged` AND the new `netTotal` is lower than the previously persisted `amount_paid`, append an admin note:
+  `Sessions changed: new net total KES <new>, previously paid KES <paid>. Refund due to client: KES <refundDue>.`
+- Keep saving `amount_paid` as-is (do NOT reduce it automatically). The unified payments table is the source of truth for what the client actually paid — we only changed what they owe.
+
+### 4. Receipt shows refund line
+
+In `src/utils/printReceipt.ts`, in the camp receipt template, when `amountPaid > (totalAmount − discountAmount)`, render an extra line under "Amount Paid":
+
+```
+Refund Due:  KES 24,000.00
+```
+
+Styled like the existing balance-due line but labelled as a refund.
+
+## Example after fix
+
+For the screenshot's registration, after toggling all 24 days from Full to Half and saving:
+
+- Children Registered: 24 Half-Day entries, child subtotal KES 36,000.
+- Payment Information:
+  - Gross Total: KES 36,000.00
+  - Amount Paid: KES 60,000.00
+  - Status: OVERPAID
+  - Refund Due to Client: KES 24,000.00
+- Admin Notes gains an entry recording the change and the refund amount.
+- Print Receipt shows the refund line.
+
+## Out of scope
+
+- Actually issuing the refund via Paystack / M-Pesa.
+- Creating a separate `refunds` table or ledger entry.
+- Changing how the payments table stores the original 60,000 transaction.
