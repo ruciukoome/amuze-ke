@@ -778,7 +778,21 @@ const EmailCampaignsTab: React.FC = () => {
             </div>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
+
+      <EmailTemplatesDialog
+        open={templatesOpen}
+        onOpenChange={(o) => {
+          setTemplatesOpen(o);
+          if (!o) reloadTemplates();
+        }}
+        onUseTemplate={(tpl) => {
+          if (!composeOpen) setComposeOpen(true);
+          applyTemplate(tpl);
+        }}
+        seed={{ subject, body_html: bodyHtml, from_name: fromName }}
+      />
 
       {loading ? (
         <div className="text-center py-8">Loading…</div>
