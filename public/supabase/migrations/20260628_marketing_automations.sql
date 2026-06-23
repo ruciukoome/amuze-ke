@@ -274,10 +274,15 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS camp_registrations_automation_enroll ON public.camp_registrations;
-CREATE TRIGGER camp_registrations_automation_enroll
-  AFTER INSERT ON public.camp_registrations
-  FOR EACH ROW EXECUTE FUNCTION public.trg_enroll_on_camp_registration();
+DO $$
+BEGIN
+  IF to_regclass('public.camp_registrations') IS NOT NULL THEN
+    EXECUTE 'DROP TRIGGER IF EXISTS camp_registrations_automation_enroll ON public.camp_registrations';
+    EXECUTE 'CREATE TRIGGER camp_registrations_automation_enroll
+      AFTER INSERT ON public.camp_registrations
+      FOR EACH ROW EXECUTE FUNCTION public.trg_enroll_on_camp_registration()';
+  END IF;
+END $$;
 
 -- Trigger: program_registrations.insert -> enroll registration_created
 CREATE OR REPLACE FUNCTION public.trg_enroll_on_program_registration()
