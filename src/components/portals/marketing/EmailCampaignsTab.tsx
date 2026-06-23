@@ -22,6 +22,10 @@ interface CampaignRow {
   failed_count: number | null;
   sent_at: string | null;
   created_at: string;
+  scheduled_for?: string | null;
+  send_window_start_hour?: number | null;
+  send_window_end_hour?: number | null;
+  dispatch_error?: string | null;
 }
 
 interface Recipient {
