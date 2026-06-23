@@ -100,6 +100,7 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
           { id: 'content', label: 'Content (CMS)', icon: FileText, description: 'Create, edit, and publish website and marketing content' },
           { id: 'customers', label: 'Customers', icon: Users, description: 'View and manage your customer database and profiles' },
           { id: 'campaigns', label: 'Campaigns', icon: Megaphone, description: 'Plan, launch, and track marketing campaigns and promotions' },
+          { id: 'automations', label: 'Automations', icon: Zap, description: 'Trigger-based email sequences (welcome, drip, re-engagement) running on Resend' },
           { id: 'email-health', label: 'Email Health', icon: TrendingUp, description: 'Monitor email deliverability, open rates, and sender reputation' },
           { id: 'email-deliveries', label: 'Email Deliveries', icon: Mail, description: 'Track sent emails and their delivery status in real-time' },
           { id: 'email-segments', label: 'Email Segments', icon: Users, description: 'Create and manage audience segments for targeted email campaigns' },
