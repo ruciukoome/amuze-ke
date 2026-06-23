@@ -274,10 +274,15 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS camp_registrations_automation_enroll ON public.camp_registrations;
-CREATE TRIGGER camp_registrations_automation_enroll
-  AFTER INSERT ON public.camp_registrations
-  FOR EACH ROW EXECUTE FUNCTION public.trg_enroll_on_camp_registration();
+DO $$
+BEGIN
+  IF to_regclass('public.camp_registrations') IS NOT NULL THEN
+    EXECUTE 'DROP TRIGGER IF EXISTS camp_registrations_automation_enroll ON public.camp_registrations';
+    EXECUTE 'CREATE TRIGGER camp_registrations_automation_enroll
+      AFTER INSERT ON public.camp_registrations
+      FOR EACH ROW EXECUTE FUNCTION public.trg_enroll_on_camp_registration()';
+  END IF;
+END $$;
 
 -- Trigger: program_registrations.insert -> enroll registration_created
 CREATE OR REPLACE FUNCTION public.trg_enroll_on_program_registration()
@@ -315,10 +320,15 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS program_registrations_automation_enroll ON public.program_registrations;
-CREATE TRIGGER program_registrations_automation_enroll
-  AFTER INSERT ON public.program_registrations
-  FOR EACH ROW EXECUTE FUNCTION public.trg_enroll_on_program_registration();
+DO $$
+BEGIN
+  IF to_regclass('public.program_registrations') IS NOT NULL THEN
+    EXECUTE 'DROP TRIGGER IF EXISTS program_registrations_automation_enroll ON public.program_registrations';
+    EXECUTE 'CREATE TRIGGER program_registrations_automation_enroll
+      AFTER INSERT ON public.program_registrations
+      FOR EACH ROW EXECUTE FUNCTION public.trg_enroll_on_program_registration()';
+  END IF;
+END $$;
 
 -- Trigger: camp_attendance.insert -> enroll attendance_marked
 CREATE OR REPLACE FUNCTION public.trg_enroll_on_attendance()
@@ -349,10 +359,15 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS camp_attendance_automation_enroll ON public.camp_attendance;
-CREATE TRIGGER camp_attendance_automation_enroll
-  AFTER INSERT ON public.camp_attendance
-  FOR EACH ROW EXECUTE FUNCTION public.trg_enroll_on_attendance();
+DO $$
+BEGIN
+  IF to_regclass('public.camp_attendance') IS NOT NULL THEN
+    EXECUTE 'DROP TRIGGER IF EXISTS camp_attendance_automation_enroll ON public.camp_attendance';
+    EXECUTE 'CREATE TRIGGER camp_attendance_automation_enroll
+      AFTER INSERT ON public.camp_attendance
+      FOR EACH ROW EXECUTE FUNCTION public.trg_enroll_on_attendance()';
+  END IF;
+END $$;
 
 -- ----- 7. Lead activity auto-population -------------------------------
 -- Log stage_change on leads.pipeline_stage update
