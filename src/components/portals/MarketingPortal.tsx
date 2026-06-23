@@ -35,6 +35,8 @@ const MarketingPortal: React.FC<MarketingPortalProps> = ({ activeTab }) => {
         return <ContentManagement />;
       case 'campaigns':
         return <EmailCampaignsTab />;
+      case 'automations':
+        return <AutomationsTab />;
       case 'analytics':
         return <AnalyticsDashboard />;
       case 'communication':
