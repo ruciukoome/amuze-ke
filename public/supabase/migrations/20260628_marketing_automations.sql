@@ -315,10 +315,15 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS program_registrations_automation_enroll ON public.program_registrations;
-CREATE TRIGGER program_registrations_automation_enroll
-  AFTER INSERT ON public.program_registrations
-  FOR EACH ROW EXECUTE FUNCTION public.trg_enroll_on_program_registration();
+DO $$
+BEGIN
+  IF to_regclass('public.program_registrations') IS NOT NULL THEN
+    EXECUTE 'DROP TRIGGER IF EXISTS program_registrations_automation_enroll ON public.program_registrations';
+    EXECUTE 'CREATE TRIGGER program_registrations_automation_enroll
+      AFTER INSERT ON public.program_registrations
+      FOR EACH ROW EXECUTE FUNCTION public.trg_enroll_on_program_registration()';
+  END IF;
+END $$;
 
 -- Trigger: camp_attendance.insert -> enroll attendance_marked
 CREATE OR REPLACE FUNCTION public.trg_enroll_on_attendance()
