@@ -435,6 +435,11 @@ const EmailCampaignsTab: React.FC = () => {
           <h2 className="text-2xl font-bold">Email Campaigns</h2>
           <p className="text-muted-foreground">Compose and send marketing email blasts to saved segments</p>
         </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => setTemplatesOpen(true)}>
+            <FileText className="h-4 w-4 mr-2" />
+            Templates
+          </Button>
         <Dialog
           open={composeOpen}
           onOpenChange={(o) => {
