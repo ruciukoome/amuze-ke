@@ -595,14 +595,84 @@ const EmailCampaignsTab: React.FC = () => {
                 </div>
               </div>
 
+              {/* Scheduling */}
+              <div className="border rounded-lg p-3 space-y-3">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <CalendarClock className="h-4 w-4 text-muted-foreground" />
+                  When to send
+                </div>
+                <Tabs value={sendMode} onValueChange={(v) => setSendMode(v as "now" | "schedule")}>
+                  <TabsList>
+                    <TabsTrigger value="now">Send now</TabsTrigger>
+                    <TabsTrigger value="schedule">Schedule</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="schedule" className="mt-3 space-y-3">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                      <div>
+                        <Label htmlFor="sdate" className="text-xs">Date (EAT)</Label>
+                        <Input
+                          id="sdate"
+                          type="date"
+                          value={scheduleDate}
+                          onChange={(e) => setScheduleDate(e.target.value)}
+                          min={new Date().toISOString().slice(0, 10)}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="stime" className="text-xs">Time (EAT, 24h)</Label>
+                        <Input
+                          id="stime"
+                          type="time"
+                          value={scheduleTime}
+                          onChange={(e) => setScheduleTime(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs">
+                      <input
+                        id="usewin"
+                        type="checkbox"
+                        checked={useWindow}
+                        onChange={(e) => setUseWindow(e.target.checked)}
+                      />
+                      <Label htmlFor="usewin" className="text-xs cursor-pointer">
+                        Only dispatch within a send window (EAT)
+                      </Label>
+                    </div>
+                    {useWindow && (
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <Label htmlFor="wstart" className="text-xs">From (hour 0–23)</Label>
+                          <Input id="wstart" type="number" min={0} max={23} value={windowStart} onChange={(e) => setWindowStart(e.target.value)} />
+                        </div>
+                        <div>
+                          <Label htmlFor="wend" className="text-xs">To (hour 0–23)</Label>
+                          <Input id="wend" type="number" min={0} max={23} value={windowEnd} onChange={(e) => setWindowEnd(e.target.value)} />
+                        </div>
+                      </div>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      Dispatcher checks every 5 minutes. If the scheduled time falls outside the send window, it waits for the next window.
+                    </p>
+                  </TabsContent>
+                </Tabs>
+              </div>
+
               <div className="flex justify-end gap-2 pt-2">
                 <Button variant="outline" onClick={() => setComposeOpen(false)}>
                   Cancel
                 </Button>
-                <Button onClick={handleSendBlast} disabled={sending || recipients.length === 0}>
-                  {sending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
-                  Send to {recipients.length}
-                </Button>
+                {sendMode === "now" ? (
+                  <Button onClick={handleSendBlast} disabled={sending || recipients.length === 0}>
+                    {sending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
+                    Send to {recipients.length}
+                  </Button>
+                ) : (
+                  <Button onClick={handleScheduleBlast} disabled={scheduling || recipients.length === 0}>
+                    {scheduling ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Clock className="h-4 w-4 mr-2" />}
+                    Schedule for {recipients.length}
+                  </Button>
+                )}
               </div>
             </div>
           </DialogContent>
