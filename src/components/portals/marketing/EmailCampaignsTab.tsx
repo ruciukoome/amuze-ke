@@ -698,6 +698,23 @@ const EmailCampaignsTab: React.FC = () => {
                   <CardTitle className="text-lg">{c.name}</CardTitle>
                   <div className="flex items-center gap-2 shrink-0">
                     {statusBadge(c.status)}
+                    {c.status === "scheduled" && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                        onClick={() => handleCancelScheduled(c)}
+                        disabled={cancellingId === c.id}
+                        aria-label="Cancel scheduled send"
+                        title="Cancel scheduled send"
+                      >
+                        {cancellingId === c.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Ban className="h-3.5 w-3.5" />
+                        )}
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="icon"
@@ -732,12 +749,29 @@ const EmailCampaignsTab: React.FC = () => {
                     <div className="text-xs text-muted-foreground">Failed</div>
                   </div>
                 </div>
+                {c.status === "scheduled" && c.scheduled_for && (
+                  <p className="text-xs mt-3 flex items-center gap-1 text-amber-700 dark:text-amber-400">
+                    <Clock className="h-3 w-3" />
+                    Scheduled for{" "}
+                    {new Date(c.scheduled_for).toLocaleString("en-KE", { timeZone: "Africa/Nairobi" })} (EAT)
+                    {c.send_window_start_hour != null && c.send_window_end_hour != null && (
+                      <span className="text-muted-foreground">
+                        {" "}
+                        · window {String(c.send_window_start_hour).padStart(2, "0")}:00–
+                        {String(c.send_window_end_hour).padStart(2, "0")}:00
+                      </span>
+                    )}
+                  </p>
+                )}
+                {c.status === "failed" && c.dispatch_error && (
+                  <p className="text-xs mt-3 text-destructive">Dispatch failed: {c.dispatch_error}</p>
+                )}
                 <p className="text-xs text-muted-foreground mt-3">
                   {c.sent_at
                     ? `Sent ${new Date(c.sent_at).toLocaleString()}`
                     : `Created ${new Date(c.created_at).toLocaleString()}`}
                 </p>
-                {(c.failed_count ?? 0) > 0 && c.status !== "active" && (
+                {(c.failed_count ?? 0) > 0 && c.status !== "active" && c.status !== "scheduled" && (
                   <Button
                     variant="outline"
                     size="sm"
