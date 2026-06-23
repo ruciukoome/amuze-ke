@@ -7,10 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Mail, Send, Users, Loader2, Plus, X, Search, RotateCcw, Trash2, Clock, CalendarClock, Ban } from "lucide-react";
+import { Mail, Send, Users, Loader2, Plus, X, Search, RotateCcw, Trash2, Clock, CalendarClock, Ban, FileText, Save, BookTemplate } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { emailManagementService, EmailSegment } from "@/services/emailManagementService";
+import { emailManagementService, EmailSegment, EmailTemplate } from "@/services/emailManagementService";
 import RichTextEditor from "@/components/content/RichTextEditor";
+import EmailTemplatesDialog from "./EmailTemplatesDialog";
 
 interface CampaignRow {
   id: string;
