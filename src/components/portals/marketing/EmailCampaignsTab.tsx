@@ -116,6 +116,23 @@ const EmailCampaignsTab: React.FC = () => {
     setNewEmail("");
     setTestEmail("");
     setComposeTab("edit");
+    setSendMode("now");
+    setScheduleDate("");
+    setScheduleTime("09:00");
+    setUseWindow(false);
+    setWindowStart("9");
+    setWindowEnd("17");
+  };
+
+  // Build a UTC ISO timestamp from a date + time the user picked in EAT (UTC+3).
+  const buildScheduledForUtc = (): string | null => {
+    if (!scheduleDate || !scheduleTime) return null;
+    const [hh, mm] = scheduleTime.split(":").map((n) => parseInt(n, 10));
+    if (isNaN(hh) || isNaN(mm)) return null;
+    const [y, mo, d] = scheduleDate.split("-").map((n) => parseInt(n, 10));
+    // EAT is UTC+3 with no DST, so the UTC instant is (local - 3h).
+    const utc = new Date(Date.UTC(y, mo - 1, d, hh - 3, mm, 0));
+    return utc.toISOString();
   };
 
   const filteredRecipients = useMemo(() => {
