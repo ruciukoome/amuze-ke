@@ -240,12 +240,83 @@ const EmailCampaignsTab: React.FC = () => {
     }
   };
 
+  const handleScheduleBlast = async () => {
+    const err = validate();
+    if (err) {
+      toast({ title: "Missing info", description: err, variant: "destructive" });
+      return;
+    }
+    const scheduledForUtc = buildScheduledForUtc();
+    if (!scheduledForUtc) {
+      toast({ title: "Pick a date and time", description: "Choose when to send (EAT)", variant: "destructive" });
+      return;
+    }
+    if (new Date(scheduledForUtc).getTime() <= Date.now()) {
+      toast({ title: "Time is in the past", description: "Pick a future date/time (EAT)", variant: "destructive" });
+      return;
+    }
+    let ws: number | null = null;
+    let we: number | null = null;
+    if (useWindow) {
+      ws = parseInt(windowStart, 10);
+      we = parseInt(windowEnd, 10);
+      if (isNaN(ws) || isNaN(we) || ws < 0 || ws > 23 || we < 0 || we > 23) {
+        toast({ title: "Invalid send window", description: "Hours must be 0–23", variant: "destructive" });
+        return;
+      }
+    }
+
+    const when = new Date(scheduledForUtc).toLocaleString("en-KE", { timeZone: "Africa/Nairobi" });
+    if (!confirm(`Schedule "${subject}" to ${recipients.length} recipients on ${when} (EAT)?`)) return;
+
+    setScheduling(true);
+    try {
+      const created = await emailManagementService.createCampaign({
+        name,
+        subject,
+        body_html: bodyHtml,
+        from_name: fromName,
+        segment_id: segmentId,
+        recipient_count: recipients.length,
+        scheduled_for: scheduledForUtc,
+        send_window_start_hour: ws,
+        send_window_end_hour: we,
+        recipients_snapshot: recipients.map((r) => r.email),
+      });
+      if (!created) throw new Error("Could not schedule campaign");
+      toast({ title: "Scheduled", description: `Will send around ${when} (EAT)` });
+      setComposeOpen(false);
+      resetCompose();
+      loadAll();
+    } catch (e: any) {
+      toast({ title: "Schedule failed", description: e?.message || "Could not schedule", variant: "destructive" });
+    } finally {
+      setScheduling(false);
+    }
+  };
+
+  const handleCancelScheduled = async (c: CampaignRow) => {
+    if (!confirm(`Cancel scheduled campaign "${c.name}"?`)) return;
+    setCancellingId(c.id);
+    const result = await emailManagementService.cancelScheduledCampaign(c.id);
+    setCancellingId(null);
+    if (!result.success) {
+      toast({ title: "Cancel failed", description: result.error || "Try again", variant: "destructive" });
+    } else {
+      toast({ title: "Scheduled send cancelled" });
+      loadAll();
+    }
+  };
+
   const statusBadge = (s: string) => {
     const map: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
       completed: "default",
       active: "default",
       planning: "secondary",
       paused: "outline",
+      scheduled: "secondary",
+      cancelled: "outline",
+      failed: "destructive",
     };
     return <Badge variant={map[s] || "outline"}>{s}</Badge>;
   };
