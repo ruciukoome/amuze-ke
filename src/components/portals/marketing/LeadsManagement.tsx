@@ -282,6 +282,14 @@ const LeadsManagement: React.FC = () => {
           )}
         </CardContent>
       </Card>
+
+      <LeadDetailDialog
+        open={!!selectedLead}
+        lead={selectedLead}
+        onClose={() => setSelectedLead(null)}
+        onChanged={loadLeads}
+        renderFormData={renderFormData}
+      />
     </div>
   );
 };
