@@ -7,10 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Mail, Send, Users, Loader2, Plus, X, Search, RotateCcw, Trash2, Clock, CalendarClock, Ban } from "lucide-react";
+import { Mail, Send, Users, Loader2, Plus, X, Search, RotateCcw, Trash2, Clock, CalendarClock, Ban, FileText, Save, BookTemplate } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { emailManagementService, EmailSegment } from "@/services/emailManagementService";
+import { emailManagementService, EmailSegment, EmailTemplate } from "@/services/emailManagementService";
 import RichTextEditor from "@/components/content/RichTextEditor";
+import EmailTemplatesDialog from "./EmailTemplatesDialog";
 
 interface CampaignRow {
   id: string;
@@ -70,6 +71,16 @@ const EmailCampaignsTab: React.FC = () => {
   const [windowEnd, setWindowEnd] = useState<string>("17");
   const [scheduling, setScheduling] = useState(false);
 
+  // Templates
+  const [templates, setTemplates] = useState<EmailTemplate[]>([]);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [savingTemplate, setSavingTemplate] = useState(false);
+
+  const reloadTemplates = async () => {
+    const list = await emailManagementService.getEmailTemplates();
+    setTemplates(list);
+  };
+
   const loadAll = async () => {
     setLoading(true);
     const [segs, camps] = await Promise.all([
@@ -83,7 +94,40 @@ const EmailCampaignsTab: React.FC = () => {
 
   useEffect(() => {
     loadAll();
+    reloadTemplates();
   }, []);
+
+  const applyTemplate = (tpl: EmailTemplate) => {
+    setSubject(tpl.subject || "");
+    setBodyHtml(tpl.body_html || "");
+    if (tpl.from_name) setFromName(tpl.from_name);
+    toast({ title: "Template loaded", description: tpl.name });
+  };
+
+  const handleSaveAsTemplate = async () => {
+    if (!subject.trim() || !bodyHtml.trim() || bodyHtml === "<p><br></p>") {
+      toast({ title: "Nothing to save", description: "Add a subject and body first.", variant: "destructive" });
+      return;
+    }
+    const defaultName = name?.trim() || subject.trim().slice(0, 60);
+    const tplName = window.prompt("Template name", defaultName);
+    if (!tplName || !tplName.trim()) return;
+    setSavingTemplate(true);
+    const res = await emailManagementService.saveEmailTemplate({
+      name: tplName.trim(),
+      subject,
+      body_html: bodyHtml,
+      from_name: fromName,
+      category: "general",
+    });
+    setSavingTemplate(false);
+    if (!res.success) {
+      toast({ title: "Save failed", description: res.error, variant: "destructive" });
+      return;
+    }
+    toast({ title: "Template saved", description: tplName });
+    reloadTemplates();
+  };
 
   // Resolve recipients whenever segment changes
   useEffect(() => {
@@ -391,6 +435,11 @@ const EmailCampaignsTab: React.FC = () => {
           <h2 className="text-2xl font-bold">Email Campaigns</h2>
           <p className="text-muted-foreground">Compose and send marketing email blasts to saved segments</p>
         </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => setTemplatesOpen(true)}>
+            <FileText className="h-4 w-4 mr-2" />
+            Templates
+          </Button>
         <Dialog
           open={composeOpen}
           onOpenChange={(o) => {
@@ -433,6 +482,58 @@ const EmailCampaignsTab: React.FC = () => {
                   placeholder="e.g. Easter Camp registration is open!"
                 />
               </div>
+
+              {/* Templates: load + save + manage */}
+              <div className="border rounded-lg p-3 bg-muted/30 space-y-2">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <BookTemplate className="h-4 w-4 text-muted-foreground" />
+                  Reusable templates
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto] gap-2">
+                  <Select
+                    value=""
+                    onValueChange={(id) => {
+                      const tpl = templates.find((t) => t.id === id);
+                      if (tpl) applyTemplate(tpl);
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder={templates.length ? "Load a template…" : "No templates saved yet"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {templates.length === 0 && (
+                        <div className="px-2 py-3 text-sm text-muted-foreground">
+                          No templates yet — save one below
+                        </div>
+                      )}
+                      {templates.map((t) => (
+                        <SelectItem key={t.id} value={t.id}>
+                          <span className="font-medium">{t.name}</span>
+                          {t.category && (
+                            <span className="ml-2 text-xs text-muted-foreground capitalize">· {t.category}</span>
+                          )}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button type="button" variant="outline" onClick={handleSaveAsTemplate} disabled={savingTemplate}>
+                    {savingTemplate ? (
+                      <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                    ) : (
+                      <Save className="h-3 w-3 mr-1" />
+                    )}
+                    Save as template
+                  </Button>
+                  <Button type="button" variant="ghost" onClick={() => setTemplatesOpen(true)}>
+                    <FileText className="h-3 w-3 mr-1" />
+                    Manage
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Loading a template fills subject, body and from-name. You can still tweak everything before sending.
+                </p>
+              </div>
+
 
               <div>
                 <Label htmlFor="seg">Audience Segment</Label>
@@ -677,7 +778,21 @@ const EmailCampaignsTab: React.FC = () => {
             </div>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
+
+      <EmailTemplatesDialog
+        open={templatesOpen}
+        onOpenChange={(o) => {
+          setTemplatesOpen(o);
+          if (!o) reloadTemplates();
+        }}
+        onUseTemplate={(tpl) => {
+          if (!composeOpen) setComposeOpen(true);
+          applyTemplate(tpl);
+        }}
+        seed={{ subject, body_html: bodyHtml, from_name: fromName }}
+      />
 
       {loading ? (
         <div className="text-center py-8">Loading…</div>
