@@ -478,6 +478,58 @@ const EmailCampaignsTab: React.FC = () => {
                 />
               </div>
 
+              {/* Templates: load + save + manage */}
+              <div className="border rounded-lg p-3 bg-muted/30 space-y-2">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <BookTemplate className="h-4 w-4 text-muted-foreground" />
+                  Reusable templates
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_auto] gap-2">
+                  <Select
+                    value=""
+                    onValueChange={(id) => {
+                      const tpl = templates.find((t) => t.id === id);
+                      if (tpl) applyTemplate(tpl);
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder={templates.length ? "Load a template…" : "No templates saved yet"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {templates.length === 0 && (
+                        <div className="px-2 py-3 text-sm text-muted-foreground">
+                          No templates yet — save one below
+                        </div>
+                      )}
+                      {templates.map((t) => (
+                        <SelectItem key={t.id} value={t.id}>
+                          <span className="font-medium">{t.name}</span>
+                          {t.category && (
+                            <span className="ml-2 text-xs text-muted-foreground capitalize">· {t.category}</span>
+                          )}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button type="button" variant="outline" onClick={handleSaveAsTemplate} disabled={savingTemplate}>
+                    {savingTemplate ? (
+                      <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                    ) : (
+                      <Save className="h-3 w-3 mr-1" />
+                    )}
+                    Save as template
+                  </Button>
+                  <Button type="button" variant="ghost" onClick={() => setTemplatesOpen(true)}>
+                    <FileText className="h-3 w-3 mr-1" />
+                    Manage
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Loading a template fills subject, body and from-name. You can still tweak everything before sending.
+                </p>
+              </div>
+
+
               <div>
                 <Label htmlFor="seg">Audience Segment</Label>
                 <Select value={segmentId} onValueChange={setSegmentId}>
