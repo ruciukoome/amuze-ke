@@ -359,10 +359,15 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS camp_attendance_automation_enroll ON public.camp_attendance;
-CREATE TRIGGER camp_attendance_automation_enroll
-  AFTER INSERT ON public.camp_attendance
-  FOR EACH ROW EXECUTE FUNCTION public.trg_enroll_on_attendance();
+DO $$
+BEGIN
+  IF to_regclass('public.camp_attendance') IS NOT NULL THEN
+    EXECUTE 'DROP TRIGGER IF EXISTS camp_attendance_automation_enroll ON public.camp_attendance';
+    EXECUTE 'CREATE TRIGGER camp_attendance_automation_enroll
+      AFTER INSERT ON public.camp_attendance
+      FOR EACH ROW EXECUTE FUNCTION public.trg_enroll_on_attendance()';
+  END IF;
+END $$;
 
 -- ----- 7. Lead activity auto-population -------------------------------
 -- Log stage_change on leads.pipeline_stage update
