@@ -71,6 +71,16 @@ const EmailCampaignsTab: React.FC = () => {
   const [windowEnd, setWindowEnd] = useState<string>("17");
   const [scheduling, setScheduling] = useState(false);
 
+  // Templates
+  const [templates, setTemplates] = useState<EmailTemplate[]>([]);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [savingTemplate, setSavingTemplate] = useState(false);
+
+  const reloadTemplates = async () => {
+    const list = await emailManagementService.getEmailTemplates();
+    setTemplates(list);
+  };
+
   const loadAll = async () => {
     setLoading(true);
     const [segs, camps] = await Promise.all([
