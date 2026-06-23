@@ -32,7 +32,8 @@ import {
   UserCircle,
   CalendarOff,
   MapPin,
-  Tag
+  Tag,
+  Zap
 } from "lucide-react";
 import { ROLES } from '@/services/roleService';
 import { coachAccessService } from '@/services/coachAccessService';
