@@ -1,66 +1,98 @@
-## Goal
 
-When an admin edits a paid registration and the new net total drops below what was already paid (e.g. 24 Full Days → 24 Half Days reduces the price from KES 60,000 to KES 36,000), the dialog and the printed receipt should clearly surface the resulting **overpayment / refund due to client** (KES 24,000 in this example), and the saved record should keep a trail of it.
+# Staying on Resend — Marketing Portal Gap Analysis
 
-Today the dialog caps `Amount Paid` at the new net total and shows nothing about a refund, so after saving the changes look invisible from a finance perspective. We will not auto-process any refund — we just make the obligation visible and audited.
+The Brevo comparison highlights features Amuse needs (segmentation, automation, lead nurturing, forms, CRM, richer analytics). Most of those can be replicated inside our own Marketing Portal on top of Resend, because Resend gives us the sending/deliverability layer and we already own the data layer (Supabase + portal UI). Below is what we already have, what we can build, and what genuinely cannot be matched with Resend alone.
 
-## Scope
+---
 
-Single file: `src/components/portals/admin/camp/RegistrationDetailsDialog.tsx` (plus a small tweak to `src/utils/printReceipt.ts` so the receipt shows the refund line).
+## 1. What we already have
 
-No schema changes. The overpayment is derived from existing fields (`amount_paid` vs. new `total_amount − discount_amount`). The audit lives in `admin_notes` (already used for discount audits).
+Based on the existing marketing portal modules:
 
-## Changes
+- **Transactional + campaign sending** via Resend (`EmailCampaignsTab`, `send-marketing-campaign`, `handle-resend-webhooks`).
+- **Open / click / bounce / complaint tracking** through Resend webhooks → `email_send_log` + `suppressed_emails`.
+- **Suppression list management** (`EmailSuppressionsTab`) — hard/soft bounce handling.
+- **Delivery monitoring** (`EmailDeliveriesTab`, `EmailHealthDashboard`).
+- **Basic segments** (`EmailSegmentsTab`).
+- **Lead capture + CRM-lite** (`LeadsManagement`, with raw form → label mapping).
+- **Customer database** (`CustomerManagement`, client profiles in Supabase).
+- **Site + engagement analytics** (`SiteAnalyticsTab`, `UserEngagementTab`, `RealTimeAnalytics`).
+- **Unsubscribe flow** (`/Unsubscribe` + `email_unsubscribe_tokens`).
+- **Custom domain sending** on `amusekenya.co.ke` (verified Resend domain).
 
-### 1. Compute refund-due everywhere
+This already covers Brevo's "School Outreach Campaigns", "Reporting basics", "Transactional", and "Contact database" boxes — just less polished UI.
 
-In `RegistrationDetailsDialog.tsx`:
+---
 
-- Add `const refundDue = Math.max(0, amountPaid - netTotal);` next to the existing `balanceDue`.
-- Remove the `max={netTotal}` cap on the `Amount Paid` input and stop clamping in `onChange` — admins must be able to see "Paid 60,000 / Net 36,000" instead of the field silently snapping down.
-- Update the `derivedStatus` helper so `amountPaid > netTotal` yields a new `'overpaid'` status (badge label `OVERPAID`, `secondary` variant in amber). `paid` only when exactly equal, `partial` when less, `unpaid` when zero.
+## 2. Enhancements we *can* build on top of Resend
 
-### 2. Show the refund in the dialog
+These close most of the Brevo gap without changing provider:
 
-In both the editing view and the read-only view of the Payment Information section:
+### A. Advanced segmentation
+- Saved segment builder in `EmailSegmentsTab`: combine filters across `leads`, `client_profiles`, `camp_registrations`, `program_registrations` (e.g. "parents who attended Easter 2025 but not Aug 2025", "schools in Nairobi with no booking in 12 months").
+- Tag system on leads/clients (manual + auto-tags from registration events).
 
-- Below `Amount Paid`, when `refundDue > 0`, render a clear line: `Refund Due to Client: KES 24,000.00` in destructive/amber styling.
-- Add the `OVERPAID` badge wherever the status badge currently renders.
-- In the editing summary box (the muted `Gross / Discount / Net` panel), append a `Previously Paid` row and, when applicable, a `Refund Due` row so the admin sees the delta before clicking Save.
+### B. Marketing automation (lightweight workflows)
+- New `email_automations` table + a pg_cron worker edge function that runs every 5 min.
+- Triggers: lead created, registration created, attendance marked, X days since last booking, birthday, abandoned registration.
+- Actions: send template (via existing `send-transactional-email`), add tag, wait N days, branch on opened/clicked.
+- Visual builder is out of scope v1 — start with a form-based "If trigger → wait → send" rule editor.
 
-### 3. Audit on save
+### C. Email sequences / drip campaigns
+- "Welcome new parent" 3-email series, "School outreach" 5-touch sequence, "Re-engagement" after 6 months inactive. Implemented as a sequence of automation steps above.
 
-In `handleSavePayment`, after the existing discount-audit `addAdminNote` block:
+### D. A/B testing for campaigns
+- Add `variant_a` / `variant_b` to `email_campaigns`, split recipients 50/50, pick winner by open or click rate after N hours, send winner to remainder. Resend supports the sends; logic lives in our edge function.
 
-- If `childrenChanged` AND the new `netTotal` is lower than the previously persisted `amount_paid`, append an admin note:
-  `Sessions changed: new net total KES <new>, previously paid KES <paid>. Refund due to client: KES <refundDue>.`
-- Keep saving `amount_paid` as-is (do NOT reduce it automatically). The unified payments table is the source of truth for what the client actually paid — we only changed what they owe.
+### E. Richer analytics dashboard
+- Per-campaign: opens, clicks, CTR, bounce rate, unsubscribe rate, device, geo (we already get UA + IP from `handle-resend-webhooks`).
+- Engagement score per contact; "most engaged schools/parents" leaderboard.
+- Cohort + trend charts in `EmailHealthDashboard`.
 
-### 4. Receipt shows refund line
+### F. Lead capture forms + embeddable signup
+- Form builder in marketing portal that emits a public route (`/forms/:slug`) and an embed snippet. Submissions write to `leads` and can trigger an automation.
 
-In `src/utils/printReceipt.ts`, in the camp receipt template, when `amountPaid > (totalAmount − discountAmount)`, render an extra line under "Amount Paid":
+### G. Landing pages (lightweight)
+- Reuse the existing CMS (`content_items`) to ship a "landing_page" type rendered at `/lp/:slug`, with form block + tracking pixel.
 
-```
-Refund Due:  KES 24,000.00
-```
+### H. CRM-lite improvements
+- Pipeline stages on `leads` (New → Contacted → Quoted → Booked → Lost), activity timeline (emails opened, pages visited, registrations), assigned owner, follow-up tasks.
+- Merge duplicates by phone/email (we already aggregate by family in Accounts).
 
-Styled like the existing balance-due line but labelled as a refund.
+### I. Send-time + throttling controls
+- Per-campaign scheduled send, time-zone aware send window (e.g. weekdays 9am EAT), per-domain throttle to protect deliverability.
 
-## Example after fix
+### J. Template library + brand kit
+- Reusable React Email templates with a brand-kit (logo, colors, footer) stored in DB so non-devs can pick a template, fill the slots, and send.
 
-For the screenshot's registration, after toggling all 24 days from Full to Half and saving:
+---
 
-- Children Registered: 24 Half-Day entries, child subtotal KES 36,000.
-- Payment Information:
-  - Gross Total: KES 36,000.00
-  - Amount Paid: KES 60,000.00
-  - Status: OVERPAID
-  - Refund Due to Client: KES 24,000.00
-- Admin Notes gains an entry recording the change and the refund amount.
-- Print Receipt shows the refund line.
+## 3. What is NOT possible (or not worth) on Resend
 
-## Out of scope
+These Brevo features have no Resend equivalent and would need a separate tool or major custom build:
 
-- Actually issuing the refund via Paystack / M-Pesa.
-- Creating a separate `refunds` table or ledger entry.
-- Changing how the payments table stores the original 60,000 transaction.
+- **SMS marketing** — Resend is email-only. Would need Twilio/Africa's Talking integration (separate project).
+- **WhatsApp / Web Push notifications** — separate providers.
+- **Webinar hosting & course creation** (GetResponse-only anyway) — out of scope.
+- **Native visual drag-and-drop automation builder** — possible but very large engineering investment; v1 should stay form-based.
+- **Built-in pre-baked CRM with deals/pipelines/quotes UX** matching Brevo/HubSpot polish — we can build "CRM-lite" but not feature parity.
+- **Pre-warmed shared IP reputation tooling** beyond what Resend already provides — we rely on Resend's deliverability stack as-is.
+- **Native popup / exit-intent widgets with templates library** — buildable but low ROI; recommend skipping.
+- **AI content generation inside the composer** — possible via Lovable AI Gateway, but is a separate feature decision.
+
+---
+
+## 4. Recommended phased roadmap (if approved)
+
+1. **Phase 1 (high value, low effort):** Advanced segments, tags, campaign A/B test, richer per-campaign analytics, scheduled send.
+2. **Phase 2:** Automation engine (triggers + steps), drip sequences, lead pipeline stages + activity timeline.
+3. **Phase 3:** Form builder + landing pages, template/brand-kit library.
+4. **Deferred / external:** SMS, WhatsApp, visual automation canvas, AI composer.
+
+---
+
+## Bottom line
+
+Staying on Resend is viable. Brevo's edge is bundled CRM + automation + forms in one UI — all of which we can replicate inside the existing Marketing Portal because we already own the database and the delivery pipeline. The only hard limits are SMS, WhatsApp, push, and webinars, which Resend was never meant to do.
+
+Approve this and I'll start with **Phase 1** (segments, tags, A/B test, scheduled send, richer analytics). Let me know if you'd rather sequence it differently.
