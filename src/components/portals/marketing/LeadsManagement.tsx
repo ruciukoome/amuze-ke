@@ -5,11 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Users, Mail, Phone, Search, Filter, Eye } from "lucide-react";
 import { leadsService, Lead } from '@/services/leadsService';
 import { useToast } from "@/hooks/use-toast";
+import LeadDetailDialog from './leads/LeadDetailDialog';
+import { PIPELINE_STAGES } from '@/services/leadPipelineService';
 
 const LeadsManagement: React.FC = () => {
   const [leads, setLeads] = useState<Lead[]>([]);
