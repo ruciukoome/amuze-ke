@@ -59,6 +59,16 @@ const EmailCampaignsTab: React.FC = () => {
   const [composeTab, setComposeTab] = useState<"edit" | "preview">("edit");
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [resendingId, setResendingId] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+
+  // Scheduling
+  const [sendMode, setSendMode] = useState<"now" | "schedule">("now");
+  const [scheduleDate, setScheduleDate] = useState<string>(""); // yyyy-mm-dd
+  const [scheduleTime, setScheduleTime] = useState<string>("09:00"); // HH:MM (EAT)
+  const [useWindow, setUseWindow] = useState(false);
+  const [windowStart, setWindowStart] = useState<string>("9");
+  const [windowEnd, setWindowEnd] = useState<string>("17");
+  const [scheduling, setScheduling] = useState(false);
 
   const loadAll = async () => {
     setLoading(true);
