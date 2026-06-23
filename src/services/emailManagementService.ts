@@ -452,12 +452,18 @@ class EmailManagementService {
     from_name?: string;
     segment_id: string;
     recipient_count: number;
+    // Optional scheduling fields
+    scheduled_for?: string | null;
+    send_window_start_hour?: number | null;
+    send_window_end_hour?: number | null;
+    recipients_snapshot?: string[] | null;
   }): Promise<any | null> {
     try {
       const {
         data: { user },
       } = await supabase.auth.getUser();
       const supabaseClient = supabase as any;
+      const isScheduled = !!payload.scheduled_for;
       const { data, error } = await supabaseClient
         .from("campaigns")
         .insert({
@@ -468,8 +474,13 @@ class EmailManagementService {
           segment_id: payload.segment_id,
           recipient_count: payload.recipient_count,
           campaign_type: "email",
-          status: "planning",
+          status: isScheduled ? "scheduled" : "planning",
           created_by: user?.id,
+          scheduled_for: payload.scheduled_for || null,
+          send_window_start_hour: payload.send_window_start_hour ?? null,
+          send_window_end_hour: payload.send_window_end_hour ?? null,
+          recipients_snapshot: isScheduled ? payload.recipients_snapshot || null : null,
+          scheduled_by: isScheduled ? user?.id : null,
         })
         .select()
         .single();
@@ -478,6 +489,21 @@ class EmailManagementService {
     } catch (e) {
       console.error("Error creating campaign:", e);
       return null;
+    }
+  }
+
+  async cancelScheduledCampaign(id: string): Promise<{ success: boolean; error?: string }> {
+    try {
+      const supabaseClient = supabase as any;
+      const { error } = await supabaseClient
+        .from("campaigns")
+        .update({ status: "cancelled" })
+        .eq("id", id)
+        .eq("status", "scheduled");
+      if (error) throw error;
+      return { success: true };
+    } catch (e: any) {
+      return { success: false, error: e?.message || "Cancel failed" };
     }
   }
 
