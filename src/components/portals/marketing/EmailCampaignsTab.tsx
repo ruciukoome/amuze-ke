@@ -94,7 +94,40 @@ const EmailCampaignsTab: React.FC = () => {
 
   useEffect(() => {
     loadAll();
+    reloadTemplates();
   }, []);
+
+  const applyTemplate = (tpl: EmailTemplate) => {
+    setSubject(tpl.subject || "");
+    setBodyHtml(tpl.body_html || "");
+    if (tpl.from_name) setFromName(tpl.from_name);
+    toast({ title: "Template loaded", description: tpl.name });
+  };
+
+  const handleSaveAsTemplate = async () => {
+    if (!subject.trim() || !bodyHtml.trim() || bodyHtml === "<p><br></p>") {
+      toast({ title: "Nothing to save", description: "Add a subject and body first.", variant: "destructive" });
+      return;
+    }
+    const defaultName = name?.trim() || subject.trim().slice(0, 60);
+    const tplName = window.prompt("Template name", defaultName);
+    if (!tplName || !tplName.trim()) return;
+    setSavingTemplate(true);
+    const res = await emailManagementService.saveEmailTemplate({
+      name: tplName.trim(),
+      subject,
+      body_html: bodyHtml,
+      from_name: fromName,
+      category: "general",
+    });
+    setSavingTemplate(false);
+    if (!res.success) {
+      toast({ title: "Save failed", description: res.error, variant: "destructive" });
+      return;
+    }
+    toast({ title: "Template saved", description: tplName });
+    reloadTemplates();
+  };
 
   // Resolve recipients whenever segment changes
   useEffect(() => {
