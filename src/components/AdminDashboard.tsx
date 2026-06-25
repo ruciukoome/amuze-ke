@@ -19,6 +19,7 @@ import ProfileEditor from './profile/ProfileEditor';
 import CoachAvailabilityView from './admin/CoachAvailabilityView';
 import BudgetManagement from './portals/accounts/BudgetManagement';
 import ExpenseManagement from './portals/accounts/ExpenseManagement';
+import { PendingCollections } from './portals/accounts/PendingCollections';
 
 interface AdminDashboardProps {
   activeTab: string;
