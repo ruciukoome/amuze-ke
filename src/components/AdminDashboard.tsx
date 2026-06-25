@@ -60,6 +60,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ activeTab }) => {
         return <BudgetManagement />;
       case 'expenses':
         return <ExpenseManagement />;
+      case 'collections':
+        return <PendingCollections />;
       case 'my-profile':
         return <ProfileEditor />;
       default:
