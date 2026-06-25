@@ -580,44 +580,59 @@ export const PendingCollections: React.FC = () => {
                           {formatDistanceToNow(new Date(item.created_at), { addSuffix: true })}
                         </TableCell>
                         <TableCell className="text-right">
-                          {item.status === 'pending' && (
-                            <div className="flex gap-1 justify-end">
-                              {/* Family Invoice button — only on first row per parent, only if no invoice sent yet */}
-                              {isFirst && !parentHasInvoiceSent(parentKey) && (
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => openFamilyAction(item, 'invoice')}
-                                >
-                                  <Send className="h-3 w-3 mr-1" />
-                                  <span className="hidden sm:inline">
-                                    {familyChildCount > 1 ? 'Family Invoice' : 'Invoice'}
-                                  </span>
-                                </Button>
-                              )}
-                              {/* Family Payment button — only on first row per parent */}
-                              {isFirst && (
-                                <Button
-                                  size="sm"
-                                  onClick={() => openFamilyAction(item, 'payment')}
-                                >
-                                  <DollarSign className="h-3 w-3 mr-1" />
-                                  <span className="hidden sm:inline">
-                                    {familyPaid > 0 ? `Partial — KES ${familyPaid.toLocaleString()}` : 'Record Payment'}
-                                  </span>
-                                </Button>
-                              )}
-                            </div>
-                          )}
-                          {item.status === 'in_progress' && (
-                            <Button size="sm" variant="outline" onClick={() => handleMarkComplete(item)}>
-                              <CheckCircle className="h-3 w-3 mr-1" />
-                              Complete
+                          <div className="flex gap-1 justify-end flex-wrap">
+                            {/* Per-row PDF download — always available so either department can hand off */}
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              title="Download invoice PDF for this child"
+                              onClick={() => {
+                                downloadPendingInvoicePDF(item);
+                                toast.success('Invoice PDF downloaded');
+                              }}
+                            >
+                              <Download className="h-3 w-3 sm:mr-1" />
+                              <span className="hidden sm:inline">PDF</span>
                             </Button>
-                          )}
-                          {item.status === 'completed' && (
-                            <span className="text-xs text-muted-foreground">Done</span>
-                          )}
+                            {item.status === 'pending' && (
+                              <>
+                                {/* Family Invoice button — only on first row per parent, only if no invoice sent yet */}
+                                {isFirst && !parentHasInvoiceSent(parentKey) && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => openFamilyAction(item, 'invoice')}
+                                  >
+                                    <Send className="h-3 w-3 mr-1" />
+                                    <span className="hidden sm:inline">
+                                      {familyChildCount > 1 ? 'Family Invoice' : 'Invoice'}
+                                    </span>
+                                  </Button>
+                                )}
+                                {/* Family Payment button — only on first row per parent */}
+                                {isFirst && (
+                                  <Button
+                                    size="sm"
+                                    onClick={() => openFamilyAction(item, 'payment')}
+                                  >
+                                    <DollarSign className="h-3 w-3 mr-1" />
+                                    <span className="hidden sm:inline">
+                                      {familyPaid > 0 ? `Partial — KES ${familyPaid.toLocaleString()}` : 'Record Payment'}
+                                    </span>
+                                  </Button>
+                                )}
+                              </>
+                            )}
+                            {item.status === 'in_progress' && (
+                              <Button size="sm" variant="outline" onClick={() => handleMarkComplete(item)}>
+                                <CheckCircle className="h-3 w-3 mr-1" />
+                                Complete
+                              </Button>
+                            )}
+                            {item.status === 'completed' && (
+                              <span className="text-xs text-muted-foreground self-center">Done</span>
+                            )}
+                          </div>
                         </TableCell>
                       </TableRow>
                     );
