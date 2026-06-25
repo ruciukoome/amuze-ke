@@ -375,7 +375,23 @@ export const PendingCollections: React.FC = () => {
               <FileText className="h-5 w-5" />
               Pending Collections
             </CardTitle>
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  if (filteredItems.length === 0) {
+                    toast.info('No rows to export');
+                    return;
+                  }
+                  const stamp = new Date().toISOString().slice(0, 10);
+                  exportPendingCollectionsCSV(filteredItems, `pending-collections-${stamp}.csv`);
+                  toast.success(`Exported ${filteredItems.length} rows to CSV`);
+                }}
+              >
+                <FileDown className="h-4 w-4 mr-1" />
+                Export CSV
+              </Button>
               <Button variant="outline" size="sm" onClick={handleSendTestDigest} disabled={sendingDigest}>
                 <Mail className="h-4 w-4 mr-1" />
                 {sendingDigest ? 'Sending...' : 'Send Digest'}
