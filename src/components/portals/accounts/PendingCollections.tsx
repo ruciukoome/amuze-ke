@@ -17,7 +17,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useSupabaseAuth } from '@/hooks/useSupabaseAuth';
 import { formatDistanceToNow } from 'date-fns';
-import { downloadPendingInvoicePDF, exportPendingCollectionsCSV } from '@/utils/pendingCollectionsExport';
+import { downloadPendingInvoicePDF, downloadFamilyInvoicePDF, exportPendingCollectionsCSV } from '@/utils/pendingCollectionsExport';
 
 // Helper to get a stable parent key from an action item
 const getParentKey = (item: AccountsActionItem) =>
@@ -581,19 +581,34 @@ export const PendingCollections: React.FC = () => {
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex gap-1 justify-end flex-wrap">
-                            {/* Per-row PDF download — always available so either department can hand off */}
+                            {/* Per-row personal invoice PDF */}
                             <Button
                               size="sm"
                               variant="ghost"
-                              title="Download invoice PDF for this child"
+                              title="Download personal invoice PDF for this child"
                               onClick={() => {
                                 downloadPendingInvoicePDF(item);
-                                toast.success('Invoice PDF downloaded');
+                                toast.success('Personal invoice PDF downloaded');
                               }}
                             >
                               <Download className="h-3 w-3 sm:mr-1" />
                               <span className="hidden sm:inline">PDF</span>
                             </Button>
+                            {/* Family invoice PDF — only on first row per parent when 2+ children */}
+                            {isFirst && familyChildCount > 1 && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                title={`Download consolidated family invoice (${familyChildCount} children)`}
+                                onClick={() => {
+                                  downloadFamilyInvoicePDF(agg?.items || [item]);
+                                  toast.success('Family invoice PDF downloaded');
+                                }}
+                              >
+                                <Download className="h-3 w-3 sm:mr-1" />
+                                <span className="hidden sm:inline">Family PDF</span>
+                              </Button>
+                            )}
                             {item.status === 'pending' && (
                               <>
                                 {/* Family Invoice button — only on first row per parent, only if no invoice sent yet */}
