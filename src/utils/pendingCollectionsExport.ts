@@ -2,6 +2,45 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { saveAs } from 'file-saver';
 import { AccountsActionItem } from '@/services/accountsActionService';
+import { supabase } from '@/integrations/supabase/client';
+
+/**
+ * Fetch participation dates per registration_id from camp_attendance.
+ * Returns map registration_id -> sorted unique YYYY-MM-DD strings.
+ */
+async function fetchParticipationDates(
+  registrationIds: string[]
+): Promise<Record<string, string[]>> {
+  const map: Record<string, string[]> = {};
+  const ids = Array.from(new Set(registrationIds.filter(Boolean)));
+  if (ids.length === 0) return map;
+  try {
+    const { data, error } = await (supabase.from('camp_attendance' as any) as any)
+      .select('registration_id, attendance_date')
+      .in('registration_id', ids);
+    if (error || !data) return map;
+    for (const row of data as Array<{ registration_id: string; attendance_date: string }>) {
+      if (!row.registration_id || !row.attendance_date) continue;
+      const set = (map[row.registration_id] = map[row.registration_id] || []);
+      if (!set.includes(row.attendance_date)) set.push(row.attendance_date);
+    }
+    Object.keys(map).forEach(k => map[k].sort());
+  } catch (e) {
+    console.warn('fetchParticipationDates failed', e);
+  }
+  return map;
+}
+
+function formatDateList(dates: string[]): string {
+  if (!dates || dates.length === 0) return '—';
+  return dates
+    .map(d => {
+      const [y, m, day] = d.split('-').map(Number);
+      const dt = new Date(y, (m || 1) - 1, day || 1);
+      return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    })
+    .join(', ');
+}
 
 const COMPANY = {
   name: 'Amuse Bush Camp Kenya',
