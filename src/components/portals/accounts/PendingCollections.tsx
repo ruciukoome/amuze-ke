@@ -600,8 +600,8 @@ export const PendingCollections: React.FC = () => {
                                 size="sm"
                                 variant="ghost"
                                 title={`Download consolidated family invoice (${familyChildCount} children)`}
-                                onClick={() => {
-                                  downloadFamilyInvoicePDF(agg?.items || [item]);
+                                onClick={async () => {
+                                  await downloadFamilyInvoicePDF(agg?.items || [item]);
                                   toast.success('Family invoice PDF downloaded');
                                 }}
                               >

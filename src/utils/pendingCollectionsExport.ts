@@ -2,6 +2,45 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { saveAs } from 'file-saver';
 import { AccountsActionItem } from '@/services/accountsActionService';
+import { supabase } from '@/integrations/supabase/client';
+
+/**
+ * Fetch participation dates per registration_id from camp_attendance.
+ * Returns map registration_id -> sorted unique YYYY-MM-DD strings.
+ */
+async function fetchParticipationDates(
+  registrationIds: string[]
+): Promise<Record<string, string[]>> {
+  const map: Record<string, string[]> = {};
+  const ids = Array.from(new Set(registrationIds.filter(Boolean)));
+  if (ids.length === 0) return map;
+  try {
+    const { data, error } = await (supabase.from('camp_attendance' as any) as any)
+      .select('registration_id, attendance_date')
+      .in('registration_id', ids);
+    if (error || !data) return map;
+    for (const row of data as Array<{ registration_id: string; attendance_date: string }>) {
+      if (!row.registration_id || !row.attendance_date) continue;
+      const set = (map[row.registration_id] = map[row.registration_id] || []);
+      if (!set.includes(row.attendance_date)) set.push(row.attendance_date);
+    }
+    Object.keys(map).forEach(k => map[k].sort());
+  } catch (e) {
+    console.warn('fetchParticipationDates failed', e);
+  }
+  return map;
+}
+
+function formatDateList(dates: string[]): string {
+  if (!dates || dates.length === 0) return '—';
+  return dates
+    .map(d => {
+      const [y, m, day] = d.split('-').map(Number);
+      const dt = new Date(y, (m || 1) - 1, day || 1);
+      return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    })
+    .join(', ');
+}
 
 const COMPANY = {
   name: 'Amuse Bush Camp Kenya',
@@ -99,7 +138,7 @@ export function downloadPendingInvoicePDF(item: AccountsActionItem) {
  * Generate a consolidated family invoice PDF covering every pending item for a parent.
  * Use when accounts/admin want to send/hand-off one document for the whole family.
  */
-export function downloadFamilyInvoicePDF(items: AccountsActionItem[]) {
+export async function downloadFamilyInvoicePDF(items: AccountsActionItem[]) {
   if (!items || items.length === 0) return;
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -113,6 +152,18 @@ export function downloadFamilyInvoicePDF(items: AccountsActionItem[]) {
     .toUpperCase();
   const invoiceNo = `FAM-${familyKey}-${Date.now().toString(36).slice(-4).toUpperCase()}`;
   const issued = new Date().toLocaleDateString();
+
+  // Fetch participation dates per registration (best-effort)
+  const datesByReg = await fetchParticipationDates(items.map(i => i.registration_id));
+  const allDates = Array.from(
+    new Set(Object.values(datesByReg).flat())
+  ).sort();
+  const periodLabel =
+    allDates.length === 0
+      ? '—'
+      : allDates.length === 1
+        ? formatDateList(allDates)
+        : `${formatDateList([allDates[0]])} – ${formatDateList([allDates[allDates.length - 1]])}`;
 
   // Header
   doc.setFontSize(20);
@@ -142,27 +193,62 @@ export function downloadFamilyInvoicePDF(items: AccountsActionItem[]) {
   if (first.email) doc.text(first.email, 14, 59);
   if (first.phone) doc.text(first.phone, 14, 64);
 
-  // Line items
+  // Billing Summary section
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('Billing Summary', 14, 75);
+  doc.setDrawColor(34, 87, 50);
+  doc.setLineWidth(0.4);
+  doc.line(14, 77, pageWidth - 14, 77);
+
   autoTable(doc, {
-    startY: 75,
-    head: [['Child', 'Program', 'Location', 'Due (KES)', 'Paid (KES)', 'Balance (KES)']],
+    startY: 80,
+    theme: 'plain',
+    styles: { fontSize: 9, cellPadding: 1.5 },
+    columnStyles: {
+      0: { fontStyle: 'bold', cellWidth: 55 },
+      1: { cellWidth: 'auto' },
+    },
+    body: [
+      ['Account / Family', first.parent_name || '—'],
+      ['Children Billed', String(items.length)],
+      ['Service Period', periodLabel],
+      ['Total Participation Days', String(allDates.length)],
+      ['Total Amount Due', `KES ${totalDue.toLocaleString()}`],
+      ['Total Paid', `KES ${totalPaid.toLocaleString()}`],
+      ['Outstanding Balance', `KES ${balance.toLocaleString()}`],
+    ],
+  });
+
+  // Per-child line items with participation dates
+  const lineStartY = ((doc as any).lastAutoTable.finalY || 110) + 8;
+  autoTable(doc, {
+    startY: lineStartY,
+    head: [['Child', 'Program', 'Location', 'Participation Dates', 'Due', 'Paid', 'Balance']],
     body: items.map(i => [
       i.child_name || '',
       i.camp_type || '',
       (i as any).location || '',
+      formatDateList(datesByReg[i.registration_id] || []),
       (i.amount_due || 0).toLocaleString(),
       (i.amount_paid || 0).toLocaleString(),
       ((i.amount_due || 0) - (i.amount_paid || 0)).toLocaleString(),
     ]),
     foot: [[
-      { content: 'TOTAL', colSpan: 3, styles: { halign: 'right', fontStyle: 'bold' } },
+      { content: 'TOTAL (KES)', colSpan: 4, styles: { halign: 'right', fontStyle: 'bold' } },
       { content: totalDue.toLocaleString(), styles: { fontStyle: 'bold' } },
       { content: totalPaid.toLocaleString(), styles: { fontStyle: 'bold' } },
       { content: balance.toLocaleString(), styles: { fontStyle: 'bold' } },
     ]],
     headStyles: { fillColor: [34, 87, 50] },
     footStyles: { fillColor: [240, 240, 240], textColor: 20 },
-    styles: { fontSize: 9 },
+    styles: { fontSize: 8.5, cellPadding: 2 },
+    columnStyles: {
+      3: { cellWidth: 50 },
+      4: { halign: 'right' },
+      5: { halign: 'right' },
+      6: { halign: 'right' },
+    },
   });
 
   const finalY = (doc as any).lastAutoTable.finalY || 90;
