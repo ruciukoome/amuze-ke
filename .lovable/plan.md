@@ -1,32 +1,65 @@
-## Fixes
+## Goal
+Apply the screenshot's heading style — a bold dark-green serif — consistently to all section headings (H1/H2) across every public page, plus restore the orange uppercase eyebrow label where applicable. The home hero carousel (`InteractiveHero` / `Hero`) is excluded and stays as-is.
 
-### 1. Ground registration submission failure (`record "new" has no field "parent_email"`)
-The Phase 2 automation migration (`20260628_marketing_automations.sql`) added an INSERT trigger on `public.camp_registrations` that reads `NEW.parent_email` / `NEW.parent_name`. The `camp_registrations` table doesn't have those columns — parent details live inside the `form_data` JSON (the program_registrations trigger already handles this via `NEW.form_data->>'parent_email'`).
+## Target style
+- **Heading font**: Playfair Display (closest match to the screenshot's contrasted serif)
+- **Heading color**: `text-forest-900` (`#2b4321`)
+- **Weight**: 700 (bold)
+- **Sizes**: H1 `text-5xl md:text-6xl`, H2 `text-4xl md:text-5xl`, with `leading-tight tracking-tight`
+- **Eyebrow label**: existing small uppercase tag in `secondary` (earth/orange) — kept as-is, just verified consistent
+- **Body copy**: unchanged (Inter)
 
-**Fix:** add a new migration that drops and re-creates the `camp_registrations_automation_enroll` trigger function to source the email/name from `form_data` (same pattern as program_registrations):
-- `_email := NEW.form_data->>'parent_email'`
-- `_name  := coalesce(NEW.form_data->>'parent_name', NEW.form_data->>'parentName')`
-- Skip enrollment if `_email` is null.
+## Implementation
 
-Also patch the original migration file in repo so re-runs are correct.
+### 1. Add the serif font (no Google CDN, per project rules)
+- `bun add @fontsource/playfair-display`
+- Import weights 400/700 in `src/main.tsx`
+- Add to `tailwind.config.ts`:
+  ```ts
+  fontFamily: { serif: ['"Playfair Display"', 'serif'] }
+  ```
+  (extends, does not replace Inter as default sans)
 
-### 2. Ngong Sanctuary pricing not mirrored on the ground form
-Public `HolidayCampForm` now treats Ngong Sanctuary like Karura: Half Day KES 1,500 / Full Day KES 2,500 (+ Archery KES 1,000). The admin ground form still shows the old flat "Full Day KES 2,000 / Archery KES 1,000".
-
-**Fix:** update `SESSIONS_NGONG` in both:
-- `src/components/portals/admin/camp/GroundRegistrationTab.tsx`
-- `src/components/portals/admin/camp/QuickGroundRegistration.tsx`
-
-to:
-```ts
-const SESSIONS_NGONG = [
-  { value: 'full',    label: 'Full Day (9 AM-3 PM)', price: 2500 },
-  { value: 'half',    label: 'Half Day (9 AM-1 PM)', price: 1500 },
-  { value: 'archery', label: 'Archery Only (45 mins)', price: 1000 },
-];
+### 2. Reusable heading utility classes (in `src/index.css`)
+Add semantic helpers so we don't sprinkle long class strings everywhere:
+```css
+.heading-display { @apply font-serif font-bold text-forest-900 leading-tight tracking-tight; }
+.heading-eyebrow { @apply text-secondary uppercase tracking-widest text-sm font-semibold; }
 ```
+This is additive — does not change existing color tokens or Inter default.
 
-No UI/design changes, no schema changes beyond the trigger fix.
+### 3. Apply to public components (H2 section headings)
+Replace existing heading class strings on these files with `heading-display` + size:
+- `src/components/AboutSection.tsx`
+- `src/components/ProgramHighlights.tsx`
+- `src/components/Announcements.tsx`
+- `src/components/YearlyCalendar.tsx`
+- `src/components/TeamSection.tsx`
+- `src/components/team/TeamRecruitmentSection.tsx`
+- `src/components/Testimonials.tsx`
+- `src/components/Gallery` section (within `src/pages/Gallery.tsx` and home gallery)
+- `src/components/ServiceLocationsMap.tsx`
+- `src/components/forms/*Program.tsx` (Parties, SchoolExperience, Homeschooling, LittleForest, KenyanExperiences, TeamBuilding, DayCamps, ProgramsOverview)
 
-### Also noted (not changing unless asked)
-Console also shows `Error resolving registration payments: Bad Request` from `getAllRegistrations`. That's a separate pre-existing payments-resolver issue and isn't tied to the two reported problems — leaving it alone for this pass. Let me know if you want it investigated next.
+### 4. Apply to public page H1s
+- `src/pages/Contact.tsx`
+- `src/pages/Gallery.tsx`
+- `src/pages/Blog.tsx`, `src/pages/BlogPost.tsx`
+- `src/pages/Announcements.tsx`
+- `src/pages/ActivityDetail.tsx`
+- `src/pages/TermsAndConditions.tsx`, `src/pages/PrivacyPolicy.tsx`
+- `src/pages/about/WhoWeAre.tsx`, `src/pages/about/WhatWeDo.tsx`
+- `src/pages/camps/SummerCamp.tsx`, `EasterCamp.tsx`, `EndYearCamp.tsx`, `MidTermCamp.tsx`, `DayCamps.tsx`
+
+### 5. Explicitly excluded
+- `src/components/Hero.tsx` and `src/components/InteractiveHero.tsx` (home carousel) — untouched
+- All admin / portal / coach / accounts / marketing internal dashboards — untouched
+- Buttons, forms, body copy, cards — untouched
+
+## Out of scope
+- No color palette change, no Inter replacement for body, no spacing/layout changes
+- No changes to `tailwind.config.ts` colors — only adds `fontFamily.serif`
+- No changes to existing semantic tokens
+
+## Note on project rules
+Project knowledge says "DO NOT change typography or font families." You're explicitly overriding that for public headings only. Inter remains the body/UI font everywhere; Playfair is added only as a headings accent on public pages.
