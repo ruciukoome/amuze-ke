@@ -145,16 +145,16 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
                 </Button>
               </div>
               
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {dates.map(dateOption => {
                   const isSelected = selectedDates.includes(dateOption.date);
                   const sessionType = sessionTypes[dateOption.date] || 'full';
                   const parsed = parseLocalDate(dateOption.date);
                   const weekdayName = format(parsed, 'EEEE');
-                  const fullDate = format(parsed, 'MMM d, yyyy');
+                  const fullDate = format(parsed, 'MMM d');
 
                   return (
-                    <div key={dateOption.date} className="space-y-2">
+                    <div key={dateOption.date} className="space-y-1.5">
                       <button
                         type="button"
                         role="checkbox"
@@ -163,33 +163,33 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
                         id={`date-${dateOption.date}`}
                         onClick={() => handleDateToggle(dateOption.date)}
                         disabled={disabled}
-                        className={`w-full text-left rounded-lg border p-4 transition-colors ${
+                        className={`w-full text-left rounded-md border p-2.5 transition-colors ${
                           isSelected
                             ? 'bg-primary/10 border-primary'
                             : 'bg-background hover:bg-muted/50 border-border'
                         } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                       >
-                        <div className="font-bold text-foreground">{weekdayName}</div>
-                        <div className="text-sm text-muted-foreground mt-1">{fullDate}</div>
+                        <div className="font-bold text-sm text-foreground leading-tight">{weekdayName}</div>
+                        <div className="text-xs text-muted-foreground mt-0.5">{fullDate}</div>
                         {isSelected && !flatRate && (
-                          <Badge variant="outline" className="text-xs mt-2">
+                          <Badge variant="outline" className="text-xs mt-1.5">
                             {sessionType === 'half' ? 'Half Day' : 'Full Day'}
                           </Badge>
                         )}
                         {isSelected && flatRate && (
-                          <Badge variant="outline" className="text-xs mt-2">
+                          <Badge variant="outline" className="text-xs mt-1.5">
                             {flatRate.toLocaleString()} {currency}/day
                           </Badge>
                         )}
                       </button>
 
                       {isSelected && !flatRate && (
-                        <div className="flex gap-2">
+                        <div className="flex gap-1.5">
                           <Button
                             type="button"
                             variant={sessionType === 'half' ? 'default' : 'outline'}
                             size="sm"
-                            className="flex-1 text-xs h-8"
+                            className="flex-1 text-[10px] h-7 px-1"
                             onClick={() => onSessionTypeChange(dateOption.date, 'half')}
                             disabled={disabled}
                           >
@@ -199,7 +199,7 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
                             type="button"
                             variant={sessionType === 'full' ? 'default' : 'outline'}
                             size="sm"
-                            className="flex-1 text-xs h-8"
+                            className="flex-1 text-[10px] h-7 px-1"
                             onClick={() => onSessionTypeChange(dateOption.date, 'full')}
                             disabled={disabled}
                           >
