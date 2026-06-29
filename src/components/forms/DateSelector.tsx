@@ -145,40 +145,46 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
                 </Button>
               </div>
               
-              <div className="space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {dates.map(dateOption => {
                   const isSelected = selectedDates.includes(dateOption.date);
                   const sessionType = sessionTypes[dateOption.date] || 'full';
-                  
+                  const parsed = parseLocalDate(dateOption.date);
+                  const weekdayName = format(parsed, 'EEEE');
+                  const fullDate = format(parsed, 'MMM d, yyyy');
+
                   return (
                     <div key={dateOption.date} className="space-y-2">
-                      <div className="flex items-center gap-3">
-                        <Checkbox
-                          id={`date-${dateOption.date}`}
-                          checked={isSelected}
-                          onCheckedChange={() => handleDateToggle(dateOption.date)}
-                          disabled={disabled}
-                        />
-                        <Label
-                          htmlFor={`date-${dateOption.date}`}
-                          className="flex-1 cursor-pointer text-sm font-normal"
-                        >
-                          {dateOption.displayLabel}
-                        </Label>
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={isSelected}
+                        aria-label={`${weekdayName}, ${fullDate}`}
+                        id={`date-${dateOption.date}`}
+                        onClick={() => handleDateToggle(dateOption.date)}
+                        disabled={disabled}
+                        className={`w-full text-left rounded-lg border p-4 transition-colors ${
+                          isSelected
+                            ? 'bg-primary/10 border-primary'
+                            : 'bg-background hover:bg-muted/50 border-border'
+                        } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                      >
+                        <div className="font-bold text-foreground">{weekdayName}</div>
+                        <div className="text-sm text-muted-foreground mt-1">{fullDate}</div>
                         {isSelected && !flatRate && (
-                          <Badge variant="outline" className="text-xs">
+                          <Badge variant="outline" className="text-xs mt-2">
                             {sessionType === 'half' ? 'Half Day' : 'Full Day'}
                           </Badge>
                         )}
                         {isSelected && flatRate && (
-                          <Badge variant="outline" className="text-xs">
+                          <Badge variant="outline" className="text-xs mt-2">
                             {flatRate.toLocaleString()} {currency}/day
                           </Badge>
                         )}
-                      </div>
-                      
+                      </button>
+
                       {isSelected && !flatRate && (
-                        <div className="ml-8 flex gap-2">
+                        <div className="flex gap-2">
                           <Button
                             type="button"
                             variant={sessionType === 'half' ? 'default' : 'outline'}
@@ -187,7 +193,7 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
                             onClick={() => onSessionTypeChange(dateOption.date, 'half')}
                             disabled={disabled}
                           >
-                            Half Day ({halfDayRate.toLocaleString()} {currency})
+                            Half ({halfDayRate.toLocaleString()} {currency})
                           </Button>
                           <Button
                             type="button"
@@ -197,7 +203,7 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
                             onClick={() => onSessionTypeChange(dateOption.date, 'full')}
                             disabled={disabled}
                           >
-                            Full Day ({fullDayRate.toLocaleString()} {currency})
+                            Full ({fullDayRate.toLocaleString()} {currency})
                           </Button>
                         </div>
                       )}
