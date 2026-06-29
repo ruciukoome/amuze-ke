@@ -184,12 +184,12 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
                       </button>
 
                       {isSelected && !flatRate && (
-                        <div className="flex gap-1.5">
+                        <div className="flex flex-col sm:flex-row gap-1 sm:gap-1.5">
                           <Button
                             type="button"
                             variant={sessionType === 'half' ? 'default' : 'outline'}
                             size="sm"
-                            className="flex-1 text-[10px] h-7 px-1"
+                            className="flex-1 text-[10px] sm:text-xs h-6 sm:h-7 px-1"
                             onClick={() => onSessionTypeChange(dateOption.date, 'half')}
                             disabled={disabled}
                           >
@@ -199,7 +199,7 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
                             type="button"
                             variant={sessionType === 'full' ? 'default' : 'outline'}
                             size="sm"
-                            className="flex-1 text-[10px] h-7 px-1"
+                            className="flex-1 text-[10px] sm:text-xs h-6 sm:h-7 px-1"
                             onClick={() => onSessionTypeChange(dateOption.date, 'full')}
                             disabled={disabled}
                           >
