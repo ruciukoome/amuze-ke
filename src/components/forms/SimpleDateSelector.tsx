@@ -101,7 +101,7 @@ const SimpleDateSelector: React.FC<SimpleDateSelectorProps> = ({
               </button>
             </div>
             
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {weekDates.map(dateStr => {
                 const date = parseLocalDate(dateStr);
                 const isSelected = selectedDates.includes(dateStr);
@@ -114,14 +114,14 @@ const SimpleDateSelector: React.FC<SimpleDateSelectorProps> = ({
                     aria-checked={isSelected}
                     onClick={() => handleDateToggle(dateStr, !isSelected)}
                     disabled={disabled}
-                    className={`text-left rounded-lg border p-4 transition-colors ${
+                    className={`text-left rounded-md border p-2.5 transition-colors ${
                       isSelected
                         ? 'bg-primary/10 border-primary'
                         : 'bg-background hover:bg-muted/50 border-border'
                     } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                   >
-                    <div className="font-bold text-foreground">{format(date, 'EEEE')}</div>
-                    <div className="text-sm text-muted-foreground mt-1">
+                    <div className="font-bold text-sm text-foreground leading-tight">{format(date, 'EEEE')}</div>
+                    <div className="text-xs text-muted-foreground mt-0.5">
                       {format(date, 'MMM d, yyyy')}
                     </div>
                   </button>
