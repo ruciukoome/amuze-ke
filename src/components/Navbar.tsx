@@ -345,17 +345,11 @@ const Navbar = () => {
                   Announcements
                 </Link>
               </li>}
-            {/* About Submenu */}
+            {/* About link (mobile) */}
             {settingsLoaded && navSettings.about !== false && <li>
-                <button onClick={() => toggleMobileSection("about")} className="w-full flex items-center justify-between py-2 px-4 font-medium text-gray-800 hover:bg-gray-50 rounded-md">
-                  <span>About</span>
-                  <ChevronDown size={16} className={cn("transition-transform duration-200", mobileExpandedSection === "about" && "rotate-180")} />
-                </button>
-                <div className={cn("overflow-hidden transition-all duration-200", mobileExpandedSection === "about" ? "max-h-96 opacity-100" : "max-h-0 opacity-0")}>
-                  {programDropdowns.about.map(item => <Link key={item.path} to={item.path} className="block py-2 px-8 text-sm text-gray-700 hover:text-forest-600 hover:bg-gray-50 rounded-md" onClick={() => setMobileMenuOpen(false)}>
-                      {item.name}
-                    </Link>)}
-                </div>
+                <Link to="/about" className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md" onClick={() => setMobileMenuOpen(false)}>
+                  About Us
+                </Link>
               </li>}
 
             {/* Camps Submenu */}
