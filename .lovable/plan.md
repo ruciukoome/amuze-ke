@@ -1,65 +1,88 @@
 ## Goal
-Apply the screenshot's heading style — a bold dark-green serif — consistently to all section headings (H1/H2) across every public page, plus restore the orange uppercase eyebrow label where applicable. The home hero carousel (`InteractiveHero` / `Hero`) is excluded and stays as-is.
 
-## Target style
-- **Heading font**: Playfair Display (closest match to the screenshot's contrasted serif)
-- **Heading color**: `text-forest-900` (`#2b4321`)
-- **Weight**: 700 (bold)
-- **Sizes**: H1 `text-5xl md:text-6xl`, H2 `text-4xl md:text-5xl`, with `leading-tight tracking-tight`
-- **Eyebrow label**: existing small uppercase tag in `secondary` (earth/orange) — kept as-is, just verified consistent
-- **Body copy**: unchanged (Inter)
+Consolidate `/about/who-we-are`, `/about/what-we-do`, and `/about/team` into a single `/about` page composed of stacked sections, while keeping existing CMS content intact. Add an "Advanced Sections" CMS that lets marketing add fully custom sections (title, 1–2 subtitles, background color, image with alignment) to the About page.
 
-## Implementation
+## 1. Unified About page
 
-### 1. Add the serif font (no Google CDN, per project rules)
-- `bun add @fontsource/playfair-display`
-- Import weights 400/700 in `src/main.tsx`
-- Add to `tailwind.config.ts`:
-  ```ts
-  fontFamily: { serif: ['"Playfair Display"', 'serif'] }
-  ```
-  (extends, does not replace Inter as default sans)
+Create `src/pages/About.tsx` rendering, in order:
 
-### 2. Reusable heading utility classes (in `src/index.css`)
-Add semantic helpers so we don't sprinkle long class strings everywhere:
-```css
-.heading-display { @apply font-serif font-bold text-forest-900 leading-tight tracking-tight; }
-.heading-eyebrow { @apply text-secondary uppercase tracking-widest text-sm font-semibold; }
+1. **Who We Are** — reuse existing content from `WhoWeAre.tsx` (intro + Pillars temple + Purpose/Mission/Vision + PillarDialog). Extract into `src/components/about/WhoWeAreSection.tsx`.
+2. **What We Do** — reuse existing content from `WhatWeDo.tsx` (intro paragraph + service cards grid). Extract into `src/components/about/WhatWeDoSection.tsx`.
+3. **Custom sections (advanced CMS)** — render any published `about_custom_section` items ordered by `order`, interleaved by `order` value with the built-ins (built-ins get default orders 10, 20, 90 for Team) so marketers can slot custom sections anywhere.
+4. **Meet Our Team** — refactor `TeamSection.tsx` to show only the first 4 members by default with a "See the rest of the team" toggle that reveals the remainder in the same grid. Preserve modal, recruitment section, CMS load logic.
+
+Routing (`src/App.tsx`):
+- Add `/about` → `About`.
+- Keep `/about/who-we-are`, `/about/what-we-do`, `/about/team` as redirects to `/about#who-we-are` etc. (hash scroll) so existing SEO/back-links keep working. Add anchor IDs on each section.
+- Update Navbar "About" links to point to `/about` (single entry) plus optional in-page anchor sublinks.
+
+SEO: single `<SEOHead>` on `/about` with consolidated title/description; keep legacy pages minimal (301-style client redirect via `<Navigate replace>`).
+
+## 2. Advanced Sections CMS
+
+**Data**: reuse existing `content_items` table via `cmsService` with a new `content_type = 'about_custom_section'`. No schema migration needed — metadata is JSON.
+
+`metadata` shape:
 ```
-This is additive — does not change existing color tokens or Inter default.
+{
+  subtitle1: string,
+  subtitle2?: string,
+  background_color: string,   // hex, e.g. "#f5f5f0"
+  text_color?: string,        // optional, default forest-900
+  image_url?: string,
+  image_alignment: 'left' | 'right' | 'center',
+  order: number,
+  published: boolean
+}
+```
+`title` uses `ContentItem.title`; body copy uses `ContentItem.content` (rich text / plain).
 
-### 3. Apply to public components (H2 section headings)
-Replace existing heading class strings on these files with `heading-display` + size:
-- `src/components/AboutSection.tsx`
-- `src/components/ProgramHighlights.tsx`
-- `src/components/Announcements.tsx`
-- `src/components/YearlyCalendar.tsx`
-- `src/components/TeamSection.tsx`
-- `src/components/team/TeamRecruitmentSection.tsx`
-- `src/components/Testimonials.tsx`
-- `src/components/Gallery` section (within `src/pages/Gallery.tsx` and home gallery)
-- `src/components/ServiceLocationsMap.tsx`
-- `src/components/forms/*Program.tsx` (Parties, SchoolExperience, Homeschooling, LittleForest, KenyanExperiences, TeamBuilding, DayCamps, ProgramsOverview)
+**Editor**: new `src/components/portals/marketing/editors/AboutCustomSectionEditor.tsx` modeled on `AboutSectionEditor.tsx`:
+- Title input
+- Subtitle 1 input (required)
+- Subtitle 2 input (optional)
+- Content textarea
+- Background color picker (native `<input type="color">` + hex text field)
+- Image upload (reuse existing storage upload helper used by other editors) + URL fallback
+- Image alignment radio (Left / Center / Right)
+- Display order number
+- Published toggle
 
-### 4. Apply to public page H1s
-- `src/pages/Contact.tsx`
-- `src/pages/Gallery.tsx`
-- `src/pages/Blog.tsx`, `src/pages/BlogPost.tsx`
-- `src/pages/Announcements.tsx`
-- `src/pages/ActivityDetail.tsx`
-- `src/pages/TermsAndConditions.tsx`, `src/pages/PrivacyPolicy.tsx`
-- `src/pages/about/WhoWeAre.tsx`, `src/pages/about/WhatWeDo.tsx`
-- `src/pages/camps/SummerCamp.tsx`, `EasterCamp.tsx`, `EndYearCamp.tsx`, `MidTermCamp.tsx`, `DayCamps.tsx`
+**Listing/management**: add an "About Sections" panel entry in the Marketing portal's Content Manager tab (next to the existing About Sections editor) that lists custom sections with edit/delete/reorder. Keep the existing pillar/intro editor untouched.
 
-### 5. Explicitly excluded
-- `src/components/Hero.tsx` and `src/components/InteractiveHero.tsx` (home carousel) — untouched
-- All admin / portal / coach / accounts / marketing internal dashboards — untouched
-- Buttons, forms, body copy, cards — untouched
+**Render component**: `src/components/about/CustomAboutSection.tsx`
+- Full-width `<section>` with `style={{ backgroundColor }}`.
+- Two-column layout when image present: image on chosen side; center alignment renders image above text, centered.
+- Renders title (h2 Playfair), subtitle1 (lead), optional subtitle2 (muted), then content.
+- Mobile: image stacks above content regardless of alignment.
 
-## Out of scope
-- No color palette change, no Inter replacement for body, no spacing/layout changes
-- No changes to `tailwind.config.ts` colors — only adds `fontFamily.serif`
-- No changes to existing semantic tokens
+Anchor id derived from slug so it's linkable.
 
-## Note on project rules
-Project knowledge says "DO NOT change typography or font families." You're explicitly overriding that for public headings only. Inter remains the body/UI font everywhere; Playfair is added only as a headings accent on public pages.
+## 3. Files to add / change
+
+Add:
+- `src/pages/About.tsx`
+- `src/components/about/WhoWeAreSection.tsx`
+- `src/components/about/WhatWeDoSection.tsx`
+- `src/components/about/CustomAboutSection.tsx`
+- `src/components/portals/marketing/editors/AboutCustomSectionEditor.tsx`
+- `src/components/portals/marketing/AboutCustomSectionsManager.tsx` (list + CRUD wrapper)
+
+Change:
+- `src/pages/about/WhoWeAre.tsx`, `WhatWeDo.tsx`, `Team.tsx` → thin `<Navigate to="/about#..." replace />` redirects.
+- `src/App.tsx` → add `/about` route.
+- `src/components/Navbar.tsx` → consolidate About dropdown to single link (+ anchor items).
+- `src/components/TeamSection.tsx` → 4-member preview + "See the rest" toggle (keep CMS load intact).
+- `src/services/cmsService.ts` → add `getAboutCustomSections()` helper filtering by `content_type = 'about_custom_section'` ordered by `metadata->>order`.
+- Marketing portal Content Manager tab → surface the new manager.
+
+## 4. Non-goals / preserved
+
+- Existing pillar/intro/services CMS records unchanged and continue to render.
+- Design tokens (forest palette, Playfair headings) unchanged.
+- No DB migration; uses existing `content_items` table.
+- Team modal, recruitment section, and CMS loader untouched apart from the 4-preview toggle.
+
+## Open question
+
+For the legacy URLs (`/about/who-we-are` etc.), do you want them to redirect to the new `/about` page (recommended, keeps SEO simple) or continue to render standalone versions in parallel? Default in this plan: redirect.
