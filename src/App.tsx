@@ -81,9 +81,10 @@ function App() {
               {/* Group Activities Routes */}
               <Route path="/group-activities/team-building" element={<TeamBuilding />} />
               <Route path="/group-activities/parties" element={<Parties />} />
-          <Route path="/about/team" element={<Team />} />
-          <Route path="/about/who-we-are" element={<WhoWeAre />} />
-          <Route path="/about/what-we-do" element={<WhatWeDo />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/about/team" element={<Navigate to="/about#team" replace />} />
+          <Route path="/about/who-we-are" element={<Navigate to="/about#who-we-are" replace />} />
+          <Route path="/about/what-we-do" element={<Navigate to="/about#what-we-do" replace />} />
           <Route path="/announcements" element={<AnnouncementsPage />} />
               
               {/* Registration & Scanning */}
