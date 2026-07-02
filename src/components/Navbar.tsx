@@ -159,17 +159,11 @@ const Navbar = () => {
                   Announcements
                 </Link>
               </li>}
-            {/* About Dropdown */}
-            {settingsLoaded && navSettings.about !== false && <li className="relative group">
-                <button className={cn("font-medium hover-lift flex items-center gap-1", isScrolled || !isHomePage ? "text-gray-700 hover:text-forest-600" : "text-white hover:text-forest-100")} onMouseEnter={() => setActiveDropdown("about")}>
+            {/* About Us */}
+            {settingsLoaded && navSettings.about !== false && <li>
+                <Link to="/about" className={cn("font-medium hover-lift", isScrolled || !isHomePage ? "text-gray-700 hover:text-forest-600" : "text-white hover:text-forest-100")}>
                   About Us
-                  <ChevronDown size={16} />
-                </button>
-                <div className={cn("absolute top-full left-0 mt-2 w-56 bg-white rounded-lg shadow-lg border opacity-0 invisible transition-all duration-200 z-50", activeDropdown === "about" && "opacity-100 visible")} onMouseEnter={() => setActiveDropdown("about")} onMouseLeave={() => setActiveDropdown(null)}>
-                  {programDropdowns.about.map(item => <Link key={item.path} to={item.path} className="block px-4 py-3 text-gray-700 hover:bg-forest-50 hover:text-forest-600 first:rounded-t-lg last:rounded-b-lg">
-                      {item.name}
-                    </Link>)}
-                </div>
+                </Link>
               </li>}
 
             {/* Camps Mega Menu */}
