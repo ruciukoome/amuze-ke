@@ -115,7 +115,7 @@ function App() {
               <Route path="/blog/:slug" element={<BlogPost />} />
               
               {/* Legacy URL Redirects for SEO */}
-              <Route path="/about-2" element={<Navigate to="/about/who-we-are" replace />} />
+              <Route path="/about-2" element={<Navigate to="/about" replace />} />
               <Route path="/amuse-camp" element={<Navigate to="/camps/day-camps" replace />} />
               <Route path="/school-holiday-camps" element={<Navigate to="/camps/day-camps" replace />} />
               <Route path="/schools" element={<Navigate to="/programs/school-experience" replace />} />
