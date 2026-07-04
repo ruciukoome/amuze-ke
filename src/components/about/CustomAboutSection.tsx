@@ -1,5 +1,6 @@
 import React from 'react';
 import { ContentItem } from '@/services/cmsService';
+import { typographyToStyle, TypographyStyle } from '@/lib/typography';
 
 interface Props {
   section: ContentItem;
@@ -13,6 +14,7 @@ const CustomAboutSection: React.FC<Props> = ({ section }) => {
   const subtitle: string | undefined = meta.subtitle;
   const subtitle2: string | undefined = meta.subtitle_2;
   const eyebrow: string | undefined = meta.eyebrow;
+  const typography: Record<string, TypographyStyle | undefined> = meta.typography || {};
 
   // Text color helper: pick dark or light based on bg
   const textOnBg = React.useMemo(() => {
@@ -32,21 +34,30 @@ const CustomAboutSection: React.FC<Props> = ({ section }) => {
   const hasImage = !!imageUrl;
   const isCenter = align === 'center' || !hasImage;
 
+  const eyebrowStyle = typographyToStyle(typography.eyebrow);
+  const titleStyle = typographyToStyle(typography.title);
+  const subtitleStyle = typographyToStyle(typography.subtitle);
+  const subtitle2Style = typographyToStyle(typography.subtitle_2);
+  const bodyStyle = typographyToStyle(typography.body);
+
   return (
     <section style={{ backgroundColor: bg, color: textOnBg }} className="py-16 px-4">
       <div className="container mx-auto max-w-6xl">
         {isCenter ? (
           <div className="text-center max-w-3xl mx-auto">
             {eyebrow && (
-              <span className="inline-block text-xs font-semibold tracking-widest uppercase mb-3 opacity-80">
+              <span
+                style={eyebrowStyle}
+                className="inline-block text-xs font-semibold tracking-widest uppercase mb-3 opacity-80"
+              >
                 {eyebrow}
               </span>
             )}
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">{section.title}</h2>
-            {subtitle && <p className="text-lg mb-3 opacity-90">{subtitle}</p>}
-            {subtitle2 && <p className="text-base mb-6 opacity-80">{subtitle2}</p>}
+            <h2 style={titleStyle} className="text-3xl md:text-4xl font-bold mb-4">{section.title}</h2>
+            {subtitle && <p style={subtitleStyle} className="text-lg mb-3 opacity-90">{subtitle}</p>}
+            {subtitle2 && <p style={subtitle2Style} className="text-base mb-6 opacity-80">{subtitle2}</p>}
             {section.content && (
-              <p className="text-base leading-relaxed opacity-90 whitespace-pre-line">{section.content}</p>
+              <p style={bodyStyle} className="text-base leading-relaxed opacity-90 whitespace-pre-line">{section.content}</p>
             )}
             {hasImage && (
               <div className="mt-8">
@@ -69,15 +80,18 @@ const CustomAboutSection: React.FC<Props> = ({ section }) => {
             </div>
             <div>
               {eyebrow && (
-                <span className="inline-block text-xs font-semibold tracking-widest uppercase mb-3 opacity-80">
+                <span
+                  style={eyebrowStyle}
+                  className="inline-block text-xs font-semibold tracking-widest uppercase mb-3 opacity-80"
+                >
                   {eyebrow}
                 </span>
               )}
-              <h2 className="text-3xl md:text-4xl font-bold mb-4">{section.title}</h2>
-              {subtitle && <p className="text-lg mb-3 opacity-90">{subtitle}</p>}
-              {subtitle2 && <p className="text-base mb-4 opacity-80">{subtitle2}</p>}
+              <h2 style={titleStyle} className="text-3xl md:text-4xl font-bold mb-4">{section.title}</h2>
+              {subtitle && <p style={subtitleStyle} className="text-lg mb-3 opacity-90">{subtitle}</p>}
+              {subtitle2 && <p style={subtitle2Style} className="text-base mb-4 opacity-80">{subtitle2}</p>}
               {section.content && (
-                <p className="text-base leading-relaxed opacity-90 whitespace-pre-line">{section.content}</p>
+                <p style={bodyStyle} className="text-base leading-relaxed opacity-90 whitespace-pre-line">{section.content}</p>
               )}
             </div>
           </div>
