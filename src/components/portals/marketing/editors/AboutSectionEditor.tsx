@@ -9,6 +9,8 @@ import { toast } from '@/hooks/use-toast';
 import { cmsService, ContentItem } from '@/services/cmsService';
 import { supabase } from '@/integrations/supabase/client';
 import { Upload, X, Image as ImageIcon } from 'lucide-react';
+import FieldLabel from './shared/FieldLabel';
+import { TypographyStyle } from '@/lib/typography';
 
 interface AboutSectionEditorProps {
   isOpen: boolean;
@@ -42,6 +44,7 @@ const AboutSectionEditor: React.FC<AboutSectionEditorProps> = ({ isOpen, onClose
     image_url: '',
     image_alignment: 'left' as 'left' | 'right' | 'center',
   });
+  const [typography, setTypography] = useState<Record<string, TypographyStyle | undefined>>({});
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -61,6 +64,7 @@ const AboutSectionEditor: React.FC<AboutSectionEditorProps> = ({ isOpen, onClose
         image_url: item.metadata?.image_url || '',
         image_alignment: item.metadata?.image_alignment || 'left',
       });
+      setTypography(item.metadata?.typography || {});
     } else {
       setFormData({
         title: '',
@@ -75,8 +79,17 @@ const AboutSectionEditor: React.FC<AboutSectionEditorProps> = ({ isOpen, onClose
         image_url: '',
         image_alignment: 'left',
       });
+      setTypography({});
     }
   }, [item, isOpen]);
+
+  const setFieldTypography = (key: string) => (v: TypographyStyle | undefined) => {
+    setTypography(prev => {
+      const next = { ...prev };
+      if (v) next[key] = v; else delete next[key];
+      return next;
+    });
+  };
 
   const isCustom = formData.sectionType === 'custom';
 
@@ -134,6 +147,7 @@ const AboutSectionEditor: React.FC<AboutSectionEditorProps> = ({ isOpen, onClose
         section_type: formData.sectionType,
         icon: formData.icon,
         order: formData.order,
+        typography,
       };
       if (isCustom) {
         metadata.eyebrow = formData.eyebrow;
@@ -201,7 +215,13 @@ const AboutSectionEditor: React.FC<AboutSectionEditorProps> = ({ isOpen, onClose
 
           {isCustom && (
             <div>
-              <Label htmlFor="eyebrow">Eyebrow / Tag Label (optional)</Label>
+              <FieldLabel
+                htmlFor="eyebrow"
+                typography={typography.eyebrow}
+                onTypographyChange={setFieldTypography('eyebrow')}
+              >
+                Eyebrow / Tag Label (optional)
+              </FieldLabel>
               <Input
                 id="eyebrow"
                 value={formData.eyebrow}
@@ -212,7 +232,13 @@ const AboutSectionEditor: React.FC<AboutSectionEditorProps> = ({ isOpen, onClose
           )}
 
           <div>
-            <Label htmlFor="title">Title</Label>
+            <FieldLabel
+              htmlFor="title"
+              typography={typography.title}
+              onTypographyChange={setFieldTypography('title')}
+            >
+              Title
+            </FieldLabel>
             <Input
               id="title"
               value={formData.title}
@@ -224,7 +250,13 @@ const AboutSectionEditor: React.FC<AboutSectionEditorProps> = ({ isOpen, onClose
           {isCustom && (
             <>
               <div>
-                <Label htmlFor="subtitle">Subtitle 1 (optional)</Label>
+                <FieldLabel
+                  htmlFor="subtitle"
+                  typography={typography.subtitle}
+                  onTypographyChange={setFieldTypography('subtitle')}
+                >
+                  Subtitle 1 (optional)
+                </FieldLabel>
                 <Input
                   id="subtitle"
                   value={formData.subtitle}
@@ -232,7 +264,13 @@ const AboutSectionEditor: React.FC<AboutSectionEditorProps> = ({ isOpen, onClose
                 />
               </div>
               <div>
-                <Label htmlFor="subtitle_2">Subtitle 2 (optional)</Label>
+                <FieldLabel
+                  htmlFor="subtitle_2"
+                  typography={typography.subtitle_2}
+                  onTypographyChange={setFieldTypography('subtitle_2')}
+                >
+                  Subtitle 2 (optional)
+                </FieldLabel>
                 <Input
                   id="subtitle_2"
                   value={formData.subtitle_2}
@@ -243,7 +281,13 @@ const AboutSectionEditor: React.FC<AboutSectionEditorProps> = ({ isOpen, onClose
           )}
 
           <div>
-            <Label htmlFor="content">Body Content</Label>
+            <FieldLabel
+              htmlFor="content"
+              typography={typography.body}
+              onTypographyChange={setFieldTypography('body')}
+            >
+              Body Content
+            </FieldLabel>
             <Textarea
               id="content"
               value={formData.content}
