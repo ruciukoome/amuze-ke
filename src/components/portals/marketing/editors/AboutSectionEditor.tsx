@@ -9,6 +9,8 @@ import { toast } from '@/hooks/use-toast';
 import { cmsService, ContentItem } from '@/services/cmsService';
 import { supabase } from '@/integrations/supabase/client';
 import { Upload, X, Image as ImageIcon } from 'lucide-react';
+import FieldLabel from './shared/FieldLabel';
+import { TypographyStyle } from '@/lib/typography';
 
 interface AboutSectionEditorProps {
   isOpen: boolean;
