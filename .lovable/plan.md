@@ -1,88 +1,100 @@
-## Goal
 
-Consolidate `/about/who-we-are`, `/about/what-we-do`, and `/about/team` into a single `/about` page composed of stacked sections, while keeping existing CMS content intact. Add an "Advanced Sections" CMS that lets marketing add fully custom sections (title, 1–2 subtitles, background color, image with alignment) to the About page.
+# Inline Typography Controls in CMS
 
-## 1. Unified About page
+Replace hard-coded global font/color rules with per-field typography controls the marketing team can adjust from the CMS. Every editable text field on public-facing content gets a small control cluster next to it. Whatever the user sets wins; unset fields fall back to today's defaults (Playfair + forest-900 for headings, etc.).
 
-Create `src/pages/About.tsx` rendering, in order:
+## 1. Shared control component
 
-1. **Who We Are** — reuse existing content from `WhoWeAre.tsx` (intro + Pillars temple + Purpose/Mission/Vision + PillarDialog). Extract into `src/components/about/WhoWeAreSection.tsx`.
-2. **What We Do** — reuse existing content from `WhatWeDo.tsx` (intro paragraph + service cards grid). Extract into `src/components/about/WhatWeDoSection.tsx`.
-3. **Custom sections (advanced CMS)** — render any published `about_custom_section` items ordered by `order`, interleaved by `order` value with the built-ins (built-ins get default orders 10, 20, 90 for Team) so marketers can slot custom sections anywhere.
-4. **Meet Our Team** — refactor `TeamSection.tsx` to show only the first 4 members by default with a "See the rest of the team" toggle that reveals the remainder in the same grid. Preserve modal, recruitment section, CMS load logic.
+Create `src/components/portals/marketing/editors/shared/TypographyControls.tsx`:
 
-Routing (`src/App.tsx`):
-- Add `/about` → `About`.
-- Keep `/about/who-we-are`, `/about/what-we-do`, `/about/team` as redirects to `/about#who-we-are` etc. (hash scroll) so existing SEO/back-links keep working. Add anchor IDs on each section.
-- Update Navbar "About" links to point to `/about` (single entry) plus optional in-page anchor sublinks.
+- Compact popover trigger (Type icon) that sits inline next to any label/input.
+- Reads/writes a small `TypographyStyle` object:
+  ```ts
+  type TypographyStyle = {
+    fontFamily?: 'playfair' | 'inter' | 'serif' | 'sans' | 'mono';
+    fontSize?: 'xs'|'sm'|'base'|'lg'|'xl'|'2xl'|'3xl'|'4xl'|'5xl';
+    fontWeight?: 'light'|'regular'|'medium'|'semibold'|'bold';
+    align?: 'left'|'center'|'right';
+    color?: string; // hex; brand swatches + custom picker
+  };
+  ```
+- UI: font-family dropdown (5 curated options), size dropdown (Tailwind scale tokens), weight dropdown, alignment toggle group, color = 6 brand swatches (`forest-900 #2b4321`, primary, secondary, accent, muted-fg, white) + native color picker for custom.
+- Reset button clears the object so global defaults resume.
 
-SEO: single `<SEOHead>` on `/about` with consolidated title/description; keep legacy pages minimal (301-style client redirect via `<Navigate replace>`).
+Create `src/lib/typography.ts` with:
+- `TYPOGRAPHY_FONTS`, `TYPOGRAPHY_SIZES`, `TYPOGRAPHY_WEIGHTS` maps.
+- `typographyToStyle(style?: TypographyStyle): React.CSSProperties` producing inline `style` (fontFamily, fontSize in rem, fontWeight, textAlign, color). Returns `{}` when undefined.
+- `<TypographyText as="h2" style={style} className="...">children</TypographyText>` helper so public pages don't repeat spread logic.
 
-## 2. Advanced Sections CMS
+## 2. Storage shape (no schema changes)
 
-**Data**: reuse existing `content_items` table via `cmsService` with a new `content_type = 'about_custom_section'`. No schema migration needed — metadata is JSON.
+All editors already persist metadata via `cmsService.updateContent` / `updateExperiencePageConfig` / `updateCampPageConfig` / `updateProgramFormConfig`. Add a single sibling key per text field:
 
-`metadata` shape:
 ```
-{
-  subtitle1: string,
-  subtitle2?: string,
-  background_color: string,   // hex, e.g. "#f5f5f0"
-  text_color?: string,        // optional, default forest-900
-  image_url?: string,
-  image_alignment: 'left' | 'right' | 'center',
-  order: number,
-  published: boolean
+metadata: {
+  ...existing,
+  typography: {
+    title:    { fontFamily:'playfair', fontSize:'3xl', color:'#2b4321', ... },
+    subtitle: { ... },
+    eyebrow:  { ... },
+    body:     { ... }
+  }
 }
 ```
-`title` uses `ContentItem.title`; body copy uses `ContentItem.content` (rich text / plain).
 
-**Editor**: new `src/components/portals/marketing/editors/AboutCustomSectionEditor.tsx` modeled on `AboutSectionEditor.tsx`:
-- Title input
-- Subtitle 1 input (required)
-- Subtitle 2 input (optional)
-- Content textarea
-- Background color picker (native `<input type="color">` + hex text field)
-- Image upload (reuse existing storage upload helper used by other editors) + URL fallback
-- Image alignment radio (Left / Center / Right)
-- Display order number
-- Published toggle
+No migration required — missing keys just fall through to defaults.
 
-**Listing/management**: add an "About Sections" panel entry in the Marketing portal's Content Manager tab (next to the existing About Sections editor) that lists custom sections with edit/delete/reorder. Keep the existing pillar/intro editor untouched.
+## 3. Editor integration (all editors)
 
-**Render component**: `src/components/about/CustomAboutSection.tsx`
-- Full-width `<section>` with `style={{ backgroundColor }}`.
-- Two-column layout when image present: image on chosen side; center alignment renders image above text, centered.
-- Renders title (h2 Playfair), subtitle1 (lead), optional subtitle2 (muted), then content.
-- Mobile: image stacks above content regardless of alignment.
+For each editor listed, add `<TypographyControls />` inline next to each text/heading input:
 
-Anchor id derived from slug so it's linkable.
+- `AboutSectionEditor.tsx` — eyebrow, title, subtitle, body
+- `HeroSlideEditor.tsx` — headline, subheadline, CTA label
+- `CampPageEditor.tsx` — hero title, hero subtitle, section titles
+- `ExperiencePageEditor.tsx`, `KenyanExperiencesPageEditor.tsx`, `HomeschoolingPageEditor.tsx`, `PartiesPageEditor.tsx`, `SchoolAdventuresPageEditor.tsx`, `TeamBuildingEditor.tsx`, `LittleForestEditor.tsx` — title, subtitle, section headings
+- `ProgramEditor.tsx`, `ServiceItemEditor.tsx`, `ActivityDetailEditor.tsx`, `TeamMemberEditor.tsx`, `TestimonialEditor.tsx`, `BlogPostEditor.tsx`, `CreativeBlogEditor.tsx`, `LegalPageEditor.tsx`, `CampFormEditor.tsx`, `ProgramFormEditor.tsx`, `SiteSettingsEditor.tsx`, `AnnouncementEditorDialog.tsx` — same treatment for their visible text fields
+- `src/components/content/RichTextEditor.tsx` — no change (already has its own toolbar)
 
-## 3. Files to add / change
+Each editor keeps a local `typography` object in state, reads existing values from metadata on load, and writes back on save under `metadata.typography.<fieldKey>`.
 
-Add:
-- `src/pages/About.tsx`
-- `src/components/about/WhoWeAreSection.tsx`
-- `src/components/about/WhatWeDoSection.tsx`
-- `src/components/about/CustomAboutSection.tsx`
-- `src/components/portals/marketing/editors/AboutCustomSectionEditor.tsx`
-- `src/components/portals/marketing/AboutCustomSectionsManager.tsx` (list + CRUD wrapper)
+## 4. Public-page rendering
 
-Change:
-- `src/pages/about/WhoWeAre.tsx`, `WhatWeDo.tsx`, `Team.tsx` → thin `<Navigate to="/about#..." replace />` redirects.
-- `src/App.tsx` → add `/about` route.
-- `src/components/Navbar.tsx` → consolidate About dropdown to single link (+ anchor items).
-- `src/components/TeamSection.tsx` → 4-member preview + "See the rest" toggle (keep CMS load intact).
-- `src/services/cmsService.ts` → add `getAboutCustomSections()` helper filtering by `content_type = 'about_custom_section'` ordered by `metadata->>order`.
-- Marketing portal Content Manager tab → surface the new manager.
+Update the corresponding renderers to consume `metadata.typography.<key>` and pass it through `typographyToStyle`:
 
-## 4. Non-goals / preserved
+- `src/components/about/CustomAboutSection.tsx`, unified `About.tsx` sections
+- `Hero.tsx` / `InteractiveHero.tsx`
+- Camp/Experience/Program page components (via existing config hooks in `src/hooks/use*PageConfig.tsx`)
+- `Testimonials.tsx`, `TeamSection.tsx`, `TeamMemberCard.tsx`, `ServiceItem` renders, `ProgramHighlights.tsx`, `AnnouncementCard.tsx`, `BlogPost.tsx`, legal pages, `SiteSettings`-driven strings
 
-- Existing pillar/intro/services CMS records unchanged and continue to render.
-- Design tokens (forest palette, Playfair headings) unchanged.
-- No DB migration; uses existing `content_items` table.
-- Team modal, recruitment section, and CMS loader untouched apart from the 4-preview toggle.
+Pattern:
+```tsx
+<h2
+  className="text-3xl font-bold"
+  style={typographyToStyle(config?.typography?.title)}
+>
+  {config.title}
+</h2>
+```
 
-## Open question
+## 5. Global CSS override behavior
 
-For the legacy URLs (`/about/who-we-are` etc.), do you want them to redirect to the new `/about` page (recommended, keeps SEO simple) or continue to render standalone versions in parallel? Default in this plan: redirect.
+Keep the existing `body.is-public h1/h2/h3 { Playfair + #2b4321 }` rule in `src/index.css` as the default. Because `typographyToStyle` emits inline `style`, any CMS-set values automatically win over the stylesheet — no `!important` battles needed for `font-family`, `font-size`, `font-weight`, `text-align`. The one exception is `color`, where the current rule uses `color: #2b4321 !important` on `.text-primary/.text-forest-*` helpers. Update that block so the color rule is scoped by tag (`h1/h2/h3`) and drops `!important`, letting inline CMS colors win while unset fields still render forest-900.
+
+## Technical notes
+
+- Font tokens map to the fonts already loaded (Playfair Display, Inter). No new font packages.
+- Sizes emit `rem` values, not Tailwind classes, so they always beat class-based defaults.
+- `TypographyControls` is memoized and closed by default — zero visual noise in editors until opened.
+- Field key naming (`title`, `subtitle`, `eyebrow`, `body`, etc.) is standardized in `src/lib/typography.ts` so editors and renderers stay in sync.
+- No DB migration, no new tables, no API changes.
+
+## Deliverables
+
+**New**
+- `src/lib/typography.ts`
+- `src/components/portals/marketing/editors/shared/TypographyControls.tsx`
+- `src/components/portals/marketing/editors/shared/TypographyText.tsx`
+
+**Edited (editors)** — every file under `src/components/portals/marketing/editors/*` except `MediaUploader.tsx` and `AnnouncementEditorDialog.tsx` media-only fields
+
+**Edited (public renderers)** — About sections, Hero, Testimonials, TeamSection/TeamMemberCard, ProgramHighlights, AnnouncementCard, BlogPost, ServiceItem, camp/experience/program page components, LegalPage, `src/index.css` (scope color rule)
