@@ -44,6 +44,7 @@ const AboutSectionEditor: React.FC<AboutSectionEditorProps> = ({ isOpen, onClose
     image_url: '',
     image_alignment: 'left' as 'left' | 'right' | 'center',
   });
+  const [typography, setTypography] = useState<Record<string, TypographyStyle | undefined>>({});
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
