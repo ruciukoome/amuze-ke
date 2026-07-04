@@ -64,6 +64,7 @@ const AboutSectionEditor: React.FC<AboutSectionEditorProps> = ({ isOpen, onClose
         image_url: item.metadata?.image_url || '',
         image_alignment: item.metadata?.image_alignment || 'left',
       });
+      setTypography(item.metadata?.typography || {});
     } else {
       setFormData({
         title: '',
@@ -78,8 +79,17 @@ const AboutSectionEditor: React.FC<AboutSectionEditorProps> = ({ isOpen, onClose
         image_url: '',
         image_alignment: 'left',
       });
+      setTypography({});
     }
   }, [item, isOpen]);
+
+  const setFieldTypography = (key: string) => (v: TypographyStyle | undefined) => {
+    setTypography(prev => {
+      const next = { ...prev };
+      if (v) next[key] = v; else delete next[key];
+      return next;
+    });
+  };
 
   const isCustom = formData.sectionType === 'custom';
 
