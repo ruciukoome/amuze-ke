@@ -147,6 +147,7 @@ const AboutSectionEditor: React.FC<AboutSectionEditorProps> = ({ isOpen, onClose
         section_type: formData.sectionType,
         icon: formData.icon,
         order: formData.order,
+        typography,
       };
       if (isCustom) {
         metadata.eyebrow = formData.eyebrow;
