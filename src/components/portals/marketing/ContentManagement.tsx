@@ -192,7 +192,8 @@ const ContentManagement = () => {
               <SelectItem value="legal">Legal Pages</SelectItem>
               <SelectItem value="settings">Settings</SelectItem>
             </SelectContent>
-          </Select> : <TabsList className="grid grid-cols-7 lg:grid-cols-14 gap-1 overflow-x-auto">
+          </Select> : <TabsList className="grid grid-cols-7 lg:grid-cols-15 gap-1 overflow-x-auto">
+            <TabsTrigger value="home">Home</TabsTrigger>
             <TabsTrigger value="hero">Hero</TabsTrigger>
             <TabsTrigger value="blog">Blog</TabsTrigger>
             <TabsTrigger value="activity-details">Activities</TabsTrigger>
