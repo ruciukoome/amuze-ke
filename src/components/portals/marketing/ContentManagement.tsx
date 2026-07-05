@@ -172,6 +172,7 @@ const ContentManagement = () => {
               <SelectValue placeholder="Select content type" />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="home">Home Page</SelectItem>
               <SelectItem value="hero">Hero Section</SelectItem>
               <SelectItem value="blog">Blog Posts</SelectItem>
               <SelectItem value="activity-details">Activity Details</SelectItem>
