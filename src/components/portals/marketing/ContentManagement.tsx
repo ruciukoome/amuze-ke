@@ -214,6 +214,24 @@ const ContentManagement = () => {
             <TabsTrigger value="settings">Settings</TabsTrigger>
           </TabsList>}
 
+        <TabsContent value="home" className="space-y-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>Home Page Sections</CardTitle>
+                <CardDescription>
+                  Toggle visibility, edit typography, and add custom sections that appear on the homepage.
+                </CardDescription>
+              </div>
+              <Button onClick={() => openEditor('home-section')}>
+                <Plus className="h-4 w-4 mr-2" />
+                Add Section
+              </Button>
+            </CardHeader>
+            <CardContent>{renderContentList(homeSections, 'home-section')}</CardContent>
+          </Card>
+        </TabsContent>
+
         <TabsContent value="hero" className="space-y-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
