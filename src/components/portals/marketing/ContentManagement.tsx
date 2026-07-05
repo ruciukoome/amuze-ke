@@ -34,7 +34,8 @@ import { HomeschoolingPageEditor } from './editors/HomeschoolingPageEditor';
 import { KenyanExperiencesPageEditor } from './editors/KenyanExperiencesPageEditor';
 import MediaLibrary from './MediaLibrary';
 import { BlogPostEditor } from './editors/BlogPostEditor';
-type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | 'about' | 'service' | 'camp-page' | 'camp-form' | 'little-forest' | 'program-form' | 'activity-detail' | 'legal-terms' | 'legal-privacy' | 'parties-page' | 'team-building-page' | 'experience-page' | 'school-adventures-page' | 'homeschooling-page' | 'kenyan-experiences-page' | 'blog-post' | null;
+import HomeSectionEditor from './editors/HomeSectionEditor';
+type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | 'about' | 'service' | 'camp-page' | 'camp-form' | 'little-forest' | 'program-form' | 'activity-detail' | 'legal-terms' | 'legal-privacy' | 'parties-page' | 'team-building-page' | 'experience-page' | 'school-adventures-page' | 'homeschooling-page' | 'kenyan-experiences-page' | 'blog-post' | 'home-section' | null;
 const ContentManagement = () => {
   const isMobile = useIsMobile();
   const [activeTab, setActiveTab] = useState('hero');
@@ -44,6 +45,7 @@ const ContentManagement = () => {
   const [testimonials, setTestimonials] = useState<ContentItem[]>([]);
   const [teamMembers, setTeamMembers] = useState<ContentItem[]>([]);
   const [aboutSections, setAboutSections] = useState<ContentItem[]>([]);
+  const [homeSections, setHomeSections] = useState<ContentItem[]>([]);
   const [serviceItems, setServiceItems] = useState<ContentItem[]>([]);
   const [campPages, setCampPages] = useState<ContentItem[]>([]);
   const [campForms, setCampForms] = useState<ContentItem[]>([]);
@@ -65,7 +67,11 @@ const ContentManagement = () => {
     setAnnouncements(announcementData);
     setTestimonials(testimonialData);
     setTeamMembers(teamData);
-    setAboutSections(aboutData);
+    // Split about_section rows: home-scoped vs about-scoped.
+    const homeScoped = (aboutData || []).filter((r: any) => r?.metadata?.scope === 'home');
+    const aboutScoped = (aboutData || []).filter((r: any) => (r?.metadata?.scope || 'about') !== 'home');
+    setAboutSections(aboutScoped);
+    setHomeSections(homeScoped);
     setServiceItems(serviceData);
     setCampPages(campPageData);
     setCampForms(campFormData);
@@ -126,14 +132,17 @@ const ContentManagement = () => {
                 <div className="flex gap-2 items-center flex-wrap">
                   {getStatusBadge(item.status)}
                   {item.metadata?.order && <span className="text-xs text-muted-foreground">Order: {item.metadata.order}</span>}
-                  {item.content_type === 'program' && item.metadata?.visible === false && <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
+                  {(item.content_type === 'program' || item.metadata?.scope === 'home') && item.metadata?.visible === false && <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
                       <EyeOff className="h-3 w-3 mr-1" />
                       Hidden
                     </Badge>}
-                  {item.content_type === 'program' && item.metadata?.visible !== false && <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                  {(item.content_type === 'program' || item.metadata?.scope === 'home') && item.metadata?.visible !== false && <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
                       <Eye className="h-3 w-3 mr-1" />
                       Visible
                     </Badge>}
+                  {item.metadata?.scope === 'home' && item.metadata?.section_kind && (
+                    <Badge variant="secondary" className="text-xs">{item.metadata.section_kind}</Badge>
+                  )}
                 </div>
               </div>
               <div className="flex gap-2">
@@ -166,6 +175,7 @@ const ContentManagement = () => {
               <SelectValue placeholder="Select content type" />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="home">Home Page</SelectItem>
               <SelectItem value="hero">Hero Section</SelectItem>
               <SelectItem value="blog">Blog Posts</SelectItem>
               <SelectItem value="activity-details">Activity Details</SelectItem>
@@ -185,7 +195,8 @@ const ContentManagement = () => {
               <SelectItem value="legal">Legal Pages</SelectItem>
               <SelectItem value="settings">Settings</SelectItem>
             </SelectContent>
-          </Select> : <TabsList className="grid grid-cols-7 lg:grid-cols-14 gap-1 overflow-x-auto">
+          </Select> : <TabsList className="grid grid-cols-7 lg:grid-cols-[repeat(15,minmax(0,1fr))] gap-1 overflow-x-auto">
+            <TabsTrigger value="home">Home</TabsTrigger>
             <TabsTrigger value="hero">Hero</TabsTrigger>
             <TabsTrigger value="blog">Blog</TabsTrigger>
             <TabsTrigger value="activity-details">Activities</TabsTrigger>
@@ -205,6 +216,24 @@ const ContentManagement = () => {
             <TabsTrigger value="legal">Legal</TabsTrigger>
             <TabsTrigger value="settings">Settings</TabsTrigger>
           </TabsList>}
+
+        <TabsContent value="home" className="space-y-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>Home Page Sections</CardTitle>
+                <CardDescription>
+                  Toggle visibility, edit typography, and add custom sections that appear on the homepage.
+                </CardDescription>
+              </div>
+              <Button onClick={() => openEditor('home-section')}>
+                <Plus className="h-4 w-4 mr-2" />
+                Add Section
+              </Button>
+            </CardHeader>
+            <CardContent>{renderContentList(homeSections, 'home-section')}</CardContent>
+          </Card>
+        </TabsContent>
 
         <TabsContent value="hero" className="space-y-4">
           <Card>
@@ -628,6 +657,8 @@ const ContentManagement = () => {
       {activeEditor === 'kenyan-experiences-page' && <KenyanExperiencesPageEditor isOpen={true} onClose={closeEditor} onSave={handleSave} />}
 
       {activeEditor === 'blog-post' && <BlogPostEditor isOpen={true} onClose={closeEditor} post={editingItem} onSave={handleSave} />}
+
+      {activeEditor === 'home-section' && <HomeSectionEditor isOpen={true} onClose={closeEditor} item={editingItem} onSave={handleSave} />}
     </div>;
 };
 export default ContentManagement;

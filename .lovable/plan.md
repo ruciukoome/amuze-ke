@@ -1,100 +1,83 @@
 
-# Inline Typography Controls in CMS
+# Homepage CMS + Typography Parity with About Page
 
-Replace hard-coded global font/color rules with per-field typography controls the marketing team can adjust from the CMS. Every editable text field on public-facing content gets a small control cluster next to it. Whatever the user sets wins; unset fields fall back to today's defaults (Playfair + forest-900 for headings, etc.).
+Bring the homepage (`/`) to the same CMS capability level as the About page: each existing section becomes editable (text + images + typography per field), removable/hideable, and reorderable, and marketers can insert brand-new custom sections anywhere on the home page.
 
-## 1. Shared control component
+## 1. Sections covered on the homepage
 
-Create `src/components/portals/marketing/editors/shared/TypographyControls.tsx`:
+`src/pages/Index.tsx` currently renders, in order:
 
-- Compact popover trigger (Type icon) that sits inline next to any label/input.
-- Reads/writes a small `TypographyStyle` object:
-  ```ts
-  type TypographyStyle = {
-    fontFamily?: 'playfair' | 'inter' | 'serif' | 'sans' | 'mono';
-    fontSize?: 'xs'|'sm'|'base'|'lg'|'xl'|'2xl'|'3xl'|'4xl'|'5xl';
-    fontWeight?: 'light'|'regular'|'medium'|'semibold'|'bold';
-    align?: 'left'|'center'|'right';
-    color?: string; // hex; brand swatches + custom picker
-  };
-  ```
-- UI: font-family dropdown (5 curated options), size dropdown (Tailwind scale tokens), weight dropdown, alignment toggle group, color = 6 brand swatches (`forest-900 #2b4321`, primary, secondary, accent, muted-fg, white) + native color picker for custom.
-- Reset button clears the object so global defaults resume.
+1. `InteractiveHero` — rotating hero slides
+2. `Announcements` — announcement cards
+3. `ProgramsOverview` (inside `#programs`)
+4. `YearlyCalendar`
+5. `Testimonials`
 
-Create `src/lib/typography.ts` with:
-- `TYPOGRAPHY_FONTS`, `TYPOGRAPHY_SIZES`, `TYPOGRAPHY_WEIGHTS` maps.
-- `typographyToStyle(style?: TypographyStyle): React.CSSProperties` producing inline `style` (fontFamily, fontSize in rem, fontWeight, textAlign, color). Returns `{}` when undefined.
-- `<TypographyText as="h2" style={style} className="...">children</TypographyText>` helper so public pages don't repeat spread logic.
+Each becomes a CMS-managed "home section" with:
+- Visibility toggle (show / hide without deleting)
+- Order (drag to reorder)
+- Text fields with inline `TypographyControls` next to every label (title, subtitle, eyebrow, body, CTA labels)
+- Image upload where applicable (hero slides, custom sections)
+- Delete for custom sections; built-in sections can be hidden but not deleted
 
-## 2. Storage shape (no schema changes)
+## 2. Reuse the About page pattern
 
-All editors already persist metadata via `cmsService.updateContent` / `updateExperiencePageConfig` / `updateCampPageConfig` / `updateProgramFormConfig`. Add a single sibling key per text field:
+The About page already stores its layout as CMS "sections" fetched via `cmsService.getAboutSections()` and rendered through `CustomAboutSection`. We mirror this exactly:
 
-```
-metadata: {
-  ...existing,
-  typography: {
-    title:    { fontFamily:'playfair', fontSize:'3xl', color:'#2b4321', ... },
-    subtitle: { ... },
-    eyebrow:  { ... },
-    body:     { ... }
-  }
-}
-```
+- New CMS content type: `home_section` (stored in the same `content_items` table already used by About — no schema change).
+- Each row's `metadata` carries: `sectionKey` (`hero` | `announcements` | `programs` | `calendar` | `testimonials` | `custom`), `visible`, `order`, `background` (color or `image_url` + `align`), and `typography.<fieldKey>` (title/subtitle/eyebrow/body/cta).
+- `cmsService` gets `getHomeSections()` / `updateHomeSection()` / `reorderHomeSections()` helpers alongside the existing About equivalents.
+- A one-time seed inserts the five built-in sections in the correct order if none exist (so the current homepage keeps rendering unchanged on first load).
 
-No migration required — missing keys just fall through to defaults.
+## 3. Editors (Marketing Portal)
 
-## 3. Editor integration (all editors)
+Add a new **"Home Page"** tab in the marketing portal that lists home sections with drag handles, visibility switches, and per-section edit dialogs — same UX as the existing About sections manager.
 
-For each editor listed, add `<TypographyControls />` inline next to each text/heading input:
+Editors used per section:
+- **Hero** — reuse existing `HeroSlideEditor.tsx`; add `<FieldLabel typography>` on headline, subheadline, badge, primary CTA, secondary CTA. Slide image already supported.
+- **Announcements** — existing `AnnouncementEditorDialog` handles individual announcements; the home section editor only exposes the section-level title/subtitle + typography + visibility.
+- **Programs Overview** — new lightweight editor for the section heading/intro copy + typography; program cards themselves already have `ProgramEditor` / `ServiceItemEditor`.
+- **Yearly Calendar** — section heading/intro + typography + visibility only.
+- **Testimonials** — section heading/intro + typography; individual quotes stay in `TestimonialEditor`.
+- **Custom Section** — new `HomeCustomSectionEditor.tsx` cloning `AboutSectionEditor`'s fields: eyebrow, title, subtitle(s), body, image + alignment (left/right/center), background color, and typography controls on every text field.
 
-- `AboutSectionEditor.tsx` — eyebrow, title, subtitle, body
-- `HeroSlideEditor.tsx` — headline, subheadline, CTA label
-- `CampPageEditor.tsx` — hero title, hero subtitle, section titles
-- `ExperiencePageEditor.tsx`, `KenyanExperiencesPageEditor.tsx`, `HomeschoolingPageEditor.tsx`, `PartiesPageEditor.tsx`, `SchoolAdventuresPageEditor.tsx`, `TeamBuildingEditor.tsx`, `LittleForestEditor.tsx` — title, subtitle, section headings
-- `ProgramEditor.tsx`, `ServiceItemEditor.tsx`, `ActivityDetailEditor.tsx`, `TeamMemberEditor.tsx`, `TestimonialEditor.tsx`, `BlogPostEditor.tsx`, `CreativeBlogEditor.tsx`, `LegalPageEditor.tsx`, `CampFormEditor.tsx`, `ProgramFormEditor.tsx`, `SiteSettingsEditor.tsx`, `AnnouncementEditorDialog.tsx` — same treatment for their visible text fields
-- `src/components/content/RichTextEditor.tsx` — no change (already has its own toolbar)
+All text fields use the existing `FieldLabel` + `TypographyControls` from `src/components/portals/marketing/editors/shared/`.
 
-Each editor keeps a local `typography` object in state, reads existing values from metadata on load, and writes back on save under `metadata.typography.<fieldKey>`.
+## 4. Public rendering (`src/pages/Index.tsx`)
 
-## 4. Public-page rendering
+Refactor `Index.tsx` to:
 
-Update the corresponding renderers to consume `metadata.typography.<key>` and pass it through `typographyToStyle`:
+1. Load `cmsService.getHomeSections()` (with the same `cms-content-updated` refresh listener About uses).
+2. Iterate visible sections in `order` and render:
+   - Built-in keys map to existing components (`InteractiveHero`, `Announcements`, `ProgramsOverview`, `YearlyCalendar`, `Testimonials`) with new optional `sectionMeta` prop for heading/intro + typography.
+   - `custom` renders through a new `CustomHomeSection.tsx` (mirrors `CustomAboutSection.tsx` — same background/alignment/typography behavior).
+3. Each existing homepage component gains a small header block that reads `metadata.typography.title` / `subtitle` / `eyebrow` and applies via `typographyToStyle(...)`.
 
-- `src/components/about/CustomAboutSection.tsx`, unified `About.tsx` sections
-- `Hero.tsx` / `InteractiveHero.tsx`
-- Camp/Experience/Program page components (via existing config hooks in `src/hooks/use*PageConfig.tsx`)
-- `Testimonials.tsx`, `TeamSection.tsx`, `TeamMemberCard.tsx`, `ServiceItem` renders, `ProgramHighlights.tsx`, `AnnouncementCard.tsx`, `BlogPost.tsx`, legal pages, `SiteSettings`-driven strings
+If the CMS returns no sections yet, `Index.tsx` falls back to today's hard-coded order so nothing breaks pre-seed.
 
-Pattern:
-```tsx
-<h2
-  className="text-3xl font-bold"
-  style={typographyToStyle(config?.typography?.title)}
->
-  {config.title}
-</h2>
-```
+## 5. Global CSS
 
-## 5. Global CSS override behavior
-
-Keep the existing `body.is-public h1/h2/h3 { Playfair + #2b4321 }` rule in `src/index.css` as the default. Because `typographyToStyle` emits inline `style`, any CMS-set values automatically win over the stylesheet — no `!important` battles needed for `font-family`, `font-size`, `font-weight`, `text-align`. The one exception is `color`, where the current rule uses `color: #2b4321 !important` on `.text-primary/.text-forest-*` helpers. Update that block so the color rule is scoped by tag (`h1/h2/h3`) and drops `!important`, letting inline CMS colors win while unset fields still render forest-900.
+No changes beyond what was already done for the About typography pass. Inline styles emitted by `typographyToStyle` continue to win over the public heading defaults.
 
 ## Technical notes
 
-- Font tokens map to the fonts already loaded (Playfair Display, Inter). No new font packages.
-- Sizes emit `rem` values, not Tailwind classes, so they always beat class-based defaults.
-- `TypographyControls` is memoized and closed by default — zero visual noise in editors until opened.
-- Field key naming (`title`, `subtitle`, `eyebrow`, `body`, etc.) is standardized in `src/lib/typography.ts` so editors and renderers stay in sync.
-- No DB migration, no new tables, no API changes.
+- No new tables, no migration. Reuses `content_items` with a `type = 'home_section'` filter.
+- Ordering uses the existing `order`/`display_order` integer column already present on About sections.
+- Drag-reorder uses the same `@dnd-kit` setup the About manager uses.
+- `sectionKey` is a metadata string, not an enum — new built-in section types can be added later without a migration.
+- Custom section image alignment reuses the exact left/right/center logic from `CustomAboutSection`.
 
 ## Deliverables
 
 **New**
-- `src/lib/typography.ts`
-- `src/components/portals/marketing/editors/shared/TypographyControls.tsx`
-- `src/components/portals/marketing/editors/shared/TypographyText.tsx`
+- `src/components/home/CustomHomeSection.tsx` (public renderer for custom sections)
+- `src/components/portals/marketing/editors/HomeSectionsManager.tsx` (list + reorder + visibility)
+- `src/components/portals/marketing/editors/HomeCustomSectionEditor.tsx`
+- `src/components/portals/marketing/editors/HomeBuiltInSectionEditor.tsx` (heading/intro + typography for announcements/programs/calendar/testimonials)
 
-**Edited (editors)** — every file under `src/components/portals/marketing/editors/*` except `MediaUploader.tsx` and `AnnouncementEditorDialog.tsx` media-only fields
-
-**Edited (public renderers)** — About sections, Hero, Testimonials, TeamSection/TeamMemberCard, ProgramHighlights, AnnouncementCard, BlogPost, ServiceItem, camp/experience/program page components, LegalPage, `src/index.css` (scope color rule)
+**Edited**
+- `src/pages/Index.tsx` — CMS-driven section iteration
+- `src/services/cmsService.ts` — `getHomeSections`, `updateHomeSection`, `reorderHomeSections`, seed helper
+- `src/components/InteractiveHero.tsx`, `src/components/Announcements.tsx`, `src/components/forms/ProgramsOverview.tsx`, `src/components/YearlyCalendar.tsx`, `src/components/Testimonials.tsx` — accept optional `sectionMeta` and apply `typographyToStyle`
+- `src/components/portals/marketing/editors/HeroSlideEditor.tsx` — wrap text fields with `FieldLabel` + `TypographyControls`
+- Marketing portal shell (wherever About sections tab lives) — add "Home Page" tab wired to `HomeSectionsManager`
