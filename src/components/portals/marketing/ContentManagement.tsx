@@ -132,14 +132,17 @@ const ContentManagement = () => {
                 <div className="flex gap-2 items-center flex-wrap">
                   {getStatusBadge(item.status)}
                   {item.metadata?.order && <span className="text-xs text-muted-foreground">Order: {item.metadata.order}</span>}
-                  {item.content_type === 'program' && item.metadata?.visible === false && <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
+                  {(item.content_type === 'program' || item.metadata?.scope === 'home') && item.metadata?.visible === false && <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
                       <EyeOff className="h-3 w-3 mr-1" />
                       Hidden
                     </Badge>}
-                  {item.content_type === 'program' && item.metadata?.visible !== false && <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                  {(item.content_type === 'program' || item.metadata?.scope === 'home') && item.metadata?.visible !== false && <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
                       <Eye className="h-3 w-3 mr-1" />
                       Visible
                     </Badge>}
+                  {item.metadata?.scope === 'home' && item.metadata?.section_kind && (
+                    <Badge variant="secondary" className="text-xs">{item.metadata.section_kind}</Badge>
+                  )}
                 </div>
               </div>
               <div className="flex gap-2">
