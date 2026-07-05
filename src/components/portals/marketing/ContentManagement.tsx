@@ -67,7 +67,11 @@ const ContentManagement = () => {
     setAnnouncements(announcementData);
     setTestimonials(testimonialData);
     setTeamMembers(teamData);
-    setAboutSections(aboutData);
+    // Split about_section rows: home-scoped vs about-scoped.
+    const homeScoped = (aboutData || []).filter((r: any) => r?.metadata?.scope === 'home');
+    const aboutScoped = (aboutData || []).filter((r: any) => (r?.metadata?.scope || 'about') !== 'home');
+    setAboutSections(aboutScoped);
+    setHomeSections(homeScoped);
     setServiceItems(serviceData);
     setCampPages(campPageData);
     setCampForms(campFormData);
