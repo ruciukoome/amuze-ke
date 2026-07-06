@@ -35,6 +35,7 @@ import { KenyanExperiencesPageEditor } from './editors/KenyanExperiencesPageEdit
 import MediaLibrary from './MediaLibrary';
 import { BlogPostEditor } from './editors/BlogPostEditor';
 import HomeSectionEditor from './editors/HomeSectionEditor';
+import LivePreviewPanel from './LivePreviewPanel';
 type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | 'about' | 'service' | 'camp-page' | 'camp-form' | 'little-forest' | 'program-form' | 'activity-detail' | 'legal-terms' | 'legal-privacy' | 'parties-page' | 'team-building-page' | 'experience-page' | 'school-adventures-page' | 'homeschooling-page' | 'kenyan-experiences-page' | 'blog-post' | 'home-section' | null;
 const ContentManagement = () => {
   const isMobile = useIsMobile();
@@ -218,12 +219,14 @@ const ContentManagement = () => {
           </TabsList>}
 
         <TabsContent value="home" className="space-y-4">
+          <LivePreviewPanel path="/" />
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
                 <CardTitle>Home Page Sections</CardTitle>
                 <CardDescription>
-                  Toggle visibility, edit typography, and add custom sections that appear on the homepage.
+                  Toggle visibility for built-in sections (Hero, Announcements, Programs, Calendar, Testimonials),
+                  edit typography, and add custom sections. Changes appear in the preview above after saving.
                 </CardDescription>
               </div>
               <Button onClick={() => openEditor('home-section')}>
