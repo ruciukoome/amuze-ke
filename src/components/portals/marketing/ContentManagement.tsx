@@ -218,12 +218,14 @@ const ContentManagement = () => {
           </TabsList>}
 
         <TabsContent value="home" className="space-y-4">
+          <LivePreviewPanel path="/" />
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
                 <CardTitle>Home Page Sections</CardTitle>
                 <CardDescription>
-                  Toggle visibility, edit typography, and add custom sections that appear on the homepage.
+                  Toggle visibility for built-in sections (Hero, Announcements, Programs, Calendar, Testimonials),
+                  edit typography, and add custom sections. Changes appear in the preview above after saving.
                 </CardDescription>
               </div>
               <Button onClick={() => openEditor('home-section')}>
