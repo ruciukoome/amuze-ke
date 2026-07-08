@@ -35,6 +35,7 @@ const DEFAULT_ORDER: Record<SectionKind, number> = {
   calendar: 4,
   testimonials: 5,
   custom: 99,
+  custom_cards: 99,
 };
 
 /**
