@@ -19,7 +19,7 @@ import MaintenanceBanner from '@/components/MaintenanceBanner';
 import { cmsService, ContentItem } from '@/services/cmsService';
 import { typographyToStyle, TypographyStyle } from '@/lib/typography';
 
-type SectionKind = 'hero' | 'announcements' | 'programs' | 'calendar' | 'testimonials' | 'custom';
+type SectionKind = 'hero' | 'announcements' | 'programs' | 'calendar' | 'testimonials' | 'custom' | 'custom_cards';
 
 interface RenderedSection {
   key: string;
