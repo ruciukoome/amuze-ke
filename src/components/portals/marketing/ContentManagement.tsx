@@ -167,12 +167,45 @@ const ContentManagement = () => {
                     <CheckCircle className="h-4 w-4 mr-1" />
                     Publish
                   </Button>}
-                <Button variant="outline" size="sm" onClick={() => openEditor(type, item)}>
-                  <Edit className="h-4 w-4" />
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => handleDelete(item.id)}>
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                {item.metadata?.scope === 'home' && (() => {
+                  const kind = item.metadata?.section_kind;
+                  const isCustomHome = kind === 'custom' || kind === 'custom_cards';
+                  const isVisible = item.metadata?.visible !== false;
+                  return (
+                    <>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        title={isVisible ? 'Hide from homepage' : 'Show on homepage'}
+                        onClick={() => handleToggleHomeVisibility(item)}
+                      >
+                        {isVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={() => openEditor(type, item)}>
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={!isCustomHome}
+                        title={isCustomHome ? 'Delete section' : 'Built-in sections can only be hidden, not deleted.'}
+                        onClick={() => handleDelete(item.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </>
+                  );
+                })()}
+                {item.metadata?.scope !== 'home' && (
+                  <>
+                    <Button variant="outline" size="sm" onClick={() => openEditor(type, item)}>
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => handleDelete(item.id)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </>
+                )}
               </div>
             </div>
           </div>)}
