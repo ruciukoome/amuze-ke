@@ -1,83 +1,78 @@
 
-# Homepage CMS + Typography Parity with About Page
+# Home CMS — Card Sections + Hide/Delete Controls
 
-Bring the homepage (`/`) to the same CMS capability level as the About page: each existing section becomes editable (text + images + typography per field), removable/hideable, and reorderable, and marketers can insert brand-new custom sections anywhere on the home page.
+Two additions to the existing Home Page tab in Content Management:
 
-## 1. Sections covered on the homepage
+1. A new **"Cards / Grid"** custom section type that lets you build a row of cards (like *Choose Your Adventure*), each with optional image, title, write-up, and a link to any existing page.
+2. Clearer, always-visible **Hide/Show and Delete** controls on the section list so you can hide built-ins (Hero, Announcements, Programs, Calendar, Testimonials) or fully delete custom sections when revamping.
 
-`src/pages/Index.tsx` currently renders, in order:
+Everything reuses the existing `about_section` + `scope='home'` storage — no DB migration.
 
-1. `InteractiveHero` — rotating hero slides
-2. `Announcements` — announcement cards
-3. `ProgramsOverview` (inside `#programs`)
-4. `YearlyCalendar`
-5. `Testimonials`
+---
 
-Each becomes a CMS-managed "home section" with:
-- Visibility toggle (show / hide without deleting)
-- Order (drag to reorder)
-- Text fields with inline `TypographyControls` next to every label (title, subtitle, eyebrow, body, CTA labels)
-- Image upload where applicable (hero slides, custom sections)
-- Delete for custom sections; built-in sections can be hidden but not deleted
+## 1. New "Cards / Grid" section kind
 
-## 2. Reuse the About page pattern
+Extend `HomeSectionEditor.tsx` so the **Section Kind** dropdown adds a third option alongside *Built-in* and *Custom (text/image)*:
 
-The About page already stores its layout as CMS "sections" fetched via `cmsService.getAboutSections()` and rendered through `CustomAboutSection`. We mirror this exactly:
+- `custom_cards` — Cards / Grid section
 
-- New CMS content type: `home_section` (stored in the same `content_items` table already used by About — no schema change).
-- Each row's `metadata` carries: `sectionKey` (`hero` | `announcements` | `programs` | `calendar` | `testimonials` | `custom`), `visible`, `order`, `background` (color or `image_url` + `align`), and `typography.<fieldKey>` (title/subtitle/eyebrow/body/cta).
-- `cmsService` gets `getHomeSections()` / `updateHomeSection()` / `reorderHomeSections()` helpers alongside the existing About equivalents.
-- A one-time seed inserts the five built-in sections in the correct order if none exist (so the current homepage keeps rendering unchanged on first load).
+When this kind is selected the editor shows:
 
-## 3. Editors (Marketing Portal)
+- **Section header** — eyebrow, title, subtitle (each with `FieldLabel` + `TypographyControls`, same as today).
+- **Layout** — columns per row (2 / 3 / 4), background color.
+- **Cards list** — a repeater with add / remove / drag-reorder. Each card has:
+  - Image (upload to `content-images` bucket, same helper as the custom editor) — optional
+  - Title (with typography popover)
+  - Write-up / short body (with typography popover)
+  - Link target — a `<Select>` populated from an internal route list (Home, About, Programs, each Program detail, Camps, Experiences, Parties, Team Building, Gallery, Blog, Contact, etc.), plus an **"External URL"** option that reveals a URL input
+  - Link label (defaults to "Learn more")
+  - Optional badge / eyebrow text on the card
 
-Add a new **"Home Page"** tab in the marketing portal that lists home sections with drag handles, visibility switches, and per-section edit dialogs — same UX as the existing About sections manager.
+Stored in `metadata.cards: Array<{ id, image_url, title, body, link_type: 'internal'|'external', link_to, link_label, badge, typography }>` and `metadata.columns: 2|3|4`. `section_kind = 'custom_cards'`.
 
-Editors used per section:
-- **Hero** — reuse existing `HeroSlideEditor.tsx`; add `<FieldLabel typography>` on headline, subheadline, badge, primary CTA, secondary CTA. Slide image already supported.
-- **Announcements** — existing `AnnouncementEditorDialog` handles individual announcements; the home section editor only exposes the section-level title/subtitle + typography + visibility.
-- **Programs Overview** — new lightweight editor for the section heading/intro copy + typography; program cards themselves already have `ProgramEditor` / `ServiceItemEditor`.
-- **Yearly Calendar** — section heading/intro + typography + visibility only.
-- **Testimonials** — section heading/intro + typography; individual quotes stay in `TestimonialEditor`.
-- **Custom Section** — new `HomeCustomSectionEditor.tsx` cloning `AboutSectionEditor`'s fields: eyebrow, title, subtitle(s), body, image + alignment (left/right/center), background color, and typography controls on every text field.
+## 2. Public renderer
 
-All text fields use the existing `FieldLabel` + `TypographyControls` from `src/components/portals/marketing/editors/shared/`.
+New `src/components/home/CardsGridSection.tsx`:
 
-## 4. Public rendering (`src/pages/Index.tsx`)
+- Renders the section header via the same `SectionHeader` pattern used in `Index.tsx`.
+- Renders cards in a responsive Tailwind grid (`grid-cols-1 sm:grid-cols-2 lg:grid-cols-N`) using the existing card visual language (rounded, subtle shadow, hover lift — matches *Choose Your Adventure*).
+- Each card is wrapped in `<Link to=...>` for internal routes or `<a href target=_blank rel=noopener>` for external.
+- Applies per-field typography via `typographyToStyle`.
+- No new colors or fonts — uses existing semantic tokens (`bg-card`, `text-foreground`, `text-muted-foreground`, `border`, `shadow-sm`).
 
-Refactor `Index.tsx` to:
+`Index.tsx` renders `custom_cards` sections through `CardsGridSection` instead of `CustomHomeSection`.
 
-1. Load `cmsService.getHomeSections()` (with the same `cms-content-updated` refresh listener About uses).
-2. Iterate visible sections in `order` and render:
-   - Built-in keys map to existing components (`InteractiveHero`, `Announcements`, `ProgramsOverview`, `YearlyCalendar`, `Testimonials`) with new optional `sectionMeta` prop for heading/intro + typography.
-   - `custom` renders through a new `CustomHomeSection.tsx` (mirrors `CustomAboutSection.tsx` — same background/alignment/typography behavior).
-3. Each existing homepage component gains a small header block that reads `metadata.typography.title` / `subtitle` / `eyebrow` and applies via `typographyToStyle(...)`.
+## 3. Hide / Delete UX on the section list
 
-If the CMS returns no sections yet, `Index.tsx` falls back to today's hard-coded order so nothing breaks pre-seed.
+In `ContentManagement.tsx` Home tab, update each row in `renderContentList` for home sections to show three explicit action buttons:
 
-## 5. Global CSS
+- **Show / Hide** toggle button (eye icon) — one click flips `metadata.visible` via `cmsService.updateContent` and dispatches `cms-content-updated`. Works for both built-in and custom entries. If a built-in section has never been overridden yet, the toggle first creates its `home-<kind>` record with `visible=false`.
+- **Edit** (existing) — opens `HomeSectionEditor`.
+- **Delete** — only enabled for `custom` and `custom_cards`. For built-ins the button is disabled with a tooltip: *"Built-in sections can only be hidden, not deleted."* This prevents accidentally removing structural sections while still allowing a full revamp of any custom section.
 
-No changes beyond what was already done for the About typography pass. Inline styles emitted by `typographyToStyle` continue to win over the public heading defaults.
+The row already shows a **Hidden / Visible** badge; keep it and make sure it reflects the toggle immediately (optimistic update, per project rule).
+
+## 4. Small preview refinements
+
+`LivePreviewPanel` already auto-refreshes on `cms-content-updated`. The Show/Hide toggle dispatches the same event, so the preview reflects hide/delete/reorder within the existing 600 ms debounce — no changes needed there.
+
+---
 
 ## Technical notes
 
-- No new tables, no migration. Reuses `content_items` with a `type = 'home_section'` filter.
-- Ordering uses the existing `order`/`display_order` integer column already present on About sections.
-- Drag-reorder uses the same `@dnd-kit` setup the About manager uses.
-- `sectionKey` is a metadata string, not an enum — new built-in section types can be added later without a migration.
-- Custom section image alignment reuses the exact left/right/center logic from `CustomAboutSection`.
+- No schema changes. Everything stored in `content_items` with `content_type='about_section'`, `metadata.scope='home'`.
+- Reuses `content-images` Supabase storage bucket for card images.
+- Internal route list lives in a new tiny constant `src/lib/homeLinkOptions.ts` so it can be extended without touching the editor.
+- Drag-reorder inside the cards repeater uses the same `@dnd-kit` setup already in the About manager.
+- No design token, color, font, or global CSS changes (respects project design constraints).
 
 ## Deliverables
 
 **New**
-- `src/components/home/CustomHomeSection.tsx` (public renderer for custom sections)
-- `src/components/portals/marketing/editors/HomeSectionsManager.tsx` (list + reorder + visibility)
-- `src/components/portals/marketing/editors/HomeCustomSectionEditor.tsx`
-- `src/components/portals/marketing/editors/HomeBuiltInSectionEditor.tsx` (heading/intro + typography for announcements/programs/calendar/testimonials)
+- `src/components/home/CardsGridSection.tsx`
+- `src/lib/homeLinkOptions.ts`
 
 **Edited**
-- `src/pages/Index.tsx` — CMS-driven section iteration
-- `src/services/cmsService.ts` — `getHomeSections`, `updateHomeSection`, `reorderHomeSections`, seed helper
-- `src/components/InteractiveHero.tsx`, `src/components/Announcements.tsx`, `src/components/forms/ProgramsOverview.tsx`, `src/components/YearlyCalendar.tsx`, `src/components/Testimonials.tsx` — accept optional `sectionMeta` and apply `typographyToStyle`
-- `src/components/portals/marketing/editors/HeroSlideEditor.tsx` — wrap text fields with `FieldLabel` + `TypographyControls`
-- Marketing portal shell (wherever About sections tab lives) — add "Home Page" tab wired to `HomeSectionsManager`
+- `src/components/portals/marketing/editors/HomeSectionEditor.tsx` — add `custom_cards` kind, cards repeater, columns/layout, link picker
+- `src/pages/Index.tsx` — route `custom_cards` to `CardsGridSection`
+- `src/components/portals/marketing/ContentManagement.tsx` — Show/Hide toggle button, Delete-disabled-for-builtins, tooltip copy
