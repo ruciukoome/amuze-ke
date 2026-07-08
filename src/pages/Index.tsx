@@ -216,6 +216,12 @@ const Index = () => {
             <CustomHomeSection section={s.meta} />
           </section>
         ) : null;
+      case 'custom_cards':
+        return s.meta ? (
+          <section key={s.key} aria-label={s.meta.title || 'Cards section'}>
+            <CardsGridSection section={s.meta} />
+          </section>
+        ) : null;
       default:
         return null;
     }
