@@ -93,6 +93,22 @@ const ContentManagement = () => {
       }
     }
   };
+  const handleToggleHomeVisibility = async (item: ContentItem) => {
+    const currentlyVisible = item.metadata?.visible !== false;
+    const nextMeta = { ...(item.metadata || {}), visible: !currentlyVisible };
+    // Optimistic update
+    setHomeSections(prev => prev.map(s => s.id === item.id ? { ...s, metadata: nextMeta } : s));
+    const updated = await cmsService.updateContent(item.id, { metadata: nextMeta } as any);
+    if (updated) {
+      toast({ title: currentlyVisible ? 'Section hidden' : 'Section visible' });
+      window.dispatchEvent(new CustomEvent('cms-content-updated'));
+      loadAllContent();
+    } else {
+      // Revert on failure
+      loadAllContent();
+      toast({ title: 'Failed to update visibility', variant: 'destructive' });
+    }
+  };
   const handlePublish = async (id: string) => {
     const published = await cmsService.publishContent(id);
     if (published) {
