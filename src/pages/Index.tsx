@@ -10,6 +10,7 @@ import Testimonials from '@/components/Testimonials';
 import Footer from '@/components/Footer';
 import SEOHead from '@/components/SEOHead';
 import CustomHomeSection from '@/components/home/CustomHomeSection';
+import CardsGridSection from '@/components/home/CardsGridSection';
 import { loadFromLocalStorage } from '@/services/dataService';
 import { loadEvents } from '@/services/calendarService';
 import { Button } from '@/components/ui/button';
@@ -18,7 +19,7 @@ import MaintenanceBanner from '@/components/MaintenanceBanner';
 import { cmsService, ContentItem } from '@/services/cmsService';
 import { typographyToStyle, TypographyStyle } from '@/lib/typography';
 
-type SectionKind = 'hero' | 'announcements' | 'programs' | 'calendar' | 'testimonials' | 'custom';
+type SectionKind = 'hero' | 'announcements' | 'programs' | 'calendar' | 'testimonials' | 'custom' | 'custom_cards';
 
 interface RenderedSection {
   key: string;
@@ -34,6 +35,7 @@ const DEFAULT_ORDER: Record<SectionKind, number> = {
   calendar: 4,
   testimonials: 5,
   custom: 99,
+  custom_cards: 99,
 };
 
 /**
@@ -135,7 +137,7 @@ const Index = () => {
     const customs: ContentItem[] = [];
     for (const s of homeSections) {
       const kind = (s.metadata?.section_kind || 'custom') as SectionKind;
-      if (kind === 'custom') customs.push(s);
+      if (kind === 'custom' || kind === 'custom_cards') customs.push(s);
       else byKind.set(kind, s);
     }
 
@@ -154,12 +156,15 @@ const Index = () => {
 
     const customSections: RenderedSection[] = customs
       .filter(s => s.metadata?.visible !== false)
-      .map(s => ({
-        key: `custom-${s.id}`,
-        kind: 'custom',
-        order: s.metadata?.order ?? DEFAULT_ORDER.custom,
-        meta: s,
-      }));
+      .map(s => {
+        const kind = (s.metadata?.section_kind === 'custom_cards' ? 'custom_cards' : 'custom') as SectionKind;
+        return {
+          key: `${kind}-${s.id}`,
+          kind,
+          order: s.metadata?.order ?? DEFAULT_ORDER[kind],
+          meta: s,
+        };
+      });
 
     return [...builtIns, ...customSections].sort((a, b) => a.order - b.order);
   }, [homeSections]);
@@ -209,6 +214,12 @@ const Index = () => {
         return s.meta ? (
           <section key={s.key} aria-label={s.meta.title || 'Custom section'}>
             <CustomHomeSection section={s.meta} />
+          </section>
+        ) : null;
+      case 'custom_cards':
+        return s.meta ? (
+          <section key={s.key} aria-label={s.meta.title || 'Cards section'}>
+            <CardsGridSection section={s.meta} />
           </section>
         ) : null;
       default:
