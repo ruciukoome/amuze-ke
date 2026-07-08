@@ -10,6 +10,7 @@ import Testimonials from '@/components/Testimonials';
 import Footer from '@/components/Footer';
 import SEOHead from '@/components/SEOHead';
 import CustomHomeSection from '@/components/home/CustomHomeSection';
+import CardsGridSection from '@/components/home/CardsGridSection';
 import { loadFromLocalStorage } from '@/services/dataService';
 import { loadEvents } from '@/services/calendarService';
 import { Button } from '@/components/ui/button';
