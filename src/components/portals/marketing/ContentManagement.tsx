@@ -110,6 +110,25 @@ const ContentManagement = () => {
       toast({ title: 'Failed to update visibility', variant: 'destructive' });
     }
   };
+  const handleReorderHomeSections = async (newItems: ContentItem[]) => {
+    const withOrder = newItems.map((it, idx) => ({
+      ...it,
+      metadata: { ...(it.metadata || {}), order: (idx + 1) * 10 },
+    }));
+    // Optimistic
+    setHomeSections(withOrder);
+    try {
+      await Promise.all(
+        withOrder.map(it => cmsService.updateContent(it.id, { metadata: it.metadata } as any))
+      );
+      window.dispatchEvent(new CustomEvent('cms-content-updated'));
+      toast({ title: 'Section order saved' });
+    } catch (err) {
+      console.error('Failed to reorder home sections', err);
+      toast({ title: 'Failed to save order', variant: 'destructive' });
+      loadAllContent();
+    }
+  };
   const handlePublish = async (id: string) => {
     const published = await cmsService.publishContent(id);
     if (published) {
