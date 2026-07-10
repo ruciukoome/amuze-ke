@@ -73,7 +73,7 @@ const ContentManagement = () => {
     const homeScoped = (aboutData || []).filter((r: any) => r?.metadata?.scope === 'home');
     const aboutScoped = (aboutData || []).filter((r: any) => (r?.metadata?.scope || 'about') !== 'home');
     setAboutSections(aboutScoped);
-    setHomeSections(homeScoped);
+    setHomeSections([...homeScoped].sort((a: any, b: any) => (a?.metadata?.order ?? 99) - (b?.metadata?.order ?? 99)));
     setServiceItems(serviceData);
     setCampPages(campPageData);
     setCampForms(campFormData);
