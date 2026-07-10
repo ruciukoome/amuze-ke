@@ -85,6 +85,7 @@ const COLUMNS: ColumnDef[] = [
 const DEFAULTS_AGG: ColumnKey[] = [
   'registration_number', 'created_at', 'parent_name', 'email', 'phone',
   'camp_type', 'location', 'children_count', 'children_names',
+  'children_special_needs',
   'total_amount', 'discount_amount', 'net_amount',
   'payment_status', 'payment_method', 'billing_doc_type',
 ];
@@ -92,7 +93,8 @@ const DEFAULTS_AGG: ColumnKey[] = [
 const DEFAULTS_PER_CHILD: ColumnKey[] = [
   'registration_number', 'created_at', 'parent_name', 'email', 'phone',
   'camp_type', 'location',
-  'child_name', 'child_age_range', 'child_selected_dates', 'child_selected_sessions', 'child_price',
+  'child_name', 'child_age_range', 'child_special_needs',
+  'child_selected_dates', 'child_selected_sessions', 'child_price',
   'total_amount', 'payment_status',
 ];
 
