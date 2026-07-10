@@ -644,6 +644,12 @@ export const AllRegistrationsTab: React.FC = () => {
           onUpdate={loadRegistrations}
         />
       )}
+
+      <CustomExportDialog
+        open={customExportOpen}
+        onOpenChange={setCustomExportOpen}
+        registrations={selectedIds.size > 0 ? getSelectedRegistrations() : registrations}
+      />
     </>
   );
 };
