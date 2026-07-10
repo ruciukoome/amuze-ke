@@ -320,7 +320,7 @@ const ContentManagement = () => {
                 Add Section
               </Button>
             </CardHeader>
-            <CardContent>{renderContentList(homeSections, 'home-section')}</CardContent>
+            <CardContent>{renderHomeSectionsList()}</CardContent>
           </Card>
         </TabsContent>
 
