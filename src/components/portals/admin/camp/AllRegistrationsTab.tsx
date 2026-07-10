@@ -54,6 +54,7 @@ export const AllRegistrationsTab: React.FC = () => {
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [minAmount, setMinAmount] = useState<string>('');
   const [maxAmount, setMaxAmount] = useState<string>('');
+  const [customExportOpen, setCustomExportOpen] = useState(false);
 
   const loadRegistrations = async () => {
     try {
