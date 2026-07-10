@@ -11,8 +11,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { 
   Search, Eye, Download, FileSpreadsheet, FileText, QrCode, 
   Mail, CheckCircle, XCircle, Trash2, Calendar as CalendarIcon,
-  Filter, X
+  Filter, X, Settings2
 } from 'lucide-react';
+import { CustomExportDialog } from './CustomExportDialog';
 import { campRegistrationService } from '@/services/campRegistrationService';
 import { CampRegistration } from '@/types/campRegistration';
 import { toast } from 'sonner';
