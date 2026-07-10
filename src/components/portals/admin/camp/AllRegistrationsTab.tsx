@@ -326,6 +326,11 @@ export const AllRegistrationsTab: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <CardTitle className="text-lg sm:text-xl">All Registrations ({registrations.length})</CardTitle>
             <div className="flex flex-wrap gap-2">
+              <Button variant="default" size="sm" onClick={() => setCustomExportOpen(true)} className="text-xs sm:text-sm">
+                <Settings2 className="h-3 w-3 sm:h-4 sm:w-4 sm:mr-2" />
+                <span className="hidden sm:inline">Custom Export</span>
+                <span className="sm:hidden">Export</span>
+              </Button>
               <Button variant="outline" size="sm" onClick={handleExportCSV} className="text-xs sm:text-sm">
                 <FileSpreadsheet className="h-3 w-3 sm:h-4 sm:w-4 sm:mr-2" />
                 <span className="hidden sm:inline">CSV</span>
