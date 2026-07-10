@@ -36,6 +36,7 @@ import MediaLibrary from './MediaLibrary';
 import { BlogPostEditor } from './editors/BlogPostEditor';
 import HomeSectionEditor from './editors/HomeSectionEditor';
 import LivePreviewPanel from './LivePreviewPanel';
+import SortableHomeSections from './SortableHomeSections';
 type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | 'about' | 'service' | 'camp-page' | 'camp-form' | 'little-forest' | 'program-form' | 'activity-detail' | 'legal-terms' | 'legal-privacy' | 'parties-page' | 'team-building-page' | 'experience-page' | 'school-adventures-page' | 'homeschooling-page' | 'kenyan-experiences-page' | 'blog-post' | 'home-section' | null;
 const ContentManagement = () => {
   const isMobile = useIsMobile();
@@ -72,7 +73,7 @@ const ContentManagement = () => {
     const homeScoped = (aboutData || []).filter((r: any) => r?.metadata?.scope === 'home');
     const aboutScoped = (aboutData || []).filter((r: any) => (r?.metadata?.scope || 'about') !== 'home');
     setAboutSections(aboutScoped);
-    setHomeSections(homeScoped);
+    setHomeSections([...homeScoped].sort((a: any, b: any) => (a?.metadata?.order ?? 99) - (b?.metadata?.order ?? 99)));
     setServiceItems(serviceData);
     setCampPages(campPageData);
     setCampForms(campFormData);
@@ -109,6 +110,25 @@ const ContentManagement = () => {
       toast({ title: 'Failed to update visibility', variant: 'destructive' });
     }
   };
+  const handleReorderHomeSections = async (newItems: ContentItem[]) => {
+    const withOrder = newItems.map((it, idx) => ({
+      ...it,
+      metadata: { ...(it.metadata || {}), order: (idx + 1) * 10 },
+    }));
+    // Optimistic
+    setHomeSections(withOrder);
+    try {
+      await Promise.all(
+        withOrder.map(it => cmsService.updateContent(it.id, { metadata: it.metadata } as any))
+      );
+      window.dispatchEvent(new CustomEvent('cms-content-updated'));
+      toast({ title: 'Section order saved' });
+    } catch (err) {
+      console.error('Failed to reorder home sections', err);
+      toast({ title: 'Failed to save order', variant: 'destructive' });
+      loadAllContent();
+    }
+  };
   const handlePublish = async (id: string) => {
     const published = await cmsService.publishContent(id);
     if (published) {
@@ -137,79 +157,96 @@ const ContentManagement = () => {
     if (status === 'draft') return <Badge className="bg-yellow-100 text-yellow-800">Draft</Badge>;
     return <Badge className="bg-gray-100 text-gray-800">{status}</Badge>;
   };
+  const renderItemRow = (item: ContentItem, type: EditorType) => (
+    <div className="border rounded-lg p-4 hover:bg-muted/50 transition-colors">
+      <div className="flex justify-between items-start">
+        <div className="flex-1">
+          <h4 className="font-medium">{item.title}</h4>
+          <p className="text-sm text-muted-foreground mb-2">{item.slug}</p>
+          <div className="flex gap-2 items-center flex-wrap">
+            {getStatusBadge(item.status)}
+            {item.metadata?.order && <span className="text-xs text-muted-foreground">Order: {item.metadata.order}</span>}
+            {(item.content_type === 'program' || item.metadata?.scope === 'home') && item.metadata?.visible === false && <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
+                <EyeOff className="h-3 w-3 mr-1" />
+                Hidden
+              </Badge>}
+            {(item.content_type === 'program' || item.metadata?.scope === 'home') && item.metadata?.visible !== false && <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                <Eye className="h-3 w-3 mr-1" />
+                Visible
+              </Badge>}
+            {item.metadata?.scope === 'home' && item.metadata?.section_kind && (
+              <Badge variant="secondary" className="text-xs">{item.metadata.section_kind}</Badge>
+            )}
+          </div>
+        </div>
+        <div className="flex gap-2">
+          {item.status === 'draft' && <Button variant="outline" size="sm" onClick={() => handlePublish(item.id)}>
+              <CheckCircle className="h-4 w-4 mr-1" />
+              Publish
+            </Button>}
+          {item.metadata?.scope === 'home' && (() => {
+            const kind = item.metadata?.section_kind;
+            const isCustomHome = kind === 'custom' || kind === 'custom_cards';
+            const isVisible = item.metadata?.visible !== false;
+            return (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  title={isVisible ? 'Hide from homepage' : 'Show on homepage'}
+                  onClick={() => handleToggleHomeVisibility(item)}
+                >
+                  {isVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => openEditor(type, item)}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!isCustomHome}
+                  title={isCustomHome ? 'Delete section' : 'Built-in sections can only be hidden, not deleted.'}
+                  onClick={() => handleDelete(item.id)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </>
+            );
+          })()}
+          {item.metadata?.scope !== 'home' && (
+            <>
+              <Button variant="outline" size="sm" onClick={() => openEditor(type, item)}>
+                <Edit className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => handleDelete(item.id)}>
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
   const renderContentList = (items: ContentItem[], type: EditorType) => {
     if (isLoading) return <div className="text-center py-8">Loading...</div>;
     if (items.length === 0) return <div className="text-center py-8 text-muted-foreground">No items yet. Create your first one!</div>;
     return <div className="space-y-3">
-        {items.map(item => <div key={item.id} className="border rounded-lg p-4 hover:bg-muted/50 transition-colors">
-            <div className="flex justify-between items-start">
-              <div className="flex-1">
-                <h4 className="font-medium">{item.title}</h4>
-                <p className="text-sm text-muted-foreground mb-2">{item.slug}</p>
-                <div className="flex gap-2 items-center flex-wrap">
-                  {getStatusBadge(item.status)}
-                  {item.metadata?.order && <span className="text-xs text-muted-foreground">Order: {item.metadata.order}</span>}
-                  {(item.content_type === 'program' || item.metadata?.scope === 'home') && item.metadata?.visible === false && <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
-                      <EyeOff className="h-3 w-3 mr-1" />
-                      Hidden
-                    </Badge>}
-                  {(item.content_type === 'program' || item.metadata?.scope === 'home') && item.metadata?.visible !== false && <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-                      <Eye className="h-3 w-3 mr-1" />
-                      Visible
-                    </Badge>}
-                  {item.metadata?.scope === 'home' && item.metadata?.section_kind && (
-                    <Badge variant="secondary" className="text-xs">{item.metadata.section_kind}</Badge>
-                  )}
-                </div>
-              </div>
-              <div className="flex gap-2">
-                {item.status === 'draft' && <Button variant="outline" size="sm" onClick={() => handlePublish(item.id)}>
-                    <CheckCircle className="h-4 w-4 mr-1" />
-                    Publish
-                  </Button>}
-                {item.metadata?.scope === 'home' && (() => {
-                  const kind = item.metadata?.section_kind;
-                  const isCustomHome = kind === 'custom' || kind === 'custom_cards';
-                  const isVisible = item.metadata?.visible !== false;
-                  return (
-                    <>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        title={isVisible ? 'Hide from homepage' : 'Show on homepage'}
-                        onClick={() => handleToggleHomeVisibility(item)}
-                      >
-                        {isVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={() => openEditor(type, item)}>
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={!isCustomHome}
-                        title={isCustomHome ? 'Delete section' : 'Built-in sections can only be hidden, not deleted.'}
-                        onClick={() => handleDelete(item.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </>
-                  );
-                })()}
-                {item.metadata?.scope !== 'home' && (
-                  <>
-                    <Button variant="outline" size="sm" onClick={() => openEditor(type, item)}>
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={() => handleDelete(item.id)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>)}
+        {items.map(item => <div key={item.id}>{renderItemRow(item, type)}</div>)}
       </div>;
+  };
+  const renderHomeSectionsList = () => {
+    if (isLoading) return <div className="text-center py-8">Loading...</div>;
+    if (homeSections.length === 0) return <div className="text-center py-8 text-muted-foreground">No items yet. Create your first one!</div>;
+    return (
+      <div className="space-y-3">
+        <p className="text-xs text-muted-foreground">Drag the handle on the left of any section to reorder how it appears on the homepage. Order is saved automatically.</p>
+        <SortableHomeSections
+          items={homeSections}
+          renderItem={(item) => renderItemRow(item, 'home-section')}
+          onReorder={handleReorderHomeSections}
+        />
+      </div>
+    );
   };
   return <div className="space-y-6">
       <div>
@@ -283,7 +320,7 @@ const ContentManagement = () => {
                 Add Section
               </Button>
             </CardHeader>
-            <CardContent>{renderContentList(homeSections, 'home-section')}</CardContent>
+            <CardContent>{renderHomeSectionsList()}</CardContent>
           </Card>
         </TabsContent>
 
