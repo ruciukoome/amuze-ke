@@ -379,12 +379,13 @@ export const AttendanceMarkingTab: React.FC = () => {
           item.registration.payment_status,
           status,
           att?.check_in_time ? new Date(att.check_in_time).toLocaleTimeString() : '',
-          att?.check_out_time ? new Date(att.check_out_time).toLocaleTimeString() : ''
+          att?.check_out_time ? new Date(att.check_out_time).toLocaleTimeString() : '',
+          item.child.specialNeeds || ''
         ];
       });
 
       autoTable(doc, {
-        head: [['Reg #', 'Camp', 'Parent', 'Phone', 'Child', 'Age', 'Session', 'Payment', 'Status', 'In', 'Out']],
+        head: [['Reg #', 'Camp', 'Parent', 'Phone', 'Child', 'Age', 'Session', 'Payment', 'Status', 'In', 'Out', 'Special Needs']],
         body: tableData,
         startY: 34,
         styles: { fontSize: 8 },
