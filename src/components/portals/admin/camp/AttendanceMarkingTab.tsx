@@ -316,7 +316,7 @@ export const AttendanceMarkingTab: React.FC = () => {
       toast.error('No data to export');
       return;
     }
-    const headers = ['Reg #', 'Camp Type', 'Parent Name', 'Phone', 'Child Name', 'Age', 'Session', 'Payment', 'Status', 'Check-In Time', 'Check-Out Time'];
+    const headers = ['Reg #', 'Camp Type', 'Parent Name', 'Phone', 'Child Name', 'Age', 'Session', 'Payment', 'Status', 'Check-In Time', 'Check-Out Time', 'Special Needs/Medical Info'];
     const rows = items.map(item => {
       const key = `${item.registration.id}-${item.child.childName}-${selectedDate}`;
       const att = attendanceStatus[key];
@@ -332,7 +332,8 @@ export const AttendanceMarkingTab: React.FC = () => {
         item.registration.payment_status,
         status,
         att?.check_in_time ? new Date(att.check_in_time).toLocaleTimeString() : '',
-        att?.check_out_time ? new Date(att.check_out_time).toLocaleTimeString() : ''
+        att?.check_out_time ? new Date(att.check_out_time).toLocaleTimeString() : '',
+        item.child.specialNeeds || ''
       ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
     });
 
@@ -378,12 +379,13 @@ export const AttendanceMarkingTab: React.FC = () => {
           item.registration.payment_status,
           status,
           att?.check_in_time ? new Date(att.check_in_time).toLocaleTimeString() : '',
-          att?.check_out_time ? new Date(att.check_out_time).toLocaleTimeString() : ''
+          att?.check_out_time ? new Date(att.check_out_time).toLocaleTimeString() : '',
+          item.child.specialNeeds || ''
         ];
       });
 
       autoTable(doc, {
-        head: [['Reg #', 'Camp', 'Parent', 'Phone', 'Child', 'Age', 'Session', 'Payment', 'Status', 'In', 'Out']],
+        head: [['Reg #', 'Camp', 'Parent', 'Phone', 'Child', 'Age', 'Session', 'Payment', 'Status', 'In', 'Out', 'Special Needs']],
         body: tableData,
         startY: 34,
         styles: { fontSize: 8 },
