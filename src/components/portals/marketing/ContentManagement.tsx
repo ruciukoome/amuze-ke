@@ -40,6 +40,15 @@ import SortableHomeSections from './SortableHomeSections';
 type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | 'about' | 'service' | 'camp-page' | 'camp-form' | 'little-forest' | 'program-form' | 'activity-detail' | 'legal-terms' | 'legal-privacy' | 'parties-page' | 'team-building-page' | 'experience-page' | 'school-adventures-page' | 'homeschooling-page' | 'kenyan-experiences-page' | 'blog-post' | 'home-section' | null;
 const ContentManagement = () => {
   const isMobile = useIsMobile();
+  const [isTabletOrSmaller, setIsTabletOrSmaller] = React.useState<boolean>(
+    typeof window !== 'undefined' ? window.innerWidth < 1024 : false
+  );
+  React.useEffect(() => {
+    const onResize = () => setIsTabletOrSmaller(window.innerWidth < 1024);
+    window.addEventListener('resize', onResize);
+    onResize();
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const [activeTab, setActiveTab] = useState('hero');
   const [heroSlides, setHeroSlides] = useState<ContentItem[]>([]);
   const [programs, setPrograms] = useState<ContentItem[]>([]);
