@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect, ReactNode, useCallback 
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { clientProfileService, ClientProfile } from '@/services/clientProfileService';
+import { getPublicBase } from '@/lib/publicUrl';
 
 interface ClientAuthContextType {
   user: User | null;
