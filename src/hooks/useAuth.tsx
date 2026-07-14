@@ -4,6 +4,7 @@ import { Session } from '@supabase/supabase-js';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import { auditLogService } from '@/services/auditLogService';
+import { getPublicBase } from '@/lib/publicUrl';
 
 interface AuthContextType {
   user: any | null;
