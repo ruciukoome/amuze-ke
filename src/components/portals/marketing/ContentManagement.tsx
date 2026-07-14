@@ -40,6 +40,15 @@ import SortableHomeSections from './SortableHomeSections';
 type EditorType = 'hero' | 'program' | 'announcement' | 'testimonial' | 'team' | 'settings' | 'about' | 'service' | 'camp-page' | 'camp-form' | 'little-forest' | 'program-form' | 'activity-detail' | 'legal-terms' | 'legal-privacy' | 'parties-page' | 'team-building-page' | 'experience-page' | 'school-adventures-page' | 'homeschooling-page' | 'kenyan-experiences-page' | 'blog-post' | 'home-section' | null;
 const ContentManagement = () => {
   const isMobile = useIsMobile();
+  const [isTabletOrSmaller, setIsTabletOrSmaller] = React.useState<boolean>(
+    typeof window !== 'undefined' ? window.innerWidth < 1024 : false
+  );
+  React.useEffect(() => {
+    const onResize = () => setIsTabletOrSmaller(window.innerWidth < 1024);
+    window.addEventListener('resize', onResize);
+    onResize();
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const [activeTab, setActiveTab] = useState('hero');
   const [heroSlides, setHeroSlides] = useState<ContentItem[]>([]);
   const [programs, setPrograms] = useState<ContentItem[]>([]);
@@ -257,7 +266,7 @@ const ContentManagement = () => {
       <SeedCMSButton />
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        {isMobile ? <Select value={activeTab} onValueChange={setActiveTab}>
+        {isTabletOrSmaller ? <Select value={activeTab} onValueChange={setActiveTab}>
             <SelectTrigger className="w-full">
               <SelectValue placeholder="Select content type" />
             </SelectTrigger>
@@ -282,26 +291,26 @@ const ContentManagement = () => {
               <SelectItem value="legal">Legal Pages</SelectItem>
               <SelectItem value="settings">Settings</SelectItem>
             </SelectContent>
-          </Select> : <TabsList className="grid grid-cols-7 lg:grid-cols-[repeat(15,minmax(0,1fr))] gap-1 overflow-x-auto">
-            <TabsTrigger value="home">Home</TabsTrigger>
-            <TabsTrigger value="hero">Hero</TabsTrigger>
-            <TabsTrigger value="blog">Blog</TabsTrigger>
-            <TabsTrigger value="activity-details">Activities</TabsTrigger>
-            <TabsTrigger value="services">Services</TabsTrigger>
-            <TabsTrigger value="about">About</TabsTrigger>
-            <TabsTrigger value="testimonials">Testimonials</TabsTrigger>
-            <TabsTrigger value="team">Team</TabsTrigger>
-            <TabsTrigger value="programs">Programs</TabsTrigger>
-            <TabsTrigger value="program-forms">Forms</TabsTrigger>
-            <TabsTrigger value="gallery">Gallery</TabsTrigger>
-            <TabsTrigger value="announcements">Announcements</TabsTrigger>
-            <TabsTrigger value="calendar">Calendar</TabsTrigger>
-            <TabsTrigger value="navigation">Navigation</TabsTrigger>
-            <TabsTrigger value="camps">Camps</TabsTrigger>
-            <TabsTrigger value="experiences">Experiences</TabsTrigger>
-            <TabsTrigger value="media">Media</TabsTrigger>
-            <TabsTrigger value="legal">Legal</TabsTrigger>
-            <TabsTrigger value="settings">Settings</TabsTrigger>
+          </Select> : <TabsList className="flex flex-wrap justify-start h-auto gap-1 p-1 w-full">
+            <TabsTrigger value="home" className="flex-grow-0 px-3 py-1.5 text-sm">Home</TabsTrigger>
+            <TabsTrigger value="hero" className="flex-grow-0 px-3 py-1.5 text-sm">Hero</TabsTrigger>
+            <TabsTrigger value="blog" className="flex-grow-0 px-3 py-1.5 text-sm">Blog</TabsTrigger>
+            <TabsTrigger value="activity-details" className="flex-grow-0 px-3 py-1.5 text-sm">Activities</TabsTrigger>
+            <TabsTrigger value="services" className="flex-grow-0 px-3 py-1.5 text-sm">Services</TabsTrigger>
+            <TabsTrigger value="about" className="flex-grow-0 px-3 py-1.5 text-sm">About</TabsTrigger>
+            <TabsTrigger value="testimonials" className="flex-grow-0 px-3 py-1.5 text-sm">Testimonials</TabsTrigger>
+            <TabsTrigger value="team" className="flex-grow-0 px-3 py-1.5 text-sm">Team</TabsTrigger>
+            <TabsTrigger value="programs" className="flex-grow-0 px-3 py-1.5 text-sm">Programs</TabsTrigger>
+            <TabsTrigger value="program-forms" className="flex-grow-0 px-3 py-1.5 text-sm">Forms</TabsTrigger>
+            <TabsTrigger value="gallery" className="flex-grow-0 px-3 py-1.5 text-sm">Gallery</TabsTrigger>
+            <TabsTrigger value="announcements" className="flex-grow-0 px-3 py-1.5 text-sm">Announcements</TabsTrigger>
+            <TabsTrigger value="calendar" className="flex-grow-0 px-3 py-1.5 text-sm">Calendar</TabsTrigger>
+            <TabsTrigger value="navigation" className="flex-grow-0 px-3 py-1.5 text-sm">Navigation</TabsTrigger>
+            <TabsTrigger value="camps" className="flex-grow-0 px-3 py-1.5 text-sm">Camps</TabsTrigger>
+            <TabsTrigger value="experiences" className="flex-grow-0 px-3 py-1.5 text-sm">Experiences</TabsTrigger>
+            <TabsTrigger value="media" className="flex-grow-0 px-3 py-1.5 text-sm">Media</TabsTrigger>
+            <TabsTrigger value="legal" className="flex-grow-0 px-3 py-1.5 text-sm">Legal</TabsTrigger>
+            <TabsTrigger value="settings" className="flex-grow-0 px-3 py-1.5 text-sm">Settings</TabsTrigger>
           </TabsList>}
 
         <TabsContent value="home" className="space-y-4">
