@@ -130,11 +130,10 @@ const LivePreviewPanel: React.FC<Props> = ({
             size="sm"
             variant="outline"
             onClick={() => {
-              const host = window.location.hostname;
-              const isLovableHost = host.endsWith('lovable.app') || host.endsWith('lovable.dev') || host === 'localhost';
-              const base = isLovableHost ? 'https://amusekenya.co.ke' : `${window.location.protocol}//${host}`;
-              const url = `${base}${path.startsWith('/') ? path : `/${path}`}`;
-              window.open(url, '_blank', 'noopener,noreferrer');
+              // Lazy import to keep this file dependency-light
+              import('@/lib/publicUrl').then(({ publicUrl }) => {
+                window.open(publicUrl(path), '_blank', 'noopener,noreferrer');
+              });
             }}
           >
             <ExternalLink className="h-4 w-4 mr-1" /> Open
