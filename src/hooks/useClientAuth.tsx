@@ -108,7 +108,7 @@ export const ClientAuthProvider = ({ children }: { children: ReactNode }) => {
       email,
       password,
       options: {
-        emailRedirectTo: window.location.origin + window.location.pathname,
+        emailRedirectTo: getPublicBase() + window.location.pathname,
         // account_type=client keeps public-site signups out of the staff approval queue
         data: { full_name: fullName, name: fullName, account_type: 'client' },
       },
