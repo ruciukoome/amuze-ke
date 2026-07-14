@@ -129,7 +129,13 @@ const LivePreviewPanel: React.FC<Props> = ({
             type="button"
             size="sm"
             variant="outline"
-            onClick={() => window.open(path, '_blank', 'noopener,noreferrer')}
+            onClick={() => {
+              const host = window.location.hostname;
+              const isLovableHost = host.endsWith('lovable.app') || host.endsWith('lovable.dev') || host === 'localhost';
+              const base = isLovableHost ? 'https://amusekenya.co.ke' : `${window.location.protocol}//${host}`;
+              const url = `${base}${path.startsWith('/') ? path : `/${path}`}`;
+              window.open(url, '_blank', 'noopener,noreferrer');
+            }}
           >
             <ExternalLink className="h-4 w-4 mr-1" /> Open
           </Button>
