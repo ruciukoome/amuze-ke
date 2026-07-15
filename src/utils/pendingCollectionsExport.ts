@@ -3,6 +3,7 @@ import autoTable from 'jspdf-autotable';
 import { saveAs } from 'file-saver';
 import { AccountsActionItem } from '@/services/accountsActionService';
 import { supabase } from '@/integrations/supabase/client';
+import { displayLocation } from '@/lib/locationDisplay';
 
 /**
  * Fetch participation dates per registration_id from camp_attendance.
