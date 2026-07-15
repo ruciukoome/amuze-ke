@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import { useSupabaseAuth } from '@/hooks/useSupabaseAuth';
 import { formatDistanceToNow } from 'date-fns';
 import { downloadPendingInvoicePDF, downloadFamilyInvoicePDF, exportPendingCollectionsCSV } from '@/utils/pendingCollectionsExport';
+import { displayLocation } from '@/lib/locationDisplay';
 
 // Helper to get a stable parent key from an action item
 const getParentKey = (item: AccountsActionItem) =>
