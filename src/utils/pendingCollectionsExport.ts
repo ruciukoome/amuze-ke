@@ -46,7 +46,7 @@ const COMPANY = {
   name: 'Amuse Bush Camp Kenya',
   email: 'accounts@amusekenya.co.ke',
   phone: '+254 700 000 000',
-  address: 'Kurura Gate F, Karura Forest, Nairobi',
+  address: 'Karura Gate F, Karura Forest, Nairobi',
 };
 
 /**
