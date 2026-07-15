@@ -407,9 +407,10 @@ export const QuickGroundRegistration: React.FC<QuickGroundRegistrationProps> = (
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               {LOCATIONS.map(loc => (
-                <SelectItem key={loc} value={loc}>{loc}</SelectItem>
+                <SelectItem key={loc} value={loc}>{displayLocation(loc)}</SelectItem>
               ))}
             </SelectContent>
+
           </Select>
         </div>
         <div>
