@@ -95,7 +95,7 @@ export function downloadPendingInvoicePDF(item: AccountsActionItem) {
     body: [[
       item.child_name || '',
       item.camp_type || '',
-      (item as any).location || '',
+      displayLocation((item as any).location || ''),
       (item.amount_due || 0).toLocaleString(),
       (item.amount_paid || 0).toLocaleString(),
       balance.toLocaleString(),
