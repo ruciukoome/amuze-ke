@@ -18,6 +18,7 @@ import { campRegistrationService } from '@/services/campRegistrationService';
 import { CampRegistration } from '@/types/campRegistration';
 import { toast } from 'sonner';
 import { RegistrationDetailsDialog } from './RegistrationDetailsDialog';
+import { displayLocation } from '@/lib/locationDisplay';
 import { exportService } from '@/services/exportService';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
