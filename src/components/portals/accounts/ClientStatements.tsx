@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { displayLocation } from '@/lib/locationDisplay';
 
 // Helper to work with untyped table
 const fromTable = (tableName: string) => supabase.from(tableName as any);
@@ -81,7 +82,7 @@ const buildStatementLines = (client: ClientSummary): StatementLine[] => {
       // Charge line — only the first attendance per registration+child carries a charge
       lines.push({
         date: record.check_in_time,
-        description: `${record.child_name} — ${record.camp_type || 'Camp'} at ${record.location || 'N/A'}`,
+        description: `${record.child_name} — ${record.camp_type || 'Camp'} at ${displayLocation(record.location || '') || 'N/A'}`,
         charges: record.amount_due,
         payments: 0,
         balance: 0,

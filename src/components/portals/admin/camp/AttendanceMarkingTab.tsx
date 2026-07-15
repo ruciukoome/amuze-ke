@@ -27,6 +27,7 @@ import { useSupabaseAuth } from '@/hooks/useSupabaseAuth';
 import { QRScannerDialog } from '@/components/attendance/QRScannerDialog';
 import { format, parseISO } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
+import { displayLocation } from '@/lib/locationDisplay';
 
 interface ExpectedChild {
   registration: CampRegistration;
@@ -498,7 +499,7 @@ export const AttendanceMarkingTab: React.FC = () => {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <span className="text-xs text-muted-foreground">{item.registration.location || 'Kurura Gate F'}</span>
+                        <span className="text-xs text-muted-foreground">{displayLocation(item.registration.location || 'Kurura Gate F')}</span>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1 text-xs">
@@ -666,7 +667,7 @@ export const AttendanceMarkingTab: React.FC = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Locations</SelectItem>
-                <SelectItem value="Kurura Gate F">Kurura Gate F</SelectItem>
+                <SelectItem value="Kurura Gate F">Karura Gate F</SelectItem>
                 <SelectItem value="Ngong Sanctuary">Ngong Sanctuary</SelectItem>
               </SelectContent>
             </Select>

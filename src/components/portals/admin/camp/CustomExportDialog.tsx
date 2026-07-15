@@ -8,6 +8,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { CampRegistration } from '@/types/campRegistration';
 import { saveAs } from 'file-saver';
+import { displayLocation } from '@/lib/locationDisplay';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { format } from 'date-fns';
@@ -114,7 +115,7 @@ const val = (reg: CampRegistration, key: ColumnKey, child?: any): string => {
     case 'status': return reg.status || '';
     case 'registration_type': return reg.registration_type || '';
     case 'camp_type': return reg.camp_type || '';
-    case 'location': return reg.location || 'Kurura Gate F';
+    case 'location': return displayLocation(reg.location || 'Kurura Gate F');
     case 'consent_given': return reg.consent_given ? 'Yes' : 'No';
     case 'admin_notes': return reg.admin_notes || '';
     case 'qr_code_data': return reg.qr_code_data || '';

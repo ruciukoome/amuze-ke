@@ -18,6 +18,7 @@ import { campRegistrationService } from '@/services/campRegistrationService';
 import { CampRegistration } from '@/types/campRegistration';
 import { toast } from 'sonner';
 import { RegistrationDetailsDialog } from './RegistrationDetailsDialog';
+import { displayLocation } from '@/lib/locationDisplay';
 import { exportService } from '@/services/exportService';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -409,8 +410,9 @@ export const AllRegistrationsTab: React.FC = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Locations</SelectItem>
-                  <SelectItem value="Kurura Gate F">Kurura Gate F</SelectItem>
+                  <SelectItem value="Kurura Gate F">Karura Gate F</SelectItem>
                   <SelectItem value="Ngong Sanctuary">Ngong Sanctuary</SelectItem>
+
                 </SelectContent>
               </Select>
               <Button
@@ -591,7 +593,7 @@ export const AllRegistrationsTab: React.FC = () => {
                       <TableCell className="font-mono text-xs sm:text-sm">{reg.registration_number?.slice(-8)}</TableCell>
                       <TableCell className="text-xs sm:text-sm max-w-[100px] truncate">{reg.parent_name}</TableCell>
                       <TableCell className="capitalize text-xs sm:text-sm hidden md:table-cell">{reg.camp_type.replace('-', ' ')}</TableCell>
-                      <TableCell className="text-xs sm:text-sm hidden lg:table-cell">{reg.location || 'Kurura Gate F'}</TableCell>
+                      <TableCell className="text-xs sm:text-sm hidden lg:table-cell">{displayLocation(reg.location || 'Kurura Gate F')}</TableCell>
                       <TableCell className="text-xs sm:text-sm">{reg.children.length}</TableCell>
                       <TableCell className="text-xs sm:text-sm">
                         KES {Math.max(0, (reg.total_amount || 0) - (Number((reg as any).discount_amount) || 0)).toFixed(0)}
