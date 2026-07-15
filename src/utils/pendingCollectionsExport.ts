@@ -229,7 +229,7 @@ export async function downloadFamilyInvoicePDF(items: AccountsActionItem[]) {
     body: items.map(i => [
       i.child_name || '',
       i.camp_type || '',
-      (i as any).location || '',
+      displayLocation((i as any).location || ''),
       formatDateList(datesByReg[i.registration_id] || []),
       (i.amount_due || 0).toLocaleString(),
       (i.amount_paid || 0).toLocaleString(),
