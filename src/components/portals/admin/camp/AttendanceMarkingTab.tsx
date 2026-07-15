@@ -667,7 +667,7 @@ export const AttendanceMarkingTab: React.FC = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Locations</SelectItem>
-                <SelectItem value="Kurura Gate F">Kurura Gate F</SelectItem>
+                <SelectItem value="Kurura Gate F">Karura Gate F</SelectItem>
                 <SelectItem value="Ngong Sanctuary">Ngong Sanctuary</SelectItem>
               </SelectContent>
             </Select>
