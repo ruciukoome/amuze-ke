@@ -33,9 +33,10 @@ export const LocationSelector: React.FC<LocationSelectorProps> = ({
         <SelectContent>
           {locations.map((loc) => (
             <SelectItem key={loc} value={loc}>
-              {loc}
+              {displayLocation(loc)}
             </SelectItem>
           ))}
+
         </SelectContent>
       </Select>
     </div>
