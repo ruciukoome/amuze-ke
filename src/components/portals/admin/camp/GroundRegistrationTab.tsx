@@ -650,7 +650,7 @@ export const GroundRegistrationTab: React.FC = () => {
                     <SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger>
                     <SelectContent>
                       {LOCATIONS.map(loc => (
-                        <SelectItem key={loc} value={loc}>{loc}</SelectItem>
+                        <SelectItem key={loc} value={loc}>{displayLocation(loc)}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
