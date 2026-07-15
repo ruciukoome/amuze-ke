@@ -499,7 +499,7 @@ export const AttendanceMarkingTab: React.FC = () => {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <span className="text-xs text-muted-foreground">{item.registration.location || 'Kurura Gate F'}</span>
+                        <span className="text-xs text-muted-foreground">{displayLocation(item.registration.location || 'Kurura Gate F')}</span>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1 text-xs">
