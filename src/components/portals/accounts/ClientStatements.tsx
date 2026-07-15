@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { displayLocation } from '@/lib/locationDisplay';
 
 // Helper to work with untyped table
 const fromTable = (tableName: string) => supabase.from(tableName as any);
