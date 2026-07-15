@@ -593,7 +593,7 @@ export const AllRegistrationsTab: React.FC = () => {
                       <TableCell className="font-mono text-xs sm:text-sm">{reg.registration_number?.slice(-8)}</TableCell>
                       <TableCell className="text-xs sm:text-sm max-w-[100px] truncate">{reg.parent_name}</TableCell>
                       <TableCell className="capitalize text-xs sm:text-sm hidden md:table-cell">{reg.camp_type.replace('-', ' ')}</TableCell>
-                      <TableCell className="text-xs sm:text-sm hidden lg:table-cell">{reg.location || 'Kurura Gate F'}</TableCell>
+                      <TableCell className="text-xs sm:text-sm hidden lg:table-cell">{displayLocation(reg.location || 'Kurura Gate F')}</TableCell>
                       <TableCell className="text-xs sm:text-sm">{reg.children.length}</TableCell>
                       <TableCell className="text-xs sm:text-sm">
                         KES {Math.max(0, (reg.total_amount || 0) - (Number((reg as any).discount_amount) || 0)).toFixed(0)}
