@@ -305,7 +305,7 @@ export function exportPendingCollectionsCSV(items: AccountsActionItem[], filenam
     i.email || '',
     i.phone || '',
     i.camp_type || '',
-    (i as any).location || '',
+    displayLocation((i as any).location || ''),
     i.amount_due ?? 0,
     i.amount_paid ?? 0,
     (i.amount_due || 0) - (i.amount_paid || 0),
