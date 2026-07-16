@@ -338,94 +338,85 @@ const Navbar = () => {
         </div>
 
         <div className={cn("lg:hidden absolute left-0 right-0 top-full px-4 py-2 transition-all duration-300 ease-in-out transform origin-top", mobileMenuOpen ? "opacity-100 scale-y-100" : "opacity-0 scale-y-0 pointer-events-none", "bg-white shadow-lg mt-2 rounded-lg")}>
-          <ul className="py-2 space-y-1">
-            {settingsLoaded && navSettings.home !== false && <li>
-                <Link to="/" className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md" onClick={() => setMobileMenuOpen(false)}>
-                  Home
-                </Link>
-              </li>}
-            {settingsLoaded && navSettings.announcements !== false && <li>
-                <Link to="/announcements" className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md" onClick={() => setMobileMenuOpen(false)}>
-                  Announcements
-                </Link>
-              </li>}
-            {/* About link (mobile) */}
-            {settingsLoaded && navSettings.about !== false && <li>
-                <Link to="/about" className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md" onClick={() => setMobileMenuOpen(false)}>
-                  About Us
-                </Link>
-              </li>}
+          {(() => {
+            const mobileLink = "block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md";
+            const closeMenu = () => setMobileMenuOpen(false);
 
-            {/* Camps Submenu */}
-            {settingsLoaded && navSettings.camps !== false && <li>
-                <button onClick={() => toggleMobileSection("camps")} className="w-full flex items-center justify-between py-2 px-4 font-medium text-gray-800 hover:bg-gray-50 rounded-md">
-                  <span>Camps</span>
-                  <ChevronDown size={16} className={cn("transition-transform duration-200", mobileExpandedSection === "camps" && "rotate-180")} />
-                </button>
-                <div className={cn("overflow-hidden transition-all duration-200", mobileExpandedSection === "camps" ? "max-h-[600px] opacity-100" : "max-h-0 opacity-0")}>
-                  {Object.entries(programDropdowns.camps).map(([category, items]) => <div key={category} className="ml-4 mb-2">
-                      <div className="px-4 py-1 text-xs font-semibold text-gray-500 uppercase">{category}</div>
-                      {items.map(item => <Link key={item.path} to={item.path} className="block py-2 px-8 text-sm text-gray-700 hover:text-forest-600 hover:bg-gray-50 rounded-md" onClick={() => setMobileMenuOpen(false)}>
-                          {item.name}
-                        </Link>)}
-                    </div>)}
-                </div>
-              </li>}
-
-            {/* Experiences */}
-            {settingsLoaded && navSettings.experiences !== false && <li>
-                <Link to="/experiences/kenyan-experiences" className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md" onClick={() => setMobileMenuOpen(false)}>
-                  Experiences
-                </Link>
-              </li>}
-
-            {/* Schools Submenu */}
-            {settingsLoaded && navSettings.schools !== false && <li>
-                <button onClick={() => toggleMobileSection("schools")} className="w-full flex items-center justify-between py-2 px-4 font-medium text-gray-800 hover:bg-gray-50 rounded-md">
-                  <span>Schools</span>
-                  <ChevronDown size={16} className={cn("transition-transform duration-200", mobileExpandedSection === "schools" && "rotate-180")} />
-                </button>
-                <div className={cn("overflow-hidden transition-all duration-200", mobileExpandedSection === "schools" ? "max-h-96 opacity-100" : "max-h-0 opacity-0")}>
-                  {programDropdowns.schools.map(item => <Link key={item.path} to={item.path} className="block py-2 px-8 text-sm text-gray-700 hover:text-forest-600 hover:bg-gray-50 rounded-md" onClick={() => setMobileMenuOpen(false)}>
-                      {item.name}
-                    </Link>)}
-                </div>
-              </li>}
-
-            {/* Group Activities Submenu */}
-            {settingsLoaded && navSettings.groups !== false && <li>
-                <button onClick={() => toggleMobileSection("groups")} className="w-full flex items-center justify-between py-2 px-4 font-medium text-gray-800 hover:bg-gray-50 rounded-md">
-                  <span>Group Activities</span>
-                  <ChevronDown size={16} className={cn("transition-transform duration-200", mobileExpandedSection === "groups" && "rotate-180")} />
-                </button>
-                <div className={cn("overflow-hidden transition-all duration-200", mobileExpandedSection === "groups" ? "max-h-96 opacity-100" : "max-h-0 opacity-0")}>
-                  {programDropdowns.groups.map(item => <Link key={item.path} to={item.path} className="block py-2 px-8 text-sm text-gray-700 hover:text-forest-600 hover:bg-gray-50 rounded-md" onClick={() => setMobileMenuOpen(false)}>
-                      {item.name}
-                    </Link>)}
-                </div>
-              </li>}
-
-            {settingsLoaded && navSettings.gallery !== false && <li>
-                <Link to="/gallery" className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md" onClick={() => setMobileMenuOpen(false)}>
-                  Gallery
-                </Link>
-              </li>}
-
-            {settingsLoaded && navSettings.contact !== false && <li>
-                <Link to="/contact" className="block py-2 px-4 font-medium text-gray-800 hover:text-forest-600 hover:bg-gray-50 rounded-md" onClick={() => setMobileMenuOpen(false)}>
-                  Contact
-                </Link>
-              </li>}
-
-            {settingsLoaded && navSettings.schedules !== false && <li>
-                <button onClick={() => {
-              handleScheduleDownload();
-              setMobileMenuOpen(false);
-            }} className="w-full flex items-center justify-center gap-2 py-2 px-4 font-medium text-white bg-forest-600 hover:bg-forest-700 rounded-md">
+            const mobileRenderers: Record<string, (label: string) => React.ReactNode> = {
+              home: (label) => <Link to="/" className={mobileLink} onClick={closeMenu}>{label}</Link>,
+              announcements: (label) => <Link to="/announcements" className={mobileLink} onClick={closeMenu}>{label}</Link>,
+              about: (label) => <Link to="/about" className={mobileLink} onClick={closeMenu}>{label}</Link>,
+              camps: (label) => (
+                <>
+                  <button onClick={() => toggleMobileSection("camps")} className="w-full flex items-center justify-between py-2 px-4 font-medium text-gray-800 hover:bg-gray-50 rounded-md">
+                    <span>{label}</span>
+                    <ChevronDown size={16} className={cn("transition-transform duration-200", mobileExpandedSection === "camps" && "rotate-180")} />
+                  </button>
+                  <div className={cn("overflow-hidden transition-all duration-200", mobileExpandedSection === "camps" ? "max-h-[600px] opacity-100" : "max-h-0 opacity-0")}>
+                    {Object.entries(programDropdowns.camps).map(([category, items]) => (
+                      <div key={category} className="ml-4 mb-2">
+                        <div className="px-4 py-1 text-xs font-semibold text-gray-500 uppercase">{category}</div>
+                        {items.map(item => (
+                          <Link key={item.path} to={item.path} className="block py-2 px-8 text-sm text-gray-700 hover:text-forest-600 hover:bg-gray-50 rounded-md" onClick={closeMenu}>
+                            {item.name}
+                          </Link>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ),
+              experiences: (label) => <Link to="/experiences/kenyan-experiences" className={mobileLink} onClick={closeMenu}>{label}</Link>,
+              schools: (label) => (
+                <>
+                  <button onClick={() => toggleMobileSection("schools")} className="w-full flex items-center justify-between py-2 px-4 font-medium text-gray-800 hover:bg-gray-50 rounded-md">
+                    <span>{label}</span>
+                    <ChevronDown size={16} className={cn("transition-transform duration-200", mobileExpandedSection === "schools" && "rotate-180")} />
+                  </button>
+                  <div className={cn("overflow-hidden transition-all duration-200", mobileExpandedSection === "schools" ? "max-h-96 opacity-100" : "max-h-0 opacity-0")}>
+                    {programDropdowns.schools.map(item => (
+                      <Link key={item.path} to={item.path} className="block py-2 px-8 text-sm text-gray-700 hover:text-forest-600 hover:bg-gray-50 rounded-md" onClick={closeMenu}>
+                        {item.name}
+                      </Link>
+                    ))}
+                  </div>
+                </>
+              ),
+              groups: (label) => (
+                <>
+                  <button onClick={() => toggleMobileSection("groups")} className="w-full flex items-center justify-between py-2 px-4 font-medium text-gray-800 hover:bg-gray-50 rounded-md">
+                    <span>{label}</span>
+                    <ChevronDown size={16} className={cn("transition-transform duration-200", mobileExpandedSection === "groups" && "rotate-180")} />
+                  </button>
+                  <div className={cn("overflow-hidden transition-all duration-200", mobileExpandedSection === "groups" ? "max-h-96 opacity-100" : "max-h-0 opacity-0")}>
+                    {programDropdowns.groups.map(item => (
+                      <Link key={item.path} to={item.path} className="block py-2 px-8 text-sm text-gray-700 hover:text-forest-600 hover:bg-gray-50 rounded-md" onClick={closeMenu}>
+                        {item.name}
+                      </Link>
+                    ))}
+                  </div>
+                </>
+              ),
+              gallery: (label) => <Link to="/gallery" className={mobileLink} onClick={closeMenu}>{label}</Link>,
+              contact: (label) => <Link to="/contact" className={mobileLink} onClick={closeMenu}>{label}</Link>,
+              schedules: (label) => (
+                <button
+                  onClick={() => { handleScheduleDownload(); closeMenu(); }}
+                  className="w-full flex items-center justify-center gap-2 py-2 px-4 font-medium text-white bg-forest-600 hover:bg-forest-700 rounded-md"
+                >
                   <Download size={16} />
-                  Download Schedules
+                  {label}
                 </button>
-              </li>}
+              ),
+            };
+
+            return (
+              <ul className="py-2 space-y-1">
+                {settingsLoaded && navItems
+                  .filter(item => item.is_visible && mobileRenderers[item.nav_key])
+                  .map(item => (
+                    <li key={item.nav_key}>{mobileRenderers[item.nav_key](item.label)}</li>
+                  ))}
 
             {/* Mobile Profile Section - only when signed in */}
             {!authLoading && isSignedIn && clientProfile && (
