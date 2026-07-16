@@ -144,93 +144,101 @@ const Navbar = () => {
             <img src={amuseLogo} alt="Amuse Kenya Logo" className="h-10 md:h-12 w-auto object-contain" />
           </Link>
 
-          <ul className="hidden lg:flex items-center flex-1 justify-evenly gap-4 ml-12">
-            {settingsLoaded && navSettings.home !== false && <li>
-                <Link to="/" className={cn("font-medium hover-lift", isScrolled || !isHomePage ? "text-gray-700 hover:text-forest-600" : "text-white hover:text-forest-100")}>
-                  Home
-                </Link>
-              </li>}
-            {settingsLoaded && navSettings.announcements !== false && <li>
-                <Link to="/announcements" className={cn("font-medium hover-lift", isScrolled || !isHomePage ? "text-gray-700 hover:text-forest-600" : "text-white hover:text-forest-100")}>
-                  Announcements
-                </Link>
-              </li>}
-            {/* About Us */}
-            {settingsLoaded && navSettings.about !== false && <li>
-                <Link to="/about" className={cn("font-medium hover-lift", isScrolled || !isHomePage ? "text-gray-700 hover:text-forest-600" : "text-white hover:text-forest-100")}>
-                  About Us
-                </Link>
-              </li>}
+          {(() => {
+            const linkClass = cn(
+              "font-medium hover-lift",
+              isScrolled || !isHomePage ? "text-gray-700 hover:text-forest-600" : "text-white hover:text-forest-100"
+            );
+            const buttonClass = cn(
+              "font-medium hover-lift flex items-center gap-1",
+              isScrolled || !isHomePage ? "text-gray-700 hover:text-forest-600" : "text-white hover:text-forest-100"
+            );
+            const scheduleClass = cn(
+              "font-medium hover-lift flex items-center gap-2 px-4 py-2 rounded-lg transition-colors",
+              isScrolled || !isHomePage
+                ? "bg-forest-600 text-white hover:bg-forest-700"
+                : "bg-white/20 text-white hover:bg-white/30 border border-white/40"
+            );
 
-            {/* Camps Mega Menu */}
-            {settingsLoaded && navSettings.camps !== false && <li className="relative group">
-                <button className={cn("font-medium hover-lift flex items-center gap-1", isScrolled || !isHomePage ? "text-gray-700 hover:text-forest-600" : "text-white hover:text-forest-100")} onMouseEnter={() => setActiveDropdown("camps")}>
-                  Camps
-                  <ChevronDown size={16} />
-                </button>
-                <div className={cn("absolute top-full left-0 mt-2 w-[600px] bg-white rounded-lg shadow-lg border opacity-0 invisible transition-all duration-200 z-50", activeDropdown === "camps" && "opacity-100 visible")} onMouseEnter={() => setActiveDropdown("camps")} onMouseLeave={() => setActiveDropdown(null)}>
-                  <div className="grid grid-cols-2 gap-4 p-4">
-                    {Object.entries(programDropdowns.camps).map(([category, items]) => <div key={category}>
-                        <h3 className="font-semibold text-gray-900 mb-2 px-2">{category}</h3>
-                        <div className="space-y-1">
-                          {items.map(item => <Link key={item.path} to={item.path} className="block px-2 py-2 text-sm text-gray-700 hover:bg-forest-50 hover:text-forest-600 rounded">
-                              {item.name}
-                            </Link>)}
+            const desktopRenderers: Record<string, (label: string) => React.ReactNode> = {
+              home: (label) => <Link to="/" className={linkClass}>{label}</Link>,
+              announcements: (label) => <Link to="/announcements" className={linkClass}>{label}</Link>,
+              about: (label) => <Link to="/about" className={linkClass}>{label}</Link>,
+              camps: (label) => (
+                <div className="relative group">
+                  <button className={buttonClass} onMouseEnter={() => setActiveDropdown("camps")}>
+                    {label}
+                    <ChevronDown size={16} />
+                  </button>
+                  <div className={cn("absolute top-full left-0 mt-2 w-[600px] bg-white rounded-lg shadow-lg border opacity-0 invisible transition-all duration-200 z-50", activeDropdown === "camps" && "opacity-100 visible")} onMouseEnter={() => setActiveDropdown("camps")} onMouseLeave={() => setActiveDropdown(null)}>
+                    <div className="grid grid-cols-2 gap-4 p-4">
+                      {Object.entries(programDropdowns.camps).map(([category, items]) => (
+                        <div key={category}>
+                          <h3 className="font-semibold text-gray-900 mb-2 px-2">{category}</h3>
+                          <div className="space-y-1">
+                            {items.map(item => (
+                              <Link key={item.path} to={item.path} className="block px-2 py-2 text-sm text-gray-700 hover:bg-forest-50 hover:text-forest-600 rounded">
+                                {item.name}
+                              </Link>
+                            ))}
+                          </div>
                         </div>
-                      </div>)}
+                      ))}
+                    </div>
                   </div>
                 </div>
-              </li>}
-
-            {/* Experiences Link */}
-            {settingsLoaded && navSettings.experiences !== false && <li>
-                <Link to="/experiences/kenyan-experiences" className={cn("font-medium hover-lift", isScrolled || !isHomePage ? "text-gray-700 hover:text-forest-600" : "text-white hover:text-forest-100")}>
-                  Experiences
-                </Link>
-              </li>}
-
-            {/* Schools Dropdown */}
-            {settingsLoaded && navSettings.schools !== false && <li className="relative group">
-                <button className={cn("font-medium hover-lift flex items-center gap-1", isScrolled || !isHomePage ? "text-gray-700 hover:text-forest-600" : "text-white hover:text-forest-100")} onMouseEnter={() => setActiveDropdown("schools")}>
-                  Schools
-                  <ChevronDown size={16} />
-                </button>
-                <div className={cn("absolute top-full left-0 mt-2 w-56 bg-white rounded-lg shadow-lg border opacity-0 invisible transition-all duration-200 z-50", activeDropdown === "schools" && "opacity-100 visible")} onMouseEnter={() => setActiveDropdown("schools")} onMouseLeave={() => setActiveDropdown(null)}>
-                  {programDropdowns.schools.map(item => <Link key={item.path} to={item.path} className="block px-4 py-3 text-gray-700 hover:bg-forest-50 hover:text-forest-600 first:rounded-t-lg last:rounded-b-lg">{item.name}
-                    </Link>)}
+              ),
+              experiences: (label) => <Link to="/experiences/kenyan-experiences" className={linkClass}>{label}</Link>,
+              schools: (label) => (
+                <div className="relative group">
+                  <button className={buttonClass} onMouseEnter={() => setActiveDropdown("schools")}>
+                    {label}
+                    <ChevronDown size={16} />
+                  </button>
+                  <div className={cn("absolute top-full left-0 mt-2 w-56 bg-white rounded-lg shadow-lg border opacity-0 invisible transition-all duration-200 z-50", activeDropdown === "schools" && "opacity-100 visible")} onMouseEnter={() => setActiveDropdown("schools")} onMouseLeave={() => setActiveDropdown(null)}>
+                    {programDropdowns.schools.map(item => (
+                      <Link key={item.path} to={item.path} className="block px-4 py-3 text-gray-700 hover:bg-forest-50 hover:text-forest-600 first:rounded-t-lg last:rounded-b-lg">
+                        {item.name}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
-              </li>}
-
-            {/* Group Activities Dropdown */}
-            {settingsLoaded && navSettings.groups !== false && <li className="relative group">
-                <button className={cn("font-medium hover-lift flex items-center gap-1", isScrolled || !isHomePage ? "text-gray-700 hover:text-forest-600" : "text-white hover:text-forest-100")} onMouseEnter={() => setActiveDropdown("groups")}>
-                  Group Activities
-                  <ChevronDown size={16} />
-                </button>
-                <div className={cn("absolute top-full left-0 mt-2 w-56 bg-white rounded-lg shadow-lg border opacity-0 invisible transition-all duration-200 z-50", activeDropdown === "groups" && "opacity-100 visible")} onMouseEnter={() => setActiveDropdown("groups")} onMouseLeave={() => setActiveDropdown(null)}>
-                  {programDropdowns.groups.map(item => <Link key={item.path} to={item.path} className="block px-4 py-3 text-gray-700 hover:bg-forest-50 hover:text-forest-600 first:rounded-t-lg last:rounded-b-lg">
-                      {item.name}
-                    </Link>)}
+              ),
+              groups: (label) => (
+                <div className="relative group">
+                  <button className={buttonClass} onMouseEnter={() => setActiveDropdown("groups")}>
+                    {label}
+                    <ChevronDown size={16} />
+                  </button>
+                  <div className={cn("absolute top-full left-0 mt-2 w-56 bg-white rounded-lg shadow-lg border opacity-0 invisible transition-all duration-200 z-50", activeDropdown === "groups" && "opacity-100 visible")} onMouseEnter={() => setActiveDropdown("groups")} onMouseLeave={() => setActiveDropdown(null)}>
+                    {programDropdowns.groups.map(item => (
+                      <Link key={item.path} to={item.path} className="block px-4 py-3 text-gray-700 hover:bg-forest-50 hover:text-forest-600 first:rounded-t-lg last:rounded-b-lg">
+                        {item.name}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
-              </li>}
-
-            {settingsLoaded && navSettings.gallery !== false && <li>
-                <Link to="/gallery" className={cn("font-medium hover-lift", isScrolled || !isHomePage ? "text-gray-700 hover:text-forest-600" : "text-white hover:text-forest-100")}>
-                  Gallery
-                </Link>
-              </li>}
-            {settingsLoaded && navSettings.contact !== false && <li>
-                <Link to="/contact" className={cn("font-medium hover-lift", isScrolled || !isHomePage ? "text-gray-700 hover:text-forest-600" : "text-white hover:text-forest-100")}>
-                  Contact
-                </Link>
-              </li>}
-            {settingsLoaded && navSettings.schedules !== false && <li>
-                <button onClick={handleScheduleDownload} className={cn("font-medium hover-lift flex items-center gap-2 px-4 py-2 rounded-lg transition-colors", isScrolled || !isHomePage ? "bg-forest-600 text-white hover:bg-forest-700" : "bg-white/20 text-white hover:bg-white/30 border border-white/40")}>
+              ),
+              gallery: (label) => <Link to="/gallery" className={linkClass}>{label}</Link>,
+              contact: (label) => <Link to="/contact" className={linkClass}>{label}</Link>,
+              schedules: (label) => (
+                <button onClick={handleScheduleDownload} className={scheduleClass}>
                   <Download size={16} />
-                  Download Schedules
+                  {label}
                 </button>
-              </li>}
-          </ul>
+              ),
+            };
+
+            return (
+              <ul className="hidden lg:flex items-center flex-1 justify-evenly gap-4 ml-12">
+                {settingsLoaded && navItems
+                  .filter(item => item.is_visible && desktopRenderers[item.nav_key])
+                  .map(item => (
+                    <li key={item.nav_key}>{desktopRenderers[item.nav_key](item.label)}</li>
+                  ))}
+              </ul>
+            );
+          })()}
 
           {/* Profile dropdown (desktop) - only when signed in */}
           <div className="flex items-center gap-3">
