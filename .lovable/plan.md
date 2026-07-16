@@ -1,78 +1,45 @@
+## Goal
+On Marketing Portal → Content → **Navigation** tab, let staff (a) rename any nav tab label and (b) reorder tabs, without changing which page each tab links to or breaking any routes/dropdowns.
 
-# Home CMS — Card Sections + Hide/Delete Controls
+## What exists today
+- `navigation_settings` table already has `label` and `display_order` columns.
+- `NavigationManager.tsx` currently only toggles `is_visible`.
+- `Navbar.tsx` renders each item with **hardcoded labels** and a **hardcoded order**, using `navSettings[nav_key]` only to decide visibility.
+- `navigationService` already has `updateNavigationOrder`; needs a `updateNavigationLabel` method.
 
-Two additions to the existing Home Page tab in Content Management:
+## Plan
 
-1. A new **"Cards / Grid"** custom section type that lets you build a row of cards (like *Choose Your Adventure*), each with optional image, title, write-up, and a link to any existing page.
-2. Clearer, always-visible **Hide/Show and Delete** controls on the section list so you can hide built-ins (Hero, Announcements, Programs, Calendar, Testimonials) or fully delete custom sections when revamping.
+### 1. Extend `NavigationManager.tsx` (Marketing → Content → Navigation)
+For each row, add:
+- **Editable label** — inline text input with Save/Cancel (only enables when changed). Writes via `navigationService.updateNavigationLabel(nav_key, label)`.
+- **Reorder controls** — Up / Down arrow buttons that swap `display_order` with the neighbor, then persist via `navigationService.updateNavigationOrder(...)`. (Arrows are simpler and more reliable on mobile/tablet than drag-and-drop, and match existing admin patterns.)
+- Keep existing visibility switch untouched.
+- Log both actions through `auditLogService` (`navigation_label_changed`, `navigation_order_changed`).
 
-Everything reuses the existing `about_section` + `scope='home'` storage — no DB migration.
+### 2. Extend `navigationService.ts`
+Add:
+```ts
+updateNavigationLabel(nav_key: string, label: string): Promise<boolean>
+```
+`updateNavigationOrder` is already present and will be reused.
 
----
+### 3. Refactor `Navbar.tsx` to render from settings
+- Load full `NavigationSetting[]` (not just a visibility map). Store `{ key, label, is_visible, display_order }`.
+- Build a **static renderer registry** keyed by `nav_key` — one entry per tab that knows how to render its link or mega-menu (camps, schools, groups, about, experiences, home, announcements, gallery, contact, schedules, etc.). The registry owns the route + JSX shape; the CMS owns the **label** and **order** only.
+- Desktop `<ul>` and mobile menu both map over `settings.filter(is_visible).sort(display_order)` and call the registry's renderer, passing the CMS `label` in place of the hardcoded string.
+- Dropdown sub-items (Easter Camp, Homeschooling, etc.) stay hardcoded — this task is about top-level tabs only. Routes and page functionality are untouched.
 
-## 1. New "Cards / Grid" section kind
+### 4. RLS / DB
+No schema change needed. `label` and `display_order` columns already exist and the existing UPDATE policy on `navigation_settings` already covers marketing/admin/ceo roles, so label + order edits will work with no migration.
 
-Extend `HomeSectionEditor.tsx` so the **Section Kind** dropdown adds a third option alongside *Built-in* and *Custom (text/image)*:
+### 5. Safety guarantees
+- Nav keys (`home`, `camps`, `about`, …) remain the stable identity — only `label` text is user-editable. Routing, dropdown contents, and page components are never touched.
+- If a `nav_key` in the DB is unknown to the registry (future additions), it is skipped rather than crashing.
+- If DB is unreachable, Navbar falls back to the registry's default labels and default display order so the public site never breaks.
 
-- `custom_cards` — Cards / Grid section
-
-When this kind is selected the editor shows:
-
-- **Section header** — eyebrow, title, subtitle (each with `FieldLabel` + `TypographyControls`, same as today).
-- **Layout** — columns per row (2 / 3 / 4), background color.
-- **Cards list** — a repeater with add / remove / drag-reorder. Each card has:
-  - Image (upload to `content-images` bucket, same helper as the custom editor) — optional
-  - Title (with typography popover)
-  - Write-up / short body (with typography popover)
-  - Link target — a `<Select>` populated from an internal route list (Home, About, Programs, each Program detail, Camps, Experiences, Parties, Team Building, Gallery, Blog, Contact, etc.), plus an **"External URL"** option that reveals a URL input
-  - Link label (defaults to "Learn more")
-  - Optional badge / eyebrow text on the card
-
-Stored in `metadata.cards: Array<{ id, image_url, title, body, link_type: 'internal'|'external', link_to, link_label, badge, typography }>` and `metadata.columns: 2|3|4`. `section_kind = 'custom_cards'`.
-
-## 2. Public renderer
-
-New `src/components/home/CardsGridSection.tsx`:
-
-- Renders the section header via the same `SectionHeader` pattern used in `Index.tsx`.
-- Renders cards in a responsive Tailwind grid (`grid-cols-1 sm:grid-cols-2 lg:grid-cols-N`) using the existing card visual language (rounded, subtle shadow, hover lift — matches *Choose Your Adventure*).
-- Each card is wrapped in `<Link to=...>` for internal routes or `<a href target=_blank rel=noopener>` for external.
-- Applies per-field typography via `typographyToStyle`.
-- No new colors or fonts — uses existing semantic tokens (`bg-card`, `text-foreground`, `text-muted-foreground`, `border`, `shadow-sm`).
-
-`Index.tsx` renders `custom_cards` sections through `CardsGridSection` instead of `CustomHomeSection`.
-
-## 3. Hide / Delete UX on the section list
-
-In `ContentManagement.tsx` Home tab, update each row in `renderContentList` for home sections to show three explicit action buttons:
-
-- **Show / Hide** toggle button (eye icon) — one click flips `metadata.visible` via `cmsService.updateContent` and dispatches `cms-content-updated`. Works for both built-in and custom entries. If a built-in section has never been overridden yet, the toggle first creates its `home-<kind>` record with `visible=false`.
-- **Edit** (existing) — opens `HomeSectionEditor`.
-- **Delete** — only enabled for `custom` and `custom_cards`. For built-ins the button is disabled with a tooltip: *"Built-in sections can only be hidden, not deleted."* This prevents accidentally removing structural sections while still allowing a full revamp of any custom section.
-
-The row already shows a **Hidden / Visible** badge; keep it and make sure it reflects the toggle immediately (optimistic update, per project rule).
-
-## 4. Small preview refinements
-
-`LivePreviewPanel` already auto-refreshes on `cms-content-updated`. The Show/Hide toggle dispatches the same event, so the preview reflects hide/delete/reorder within the existing 600 ms debounce — no changes needed there.
-
----
-
-## Technical notes
-
-- No schema changes. Everything stored in `content_items` with `content_type='about_section'`, `metadata.scope='home'`.
-- Reuses `content-images` Supabase storage bucket for card images.
-- Internal route list lives in a new tiny constant `src/lib/homeLinkOptions.ts` so it can be extended without touching the editor.
-- Drag-reorder inside the cards repeater uses the same `@dnd-kit` setup already in the About manager.
-- No design token, color, font, or global CSS changes (respects project design constraints).
-
-## Deliverables
-
-**New**
-- `src/components/home/CardsGridSection.tsx`
-- `src/lib/homeLinkOptions.ts`
-
-**Edited**
-- `src/components/portals/marketing/editors/HomeSectionEditor.tsx` — add `custom_cards` kind, cards repeater, columns/layout, link picker
-- `src/pages/Index.tsx` — route `custom_cards` to `CardsGridSection`
-- `src/components/portals/marketing/ContentManagement.tsx` — Show/Hide toggle button, Delete-disabled-for-builtins, tooltip copy
+## Technical details
+- Files edited:
+  - `src/services/navigationService.ts` — add `updateNavigationLabel`.
+  - `src/components/portals/marketing/NavigationManager.tsx` — add label editor + up/down reorder buttons; still uses existing switch.
+  - `src/components/Navbar.tsx` — introduce a small `navRegistry` (nav_key → { defaultLabel, render(label) }), load full settings, sort + filter, render dynamically for both desktop and mobile menus.
+- No new dependencies. No migration. No design-system changes (uses existing shadcn `Input`, `Button`, icons already in the project).
