@@ -450,7 +450,9 @@ const Navbar = () => {
                 </div>
               </li>
             )}
-          </ul>
+              </ul>
+            );
+          })()}
         </div>
       </div>
     </nav>;
