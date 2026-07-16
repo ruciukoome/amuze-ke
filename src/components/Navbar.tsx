@@ -48,11 +48,7 @@ const Navbar = () => {
   }, []);
   const loadNavigationSettings = async () => {
     const settings = await navigationService.getNavigationSettings();
-    const visibilityMap = settings.reduce((acc, setting) => {
-      acc[setting.nav_key] = setting.is_visible;
-      return acc;
-    }, {} as Record<string, boolean>);
-    setNavSettings(visibilityMap);
+    setNavItems(settings);
     setSettingsLoaded(true);
   };
   const loadScheduleUrl = async () => {
