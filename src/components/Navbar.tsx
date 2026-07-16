@@ -15,7 +15,7 @@ const Navbar = () => {
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [mobileExpandedSection, setMobileExpandedSection] = useState<string | null>(null);
   const [scheduleUrl, setScheduleUrl] = useState<string | null>(null);
-  const [navSettings, setNavSettings] = useState<Record<string, boolean>>({});
+  const [navItems, setNavItems] = useState<NavigationSetting[]>([]);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const profileDropdownRef = useRef<HTMLDivElement>(null);
