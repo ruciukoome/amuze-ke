@@ -824,6 +824,16 @@ const ContentManagement = () => {
       {activeEditor === 'blog-post' && <BlogPostEditor isOpen={true} onClose={closeEditor} post={editingItem} onSave={handleSave} />}
 
       {activeEditor === 'home-section' && <HomeSectionEditor isOpen={true} onClose={closeEditor} item={editingItem} onSave={handleSave} />}
+
+      {newsEditorOpen && (
+        <HomeSectionEditor
+          isOpen={true}
+          scope="news"
+          onClose={() => { setNewsEditorOpen(false); setEditingNewsItem(null); }}
+          item={editingNewsItem}
+          onSave={async () => { setNewsEditorOpen(false); setEditingNewsItem(null); await loadAllContent(); window.dispatchEvent(new CustomEvent('cms-content-updated')); }}
+        />
+      )}
     </div>;
 };
 export default ContentManagement;
