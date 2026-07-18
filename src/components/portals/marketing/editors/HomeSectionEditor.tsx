@@ -210,13 +210,14 @@ const HomeSectionEditor: React.FC<Props> = ({ isOpen, onClose, onSave, item, sco
     e.preventDefault();
     setSaving(true);
     try {
+      const slugPrefix = scope === 'news' ? 'news' : 'home';
       const baseSlug = isCustomKind
-        ? `home-${isCards ? 'cards' : 'custom'}-${(formData.title || 'section')
+        ? `${slugPrefix}-${isCards ? 'cards' : 'custom'}-${(formData.title || 'section')
             .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${item?.id ? item.id.slice(0, 6) : Date.now()}`
-        : `home-${formData.sectionKind}`;
+        : `${slugPrefix}-${formData.sectionKind}`;
 
       const metadata: Record<string, any> = {
-        scope: 'home',
+        scope,
         section_kind: formData.sectionKind,
         order: formData.order,
         visible: formData.visible,
@@ -238,8 +239,9 @@ const HomeSectionEditor: React.FC<Props> = ({ isOpen, onClose, onSave, item, sco
         metadata.cards = cards;
       }
 
+      const builtInPrefix = scope === 'news' ? 'News' : 'Home';
       const contentData = {
-        title: formData.title || (isCustomKind ? (isCards ? 'Cards Section' : 'Custom Section') : `Home: ${formData.sectionKind}`),
+        title: formData.title || (isCustomKind ? (isCards ? 'Cards Section' : 'Custom Section') : `${builtInPrefix}: ${formData.sectionKind}`),
         slug: item?.slug || baseSlug,
         content: formData.content,
         content_type: 'about_section' as const,
@@ -249,10 +251,10 @@ const HomeSectionEditor: React.FC<Props> = ({ isOpen, onClose, onSave, item, sco
 
       if (item?.id) {
         await cmsService.updateContent(item.id, contentData);
-        toast({ title: 'Home section updated' });
+        toast({ title: `${scopeLabel} section updated` });
       } else {
         await cmsService.createContent(contentData);
-        toast({ title: 'Home section created' });
+        toast({ title: `${scopeLabel} section created` });
       }
       window.dispatchEvent(new Event('cms-content-updated'));
       onSave();
