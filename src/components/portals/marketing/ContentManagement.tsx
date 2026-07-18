@@ -81,11 +81,16 @@ const ContentManagement = () => {
     setAnnouncements(announcementData);
     setTestimonials(testimonialData);
     setTeamMembers(teamData);
-    // Split about_section rows: home-scoped vs about-scoped.
+    // Split about_section rows: home-scoped, news-scoped, and about-scoped.
     const homeScoped = (aboutData || []).filter((r: any) => r?.metadata?.scope === 'home');
-    const aboutScoped = (aboutData || []).filter((r: any) => (r?.metadata?.scope || 'about') !== 'home');
+    const newsScoped = (aboutData || []).filter((r: any) => r?.metadata?.scope === 'news');
+    const aboutScoped = (aboutData || []).filter((r: any) => {
+      const scope = r?.metadata?.scope || 'about';
+      return scope !== 'home' && scope !== 'news';
+    });
     setAboutSections(aboutScoped);
     setHomeSections([...homeScoped].sort((a: any, b: any) => (a?.metadata?.order ?? 99) - (b?.metadata?.order ?? 99)));
+    setNewsSections([...newsScoped].sort((a: any, b: any) => (a?.metadata?.order ?? 99) - (b?.metadata?.order ?? 99)));
     setServiceItems(serviceData);
     setCampPages(campPageData);
     setCampForms(campFormData);
