@@ -114,26 +114,32 @@ const ContentManagement = () => {
   const handleToggleHomeVisibility = async (item: ContentItem) => {
     const currentlyVisible = item.metadata?.visible !== false;
     const nextMeta = { ...(item.metadata || {}), visible: !currentlyVisible };
-    // Optimistic update
-    setHomeSections(prev => prev.map(s => s.id === item.id ? { ...s, metadata: nextMeta } : s));
+    const scope = item.metadata?.scope;
+    // Optimistic update on the appropriate list
+    if (scope === 'news') {
+      setNewsSections(prev => prev.map(s => s.id === item.id ? { ...s, metadata: nextMeta } : s));
+    } else {
+      setHomeSections(prev => prev.map(s => s.id === item.id ? { ...s, metadata: nextMeta } : s));
+    }
     const updated = await cmsService.updateContent(item.id, { metadata: nextMeta } as any);
     if (updated) {
       toast({ title: currentlyVisible ? 'Section hidden' : 'Section visible' });
       window.dispatchEvent(new CustomEvent('cms-content-updated'));
       loadAllContent();
     } else {
-      // Revert on failure
       loadAllContent();
       toast({ title: 'Failed to update visibility', variant: 'destructive' });
     }
   };
-  const handleReorderHomeSections = async (newItems: ContentItem[]) => {
+  const handleReorderSections = async (
+    newItems: ContentItem[],
+    setter: React.Dispatch<React.SetStateAction<ContentItem[]>>,
+  ) => {
     const withOrder = newItems.map((it, idx) => ({
       ...it,
       metadata: { ...(it.metadata || {}), order: (idx + 1) * 10 },
     }));
-    // Optimistic
-    setHomeSections(withOrder);
+    setter(withOrder);
     try {
       await Promise.all(
         withOrder.map(it => cmsService.updateContent(it.id, { metadata: it.metadata } as any))
@@ -141,11 +147,13 @@ const ContentManagement = () => {
       window.dispatchEvent(new CustomEvent('cms-content-updated'));
       toast({ title: 'Section order saved' });
     } catch (err) {
-      console.error('Failed to reorder home sections', err);
+      console.error('Failed to reorder sections', err);
       toast({ title: 'Failed to save order', variant: 'destructive' });
       loadAllContent();
     }
   };
+  const handleReorderHomeSections = (items: ContentItem[]) => handleReorderSections(items, setHomeSections);
+  const handleReorderNewsSections = (items: ContentItem[]) => handleReorderSections(items, setNewsSections);
   const handlePublish = async (id: string) => {
     const published = await cmsService.publishContent(id);
     if (published) {
