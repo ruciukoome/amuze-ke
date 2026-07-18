@@ -20,6 +20,8 @@ interface Props {
   onClose: () => void;
   onSave: () => void;
   item?: ContentItem | null;
+  /** Which public page these sections belong to. Defaults to 'home'. */
+  scope?: 'home' | 'news';
 }
 
 /** Built-in home sections that map to existing components on the homepage. */
@@ -31,11 +33,20 @@ export const HOME_BUILTIN_SECTIONS = [
   { value: 'testimonials',  label: 'Testimonials' },
 ] as const;
 
-const SECTION_KIND_OPTIONS = [
-  ...HOME_BUILTIN_SECTIONS.map(s => ({ value: s.value, label: `Built-in — ${s.label}` })),
-  { value: 'custom',       label: 'Custom Section (title, subtitle, image, background)' },
-  { value: 'custom_cards', label: 'Cards / Grid Section (row of linked cards)' },
-];
+/** Built-in News & Updates sections that map to existing components. */
+export const NEWS_BUILTIN_SECTIONS = [
+  { value: 'announcements', label: 'Announcements' },
+  { value: 'calendar',      label: 'Yearly Calendar' },
+] as const;
+
+const buildKindOptions = (scope: 'home' | 'news') => {
+  const list = scope === 'news' ? NEWS_BUILTIN_SECTIONS : HOME_BUILTIN_SECTIONS;
+  return [
+    ...list.map(s => ({ value: s.value, label: `Built-in — ${s.label}` })),
+    { value: 'custom',       label: 'Custom Section (title, subtitle, image, background)' },
+    { value: 'custom_cards', label: 'Cards / Grid Section (row of linked cards)' },
+  ];
+};
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
