@@ -57,6 +57,9 @@ const ContentManagement = () => {
   const [teamMembers, setTeamMembers] = useState<ContentItem[]>([]);
   const [aboutSections, setAboutSections] = useState<ContentItem[]>([]);
   const [homeSections, setHomeSections] = useState<ContentItem[]>([]);
+  const [newsSections, setNewsSections] = useState<ContentItem[]>([]);
+  const [newsEditorOpen, setNewsEditorOpen] = useState(false);
+  const [editingNewsItem, setEditingNewsItem] = useState<ContentItem | null>(null);
   const [serviceItems, setServiceItems] = useState<ContentItem[]>([]);
   const [campPages, setCampPages] = useState<ContentItem[]>([]);
   const [campForms, setCampForms] = useState<ContentItem[]>([]);
