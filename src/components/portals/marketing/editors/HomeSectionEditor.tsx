@@ -20,6 +20,8 @@ interface Props {
   onClose: () => void;
   onSave: () => void;
   item?: ContentItem | null;
+  /** Which public page these sections belong to. Defaults to 'home'. */
+  scope?: 'home' | 'news';
 }
 
 /** Built-in home sections that map to existing components on the homepage. */
@@ -31,11 +33,20 @@ export const HOME_BUILTIN_SECTIONS = [
   { value: 'testimonials',  label: 'Testimonials' },
 ] as const;
 
-const SECTION_KIND_OPTIONS = [
-  ...HOME_BUILTIN_SECTIONS.map(s => ({ value: s.value, label: `Built-in — ${s.label}` })),
-  { value: 'custom',       label: 'Custom Section (title, subtitle, image, background)' },
-  { value: 'custom_cards', label: 'Cards / Grid Section (row of linked cards)' },
-];
+/** Built-in News & Updates sections that map to existing components. */
+export const NEWS_BUILTIN_SECTIONS = [
+  { value: 'announcements', label: 'Announcements' },
+  { value: 'calendar',      label: 'Yearly Calendar' },
+] as const;
+
+const buildKindOptions = (scope: 'home' | 'news') => {
+  const list = scope === 'news' ? NEWS_BUILTIN_SECTIONS : HOME_BUILTIN_SECTIONS;
+  return [
+    ...list.map(s => ({ value: s.value, label: `Built-in — ${s.label}` })),
+    { value: 'custom',       label: 'Custom Section (title, subtitle, image, background)' },
+    { value: 'custom_cards', label: 'Cards / Grid Section (row of linked cards)' },
+  ];
+};
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -51,7 +62,9 @@ const emptyCard = (): HomeCard => ({
   typography: {},
 });
 
-const HomeSectionEditor: React.FC<Props> = ({ isOpen, onClose, onSave, item }) => {
+const HomeSectionEditor: React.FC<Props> = ({ isOpen, onClose, onSave, item, scope = 'home' }) => {
+  const SECTION_KIND_OPTIONS = React.useMemo(() => buildKindOptions(scope), [scope]);
+  const scopeLabel = scope === 'news' ? 'News & Updates Page' : 'Home Page';
   const [formData, setFormData] = useState({
     title: '',
     content: '',
@@ -197,13 +210,14 @@ const HomeSectionEditor: React.FC<Props> = ({ isOpen, onClose, onSave, item }) =
     e.preventDefault();
     setSaving(true);
     try {
+      const slugPrefix = scope === 'news' ? 'news' : 'home';
       const baseSlug = isCustomKind
-        ? `home-${isCards ? 'cards' : 'custom'}-${(formData.title || 'section')
+        ? `${slugPrefix}-${isCards ? 'cards' : 'custom'}-${(formData.title || 'section')
             .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${item?.id ? item.id.slice(0, 6) : Date.now()}`
-        : `home-${formData.sectionKind}`;
+        : `${slugPrefix}-${formData.sectionKind}`;
 
       const metadata: Record<string, any> = {
-        scope: 'home',
+        scope,
         section_kind: formData.sectionKind,
         order: formData.order,
         visible: formData.visible,
@@ -225,8 +239,9 @@ const HomeSectionEditor: React.FC<Props> = ({ isOpen, onClose, onSave, item }) =
         metadata.cards = cards;
       }
 
+      const builtInPrefix = scope === 'news' ? 'News' : 'Home';
       const contentData = {
-        title: formData.title || (isCustomKind ? (isCards ? 'Cards Section' : 'Custom Section') : `Home: ${formData.sectionKind}`),
+        title: formData.title || (isCustomKind ? (isCards ? 'Cards Section' : 'Custom Section') : `${builtInPrefix}: ${formData.sectionKind}`),
         slug: item?.slug || baseSlug,
         content: formData.content,
         content_type: 'about_section' as const,
@@ -236,18 +251,18 @@ const HomeSectionEditor: React.FC<Props> = ({ isOpen, onClose, onSave, item }) =
 
       if (item?.id) {
         await cmsService.updateContent(item.id, contentData);
-        toast({ title: 'Home section updated' });
+        toast({ title: `${scopeLabel} section updated` });
       } else {
         await cmsService.createContent(contentData);
-        toast({ title: 'Home section created' });
+        toast({ title: `${scopeLabel} section created` });
       }
       window.dispatchEvent(new Event('cms-content-updated'));
       onSave();
       onClose();
     } catch (error) {
-      console.error('Error saving home section:', error);
+      console.error(`Error saving ${scopeLabel.toLowerCase()} section:`, error);
       toast({
-        title: 'Error saving home section',
+        title: `Error saving ${scopeLabel.toLowerCase()} section`,
         description: error instanceof Error ? error.message : 'Unknown error',
         variant: 'destructive',
       });
@@ -260,7 +275,7 @@ const HomeSectionEditor: React.FC<Props> = ({ isOpen, onClose, onSave, item }) =
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{item ? 'Edit' : 'Create'} Home Page Section</DialogTitle>
+          <DialogTitle>{item ? 'Edit' : 'Create'} {scopeLabel} Section</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">

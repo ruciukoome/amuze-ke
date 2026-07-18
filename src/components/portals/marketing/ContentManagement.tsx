@@ -57,6 +57,9 @@ const ContentManagement = () => {
   const [teamMembers, setTeamMembers] = useState<ContentItem[]>([]);
   const [aboutSections, setAboutSections] = useState<ContentItem[]>([]);
   const [homeSections, setHomeSections] = useState<ContentItem[]>([]);
+  const [newsSections, setNewsSections] = useState<ContentItem[]>([]);
+  const [newsEditorOpen, setNewsEditorOpen] = useState(false);
+  const [editingNewsItem, setEditingNewsItem] = useState<ContentItem | null>(null);
   const [serviceItems, setServiceItems] = useState<ContentItem[]>([]);
   const [campPages, setCampPages] = useState<ContentItem[]>([]);
   const [campForms, setCampForms] = useState<ContentItem[]>([]);
@@ -78,11 +81,16 @@ const ContentManagement = () => {
     setAnnouncements(announcementData);
     setTestimonials(testimonialData);
     setTeamMembers(teamData);
-    // Split about_section rows: home-scoped vs about-scoped.
+    // Split about_section rows: home-scoped, news-scoped, and about-scoped.
     const homeScoped = (aboutData || []).filter((r: any) => r?.metadata?.scope === 'home');
-    const aboutScoped = (aboutData || []).filter((r: any) => (r?.metadata?.scope || 'about') !== 'home');
+    const newsScoped = (aboutData || []).filter((r: any) => r?.metadata?.scope === 'news');
+    const aboutScoped = (aboutData || []).filter((r: any) => {
+      const scope = r?.metadata?.scope || 'about';
+      return scope !== 'home' && scope !== 'news';
+    });
     setAboutSections(aboutScoped);
     setHomeSections([...homeScoped].sort((a: any, b: any) => (a?.metadata?.order ?? 99) - (b?.metadata?.order ?? 99)));
+    setNewsSections([...newsScoped].sort((a: any, b: any) => (a?.metadata?.order ?? 99) - (b?.metadata?.order ?? 99)));
     setServiceItems(serviceData);
     setCampPages(campPageData);
     setCampForms(campFormData);
@@ -106,26 +114,32 @@ const ContentManagement = () => {
   const handleToggleHomeVisibility = async (item: ContentItem) => {
     const currentlyVisible = item.metadata?.visible !== false;
     const nextMeta = { ...(item.metadata || {}), visible: !currentlyVisible };
-    // Optimistic update
-    setHomeSections(prev => prev.map(s => s.id === item.id ? { ...s, metadata: nextMeta } : s));
+    const scope = item.metadata?.scope;
+    // Optimistic update on the appropriate list
+    if (scope === 'news') {
+      setNewsSections(prev => prev.map(s => s.id === item.id ? { ...s, metadata: nextMeta } : s));
+    } else {
+      setHomeSections(prev => prev.map(s => s.id === item.id ? { ...s, metadata: nextMeta } : s));
+    }
     const updated = await cmsService.updateContent(item.id, { metadata: nextMeta } as any);
     if (updated) {
       toast({ title: currentlyVisible ? 'Section hidden' : 'Section visible' });
       window.dispatchEvent(new CustomEvent('cms-content-updated'));
       loadAllContent();
     } else {
-      // Revert on failure
       loadAllContent();
       toast({ title: 'Failed to update visibility', variant: 'destructive' });
     }
   };
-  const handleReorderHomeSections = async (newItems: ContentItem[]) => {
+  const handleReorderSections = async (
+    newItems: ContentItem[],
+    setter: React.Dispatch<React.SetStateAction<ContentItem[]>>,
+  ) => {
     const withOrder = newItems.map((it, idx) => ({
       ...it,
       metadata: { ...(it.metadata || {}), order: (idx + 1) * 10 },
     }));
-    // Optimistic
-    setHomeSections(withOrder);
+    setter(withOrder);
     try {
       await Promise.all(
         withOrder.map(it => cmsService.updateContent(it.id, { metadata: it.metadata } as any))
@@ -133,11 +147,13 @@ const ContentManagement = () => {
       window.dispatchEvent(new CustomEvent('cms-content-updated'));
       toast({ title: 'Section order saved' });
     } catch (err) {
-      console.error('Failed to reorder home sections', err);
+      console.error('Failed to reorder sections', err);
       toast({ title: 'Failed to save order', variant: 'destructive' });
       loadAllContent();
     }
   };
+  const handleReorderHomeSections = (items: ContentItem[]) => handleReorderSections(items, setHomeSections);
+  const handleReorderNewsSections = (items: ContentItem[]) => handleReorderSections(items, setNewsSections);
   const handlePublish = async (id: string) => {
     const published = await cmsService.publishContent(id);
     if (published) {
@@ -166,7 +182,11 @@ const ContentManagement = () => {
     if (status === 'draft') return <Badge className="bg-yellow-100 text-yellow-800">Draft</Badge>;
     return <Badge className="bg-gray-100 text-gray-800">{status}</Badge>;
   };
-  const renderItemRow = (item: ContentItem, type: EditorType) => (
+  const renderItemRow = (item: ContentItem, type: EditorType) => {
+    const scope = item.metadata?.scope;
+    const isPageSection = scope === 'home' || scope === 'news';
+    const pageLabel = scope === 'news' ? 'news page' : 'homepage';
+    return (
     <div className="border rounded-lg p-4 hover:bg-muted/50 transition-colors">
       <div className="flex justify-between items-start">
         <div className="flex-1">
@@ -175,15 +195,15 @@ const ContentManagement = () => {
           <div className="flex gap-2 items-center flex-wrap">
             {getStatusBadge(item.status)}
             {item.metadata?.order && <span className="text-xs text-muted-foreground">Order: {item.metadata.order}</span>}
-            {(item.content_type === 'program' || item.metadata?.scope === 'home') && item.metadata?.visible === false && <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
+            {(item.content_type === 'program' || isPageSection) && item.metadata?.visible === false && <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
                 <EyeOff className="h-3 w-3 mr-1" />
                 Hidden
               </Badge>}
-            {(item.content_type === 'program' || item.metadata?.scope === 'home') && item.metadata?.visible !== false && <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+            {(item.content_type === 'program' || isPageSection) && item.metadata?.visible !== false && <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
                 <Eye className="h-3 w-3 mr-1" />
                 Visible
               </Badge>}
-            {item.metadata?.scope === 'home' && item.metadata?.section_kind && (
+            {isPageSection && item.metadata?.section_kind && (
               <Badge variant="secondary" className="text-xs">{item.metadata.section_kind}</Badge>
             )}
           </div>
@@ -193,28 +213,36 @@ const ContentManagement = () => {
               <CheckCircle className="h-4 w-4 mr-1" />
               Publish
             </Button>}
-          {item.metadata?.scope === 'home' && (() => {
+          {isPageSection && (() => {
             const kind = item.metadata?.section_kind;
-            const isCustomHome = kind === 'custom' || kind === 'custom_cards';
+            const isCustomKind = kind === 'custom' || kind === 'custom_cards';
             const isVisible = item.metadata?.visible !== false;
+            const openThisEditor = () => {
+              if (scope === 'news') {
+                setEditingNewsItem(item);
+                setNewsEditorOpen(true);
+              } else {
+                openEditor(type, item);
+              }
+            };
             return (
               <>
                 <Button
                   variant="outline"
                   size="sm"
-                  title={isVisible ? 'Hide from homepage' : 'Show on homepage'}
+                  title={isVisible ? `Hide from ${pageLabel}` : `Show on ${pageLabel}`}
                   onClick={() => handleToggleHomeVisibility(item)}
                 >
                   {isVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => openEditor(type, item)}>
+                <Button variant="outline" size="sm" onClick={openThisEditor}>
                   <Edit className="h-4 w-4" />
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={!isCustomHome}
-                  title={isCustomHome ? 'Delete section' : 'Built-in sections can only be hidden, not deleted.'}
+                  disabled={!isCustomKind}
+                  title={isCustomKind ? 'Delete section' : 'Built-in sections can only be hidden, not deleted.'}
                   onClick={() => handleDelete(item.id)}
                 >
                   <Trash2 className="h-4 w-4" />
@@ -222,7 +250,7 @@ const ContentManagement = () => {
               </>
             );
           })()}
-          {item.metadata?.scope !== 'home' && (
+          {!isPageSection && (
             <>
               <Button variant="outline" size="sm" onClick={() => openEditor(type, item)}>
                 <Edit className="h-4 w-4" />
@@ -235,7 +263,8 @@ const ContentManagement = () => {
         </div>
       </div>
     </div>
-  );
+    );
+  };
   const renderContentList = (items: ContentItem[], type: EditorType) => {
     if (isLoading) return <div className="text-center py-8">Loading...</div>;
     if (items.length === 0) return <div className="text-center py-8 text-muted-foreground">No items yet. Create your first one!</div>;
@@ -257,6 +286,20 @@ const ContentManagement = () => {
       </div>
     );
   };
+  const renderNewsSectionsList = () => {
+    if (isLoading) return <div className="text-center py-8">Loading...</div>;
+    if (newsSections.length === 0) return <div className="text-center py-8 text-muted-foreground">No sections yet. Add your first one to build the News & Updates page!</div>;
+    return (
+      <div className="space-y-3">
+        <p className="text-xs text-muted-foreground">Drag the handle on the left of any section to reorder how it appears on the News &amp; Updates page. Order is saved automatically.</p>
+        <SortableHomeSections
+          items={newsSections}
+          renderItem={(item) => renderItemRow(item, 'home-section')}
+          onReorder={handleReorderNewsSections}
+        />
+      </div>
+    );
+  };
   return <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold">Website Content Management</h2>
@@ -272,6 +315,7 @@ const ContentManagement = () => {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="home">Home Page</SelectItem>
+              <SelectItem value="news">News &amp; Updates Page</SelectItem>
               <SelectItem value="hero">Hero Section</SelectItem>
               <SelectItem value="blog">Blog Posts</SelectItem>
               <SelectItem value="activity-details">Activity Details</SelectItem>
@@ -293,6 +337,7 @@ const ContentManagement = () => {
             </SelectContent>
           </Select> : <TabsList className="flex flex-wrap justify-start h-auto gap-1 p-1 w-full">
             <TabsTrigger value="home" className="flex-grow-0 px-3 py-1.5 text-sm">Home</TabsTrigger>
+            <TabsTrigger value="news" className="flex-grow-0 px-3 py-1.5 text-sm">News &amp; Updates</TabsTrigger>
             <TabsTrigger value="hero" className="flex-grow-0 px-3 py-1.5 text-sm">Hero</TabsTrigger>
             <TabsTrigger value="blog" className="flex-grow-0 px-3 py-1.5 text-sm">Blog</TabsTrigger>
             <TabsTrigger value="activity-details" className="flex-grow-0 px-3 py-1.5 text-sm">Activities</TabsTrigger>
@@ -332,6 +377,28 @@ const ContentManagement = () => {
             <CardContent>{renderHomeSectionsList()}</CardContent>
           </Card>
         </TabsContent>
+
+        <TabsContent value="news" className="space-y-4">
+          <LivePreviewPanel path="/announcements" />
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>News &amp; Updates Page Sections</CardTitle>
+                <CardDescription>
+                  Toggle visibility for built-in sections (Announcements, Yearly Calendar), edit typography,
+                  add custom sections or card grids, and reorder how they appear on the page.
+                </CardDescription>
+              </div>
+              <Button onClick={() => { setEditingNewsItem(null); setNewsEditorOpen(true); }}>
+                <Plus className="h-4 w-4 mr-2" />
+                Add Section
+              </Button>
+            </CardHeader>
+            <CardContent>{renderNewsSectionsList()}</CardContent>
+          </Card>
+        </TabsContent>
+
+
 
         <TabsContent value="hero" className="space-y-4">
           <Card>
@@ -757,6 +824,16 @@ const ContentManagement = () => {
       {activeEditor === 'blog-post' && <BlogPostEditor isOpen={true} onClose={closeEditor} post={editingItem} onSave={handleSave} />}
 
       {activeEditor === 'home-section' && <HomeSectionEditor isOpen={true} onClose={closeEditor} item={editingItem} onSave={handleSave} />}
+
+      {newsEditorOpen && (
+        <HomeSectionEditor
+          isOpen={true}
+          scope="news"
+          onClose={() => { setNewsEditorOpen(false); setEditingNewsItem(null); }}
+          item={editingNewsItem}
+          onSave={async () => { setNewsEditorOpen(false); setEditingNewsItem(null); await loadAllContent(); window.dispatchEvent(new CustomEvent('cms-content-updated')); }}
+        />
+      )}
     </div>;
 };
 export default ContentManagement;
