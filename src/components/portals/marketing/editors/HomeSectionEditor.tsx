@@ -260,9 +260,9 @@ const HomeSectionEditor: React.FC<Props> = ({ isOpen, onClose, onSave, item, sco
       onSave();
       onClose();
     } catch (error) {
-      console.error('Error saving home section:', error);
+      console.error(`Error saving ${scopeLabel.toLowerCase()} section:`, error);
       toast({
-        title: 'Error saving home section',
+        title: `Error saving ${scopeLabel.toLowerCase()} section`,
         description: error instanceof Error ? error.message : 'Unknown error',
         variant: 'destructive',
       });
@@ -275,7 +275,7 @@ const HomeSectionEditor: React.FC<Props> = ({ isOpen, onClose, onSave, item, sco
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{item ? 'Edit' : 'Create'} Home Page Section</DialogTitle>
+          <DialogTitle>{item ? 'Edit' : 'Create'} {scopeLabel} Section</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
