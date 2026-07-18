@@ -315,6 +315,7 @@ const ContentManagement = () => {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="home">Home Page</SelectItem>
+              <SelectItem value="news">News &amp; Updates Page</SelectItem>
               <SelectItem value="hero">Hero Section</SelectItem>
               <SelectItem value="blog">Blog Posts</SelectItem>
               <SelectItem value="activity-details">Activity Details</SelectItem>
