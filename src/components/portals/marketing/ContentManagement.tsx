@@ -378,6 +378,28 @@ const ContentManagement = () => {
           </Card>
         </TabsContent>
 
+        <TabsContent value="news" className="space-y-4">
+          <LivePreviewPanel path="/announcements" />
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>News &amp; Updates Page Sections</CardTitle>
+                <CardDescription>
+                  Toggle visibility for built-in sections (Announcements, Yearly Calendar), edit typography,
+                  add custom sections or card grids, and reorder how they appear on the page.
+                </CardDescription>
+              </div>
+              <Button onClick={() => { setEditingNewsItem(null); setNewsEditorOpen(true); }}>
+                <Plus className="h-4 w-4 mr-2" />
+                Add Section
+              </Button>
+            </CardHeader>
+            <CardContent>{renderNewsSectionsList()}</CardContent>
+          </Card>
+        </TabsContent>
+
+
+
         <TabsContent value="hero" className="space-y-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
