@@ -182,7 +182,11 @@ const ContentManagement = () => {
     if (status === 'draft') return <Badge className="bg-yellow-100 text-yellow-800">Draft</Badge>;
     return <Badge className="bg-gray-100 text-gray-800">{status}</Badge>;
   };
-  const renderItemRow = (item: ContentItem, type: EditorType) => (
+  const renderItemRow = (item: ContentItem, type: EditorType) => {
+    const scope = item.metadata?.scope;
+    const isPageSection = scope === 'home' || scope === 'news';
+    const pageLabel = scope === 'news' ? 'news page' : 'homepage';
+    return (
     <div className="border rounded-lg p-4 hover:bg-muted/50 transition-colors">
       <div className="flex justify-between items-start">
         <div className="flex-1">
@@ -191,15 +195,15 @@ const ContentManagement = () => {
           <div className="flex gap-2 items-center flex-wrap">
             {getStatusBadge(item.status)}
             {item.metadata?.order && <span className="text-xs text-muted-foreground">Order: {item.metadata.order}</span>}
-            {(item.content_type === 'program' || item.metadata?.scope === 'home') && item.metadata?.visible === false && <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
+            {(item.content_type === 'program' || isPageSection) && item.metadata?.visible === false && <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
                 <EyeOff className="h-3 w-3 mr-1" />
                 Hidden
               </Badge>}
-            {(item.content_type === 'program' || item.metadata?.scope === 'home') && item.metadata?.visible !== false && <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+            {(item.content_type === 'program' || isPageSection) && item.metadata?.visible !== false && <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
                 <Eye className="h-3 w-3 mr-1" />
                 Visible
               </Badge>}
-            {item.metadata?.scope === 'home' && item.metadata?.section_kind && (
+            {isPageSection && item.metadata?.section_kind && (
               <Badge variant="secondary" className="text-xs">{item.metadata.section_kind}</Badge>
             )}
           </div>
@@ -209,28 +213,36 @@ const ContentManagement = () => {
               <CheckCircle className="h-4 w-4 mr-1" />
               Publish
             </Button>}
-          {item.metadata?.scope === 'home' && (() => {
+          {isPageSection && (() => {
             const kind = item.metadata?.section_kind;
-            const isCustomHome = kind === 'custom' || kind === 'custom_cards';
+            const isCustomKind = kind === 'custom' || kind === 'custom_cards';
             const isVisible = item.metadata?.visible !== false;
+            const openThisEditor = () => {
+              if (scope === 'news') {
+                setEditingNewsItem(item);
+                setNewsEditorOpen(true);
+              } else {
+                openEditor(type, item);
+              }
+            };
             return (
               <>
                 <Button
                   variant="outline"
                   size="sm"
-                  title={isVisible ? 'Hide from homepage' : 'Show on homepage'}
+                  title={isVisible ? `Hide from ${pageLabel}` : `Show on ${pageLabel}`}
                   onClick={() => handleToggleHomeVisibility(item)}
                 >
                   {isVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => openEditor(type, item)}>
+                <Button variant="outline" size="sm" onClick={openThisEditor}>
                   <Edit className="h-4 w-4" />
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={!isCustomHome}
-                  title={isCustomHome ? 'Delete section' : 'Built-in sections can only be hidden, not deleted.'}
+                  disabled={!isCustomKind}
+                  title={isCustomKind ? 'Delete section' : 'Built-in sections can only be hidden, not deleted.'}
                   onClick={() => handleDelete(item.id)}
                 >
                   <Trash2 className="h-4 w-4" />
@@ -238,7 +250,7 @@ const ContentManagement = () => {
               </>
             );
           })()}
-          {item.metadata?.scope !== 'home' && (
+          {!isPageSection && (
             <>
               <Button variant="outline" size="sm" onClick={() => openEditor(type, item)}>
                 <Edit className="h-4 w-4" />
@@ -251,7 +263,8 @@ const ContentManagement = () => {
         </div>
       </div>
     </div>
-  );
+    );
+  };
   const renderContentList = (items: ContentItem[], type: EditorType) => {
     if (isLoading) return <div className="text-center py-8">Loading...</div>;
     if (items.length === 0) return <div className="text-center py-8 text-muted-foreground">No items yet. Create your first one!</div>;
@@ -269,6 +282,20 @@ const ContentManagement = () => {
           items={homeSections}
           renderItem={(item) => renderItemRow(item, 'home-section')}
           onReorder={handleReorderHomeSections}
+        />
+      </div>
+    );
+  };
+  const renderNewsSectionsList = () => {
+    if (isLoading) return <div className="text-center py-8">Loading...</div>;
+    if (newsSections.length === 0) return <div className="text-center py-8 text-muted-foreground">No sections yet. Add your first one to build the News & Updates page!</div>;
+    return (
+      <div className="space-y-3">
+        <p className="text-xs text-muted-foreground">Drag the handle on the left of any section to reorder how it appears on the News &amp; Updates page. Order is saved automatically.</p>
+        <SortableHomeSections
+          items={newsSections}
+          renderItem={(item) => renderItemRow(item, 'home-section')}
+          onReorder={handleReorderNewsSections}
         />
       </div>
     );
