@@ -62,7 +62,9 @@ const emptyCard = (): HomeCard => ({
   typography: {},
 });
 
-const HomeSectionEditor: React.FC<Props> = ({ isOpen, onClose, onSave, item }) => {
+const HomeSectionEditor: React.FC<Props> = ({ isOpen, onClose, onSave, item, scope = 'home' }) => {
+  const SECTION_KIND_OPTIONS = React.useMemo(() => buildKindOptions(scope), [scope]);
+  const scopeLabel = scope === 'news' ? 'News & Updates Page' : 'Home Page';
   const [formData, setFormData] = useState({
     title: '',
     content: '',
