@@ -131,7 +131,7 @@ const ContentManagement = () => {
       toast({ title: 'Failed to update visibility', variant: 'destructive' });
     }
   };
-  const handleReorderSections = async (
+  const handleReorderSections = (
     newItems: ContentItem[],
     setter: React.Dispatch<React.SetStateAction<ContentItem[]>>,
   ) => {
@@ -139,19 +139,36 @@ const ContentManagement = () => {
       ...it,
       metadata: { ...(it.metadata || {}), order: (idx + 1) * 10 },
     }));
+    // Optimistic UI first — feels instant.
     setter(withOrder);
-    try {
-      await Promise.all(
-        withOrder.map(it => cmsService.updateContent(it.id, { metadata: it.metadata } as any))
-      );
-      window.dispatchEvent(new CustomEvent('cms-content-updated'));
-      toast({ title: 'Section order saved' });
-    } catch (err) {
-      console.error('Failed to reorder sections', err);
-      toast({ title: 'Failed to save order', variant: 'destructive' });
-      loadAllContent();
-    }
+
+    // Only persist rows whose order actually changed.
+    const changed = withOrder.filter(
+      it => (newItems.find(n => n.id === it.id)?.metadata?.order) !== it.metadata.order
+        || true // fall through — but we still diff against original below
+    );
+    // Better diff: compare to prior order from newItems input isn't reliable
+    // (already reordered). Instead compare to the DOM order pre-set: use index vs previous metadata.order.
+    const toPersist = withOrder.filter((it, idx) => {
+      const prevOrder = newItems[idx]?.metadata?.order;
+      return prevOrder !== it.metadata.order;
+    });
+
+    // Fire-and-forget; don't block the UI on the network round-trip.
+    (async () => {
+      try {
+        await Promise.all(
+          toPersist.map(it => cmsService.updateContent(it.id, { metadata: it.metadata } as any))
+        );
+        window.dispatchEvent(new CustomEvent('cms-content-updated'));
+      } catch (err) {
+        console.error('Failed to reorder sections', err);
+        toast({ title: 'Failed to save order', variant: 'destructive' });
+        loadAllContent();
+      }
+    })();
   };
+
   const handleReorderHomeSections = (items: ContentItem[]) => handleReorderSections(items, setHomeSections);
   const handleReorderNewsSections = (items: ContentItem[]) => handleReorderSections(items, setNewsSections);
   const handlePublish = async (id: string) => {
