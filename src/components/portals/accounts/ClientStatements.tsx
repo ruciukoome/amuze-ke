@@ -136,8 +136,8 @@ const ClientStatements: React.FC = () => {
     try {
       setLoading(true);
 
-      // Load all three data sources in parallel
-      const [attendanceResult, actionItemsResult, paymentsResult] = await Promise.all([
+      // Load all data sources in parallel
+      const [attendanceResult, actionItemsPendingResult, actionItemsAllResult, paymentsResult] = await Promise.all([
         supabase
           .from('camp_attendance')
           .select('id, check_in_time, child_name, registration_id')
@@ -145,14 +145,32 @@ const ClientStatements: React.FC = () => {
         fromTable('accounts_action_items')
           .select('*')
           .eq('status', 'pending'),
+        fromTable('accounts_action_items')
+          .select('id, registration_id, child_name, parent_name, email, phone, camp_type, amount_due, amount_paid, status, created_at'),
         fromTable('payments')
           .select('id, registration_id, amount, created_at')
           .order('created_at', { ascending: false }),
       ]);
 
       // Process action items (always available - source of truth for outstanding)
-      const aiData = (actionItemsResult.data || []) as unknown as ActionItemRecord[];
+      const aiData = (actionItemsPendingResult.data || []) as unknown as ActionItemRecord[];
       setActionItems(aiData);
+
+      // Build parent-info map keyed by registration_id from ALL action items (any status)
+      // Used to enrich attendance records when camp_registrations RLS blocks the join
+      const aiAllData = ((actionItemsAllResult.data || []) as unknown as ActionItemRecord[]);
+      const aiSource = aiAllData.length > 0 ? aiAllData : aiData;
+      const parentInfoByRegId = new Map<string, { parent_name: string; email: string; phone: string; camp_type: string }>();
+      aiSource.forEach(item => {
+        if (!item.registration_id) return;
+        if (parentInfoByRegId.has(item.registration_id)) return;
+        parentInfoByRegId.set(item.registration_id, {
+          parent_name: item.parent_name || '',
+          email: item.email || '',
+          phone: item.phone || '',
+          camp_type: item.camp_type || '',
+        });
+      });
 
       // Build actual payments map: registration_id -> total paid
       const paymentsData = (paymentsResult.data || []) as any[];
@@ -168,7 +186,8 @@ const ClientStatements: React.FC = () => {
 
       // Process attendance data
       const attendance = attendanceResult.data || [];
-      console.log('camp_attendance records:', attendance.length, 'action_items pending:', aiData.length, 'payments:', paymentsData.length);
+      console.log('camp_attendance records:', attendance.length, 'action_items pending:', aiData.length, 'payments:', paymentsData.length, 'parent-info map size:', parentInfoByRegId.size);
+
 
       if (attendance.length > 0) {
         // Primary path: load from camp_attendance + registrations
