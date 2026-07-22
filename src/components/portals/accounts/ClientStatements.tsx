@@ -345,7 +345,7 @@ const ClientStatements: React.FC = () => {
   const parentOutstandingMap = useMemo(() => {
     const map = new Map<string, { totalDue: number; totalPaid: number; itemCount: number }>();
     actionItems.forEach(item => {
-      const key = getParentKey(item.phone || '', item.email || '', item.parent_name);
+      const key = getParentKey(item.phone || '', item.email || '', item.parent_name, item.registration_id);
       const existing = map.get(key) || { totalDue: 0, totalPaid: 0, itemCount: 0 };
       existing.totalDue += Number(item.amount_due) || 0;
       existing.totalPaid += Number(item.amount_paid) || 0;
