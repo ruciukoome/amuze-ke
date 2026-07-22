@@ -328,12 +328,18 @@ const ClientStatements: React.FC = () => {
   }, []);
 
   // Helper: build a stable grouping key for a parent
-  const getParentKey = (phone: string, email: string, parentName: string) => {
-    // Prefer phone, then email, then parent_name — but never group all "Unknown" together
-    if (phone) return phone;
-    if (email) return email;
-    return parentName || 'unknown';
+  const getParentKey = (phone: string, email: string, parentName: string, registrationId?: string) => {
+    // Prefer phone, then email, then a real parent name.
+    // Never collapse all unknown/blank records into one group — fall back to registration_id.
+    if (phone) return `p:${phone}`;
+    if (email) return `e:${email.toLowerCase()}`;
+    if (parentName && parentName.trim() && parentName.trim().toLowerCase() !== 'unknown') {
+      return `n:${parentName.trim().toLowerCase()}`;
+    }
+    if (registrationId) return `r:${registrationId}`;
+    return `x:unknown-${Math.random().toString(36).slice(2)}`;
   };
+
 
   // Build per-parent outstanding from accounts_action_items (source of truth, matches Pending Collections)
   const parentOutstandingMap = useMemo(() => {
