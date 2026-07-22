@@ -226,10 +226,15 @@ const ClientStatements: React.FC = () => {
             childAmount = Math.round((Number(reg.total_amount) || 0) / childrenCount);
           }
 
+          // Enrich from action-items map when the camp_registrations join is blocked/missing
+          const aiInfo = parentInfoByRegId.get(att.registration_id);
+          const parentName = reg?.parent_name || aiInfo?.parent_name || 'Unknown';
+          const parentEmail = reg?.email || aiInfo?.email || '';
+          const parentPhoneVal = reg?.phone || aiInfo?.phone || '';
+          const campTypeVal = reg?.camp_type || aiInfo?.camp_type || '';
+
           // Deduplicate: use parent_phone+child_name+camp_type to prevent duplicate charges from retry registrations
-          const parentPhone = reg?.phone || '';
-          const campType = reg?.camp_type || '';
-          const chargeKey = `${parentPhone}::${att.child_name}::${campType}`;
+          const chargeKey = `${parentPhoneVal}::${att.child_name}::${campTypeVal}`;
           const isFirstCharge = !seenChargeKeys.has(chargeKey);
           seenChargeKeys.add(chargeKey);
 
@@ -252,17 +257,18 @@ const ClientStatements: React.FC = () => {
             check_in_time: att.check_in_time,
             child_name: att.child_name,
             registration_id: att.registration_id,
-            camp_type: reg?.camp_type || '',
+            camp_type: campTypeVal,
             location: reg?.location || 'Kurura Gate F',
             amount_due: amountDue,
             amount_paid: amountPaid,
             payment_status: reg?.payment_status || 'unpaid',
-            parent_name: reg?.parent_name || 'Unknown',
-            email: reg?.email || '',
-            phone: reg?.phone || '',
+            parent_name: parentName,
+            email: parentEmail,
+            phone: parentPhoneVal,
             paid_at: reg?.payment_status === 'paid' ? reg?.updated_at : (paymentsByRegId.get(att.registration_id)?.paidAt || undefined),
           };
         });
+
 
         setAttendanceData(records);
       } else if (aiData.length > 0) {
