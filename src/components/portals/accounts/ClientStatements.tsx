@@ -359,7 +359,7 @@ const ClientStatements: React.FC = () => {
     const clientMap = new Map<string, ClientSummary>();
 
     attendanceData.forEach(record => {
-      const key = getParentKey(record.phone, record.email, record.parent_name);
+      const key = getParentKey(record.phone, record.email, record.parent_name, record.registration_id);
       if (!clientMap.has(key)) {
         clientMap.set(key, {
           parentName: record.parent_name,
