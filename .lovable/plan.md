@@ -1,45 +1,27 @@
-## Goal
-On Marketing Portal → Content → **Navigation** tab, let staff (a) rename any nav tab label and (b) reorder tabs, without changing which page each tab links to or breaking any routes/dropdowns.
+## Problem
 
-## What exists today
-- `navigation_settings` table already has `label` and `display_order` columns.
-- `NavigationManager.tsx` currently only toggles `is_visible`.
-- `Navbar.tsx` renders each item with **hardcoded labels** and a **hardcoded order**, using `navSettings[nav_key]` only to decide visibility.
-- `navigationService` already has `updateNavigationOrder`; needs a `updateNavigationLabel` method.
+In the Accounts portal → Client Statements, every attendance record is collapsing into a single "Unknown" row with 3,311 visits, empty Parent Name / Contact, and all children concatenated. The stats (`1 Total Client`) confirm the grouping — not the display — is broken.
 
-## Plan
+## Root cause (verified by reading `ClientStatements.tsx`)
 
-### 1. Extend `NavigationManager.tsx` (Marketing → Content → Navigation)
-For each row, add:
-- **Editable label** — inline text input with Save/Cancel (only enables when changed). Writes via `navigationService.updateNavigationLabel(nav_key, label)`.
-- **Reorder controls** — Up / Down arrow buttons that swap `display_order` with the neighbor, then persist via `navigationService.updateNavigationOrder(...)`. (Arrows are simpler and more reliable on mobile/tablet than drag-and-drop, and match existing admin patterns.)
-- Keep existing visibility switch untouched.
-- Log both actions through `auditLogService` (`navigation_label_changed`, `navigation_order_changed`).
+The primary path loads `camp_attendance` (only `id, check_in_time, child_name, registration_id`) and then joins parent info from `camp_registrations`. When that registrations lookup returns no rows for the accounts role (RLS on `camp_registrations` restricts the accounts user), every record falls back to:
 
-### 2. Extend `navigationService.ts`
-Add:
-```ts
-updateNavigationLabel(nav_key: string, label: string): Promise<boolean>
 ```
-`updateNavigationOrder` is already present and will be reused.
+parent_name: 'Unknown', email: '', phone: ''
+```
 
-### 3. Refactor `Navbar.tsx` to render from settings
-- Load full `NavigationSetting[]` (not just a visibility map). Store `{ key, label, is_visible, display_order }`.
-- Build a **static renderer registry** keyed by `nav_key` — one entry per tab that knows how to render its link or mega-menu (camps, schools, groups, about, experiences, home, announcements, gallery, contact, schedules, etc.). The registry owns the route + JSX shape; the CMS owns the **label** and **order** only.
-- Desktop `<ul>` and mobile menu both map over `settings.filter(is_visible).sort(display_order)` and call the registry's renderer, passing the CMS `label` in place of the hardcoded string.
-- Dropdown sub-items (Easter Camp, Homeschooling, etc.) stay hardcoded — this task is about top-level tabs only. Routes and page functionality are untouched.
+`getParentKey('', '', 'Unknown')` then returns the literal string `'unknown'` for every record — so all 3,311 attendances group into a single client. The fallback to `accounts_action_items` (which does carry parent_name/email/phone directly) only runs when `attendance.length === 0`, so it never fires here.
 
-### 4. RLS / DB
-No schema change needed. `label` and `display_order` columns already exist and the existing UPDATE policy on `navigation_settings` already covers marketing/admin/ceo roles, so label + order edits will work with no migration.
+## Fix (scoped to `src/components/portals/accounts/ClientStatements.tsx` only)
 
-### 5. Safety guarantees
-- Nav keys (`home`, `camps`, `about`, …) remain the stable identity — only `label` text is user-editable. Routing, dropdown contents, and page components are never touched.
-- If a `nav_key` in the DB is unknown to the registry (future additions), it is skipped rather than crashing.
-- If DB is unreachable, Navbar falls back to the registry's default labels and default display order so the public site never breaks.
+Enrich each attendance record with parent info from `accounts_action_items` whenever the `camp_registrations` join is missing that record — without changing the ledger math, exports, dialogs, or any other component/page.
 
-## Technical details
-- Files edited:
-  - `src/services/navigationService.ts` — add `updateNavigationLabel`.
-  - `src/components/portals/marketing/NavigationManager.tsx` — add label editor + up/down reorder buttons; still uses existing switch.
-  - `src/components/Navbar.tsx` — introduce a small `navRegistry` (nav_key → { defaultLabel, render(label) }), load full settings, sort + filter, render dynamically for both desktop and mobile menus.
-- No new dependencies. No migration. No design-system changes (uses existing shadcn `Input`, `Button`, icons already in the project).
+1. In `loadData`, also load `accounts_action_items` without the `status='pending'` filter into a second query (keep the existing pending-only query for the outstanding badge/summary), and build a map keyed by `registration_id` → `{ parent_name, email, phone, camp_type }` from that fuller set (falling back to the pending list when a full-set query isn't available).
+2. In the primary-path mapper (lines ~191-246), when `reg` is missing OR `reg.parent_name`/`phone`/`email` are blank, populate the returned record's `parent_name`, `email`, `phone`, and `camp_type` from the action-items map for that `registration_id`. Only fall back to `'Unknown'` / `''` when neither source has the value.
+3. Guard `getParentKey` so a record with no phone, no email, AND parent name equal to `'Unknown'` (or blank) uses `registration_id` as the key instead of the literal `'unknown'`. This prevents any residual unknown records from all collapsing into a single row.
+4. Leave the existing action-items-only fallback branch, dedup logic, payment math, `buildStatementLines`, exports (PDF/CSV/Print/Download All), and the detail dialog untouched.
+
+## Verification
+
+- Reload Client Statements as the accounts user. Expect: Total Clients matches the real family count (not `1`), each row shows Parent Name + phone/email, Children column lists only that family's children, Balance/Charged/Paid remain internally consistent with the ledger.
+- Confirm Pending Collections, Invoices, Dashboard totals, and other Accounts tabs are unchanged (no shared state touched).
