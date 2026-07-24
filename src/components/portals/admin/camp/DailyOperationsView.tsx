@@ -445,6 +445,9 @@ export const DailyOperationsView: React.FC = () => {
                   {childRows.map(({ reg, child, key, attendance }) => {
                     const checkedIn = !!attendance;
                     const checkedOut = attendance?.check_out_time;
+                    const lastCheckInAt = recentCheckIns[key] || 0;
+                    const cooldownRemaining = Math.max(0, CHECKIN_COOLDOWN_MS - (Date.now() - lastCheckInAt));
+                    const checkoutLocked = cooldownRemaining > 0;
 
                     return (
                       <TableRow key={key} className={!checkedIn ? 'bg-muted/30' : ''}>
