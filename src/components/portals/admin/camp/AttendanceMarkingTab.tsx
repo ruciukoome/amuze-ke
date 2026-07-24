@@ -222,6 +222,8 @@ export const AttendanceMarkingTab: React.FC = () => {
 
       const attendance = await attendanceService.hasCheckedInOnDate(registrationId, childName, selectedDate);
       setAttendanceStatus(prev => ({ ...prev, [key]: attendance }));
+      // Start cooldown so an accidental follow-up tap can't trigger checkout.
+      setRecentCheckIns(prev => ({ ...prev, [key]: Date.now() }));
     } catch (error) {
       console.error('Error checking in:', error);
       toast.error('Failed to check in');
