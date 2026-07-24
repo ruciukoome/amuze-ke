@@ -155,6 +155,7 @@ export const DailyOperationsView: React.FC = () => {
       
       const attendance = await attendanceService.hasCheckedInToday(reg.id!, childName);
       setAttendanceStatus(prev => ({ ...prev, [key]: attendance }));
+      setRecentCheckIns(prev => ({ ...prev, [key]: Date.now() }));
     } catch (error) {
       console.error('Error checking in:', error);
       toast.error('Check-in failed');
