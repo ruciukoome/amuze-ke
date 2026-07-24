@@ -532,7 +532,18 @@ export const DailyOperationsView: React.FC = () => {
         onScanSuccess={handleQRScan}
       />
 
-      <AlertDialog open={confirmCheckoutOpen} onOpenChange={setConfirmCheckoutOpen}>
+      <AlertDialog
+        open={confirmCheckoutOpen}
+        onOpenChange={(open) => {
+          setConfirmCheckoutOpen(open);
+          if (open) {
+            setConfirmReady(false);
+            setTimeout(() => setConfirmReady(true), CONFIRM_DELAY_MS);
+          } else {
+            setConfirmReady(false);
+          }
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Confirm Check-Out</AlertDialogTitle>
@@ -541,8 +552,10 @@ export const DailyOperationsView: React.FC = () => {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => { setPendingCheckout(null); }}>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleCheckOut}>Check Out</AlertDialogAction>
+            <AlertDialogCancel autoFocus onClick={() => { setPendingCheckout(null); }}>Cancel</AlertDialogCancel>
+            <AlertDialogAction disabled={!confirmReady} onClick={handleCheckOut}>
+              {confirmReady ? 'Check Out' : 'Please wait…'}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
