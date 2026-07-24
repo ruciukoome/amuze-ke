@@ -49,6 +49,14 @@ export const AttendanceMarkingTab: React.FC = () => {
   const [sendEmailNotifications, setSendEmailNotifications] = useState(false);
   const [confirmCheckoutOpen, setConfirmCheckoutOpen] = useState(false);
   const [pendingCheckout, setPendingCheckout] = useState<{ attendanceId: string; childName: string; registrationId: string } | null>(null);
+  // Timestamp per row of last check-in — used to block accidental immediate
+  // checkout (touch/tap click-through) right after a check-in.
+  const [recentCheckIns, setRecentCheckIns] = useState<Record<string, number>>({});
+  // Guards the AlertDialog action button from receiving a stray click that
+  // "falls through" from the trigger during Radix's open animation.
+  const [confirmReady, setConfirmReady] = useState(false);
+  const CHECKIN_COOLDOWN_MS = 5000;
+  const CONFIRM_DELAY_MS = 700;
 
   // Batch load attendance for all registrations on a date - eliminates N+1 queries.
   // Chunk the .in(...) lookup so that very large registration lists don't blow
