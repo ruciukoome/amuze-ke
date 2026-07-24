@@ -506,9 +506,11 @@ export const DailyOperationsView: React.FC = () => {
                             <Button
                               size="sm"
                               variant="outline"
+                              disabled={checkoutLocked}
+                              title={checkoutLocked ? `Just checked in — wait ${Math.ceil(cooldownRemaining / 1000)}s before checkout` : undefined}
                               onClick={() => promptCheckOut(attendance.id, child.childName, reg.id!)}
                             >
-                              Check Out
+                              {checkoutLocked ? `Wait ${Math.ceil(cooldownRemaining / 1000)}s` : 'Check Out'}
                             </Button>
                           ) : (
                             <span className="text-xs text-muted-foreground">Done</span>
