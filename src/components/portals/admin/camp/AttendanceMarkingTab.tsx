@@ -566,8 +566,14 @@ export const AttendanceMarkingTab: React.FC = () => {
                             Check In
                           </Button>
                         ) : !checkedOut ? (
-                          <Button size="sm" variant="outline" onClick={() => promptCheckOut(attendance.id, item.child.childName, item.registration.id!)}>
-                            Check Out
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={checkoutLocked}
+                            title={checkoutLocked ? `Just checked in — wait ${Math.ceil(cooldownRemaining / 1000)}s before checkout` : undefined}
+                            onClick={() => promptCheckOut(attendance.id, item.child.childName, item.registration.id!)}
+                          >
+                            {checkoutLocked ? `Wait ${Math.ceil(cooldownRemaining / 1000)}s` : 'Check Out'}
                           </Button>
                         ) : (
                           <span className="text-sm text-muted-foreground">Completed</span>
