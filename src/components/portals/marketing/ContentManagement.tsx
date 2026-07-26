@@ -365,6 +365,8 @@ const ContentManagement = () => {
             <SelectContent>
               <SelectItem value="home">Home Page</SelectItem>
               <SelectItem value="news">News &amp; Updates Page</SelectItem>
+              <SelectItem value="camp">Camp Page</SelectItem>
+
               <SelectItem value="hero">Hero Section</SelectItem>
               <SelectItem value="blog">Blog Posts</SelectItem>
               <SelectItem value="activity-details">Activity Details</SelectItem>
@@ -387,6 +389,8 @@ const ContentManagement = () => {
           </Select> : <TabsList className="flex flex-wrap justify-start h-auto gap-1 p-1 w-full">
             <TabsTrigger value="home" className="flex-grow-0 px-3 py-1.5 text-sm">Home</TabsTrigger>
             <TabsTrigger value="news" className="flex-grow-0 px-3 py-1.5 text-sm">News &amp; Updates</TabsTrigger>
+            <TabsTrigger value="camp" className="flex-grow-0 px-3 py-1.5 text-sm">Camp</TabsTrigger>
+
             <TabsTrigger value="hero" className="flex-grow-0 px-3 py-1.5 text-sm">Hero</TabsTrigger>
             <TabsTrigger value="blog" className="flex-grow-0 px-3 py-1.5 text-sm">Blog</TabsTrigger>
             <TabsTrigger value="activity-details" className="flex-grow-0 px-3 py-1.5 text-sm">Activities</TabsTrigger>
