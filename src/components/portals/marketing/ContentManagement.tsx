@@ -451,6 +451,28 @@ const ContentManagement = () => {
           </Card>
         </TabsContent>
 
+        <TabsContent value="camp" className="space-y-4">
+          <LivePreviewPanel path="/camp" />
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>Camp Page Sections</CardTitle>
+                <CardDescription>
+                  Build the public Camp overview page. Add custom sections or card grids that
+                  link to individual camps (Easter, Summer, End Year, Mid-Term, Day Camps),
+                  edit typography, toggle visibility, and drag to reorder.
+                </CardDescription>
+              </div>
+              <Button onClick={() => { setEditingCampItem(null); setCampEditorOpen(true); }}>
+                <Plus className="h-4 w-4 mr-2" />
+                Add Section
+              </Button>
+            </CardHeader>
+            <CardContent>{renderCampSectionsList()}</CardContent>
+          </Card>
+        </TabsContent>
+
+
 
 
         <TabsContent value="hero" className="space-y-4">
