@@ -181,6 +181,8 @@ const ContentManagement = () => {
 
   const handleReorderHomeSections = (items: ContentItem[]) => handleReorderSections(items, setHomeSections);
   const handleReorderNewsSections = (items: ContentItem[]) => handleReorderSections(items, setNewsSections);
+  const handleReorderCampSections = (items: ContentItem[]) => handleReorderSections(items, setCampSections);
+
   const handlePublish = async (id: string) => {
     const published = await cmsService.publishContent(id);
     if (published) {
@@ -211,8 +213,9 @@ const ContentManagement = () => {
   };
   const renderItemRow = (item: ContentItem, type: EditorType) => {
     const scope = item.metadata?.scope;
-    const isPageSection = scope === 'home' || scope === 'news';
-    const pageLabel = scope === 'news' ? 'news page' : 'homepage';
+    const isPageSection = scope === 'home' || scope === 'news' || scope === 'camp';
+    const pageLabel = scope === 'news' ? 'news page' : scope === 'camp' ? 'camp page' : 'homepage';
+
     return (
     <div className="border rounded-lg p-4 hover:bg-muted/50 transition-colors">
       <div className="flex justify-between items-start">
