@@ -251,10 +251,14 @@ const ContentManagement = () => {
               if (scope === 'news') {
                 setEditingNewsItem(item);
                 setNewsEditorOpen(true);
+              } else if (scope === 'camp') {
+                setEditingCampItem(item);
+                setCampEditorOpen(true);
               } else {
                 openEditor(type, item);
               }
             };
+
             return (
               <>
                 <Button
