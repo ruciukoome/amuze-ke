@@ -125,9 +125,12 @@ const ContentManagement = () => {
     // Optimistic update on the appropriate list
     if (scope === 'news') {
       setNewsSections(prev => prev.map(s => s.id === item.id ? { ...s, metadata: nextMeta } : s));
+    } else if (scope === 'camp') {
+      setCampSections(prev => prev.map(s => s.id === item.id ? { ...s, metadata: nextMeta } : s));
     } else {
       setHomeSections(prev => prev.map(s => s.id === item.id ? { ...s, metadata: nextMeta } : s));
     }
+
     const updated = await cmsService.updateContent(item.id, { metadata: nextMeta } as any);
     if (updated) {
       toast({ title: currentlyVisible ? 'Section hidden' : 'Section visible' });
