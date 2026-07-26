@@ -909,6 +909,17 @@ const ContentManagement = () => {
           onSave={async () => { setNewsEditorOpen(false); setEditingNewsItem(null); await loadAllContent(); window.dispatchEvent(new CustomEvent('cms-content-updated')); }}
         />
       )}
+
+      {campEditorOpen && (
+        <HomeSectionEditor
+          isOpen={true}
+          scope="camp"
+          onClose={() => { setCampEditorOpen(false); setEditingCampItem(null); }}
+          item={editingCampItem}
+          onSave={async () => { setCampEditorOpen(false); setEditingCampItem(null); await loadAllContent(); window.dispatchEvent(new CustomEvent('cms-content-updated')); }}
+        />
+      )}
+
     </div>;
 };
 export default ContentManagement;
