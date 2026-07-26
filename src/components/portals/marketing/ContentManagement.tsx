@@ -334,6 +334,21 @@ const ContentManagement = () => {
       </div>
     );
   };
+  const renderCampSectionsList = () => {
+    if (isLoading) return <div className="text-center py-8">Loading...</div>;
+    if (campSections.length === 0) return <div className="text-center py-8 text-muted-foreground">No sections yet. Add your first one to build the Camp page!</div>;
+    return (
+      <div className="space-y-3">
+        <p className="text-xs text-muted-foreground">Drag the handle on the left of any section to reorder how it appears on the Camp page. Order is saved automatically.</p>
+        <SortableHomeSections
+          items={campSections}
+          renderItem={(item) => renderItemRow(item, 'home-section')}
+          onReorder={handleReorderCampSections}
+        />
+      </div>
+    );
+  };
+
   return <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold">Website Content Management</h2>
