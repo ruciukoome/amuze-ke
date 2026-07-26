@@ -69,7 +69,7 @@ const emptyCard = (): HomeCard => ({
 
 const HomeSectionEditor: React.FC<Props> = ({ isOpen, onClose, onSave, item, scope = 'home' }) => {
   const SECTION_KIND_OPTIONS = React.useMemo(() => buildKindOptions(scope), [scope]);
-  const scopeLabel = scope === 'news' ? 'News & Updates Page' : 'Home Page';
+  const scopeLabel = scope === 'news' ? 'News & Updates Page' : scope === 'camp' ? 'Camp Page' : 'Home Page';
   const [formData, setFormData] = useState({
     title: '',
     content: '',
@@ -215,11 +215,12 @@ const HomeSectionEditor: React.FC<Props> = ({ isOpen, onClose, onSave, item, sco
     e.preventDefault();
     setSaving(true);
     try {
-      const slugPrefix = scope === 'news' ? 'news' : 'home';
+      const slugPrefix = scope === 'news' ? 'news' : scope === 'camp' ? 'camp' : 'home';
       const baseSlug = isCustomKind
         ? `${slugPrefix}-${isCards ? 'cards' : 'custom'}-${(formData.title || 'section')
             .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${item?.id ? item.id.slice(0, 6) : Date.now()}`
         : `${slugPrefix}-${formData.sectionKind}`;
+
 
       const metadata: Record<string, any> = {
         scope,
@@ -244,7 +245,7 @@ const HomeSectionEditor: React.FC<Props> = ({ isOpen, onClose, onSave, item, sco
         metadata.cards = cards;
       }
 
-      const builtInPrefix = scope === 'news' ? 'News' : 'Home';
+      const builtInPrefix = scope === 'news' ? 'News' : scope === 'camp' ? 'Camp' : 'Home';
       const contentData = {
         title: formData.title || (isCustomKind ? (isCards ? 'Cards Section' : 'Custom Section') : `${builtInPrefix}: ${formData.sectionKind}`),
         slug: item?.slug || baseSlug,
