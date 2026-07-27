@@ -52,7 +52,7 @@ export const DailyOperationsView: React.FC = () => {
   const [confirmCheckoutOpen, setConfirmCheckoutOpen] = useState(false);
   const [recentCheckIns, setRecentCheckIns] = useState<Record<string, number>>({});
   const [confirmReady, setConfirmReady] = useState(false);
-  const CHECKIN_COOLDOWN_MS = 5000;
+  const CHECKIN_COOLDOWN_MS = 4000;
   const CONFIRM_DELAY_MS = 700;
   const [pendingCheckout, setPendingCheckout] = useState<{ attendanceId: string; childName: string; registrationId: string } | null>(null);
 
