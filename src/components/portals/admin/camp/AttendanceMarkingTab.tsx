@@ -134,6 +134,17 @@ export const AttendanceMarkingTab: React.FC = () => {
     loadRegistrations();
   }, [campTypeFilter, selectedDate]);
 
+  useEffect(() => {
+    if (!confirmCheckoutOpen) {
+      setConfirmReady(false);
+      return;
+    }
+
+    setConfirmReady(false);
+    const timer = window.setTimeout(() => setConfirmReady(true), CONFIRM_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [confirmCheckoutOpen]);
+
   // Client-side filtering by child name, registration number, and location
   const filteredExpectedChildren = useMemo((): ExpectedChild[] => {
     const expected: ExpectedChild[] = [];
@@ -709,12 +720,7 @@ export const AttendanceMarkingTab: React.FC = () => {
         open={confirmCheckoutOpen}
         onOpenChange={(open) => {
           setConfirmCheckoutOpen(open);
-          if (open) {
-            setConfirmReady(false);
-            setTimeout(() => setConfirmReady(true), CONFIRM_DELAY_MS);
-          } else {
-            setConfirmReady(false);
-          }
+          if (!open) setPendingCheckout(null);
         }}
       >
         <AlertDialogContent>
@@ -725,7 +731,7 @@ export const AttendanceMarkingTab: React.FC = () => {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel autoFocus onClick={() => { setPendingCheckout(null); }}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel autoFocus>Cancel</AlertDialogCancel>
             <AlertDialogAction
               disabled={!confirmReady}
               onClick={handleCheckOut}
