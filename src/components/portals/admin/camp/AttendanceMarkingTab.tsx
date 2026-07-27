@@ -56,7 +56,7 @@ export const AttendanceMarkingTab: React.FC = () => {
   // "falls through" from the trigger during Radix's open animation.
   const [confirmReady, setConfirmReady] = useState(false);
   const CHECKIN_COOLDOWN_MS = 4000;
-  const CONFIRM_DELAY_MS = 700;
+  const CONFIRM_DELAY_MS = 100;
 
   // Batch load attendance for all registrations on a date - eliminates N+1 queries.
   // Chunk the .in(...) lookup so that very large registration lists don't blow
