@@ -67,8 +67,18 @@ Deno.serve(async (req) => {
     const eventType = String(event?.event || '')
     console.log('Paystack webhook received:', eventType, event?.data?.reference)
 
-    // Only act on successful charges. Acknowledge everything else with 200 so Paystack stops retrying.
-    if (eventType !== 'charge.success') {
+    const SUCCESS_EVENTS = ['charge.success']
+    const NEGATIVE_EVENTS = [
+      'charge.failed',
+      'charge.reversed',
+      'refund.processed',
+      'refund.pending',
+      'refund.failed',
+      'transfer.reversed',
+    ]
+
+    // Acknowledge anything we don't act on with 200 so Paystack stops retrying.
+    if (!SUCCESS_EVENTS.includes(eventType) && !NEGATIVE_EVENTS.includes(eventType)) {
       return new Response(JSON.stringify({ received: true, ignored: eventType }), {
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -76,7 +86,9 @@ Deno.serve(async (req) => {
     }
 
     const tx = event.data || {}
-    const reference = String(tx.reference || '').trim()
+    const reference = String(
+      tx.reference || tx.transaction_reference || tx.transaction?.reference || ''
+    ).trim()
     if (!reference) {
       return new Response(JSON.stringify({ error: 'Missing reference' }), {
         status: 400,
@@ -87,6 +99,7 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     const supabase = createClient(supabaseUrl, serviceKey)
+
 
     // Resolve registrationId from metadata; fallback to payments table lookup by reference
     const metadata = tx.metadata || {}
