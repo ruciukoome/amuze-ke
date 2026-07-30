@@ -723,8 +723,8 @@ const handler = async (req: Request): Promise<Response> => {
                 ? `
             <h3 style="color: #1e40af; border-bottom: 2px solid #1e40af; padding-bottom: 10px;">Payment Information</h3>
             <div style="background-color: #fef3c7; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #f59e0b;">
-              <p style="font-size: 18px; margin: 5px 0;"><strong>Total Amount:</strong> KES ${invoiceDetails.totalAmount.toLocaleString()}</p>
-              <p style="margin: 5px 0;"><strong>Payment Method:</strong> ${invoiceDetails.paymentMethod === "cash" ? "Cash (Pay on arrival)" : invoiceDetails.paymentMethod}</p>
+              ${billingLines}
+
             </div>
             `
                 : ""
