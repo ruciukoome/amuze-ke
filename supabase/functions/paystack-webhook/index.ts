@@ -331,22 +331,8 @@ Deno.serve(async (req) => {
     }
 
     // Recompute total paid and update registration status
-    const totalAmount = Math.max(0, (Number(reg.total_amount) || 0) - (Number(reg.discount_amount) || 0))
-    const { data: allPaid } = await supabase
-      .from('payments')
-      .select('amount, status, source')
-      .eq('registration_id', registrationId)
+    const { totalPaid, status: newStatus } = await recomputeStatus()
 
-    const totalPaid = (allPaid || [])
-      .filter((p: any) => {
-        const s = String(p.status || '').toLowerCase()
-        const src = String(p.source || '')
-        return src !== 'camp_registration_attempt' && (s === 'completed' || s === '' || s === 'paid')
-      })
-      .reduce((sum: number, p: any) => sum + (Number(p.amount) || 0), 0)
-
-    const newStatus =
-      totalPaid >= totalAmount ? 'paid' : totalPaid > 0 ? 'partial' : 'unpaid'
 
     const registrationUpdates: Record<string, string> = {
       payment_status: newStatus,
