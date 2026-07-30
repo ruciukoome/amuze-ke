@@ -47,7 +47,12 @@ interface ProgramConfirmationRequest {
   invoiceDetails?: {
     totalAmount: number;
     paymentMethod: string;
+    /** Real payment state — never derive from which button the client clicked */
+    paymentStatus?: "unpaid" | "partial" | "paid";
+    amountPaid?: number;
+    paymentReference?: string;
   };
+
 }
 
 const handler = async (req: Request): Promise<Response> => {
