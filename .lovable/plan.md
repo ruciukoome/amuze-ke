@@ -1,27 +1,36 @@
-## Problem
+# Fix: confirmation emails claim "paid online" when the card payment failed or was refunded
 
-In the Accounts portal → Client Statements, every attendance record is collapsing into a single "Unknown" row with 3,311 visits, empty Parent Name / Contact, and all children concatenated. The stats (`1 Total Client`) confirm the grouping — not the display — is broken.
+## What's happening
 
-## Root cause (verified by reading `ClientStatements.tsx`)
+Two separate gaps cause the mismatch between the dashboard (correctly "unpaid") and the client's email (looks paid).
 
-The primary path loads `camp_attendance` (only `id, check_in_time, child_name, registration_id`) and then joins parent info from `camp_registrations`. When that registrations lookup returns no rows for the accounts role (RLS on `camp_registrations` restricts the accounts user), every record falls back to:
+1. **The email is sent before the payment result is known.** In `HolidayCampForm.tsx` and `DayCampsProgram.tsx`, the confirmation email is fired in the background immediately after the registration row is created, with `paymentMethod: buttonType === 'pay' ? 'online_payment' : 'cash'`. That value depends only on which button the client clicked — not on whether Paystack actually charged them. The email template then prints `Payment Method: online_payment`, which reads as "paid online". Registration itself is always saved as `payment_status: 'unpaid'`, which is why the dashboard stays correct.
 
-```
-parent_name: 'Unknown', email: '', phone: ''
-```
+2. **Reversals/refunds after a successful charge are never reconciled.** `paystack-webhook` only handles `charge.success` and acknowledges everything else. If Paystack later reverses or refunds a card charge (`charge.failed`, `refund.processed`, `charge.reversed`, `transfer.reversed`), nothing updates the payment row or registration status, and the client keeps the earlier "payment received" wording.
 
-`getParentKey('', '', 'Unknown')` then returns the literal string `'unknown'` for every record — so all 3,311 attendances group into a single client. The fallback to `accounts_action_items` (which does carry parent_name/email/phone directly) only runs when `attendance.length === 0`, so it never fires here.
+## Changes
 
-## Fix (scoped to `src/components/portals/accounts/ClientStatements.tsx` only)
+### 1. Make the email reflect actual payment state
+- Send the confirmation email with a payment status derived from real data, not from the button:
+  - `payment_status = 'unpaid'` → show **"Payment pending — pay online from My Registrations or on arrival"**.
+  - `'partial'` → show amount paid vs balance due.
+  - `'paid'` → show **"Paid online"** plus the Paystack reference.
+- In the pay-now flow, delay the confirmation email until the Paystack modal closes (success, cancel, or error) and pass the verified outcome. In the register-only flow, send immediately as unpaid.
+- Apply to `src/components/forms/HolidayCampForm.tsx` and `src/components/forms/DayCampsProgram.tsx` (the two forms passing `online_payment`).
 
-Enrich each attendance record with parent info from `accounts_action_items` whenever the `camp_registrations` join is missing that record — without changing the ledger math, exports, dialogs, or any other component/page.
+### 2. Update the email template
+- In `supabase/functions/send-confirmation-email/index.ts`, replace the raw `paymentMethod` echo in both HTML blocks with a proper billing block: Total, Amount Paid, Balance Due, Status label, and reference when present. Never print raw internal values like `online_payment`.
 
-1. In `loadData`, also load `accounts_action_items` without the `status='pending'` filter into a second query (keep the existing pending-only query for the outstanding badge/summary), and build a map keyed by `registration_id` → `{ parent_name, email, phone, camp_type }` from that fuller set (falling back to the pending list when a full-set query isn't available).
-2. In the primary-path mapper (lines ~191-246), when `reg` is missing OR `reg.parent_name`/`phone`/`email` are blank, populate the returned record's `parent_name`, `email`, `phone`, and `camp_type` from the action-items map for that `registration_id`. Only fall back to `'Unknown'` / `''` when neither source has the value.
-3. Guard `getParentKey` so a record with no phone, no email, AND parent name equal to `'Unknown'` (or blank) uses `registration_id` as the key instead of the literal `'unknown'`. This prevents any residual unknown records from all collapsing into a single row.
-4. Leave the existing action-items-only fallback branch, dedup logic, payment math, `buildStatementLines`, exports (PDF/CSV/Print/Download All), and the detail dialog untouched.
+### 3. Handle failures, reversals and refunds in the webhook
+- In `supabase/functions/paystack-webhook/index.ts`, add handling for `charge.failed`, `charge.reversed`, `refund.processed`, and `refund.failed`:
+  - mark the matching `payments` row `failed` / `refunded` (idempotent by reference),
+  - recompute total paid excluding non-completed rows,
+  - reset `camp_registrations.payment_status` (and `billing_doc_type`) accordingly,
+  - keep returning 200 so Paystack stops retrying.
+- Send a short "payment could not be completed / has been refunded" notice to the client so the last email they hold matches reality.
 
-## Verification
-
-- Reload Client Statements as the accounts user. Expect: Total Clients matches the real family count (not `1`), each row shows Parent Name + phone/email, Children column lists only that family's children, Balance/Charged/Paid remain internally consistent with the ledger.
-- Confirm Pending Collections, Invoices, Dashboard totals, and other Accounts tabs are unchanged (no shared state touched).
+## Technical notes
+- No schema change needed if `payments.status` already accepts `failed`/`refunded` text values; the code writes those strings only.
+- Reconciliation math reuses the existing formula: total = `total_amount - discount_amount`, paid = sum of completed payments excluding `camp_registration_attempt` rows.
+- Refund events carry the transaction reference under `data.transaction_reference`; fall back to `data.reference` when absent.
+- Webhook must remain signature-verified and idempotent; all new branches are safe to receive twice.
