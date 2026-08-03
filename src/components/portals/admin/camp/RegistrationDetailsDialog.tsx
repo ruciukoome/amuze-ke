@@ -138,18 +138,21 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
       const next = [...prev];
       const child = { ...next[childIdx] };
       const sessions = child.selectedSessions;
-      let updatedSessions: Record<string, 'half' | 'full'>;
-      if (Array.isArray(sessions)) {
-        // Convert legacy array to keyed map using selectedDates
-        const map: Record<string, 'half' | 'full'> = {};
-        (child.selectedDates || []).forEach((d, i) => {
-          map[d] = (sessions[i] as 'half' | 'full') || 'half';
-        });
-        updatedSessions = { ...map, [dateKey]: newSession };
-      } else {
-        updatedSessions = { ...(sessions as Record<string, 'half' | 'full'>), [dateKey]: newSession };
-      }
+      const dates = Array.from(new Set(child.selectedDates || []));
+      const existing: Record<string, 'half' | 'full'> = Array.isArray(sessions)
+        ? dates.reduce((acc, d, i) => {
+            acc[d] = (sessions[i] as 'half' | 'full') || 'half';
+            return acc;
+          }, {} as Record<string, 'half' | 'full'>)
+        : { ...((sessions as Record<string, 'half' | 'full'>) || {}) };
+
+      // Keep only the dates this child is registered for (drops stale keys)
+      const updatedSessions: Record<string, 'half' | 'full'> = {};
+      dates.forEach((d) => {
+        updatedSessions[d] = d === dateKey ? newSession : existing[d] || 'half';
+      });
       child.selectedSessions = updatedSessions;
+
       child.price = recomputeChildPrice(child);
       next[childIdx] = child;
       return next;
