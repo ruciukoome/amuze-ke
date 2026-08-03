@@ -69,18 +69,23 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
   const recomputeChildPrice = (child: typeof editedChildren[number]): number => {
     if (isFlatRateCamp || child.activityType === 'archery') return Number(child.price) || 0;
     const sessions = child.selectedSessions;
+    // Only the dates the child is actually registered for count towards the price.
+    // Stale/duplicate keys left over in selectedSessions must be ignored.
+    const dates = Array.from(new Set(child.selectedDates || []));
+    if (dates.length === 0) return Number(child.price) || 0;
+
+    const rate = (s: 'half' | 'full' | undefined) => (s === 'full' ? FULL_PRICE : HALF_PRICE);
+
     if (Array.isArray(sessions)) {
-      // Legacy uniform: derive from each entry
-      return sessions.reduce((sum, s) => sum + (s === 'full' ? FULL_PRICE : HALF_PRICE), 0);
+      return dates.reduce((sum, _d, i) => sum + rate(sessions[i] as 'half' | 'full'), 0);
     }
     if (sessions && typeof sessions === 'object') {
-      return Object.values(sessions as Record<string, 'half' | 'full'>).reduce(
-        (sum, s) => sum + (s === 'full' ? FULL_PRICE : HALF_PRICE),
-        0
-      );
+      const map = sessions as Record<string, 'half' | 'full'>;
+      return dates.reduce((sum, d) => sum + rate(map[d]), 0);
     }
     return Number(child.price) || 0;
   };
+
 
   const editedTotal = useMemo(
     () => editedChildren.reduce((s, c) => s + (Number(c.price) || 0), 0),
