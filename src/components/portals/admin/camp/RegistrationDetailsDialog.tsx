@@ -100,8 +100,19 @@ export const RegistrationDetailsDialog: React.FC<RegistrationDetailsDialogProps>
       setEditedChildren(registration.children);
       setDiscountAmount(Number((registration as any).discount_amount) || 0);
       setDiscountReason('');
+      setEditing(false);
     }
   }, [open, registration]);
+
+  // When entering edit mode, normalise prices from the actual selected dates/sessions
+  useEffect(() => {
+    if (!editing) return;
+    setEditedChildren((prev) =>
+      prev.map((c) => ({ ...c, price: recomputeChildPrice(c) }))
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing]);
+
 
   // Load existing payment amount when dialog opens or editing starts
   useEffect(() => {
