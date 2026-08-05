@@ -222,7 +222,7 @@ const ContentManagement = () => {
   const renderItemRow = (item: ContentItem, type: EditorType) => {
     const scope = item.metadata?.scope;
     const isPageSection = scope === 'home' || scope === 'news' || scope === 'camp';
-    const pageLabel = scope === 'news' ? 'news page' : scope === 'camp' ? 'camp page' : 'homepage';
+    const pageLabel = scope === 'news' ? 'news page' : scope === 'camp' ? 'camp page' : scope === 'programs' ? 'programs page' : 'homepage';
 
     return (
     <div className="border rounded-lg p-4 hover:bg-muted/50 transition-colors">
@@ -262,6 +262,9 @@ const ContentManagement = () => {
               } else if (scope === 'camp') {
                 setEditingCampItem(item);
                 setCampEditorOpen(true);
+              } else if (scope === 'programs') {
+                setEditingProgramsPageItem(item);
+                setProgramsPageEditorOpen(true);
               } else {
                 openEditor(type, item);
               }
