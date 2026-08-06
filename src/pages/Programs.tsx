@@ -52,7 +52,14 @@ const Programs: React.FC = () => {
       <div className="min-h-screen bg-background">
         <header role="banner"><Navbar /></header>
         <main role="main" className="pt-20">
-          {loaded && visible.length === 0 && <ProgramsOverview />}
+          {loaded && visible.length === 0 && (
+            <div className="container mx-auto max-w-5xl px-4 py-24 text-center">
+              <h1 className="text-3xl font-bold mb-3">Programs</h1>
+              <p className="text-muted-foreground">
+                This page is being prepared. Please check back soon.
+              </p>
+            </div>
+          )}
           {visible.map(s => {
             const kind = s.metadata?.section_kind;
             if (kind === 'custom_cards') {
