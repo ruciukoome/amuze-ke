@@ -8,13 +8,11 @@ import CardsGridSection from '@/components/home/CardsGridSection';
 import { cmsService, ContentItem } from '@/services/cmsService';
 
 /**
- * Public "Programs" page. Content is CMS-driven via the `about_section`
- * content_type with `metadata.scope = 'programs'` — mirrors the Home / Camp
- * CMS pattern. Marketers add custom sections and card grids linking to the
- * individual programme pages / registration forms.
- *
- * If no CMS sections exist yet, the page falls back to the original
- * ProgramsOverview cards so the route never appears empty.
+ * Public "Programs" overview page. Content is fully CMS-driven via the
+ * `about_section` content_type with `metadata.scope = 'programs'` — mirrors
+ * the Camp / Home CMS pattern. Marketers add Custom sections and Cards grids
+ * (linking to the individual programme pages and registration forms) from the
+ * CMS. When no sections exist, a short "being prepared" message is shown.
  */
 const Programs: React.FC = () => {
   const [sections, setSections] = useState<ContentItem[]>([]);
