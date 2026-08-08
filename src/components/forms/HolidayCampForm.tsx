@@ -311,7 +311,12 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
         parent_name: data.parentName,
         email: data.email,
         phone: data.phone,
-        emergency_contact: data.emergencyContact,
+        emergency_contact: [
+          data.emergencyContact,
+          data.altEmergencyContact
+            ? `Alternate: ${data.altEmergencyContactName || 'Not specified'} - ${data.altEmergencyContact}`
+            : null,
+        ].filter(Boolean).join(' | '),
         location: selectedLocation,
         children: data.children.map(child => ({
           childName: child.childName,
