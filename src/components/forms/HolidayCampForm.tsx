@@ -49,6 +49,8 @@ const holidayCampSchema = z.object({
   children: z.array(childSchema).min(1, 'At least one child is required'),
   campType: z.string().min(1, 'Camp type is required'),
   emergencyContact: z.string().min(1, 'Emergency contact is required').max(100),
+  altEmergencyContactName: z.string().trim().max(100).optional(),
+  altEmergencyContact: z.string().trim().max(100).optional(),
   email: z.string().email('Invalid email address'),
   phone: z.string().min(1, 'Phone number is required').max(20),
   consent: z.boolean().default(false),
