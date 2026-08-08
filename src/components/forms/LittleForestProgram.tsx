@@ -49,6 +49,8 @@ const littleForestSchema = z.object({
   parentName: z.string().min(2, 'Parent name must be at least 2 characters'),
   children: z.array(childSchema).min(1, 'At least one child is required'),
   emergencyContact: z.string().min(10, 'Emergency contact must be at least 10 digits'),
+  altEmergencyContactName: z.string().trim().max(100).optional(),
+  altEmergencyContact: z.string().trim().max(100).optional(),
   email: z.string().email('Invalid email address'),
   phone: z.string().min(10, 'Phone number must be at least 10 digits'),
   consent: z.boolean().default(false),
