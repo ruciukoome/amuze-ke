@@ -6,7 +6,7 @@
 // (/about/team, /services, legacy WordPress paths), admin/test/account routes
 // and parameterised routes without a fixed public URL are excluded.
 
-import { writeFileSync } from "fs";
+import { readdirSync, rmSync, writeFileSync } from "fs";
 import { resolve } from "path";
 
 const BASE_URL = "https://amusekenya.co.ke";
@@ -81,7 +81,11 @@ const entries: SitemapEntry[] = routes.map((e) => ({
   lastmod: LASTMOD[e.path],
 }));
 
-function generateSitemap(items: SitemapEntry[]) {
+// Sitemap protocol caps a single file at 50,000 URLs (and 50MB uncompressed).
+// We use a safer chunk size and emit a sitemap index once we exceed it.
+const MAX_URLS_PER_SITEMAP = 45000;
+
+function renderUrlset(items: SitemapEntry[]) {
   const urls = items.map((e) =>
     [
       `  <url>`,
@@ -103,5 +107,39 @@ function generateSitemap(items: SitemapEntry[]) {
   ].join("\n");
 }
 
-writeFileSync(resolve("public/sitemap.xml"), generateSitemap(entries) + "\n");
-console.log(`sitemap.xml written (${entries.length} entries)`);
+function renderIndex(files: string[]) {
+  return [
+    `<?xml version="1.0" encoding="UTF-8"?>`,
+    `<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`,
+    ...files.map((f) => [`  <sitemap>`, `    <loc>${BASE_URL}/${f}</loc>`, `  </sitemap>`].join("\n")),
+    `</sitemapindex>`,
+  ].join("\n");
+}
+
+// Remove any chunk files from a previous run so stale URLs never linger.
+for (const file of readdirSync(resolve("public"))) {
+  if (/^sitemap-\d+\.xml$/.test(file)) rmSync(resolve("public", file));
+}
+
+if (entries.length <= MAX_URLS_PER_SITEMAP) {
+  writeFileSync(resolve("public/sitemap.xml"), renderUrlset(entries) + "\n");
+  console.log(`sitemap.xml written (${entries.length} entries)`);
+} else {
+  const chunks: SitemapEntry[][] = [];
+  for (let i = 0; i < entries.length; i += MAX_URLS_PER_SITEMAP) {
+    chunks.push(entries.slice(i, i + MAX_URLS_PER_SITEMAP));
+  }
+
+  const files = chunks.map((chunk, i) => {
+    const name = `sitemap-${i + 1}.xml`;
+    writeFileSync(resolve("public", name), renderUrlset(chunk) + "\n");
+    return name;
+  });
+
+  // sitemap.xml stays the single entry point — now a sitemap index.
+  writeFileSync(resolve("public/sitemap.xml"), renderIndex(files) + "\n");
+  console.log(
+    `sitemap.xml written as sitemap index (${files.length} sitemaps, ${entries.length} entries)`,
+  );
+}
+
