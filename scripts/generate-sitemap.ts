@@ -6,7 +6,7 @@
 // (/about/team, /services, legacy WordPress paths), admin/test/account routes
 // and parameterised routes without a fixed public URL are excluded.
 
-import { writeFileSync } from "fs";
+import { readdirSync, rmSync, writeFileSync } from "fs";
 import { resolve } from "path";
 
 const BASE_URL = "https://amusekenya.co.ke";
