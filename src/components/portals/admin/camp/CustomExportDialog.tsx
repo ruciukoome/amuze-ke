@@ -118,6 +118,10 @@ const val = (reg: CampRegistration, key: ColumnKey, child?: any): string => {
     case 'camp_type': return reg.camp_type || '';
     case 'location': return displayLocation(reg.location || 'Kurura Gate F');
     case 'consent_given': return reg.consent_given ? 'Yes' : 'No';
+    case 'participation_consent':
+      return (reg as any).participation_consent_given
+        ? `Yes${(reg as any).participation_consent_at ? ` (${new Date((reg as any).participation_consent_at).toLocaleDateString()})` : ''}`
+        : 'Not recorded';
     case 'admin_notes': return reg.admin_notes || '';
     case 'qr_code_data': return reg.qr_code_data || '';
     case 'parent_name': return reg.parent_name || '';
