@@ -45,6 +45,7 @@ const COLUMNS: ColumnDef[] = [
   { key: 'camp_type', label: 'Camp Type', group: 'Registration' },
   { key: 'location', label: 'Location', group: 'Registration' },
   { key: 'consent_given', label: 'Consent Given', group: 'Registration' },
+  { key: 'participation_consent', label: 'Permission Form Accepted', group: 'Registration' },
   { key: 'admin_notes', label: 'Admin Notes', group: 'Registration' },
   { key: 'qr_code_data', label: 'QR Code Data', group: 'Registration' },
 
