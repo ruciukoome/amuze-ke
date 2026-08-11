@@ -93,6 +93,7 @@ export const GroundRegistrationTab: React.FC = () => {
   const { user } = useSupabaseAuth();
   const [submitting, setSubmitting] = useState(false);
   const [sendEmail, setSendEmail] = useState(true);
+  const [participationConsent, setParticipationConsent] = useState(false);
   const [registrationMode, setRegistrationMode] = useState<'walkin_today' | 'book_future'>('walkin_today');
   const [bookingDates, setBookingDates] = useState<Date[]>([]);
   const [showQRModal, setShowQRModal] = useState(false);
