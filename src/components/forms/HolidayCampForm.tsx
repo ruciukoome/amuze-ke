@@ -337,6 +337,8 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
         registration_type: 'online_only' as const,
         qr_code_data: qrCodeData,
         consent_given: data.consent,
+        participation_consent_given: data.participationConsent === true,
+        participation_consent_at: data.participationConsent === true ? new Date().toISOString() : null,
         status: 'active' as const,
       };
 
