@@ -872,7 +872,6 @@ export const GroundRegistrationTab: React.FC = () => {
               checked={participationConsent}
               onCheckedChange={setParticipationConsent}
               variant="child"
-              error={!participationConsent ? 'The parent/guardian must accept the permission form before registering' : undefined}
             />
 
             {/* Email Toggle */}
