@@ -269,6 +269,12 @@ export const GroundRegistrationTab: React.FC = () => {
       return;
     }
 
+    if (!participationConsent) {
+      toast.error('Please confirm the parent/guardian has read and accepted the permission form.');
+      return;
+    }
+
+
     // Validate sessions: for single-day or walk-in, require at least one session per child
     if (!(registrationMode === 'book_future' && bookingDates.length > 1)) {
       const missingSession = data.children.some(c => !c.selectedSessions || c.selectedSessions.length === 0);
