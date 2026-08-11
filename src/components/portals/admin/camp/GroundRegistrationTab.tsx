@@ -867,6 +867,14 @@ export const GroundRegistrationTab: React.FC = () => {
               )}
             </div>
 
+            {/* Participation / Permission Form */}
+            <ParticipationConsentDialog
+              checked={participationConsent}
+              onCheckedChange={setParticipationConsent}
+              variant="child"
+              error={!participationConsent ? 'The parent/guardian must accept the permission form before registering' : undefined}
+            />
+
             {/* Email Toggle */}
             <div className="flex items-center space-x-2">
               <Checkbox
