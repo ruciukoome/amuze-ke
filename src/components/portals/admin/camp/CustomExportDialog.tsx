@@ -23,7 +23,7 @@ type ColumnKey =
   | 'total_amount' | 'discount_amount' | 'net_amount'
   | 'children_count' | 'children_names' | 'children_ages' | 'children_dobs'
   | 'children_special_needs' | 'children_dates' | 'children_sessions' | 'children_activity_types'
-  | 'admin_notes' | 'consent_given' | 'qr_code_data'
+  | 'admin_notes' | 'consent_given' | 'participation_consent' | 'qr_code_data'
   // per-child mode only
   | 'child_name' | 'child_dob' | 'child_age_range' | 'child_special_needs'
   | 'child_selected_dates' | 'child_selected_sessions' | 'child_activity_type' | 'child_price';
