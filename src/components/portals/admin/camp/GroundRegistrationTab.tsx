@@ -355,6 +355,8 @@ export const GroundRegistrationTab: React.FC = () => {
           timestamp: Date.now()
         }),
         consent_given: true,
+        participation_consent_given: true,
+        participation_consent_at: new Date().toISOString(),
         status: 'active',
         admin_notes: data.paymentNotes || `Ground registration. Paid: KES ${amountPaid}/${totalAmount}`
       };
