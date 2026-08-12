@@ -408,18 +408,58 @@ export const campRegistrationService = {
       const perChildPaid = Math.round((amountPaid / childCount) * 100) / 100;
       const perChildDiscount = Math.round((discount / childCount) * 100) / 100;
       const newItemStatus = status === 'paid' ? 'completed' : 'pending';
+      const completedAt = newItemStatus === 'completed' ? new Date().toISOString() : undefined;
 
+      // Fetch this registration's open action items once, then match by
+      // normalized child name so spacing/case differences (e.g. between the
+      // registration form and check-in records) don't silently skip rows.
+      const normalizeName = (n: string) => (n || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const { data: openItems } = await (supabase as any)
+        .from('accounts_action_items')
+        .select('id, child_name, amount_due')
+        .eq('registration_id', id)
+        .in('status', ['pending', 'in_progress']);
+
+      const itemsByName = new Map<string, any[]>();
+      (openItems || []).forEach((item: any) => {
+        const key = normalizeName(item.child_name);
+        const arr = itemsByName.get(key) || [];
+        arr.push(item);
+        itemsByName.set(key, arr);
+      });
+
+      const matchedIds = new Set<string>();
       for (const child of children) {
         const childDue = Math.max(0, (Number(child.price) || 0) - perChildDiscount);
-        await (supabase as any)
-          .from('accounts_action_items')
-          .update({
-            amount_due: childDue,
-            amount_paid: perChildPaid,
-            status: newItemStatus,
-          })
-          .eq('registration_id', id)
-          .eq('child_name', child.childName);
+        const matches = itemsByName.get(normalizeName(child.childName)) || [];
+        for (const item of matches) {
+          matchedIds.add(item.id);
+          await (supabase as any)
+            .from('accounts_action_items')
+            .update({
+              amount_due: childDue,
+              amount_paid: perChildPaid,
+              status: newItemStatus,
+              ...(completedAt ? { completed_at: completedAt } : {}),
+            })
+            .eq('id', item.id);
+        }
+      }
+
+      // Fallback: a fully-paid registration must not leave open items behind,
+      // even when a child name didn't match (e.g. edited after check-in).
+      if (status === 'paid') {
+        const unmatched = (openItems || []).filter((item: any) => !matchedIds.has(item.id));
+        for (const item of unmatched) {
+          await (supabase as any)
+            .from('accounts_action_items')
+            .update({
+              amount_paid: item.amount_due,
+              status: 'completed',
+              completed_at: new Date().toISOString(),
+            })
+            .eq('id', item.id);
+        }
       }
     } catch (err) {
       console.error('Error updating action items:', err);
