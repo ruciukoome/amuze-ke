@@ -291,6 +291,32 @@ export const campRegistrationService = {
       }
     }
 
+    // Sync accounts action items: a fully-paid registration must not leave
+    // pending collection rows behind — they drive the Total Outstanding
+    // figures on the dashboard, pending collections and AR reports.
+    if (status === 'paid') {
+      try {
+        const { data: openItems } = await (supabase as any)
+          .from('accounts_action_items')
+          .select('id, amount_due')
+          .eq('registration_id', id)
+          .in('status', ['pending', 'in_progress']);
+
+        for (const item of openItems || []) {
+          await (supabase as any)
+            .from('accounts_action_items')
+            .update({
+              amount_paid: item.amount_due,
+              status: 'completed',
+              completed_at: new Date().toISOString(),
+            })
+            .eq('id', item.id);
+        }
+      } catch (err) {
+        console.error('Error syncing action items on paid status:', err);
+      }
+    }
+
     return result;
   },
 
