@@ -23,20 +23,54 @@ const isCompletedPayment = (payment: any) => {
   return source !== 'camp_registration_attempt' && (status === 'completed' || status === 'paid' || status === '');
 };
 
+const PAGE_SIZE = 1000;
+
+// PostgREST caps every response at max-rows (1000). Any unpaginated select silently
+// truncates, which made older registrations/payments disappear from lists such as
+// the attendance register. Always page through the full result set.
+const fetchAllPages = async (buildQuery: (from: number, to: number) => any): Promise<any[]> => {
+  const rows: any[] = [];
+  for (let page = 0; ; page++) {
+    const from = page * PAGE_SIZE;
+    const { data, error } = await buildQuery(from, from + PAGE_SIZE - 1);
+    if (error) throw error;
+    const batch = data || [];
+    rows.push(...batch);
+    if (batch.length < PAGE_SIZE) break;
+  }
+  return rows;
+};
+
+const chunk = <T,>(arr: T[], size: number): T[][] => {
+  const out: T[][] = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+};
+
 const withResolvedPaymentStatuses = async (registrations: CampRegistration[]): Promise<CampRegistration[]> => {
   const ids = registrations.map((reg) => reg.id).filter(Boolean) as string[];
   if (!ids.length) return registrations;
 
-  const { data, error } = await (supabase as any)
-    .from('payments')
-    .select('registration_id, amount, status, source, payment_method, payment_reference, created_at')
-    .in('registration_id', ids)
-    .order('created_at', { ascending: false });
-
-  if (error) {
+  let data: any[] = [];
+  try {
+    // Chunk the id list (URL length) and page each chunk (row cap).
+    for (const idsChunk of chunk(ids, 150)) {
+      const rows = await fetchAllPages((from, to) =>
+        (supabase as any)
+          .from('payments')
+          .select('registration_id, amount, status, source, payment_method, payment_reference, created_at')
+          .in('registration_id', idsChunk)
+          .order('created_at', { ascending: false })
+          .range(from, to)
+      );
+      data = data.concat(rows);
+    }
+  } catch (error) {
     console.error('Error resolving registration payments:', error);
     return registrations;
   }
+
+
 
   const totals = new Map<string, number>();
   const latest = new Map<string, { method?: string; reference?: string }>();
@@ -194,30 +228,34 @@ export const campRegistrationService = {
     startDate?: string;
     endDate?: string;
   }) {
-    let query = supabase
-      .from('camp_registrations')
-      .select('*')
-      .order('created_at', { ascending: false });
+    const buildQuery = (from: number, to: number) => {
+      let query = supabase
+        .from('camp_registrations')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .range(from, to);
 
-    if (filters?.campType) {
-      query = query.eq('camp_type', filters.campType);
-    }
-    if (filters?.startDate) {
-      query = query.gte('created_at', filters.startDate);
-    }
-    if (filters?.endDate) {
-      query = query.lte('created_at', filters.endDate);
-    }
+      if (filters?.campType) {
+        query = query.eq('camp_type', filters.campType);
+      }
+      if (filters?.startDate) {
+        query = query.gte('created_at', filters.startDate);
+      }
+      if (filters?.endDate) {
+        query = query.lte('created_at', filters.endDate);
+      }
+      return query;
+    };
 
-    const { data, error } = await query;
+    const data = await fetchAllPages(buildQuery);
 
-    if (error) throw error;
     let registrations = await withResolvedPaymentStatuses(data.map(fromDb));
     if (filters?.paymentStatus) {
       registrations = registrations.filter((reg) => reg.payment_status === filters.paymentStatus);
     }
     return registrations;
   },
+
 
   async updateRegistration(id: string, updates: Partial<CampRegistration>) {
     const { data, error } = await supabase
