@@ -228,30 +228,34 @@ export const campRegistrationService = {
     startDate?: string;
     endDate?: string;
   }) {
-    let query = supabase
-      .from('camp_registrations')
-      .select('*')
-      .order('created_at', { ascending: false });
+    const buildQuery = (from: number, to: number) => {
+      let query = supabase
+        .from('camp_registrations')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .range(from, to);
 
-    if (filters?.campType) {
-      query = query.eq('camp_type', filters.campType);
-    }
-    if (filters?.startDate) {
-      query = query.gte('created_at', filters.startDate);
-    }
-    if (filters?.endDate) {
-      query = query.lte('created_at', filters.endDate);
-    }
+      if (filters?.campType) {
+        query = query.eq('camp_type', filters.campType);
+      }
+      if (filters?.startDate) {
+        query = query.gte('created_at', filters.startDate);
+      }
+      if (filters?.endDate) {
+        query = query.lte('created_at', filters.endDate);
+      }
+      return query;
+    };
 
-    const { data, error } = await query;
+    const data = await fetchAllPages(buildQuery);
 
-    if (error) throw error;
     let registrations = await withResolvedPaymentStatuses(data.map(fromDb));
     if (filters?.paymentStatus) {
       registrations = registrations.filter((reg) => reg.payment_status === filters.paymentStatus);
     }
     return registrations;
   },
+
 
   async updateRegistration(id: string, updates: Partial<CampRegistration>) {
     const { data, error } = await supabase
