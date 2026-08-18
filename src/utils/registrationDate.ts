@@ -62,3 +62,31 @@ export function registrationInDateWindow(
     return t >= fromMs && t <= toMs;
   });
 }
+
+/**
+ * Dates a single child is actually booked for.
+ *
+ * Some stored rows are desynced: `selectedSessions` (keyed by date) can contain
+ * a date that is missing from `selectedDates` (e.g. a day added late in the
+ * form). The attendance register must never lose a paid child because of that,
+ * so every consumer uses the UNION of both sources.
+ */
+export function getChildBookedDates(child: any): string[] {
+  const out = new Set<string>();
+  const dates = Array.isArray(child?.selectedDates) ? child.selectedDates : [];
+  for (const d of dates) if (typeof d === 'string' && d) out.add(d);
+
+  const sessions = child?.selectedSessions;
+  if (sessions && typeof sessions === 'object' && !Array.isArray(sessions)) {
+    for (const key of Object.keys(sessions)) {
+      // only date-like keys (YYYY-MM-DD)
+      if (/^\d{4}-\d{2}-\d{2}$/.test(key)) out.add(key);
+    }
+  }
+  return Array.from(out).sort();
+}
+
+/** Is this child booked for the given YYYY-MM-DD date? */
+export function isChildBookedOnDate(child: any, date: string): boolean {
+  return getChildBookedDates(child).includes(date);
+}
