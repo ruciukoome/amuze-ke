@@ -25,10 +25,7 @@ export function getRegistrationEventDates(reg: CampRegistration | any): Date[] {
     const dates: string[] = [];
     const children = Array.isArray(reg?.children) ? reg.children : [];
     for (const c of children) {
-      const cd: string[] = Array.isArray(c?.selectedDates) ? c.selectedDates : [];
-      for (const d of cd) {
-        if (typeof d === 'string') dates.push(d);
-      }
+      for (const d of getChildBookedDates(c)) dates.push(d);
     }
     if (dates.length > 0) {
       // Dedupe + parse safely (no tz drift)
