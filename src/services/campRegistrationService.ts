@@ -528,24 +528,57 @@ export const campRegistrationService = {
     return withResolvedPaymentStatuses(data.map(fromDb));
   },
 
+  /**
+   * Registrations that have a recorded payment must never be hard-deleted:
+   * doing so orphans the payment row and silently removes a paid child from the
+   * attendance register. Returns the ids that are protected.
+   */
+  async findPaidProtectedIds(ids: string[]): Promise<string[]> {
+    if (ids.length === 0) return [];
+    const protectedIds = new Set<string>();
+
+    // Any completed payment pointing at these registrations
+    for (let i = 0; i < ids.length; i += 150) {
+      const chunk = ids.slice(i, i + 150);
+      const { data } = await supabase
+        .from('payments' as any)
+        .select('registration_id, status')
+        .in('registration_id', chunk);
+      for (const p of (data || []) as any[]) {
+        if (p?.registration_id && (p.status || 'completed') !== 'failed') {
+          protectedIds.add(p.registration_id);
+        }
+      }
+
+      // Or the registration itself is marked paid/partial
+      const { data: regs } = await supabase
+        .from('camp_registrations')
+        .select('id, payment_status')
+        .in('id', chunk);
+      for (const r of (regs || []) as any[]) {
+        if (r?.payment_status === 'paid' || r?.payment_status === 'partial') {
+          protectedIds.add(r.id);
+        }
+      }
+    }
+
+    return Array.from(protectedIds);
+  },
+
   async deleteRegistration(id: string) {
-    // First delete related attendance records
-    await supabase
-      .from('camp_attendance')
-      .delete()
-      .eq('registration_id', id);
-
-    // Then delete the registration
-    const { error } = await supabase
-      .from('camp_registrations')
-      .delete()
-      .eq('id', id);
-
-    if (error) throw error;
-    return true;
+    return this.deleteRegistrations([id]);
   },
 
   async deleteRegistrations(ids: string[]) {
+    if (!ids || ids.length === 0) return true;
+
+    const blocked = await this.findPaidProtectedIds(ids);
+    if (blocked.length > 0) {
+      throw new Error(
+        `${blocked.length} registration(s) have payments recorded and cannot be deleted. Cancel them instead (set status to "cancelled").`
+      );
+    }
+
     // First delete related attendance records for all registrations
     await supabase
       .from('camp_attendance')
