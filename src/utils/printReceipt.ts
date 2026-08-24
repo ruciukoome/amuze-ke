@@ -128,7 +128,7 @@ export function printCampReceipt(opts: ReceiptOptions) {
   </div>
 
   <div class="footer">
-    Thank you for choosing Amuse Bush Camp Kenya. For queries: accounts@amusekenya.co.ke
+    Thank you for choosing Amuse Kenya. For queries: accounts@amusekenya.co.ke
   </div>
 </div>
 <script>window.onload = () => setTimeout(() => window.print(), 250);</script>
