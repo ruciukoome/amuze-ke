@@ -508,8 +508,8 @@ export const PendingCollections: React.FC = () => {
               {statusFilter === 'pending' ? 'No pending collections!' : 'No items found'}
             </div>
           ) : (
-            <div className="overflow-auto max-h-[70vh]">
-              <Table>
+            <div className="overflow-x-auto overflow-y-auto max-h-[70vh]">
+              <Table className="min-w-max">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Child</TableHead>
@@ -662,7 +662,7 @@ export const PendingCollections: React.FC = () => {
 
       {/* Family Action Dialog */}
       <Dialog open={!!actionDialog} onOpenChange={() => closeDialog()}>
-        <DialogContent className="max-h-[85vh] flex flex-col">
+        <DialogContent className="max-h-[85vh] flex flex-col overflow-x-auto">
           <DialogHeader>
             <DialogTitle>
               {actionDialog === 'invoice' ? 'Send Family Invoice' : 'Record Family Payment'}

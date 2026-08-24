@@ -699,8 +699,8 @@ const ClientStatements: React.FC = () => {
         </div>
 
         {/* Statement Table */}
-        <div className="overflow-auto max-h-[55vh] border rounded-lg">
-          <Table>
+        <div className="overflow-x-auto overflow-y-auto max-h-[55vh] border rounded-lg">
+          <Table className="min-w-max">
             <TableHeader>
               <TableRow className="bg-muted/50">
                 <TableHead>Date</TableHead>
@@ -805,8 +805,8 @@ const ClientStatements: React.FC = () => {
               {searchTerm ? 'No clients found matching your search' : 'No attendance records found'}
             </div>
           ) : (
-            <div className="overflow-auto max-h-[70vh]">
-              <Table>
+            <div className="overflow-x-auto overflow-y-auto max-h-[70vh]">
+              <Table className="min-w-max">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Parent Name</TableHead>
