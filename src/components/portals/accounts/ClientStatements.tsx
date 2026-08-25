@@ -702,12 +702,12 @@ const ClientStatements: React.FC = () => {
         </div>
 
         {/* Statement Table */}
-        <div
-          ref={statementTableScroll.ref}
-          {...statementTableScroll.handlers}
-          className="overflow-x-auto overflow-y-auto max-h-[55vh] border rounded-lg cursor-grab active:cursor-grabbing"
-        >
-          <Table className="min-w-max">
+          <Table
+            containerRef={statementTableScroll.ref}
+            containerProps={statementTableScroll.handlers}
+            containerClassName="max-h-[50vh] overflow-x-scroll overflow-y-auto overscroll-contain touch-pan-y border rounded-lg cursor-grab active:cursor-grabbing [scrollbar-gutter:stable_both-edges] sm:max-h-[55vh]"
+            className="min-w-[52rem]"
+          >
             <TableHeader>
               <TableRow className="bg-muted/50">
                 <TableHead>Date</TableHead>
@@ -743,13 +743,12 @@ const ClientStatements: React.FC = () => {
               </TableRow>
             </TableBody>
           </Table>
-        </div>
       </div>
     );
   };
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 max-w-full space-y-4">
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -812,12 +811,12 @@ const ClientStatements: React.FC = () => {
               {searchTerm ? 'No clients found matching your search' : 'No attendance records found'}
             </div>
           ) : (
-            <div
-              ref={mainTableScroll.ref}
-              {...mainTableScroll.handlers}
-              className="overflow-x-auto overflow-y-auto max-h-[70vh] cursor-grab active:cursor-grabbing"
-            >
-              <Table className="min-w-max">
+              <Table
+                containerRef={mainTableScroll.ref}
+                containerProps={mainTableScroll.handlers}
+                containerClassName="max-h-[60vh] overflow-x-scroll overflow-y-auto overscroll-contain touch-pan-y cursor-grab active:cursor-grabbing [scrollbar-gutter:stable_both-edges] sm:max-h-[65vh] lg:max-h-[70vh]"
+                className="min-w-[68rem]"
+              >
                 <TableHeader>
                   <TableRow>
                     <TableHead>Parent Name</TableHead>
@@ -862,7 +861,6 @@ const ClientStatements: React.FC = () => {
                   ))}
                 </TableBody>
               </Table>
-            </div>
           )}
         </CardContent>
       </Card>
