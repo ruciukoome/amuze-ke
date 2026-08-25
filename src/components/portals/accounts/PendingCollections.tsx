@@ -41,6 +41,7 @@ export const PendingCollections: React.FC = () => {
   // Date range filter (filters by attendance/check-in date = created_at)
   const [dateFrom, setDateFrom] = useState<string>('');
   const [dateTo, setDateTo] = useState<string>('');
+  const tableScroll = useDragScroll();
 
   const handleSendTestDigest = async () => {
     try {
@@ -509,7 +510,11 @@ export const PendingCollections: React.FC = () => {
               {statusFilter === 'pending' ? 'No pending collections!' : 'No items found'}
             </div>
           ) : (
-            <div className="overflow-x-auto overflow-y-auto max-h-[70vh]">
+            <div
+              ref={tableScroll.ref}
+              {...tableScroll.handlers}
+              className="overflow-x-auto overflow-y-auto max-h-[70vh] cursor-grab active:cursor-grabbing"
+            >
               <Table className="min-w-max">
                 <TableHeader>
                   <TableRow>
