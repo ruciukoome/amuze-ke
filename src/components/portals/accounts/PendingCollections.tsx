@@ -370,7 +370,7 @@ export const PendingCollections: React.FC = () => {
   const completedLabel = hasActiveFilters ? 'Completed (filtered)' : 'Completed Today';
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 max-w-full space-y-4">
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -510,12 +510,12 @@ export const PendingCollections: React.FC = () => {
               {statusFilter === 'pending' ? 'No pending collections!' : 'No items found'}
             </div>
           ) : (
-            <div
-              ref={tableScroll.ref}
-              {...tableScroll.handlers}
-              className="overflow-x-auto overflow-y-auto max-h-[70vh] cursor-grab active:cursor-grabbing"
-            >
-              <Table className="min-w-max">
+              <Table
+                containerRef={tableScroll.ref}
+                containerProps={tableScroll.handlers}
+                containerClassName="max-h-[60vh] overflow-x-scroll overflow-y-auto overscroll-contain touch-pan-y cursor-grab active:cursor-grabbing [scrollbar-gutter:stable_both-edges] sm:max-h-[65vh] lg:max-h-[70vh]"
+                className="min-w-[64rem]"
+              >
                 <TableHeader>
                   <TableRow>
                     <TableHead>Child</TableHead>
@@ -661,7 +661,6 @@ export const PendingCollections: React.FC = () => {
                   })}
                 </TableBody>
               </Table>
-            </div>
           )}
         </CardContent>
       </Card>
