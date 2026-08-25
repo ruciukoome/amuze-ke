@@ -537,15 +537,18 @@ export const campRegistrationService = {
     if (ids.length === 0) return [];
     const protectedIds = new Set<string>();
 
-    // Any completed payment pointing at these registrations
+    // Only COMPLETED real payments protect a registration. Abandoned online
+    // checkout attempts (source 'camp_registration_attempt', or pending /
+    // initiated / failed rows) represent no money received and must not block
+    // deleting an accidental registration.
     for (let i = 0; i < ids.length; i += 150) {
       const chunk = ids.slice(i, i + 150);
       const { data } = await supabase
         .from('payments' as any)
-        .select('registration_id, status')
+        .select('registration_id, status, source')
         .in('registration_id', chunk);
       for (const p of (data || []) as any[]) {
-        if (p?.registration_id && (p.status || 'completed') !== 'failed') {
+        if (p?.registration_id && isCompletedPayment(p)) {
           protectedIds.add(p.registration_id);
         }
       }
