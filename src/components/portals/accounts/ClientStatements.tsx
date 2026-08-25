@@ -132,6 +132,8 @@ const ClientStatements: React.FC = () => {
   const [actionItems, setActionItems] = useState<ActionItemRecord[]>([]);
   const [selectedClient, setSelectedClient] = useState<ClientSummary | null>(null);
   const statementRef = useRef<HTMLDivElement>(null);
+  const mainTableScroll = useDragScroll();
+  const statementTableScroll = useDragScroll();
 
   const loadData = async () => {
     try {
@@ -700,7 +702,11 @@ const ClientStatements: React.FC = () => {
         </div>
 
         {/* Statement Table */}
-        <div className="overflow-x-auto overflow-y-auto max-h-[55vh] border rounded-lg">
+        <div
+          ref={statementTableScroll.ref}
+          {...statementTableScroll.handlers}
+          className="overflow-x-auto overflow-y-auto max-h-[55vh] border rounded-lg cursor-grab active:cursor-grabbing"
+        >
           <Table className="min-w-max">
             <TableHeader>
               <TableRow className="bg-muted/50">
@@ -806,7 +812,11 @@ const ClientStatements: React.FC = () => {
               {searchTerm ? 'No clients found matching your search' : 'No attendance records found'}
             </div>
           ) : (
-            <div className="overflow-x-auto overflow-y-auto max-h-[70vh]">
+            <div
+              ref={mainTableScroll.ref}
+              {...mainTableScroll.handlers}
+              className="overflow-x-auto overflow-y-auto max-h-[70vh] cursor-grab active:cursor-grabbing"
+            >
               <Table className="min-w-max">
                 <TableHeader>
                   <TableRow>
