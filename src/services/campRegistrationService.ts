@@ -578,7 +578,9 @@ export const campRegistrationService = {
     const blocked = await this.findPaidProtectedIds(ids);
     if (blocked.length > 0) {
       throw new Error(
-        `${blocked.length} registration(s) have payments recorded and cannot be deleted. Cancel them instead (set status to "cancelled").`
+        `${blocked.length} registration(s) have completed payments recorded and cannot be deleted. ` +
+        `If the payment was recorded by mistake, set the payment status to "unpaid" first, then delete. ` +
+        `Otherwise cancel the registration instead (set status to "cancelled").`
       );
     }
 
@@ -587,6 +589,13 @@ export const campRegistrationService = {
       .from('camp_attendance')
       .delete()
       .in('registration_id', ids);
+
+    // Remove abandoned payment attempts so they don't linger as orphans
+    await (supabase as any)
+      .from('payments')
+      .delete()
+      .in('registration_id', ids)
+      .eq('source', 'camp_registration_attempt');
 
     // Then delete all registrations
     const { error } = await supabase
