@@ -87,8 +87,10 @@ export const accountsActionService = {
 
     const { data, error } = await query;
     if (error) throw error;
-    return (data || []) as unknown as AccountsActionItem[];
+    const items = (data || []) as unknown as AccountsActionItem[];
+    return await enrichWithRegistrationContact(items);
   },
+
 
   async getPendingItems() {
     return this.getActionItems({ status: 'pending' });
