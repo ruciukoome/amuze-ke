@@ -441,7 +441,7 @@ const ClientStatements: React.FC = () => {
         });
       }
       const client = clientMap.get(key)!;
-      client.totalVisits += 1;
+      if (!record.ledger_only) client.totalVisits += 1;
       // Only count charges from first-occurrence records (amount_due > 0)
       client.totalCharged += record.amount_due;
       client.records.push(record);
