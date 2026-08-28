@@ -450,18 +450,21 @@ const ClientStatements: React.FC = () => {
       }
     });
 
-    // Calculate payments (deduplicate by registration) and derive balance from ledger
+    // Calculate payments (deduplicate per registration + child) and derive balance from ledger
     clientMap.forEach((client, key) => {
-      const seenRegIds = new Set<string>();
+      const seenPaymentKeys = new Set<string>();
       client.records.forEach(r => {
-        if (!seenRegIds.has(r.registration_id)) {
-          seenRegIds.add(r.registration_id);
+        const k = ledgerKey(r.registration_id, r.child_name);
+        if (!seenPaymentKeys.has(k)) {
+          seenPaymentKeys.add(k);
           client.totalPaid += r.amount_paid;
         }
       });
 
-      // Balance = charges - payments (internally consistent with ledger)
-      client.balanceDue = Math.max(0, client.totalCharged - client.totalPaid);
+      // Balance = charges - payments. Kept signed so credits/data gaps are visible
+      // instead of being silently hidden as "KES 0".
+      client.balanceDue = client.totalCharged - client.totalPaid;
+      client.chargesMissing = client.records.some(r => r.charge_missing);
 
       // Track action items info for display badges
       const actionData = parentOutstandingMap.get(key);
@@ -470,6 +473,7 @@ const ClientStatements: React.FC = () => {
         client.actionItemsPending = actionData.itemCount;
       }
     });
+
 
     // Sort: clients with balance first, then alphabetically
     return Array.from(clientMap.values()).sort((a, b) => {
