@@ -88,42 +88,54 @@ const buildStatementLines = (client: ClientSummary): StatementLine[] => {
   );
 
   const lines: StatementLine[] = [];
-  const seenPaymentRegIds = new Set<string>();
+  const seenPaymentKeys = new Set<string>();
 
   sortedRecords.forEach(record => {
+    const campLabel = record.camp_type || 'Camp';
     if (record.amount_due > 0) {
-      // Charge line — only the first attendance per registration+child carries a charge
+      // Charge line — only the first record per registration + child carries a charge
       lines.push({
         date: record.check_in_time,
-        description: `${record.child_name} — ${record.camp_type || 'Camp'} at ${displayLocation(record.location || '') || 'N/A'}`,
+        description: `${record.child_name} — ${campLabel}${record.location ? ` at ${displayLocation(record.location) || record.location}` : ''}`,
         charges: record.amount_due,
         payments: 0,
         balance: 0,
       });
-    } else {
+    } else if (record.charge_missing) {
+      // Charge could not be resolved from the ledger or the registration — flag it
+      lines.push({
+        date: record.check_in_time,
+        description: `${record.child_name} — ${campLabel} (amount not recorded)`,
+        charges: 0,
+        payments: 0,
+        balance: 0,
+      });
+    } else if (!record.ledger_only) {
       // Subsequent check-in — informational only, no monetary impact
       lines.push({
         date: record.check_in_time,
-        description: `${record.child_name} — check-in (${record.camp_type || 'Camp'})`,
+        description: `${record.child_name} — check-in (${campLabel})`,
         charges: 0,
         payments: 0,
         balance: 0,
       });
     }
 
-    // Add payment line once per registration (avoid double-counting)
-    if (!seenPaymentRegIds.has(record.registration_id) && record.amount_paid > 0) {
-      seenPaymentRegIds.add(record.registration_id);
+    // Add payment line once per registration + child (avoid double-counting)
+    const payKey = `${record.registration_id}::${(record.child_name || '').trim().toLowerCase()}`;
+    if (!seenPaymentKeys.has(payKey) && record.amount_paid > 0) {
+      seenPaymentKeys.add(payKey);
       const paymentDate = record.paid_at || record.check_in_time;
       lines.push({
         date: paymentDate,
-        description: `Payment received — Ref: ${record.registration_id.slice(0, 8)}${record.paid_at ? ` (${format(new Date(record.paid_at), 'dd MMM yyyy')})` : ''}`,
+        description: `Payment received — ${record.child_name} — Ref: ${record.registration_id.slice(0, 8)}`,
         charges: 0,
         payments: record.amount_paid,
         balance: 0,
       });
     }
   });
+
 
   lines.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
