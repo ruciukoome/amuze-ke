@@ -31,7 +31,16 @@ interface AttendanceRecord {
   email: string;
   phone: string;
   paid_at?: string;
+  /** true when this is the first (charge-bearing) record for a child but no amount could be resolved */
+  charge_missing?: boolean;
+  /** true when the row is a ledger item with no matching attendance record */
+  ledger_only?: boolean;
 }
+
+const normalizeName = (name: string) => (name || '').trim().toLowerCase();
+const ledgerKey = (registrationId: string, childName: string) =>
+  `${registrationId}::${normalizeName(childName)}`;
+
 
 interface ActionItemRecord {
   id: string;
