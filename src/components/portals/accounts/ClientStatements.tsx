@@ -769,23 +769,34 @@ const ClientStatements: React.FC = () => {
           <Card className="p-3">
             <div className="text-xs text-muted-foreground">Total Charges</div>
             <div className="text-lg font-bold">KES {client.totalCharged.toLocaleString()}</div>
+            <div className="text-xs text-muted-foreground mt-1">Amount owed for camp days booked</div>
           </Card>
           <Card className="p-3">
             <div className="text-xs text-muted-foreground">Total Payments</div>
             <div className="text-lg font-bold text-green-600">KES {client.totalPaid.toLocaleString()}</div>
+            <div className="text-xs text-muted-foreground mt-1">Money received from this family</div>
           </Card>
           <Card className="p-3">
             <div className="text-xs text-muted-foreground">Balance Due</div>
             <div className={`text-lg font-bold ${client.balanceDue > 0 ? 'text-red-600' : 'text-green-600'}`}>
               {balanceLabel(client.balanceDue)}
             </div>
+            <div className="text-xs text-muted-foreground mt-1">Charges minus payments</div>
             {client.actionItemsPending > 0 && (
               <div className="text-xs text-muted-foreground mt-1">
-                {client.actionItemsPending} pending item{client.actionItemsPending > 1 ? 's' : ''}
+                {client.actionItemsPending} pending item{client.actionItemsPending > 1 ? 's' : ''} · outstanding {formatKes(client.actionItemsOutstanding)}
               </div>
             )}
           </Card>
         </div>
+
+        {client.chargesMissing && (
+          <div className="text-xs rounded-md border border-destructive/40 bg-destructive/5 p-2 text-destructive">
+            Some charges could not be resolved for this client (no amount recorded on the registration or
+            the pending-collections ledger), so Total Charges may be understated.
+          </div>
+        )}
+
 
         {/* Statement Table */}
           <Table
