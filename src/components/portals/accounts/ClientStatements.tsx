@@ -82,7 +82,12 @@ interface StatementLine {
   balance: number;
 }
 
+const formatKes = (amount: number) => `KES ${Math.abs(Math.round(amount)).toLocaleString()}`;
+const balanceLabel = (balance: number) =>
+  balance > 0 ? formatKes(balance) : balance < 0 ? `${formatKes(balance)} credit` : 'KES 0';
+
 const buildStatementLines = (client: ClientSummary): StatementLine[] => {
+
   const sortedRecords = [...client.records].sort(
     (a, b) => new Date(a.check_in_time).getTime() - new Date(b.check_in_time).getTime()
   );
