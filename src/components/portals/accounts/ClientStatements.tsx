@@ -537,7 +537,7 @@ const ClientStatements: React.FC = () => {
     doc.setFontSize(11);
     doc.text(`Total Charges: KES ${client.totalCharged.toLocaleString()}`, 130, 30);
     doc.text(`Total Payments: KES ${client.totalPaid.toLocaleString()}`, 130, 36);
-    doc.text(`Balance Due: KES ${client.balanceDue.toLocaleString()}`, 130, 42);
+    doc.text(`Balance Due: ${balanceLabel(client.balanceDue)}`, 130, 42);
 
     autoTable(doc, {
       startY: 62,
@@ -549,7 +549,7 @@ const ClientStatements: React.FC = () => {
         line.payments > 0 ? `KES ${line.payments.toLocaleString()}` : '—',
         `KES ${line.balance.toLocaleString()}`,
       ]),
-      foot: [['', 'Totals', `KES ${client.totalCharged.toLocaleString()}`, `KES ${client.totalPaid.toLocaleString()}`, `KES ${client.balanceDue.toLocaleString()}`]],
+      foot: [['', 'Totals', `KES ${client.totalCharged.toLocaleString()}`, `KES ${client.totalPaid.toLocaleString()}`, balanceLabel(client.balanceDue)]],
       styles: { fontSize: 8 },
       headStyles: { fillColor: [34, 87, 60] },
       footStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold' },
@@ -617,7 +617,7 @@ const ClientStatements: React.FC = () => {
         c.children.join(', '),
         `KES ${c.totalCharged.toLocaleString()}`,
         `KES ${c.totalPaid.toLocaleString()}`,
-        `KES ${c.balanceDue.toLocaleString()}`,
+        balanceLabel(c.balanceDue),
       ]),
       foot: [['', '', 'Totals', `KES ${grandCharged.toLocaleString()}`, `KES ${grandPaid.toLocaleString()}`, `KES ${grandBalance.toLocaleString()}`]],
       styles: { fontSize: 7 },
@@ -635,7 +635,7 @@ const ClientStatements: React.FC = () => {
       doc.setFontSize(9);
       doc.text(`Email: ${client.email}  |  Phone: ${client.phone}`, 14, 28);
       doc.text(`Children: ${client.children.join(', ')}`, 14, 34);
-      doc.text(`Charges: KES ${client.totalCharged.toLocaleString()}  |  Paid: KES ${client.totalPaid.toLocaleString()}  |  Balance: KES ${client.balanceDue.toLocaleString()}`, 14, 40);
+      doc.text(`Charges: KES ${client.totalCharged.toLocaleString()}  |  Paid: KES ${client.totalPaid.toLocaleString()}  |  Balance: ${balanceLabel(client.balanceDue)}`, 14, 40);
 
       autoTable(doc, {
         startY: 46,
@@ -697,7 +697,7 @@ const ClientStatements: React.FC = () => {
             Statement Date: ${format(new Date(), 'dd MMM yyyy')}<br/>
             Total Charges: KES ${client.totalCharged.toLocaleString()}<br/>
             Total Payments: <span class="green">KES ${client.totalPaid.toLocaleString()}</span><br/>
-            Balance Due: <span class="${client.balanceDue > 0 ? 'red' : 'green'}">KES ${client.balanceDue.toLocaleString()}</span>
+            Balance Due: <span class="${client.balanceDue > 0 ? 'red' : 'green'}">${balanceLabel(client.balanceDue)}</span>
           </div>
         </div>
         <table>
@@ -716,7 +716,7 @@ const ClientStatements: React.FC = () => {
               <td colspan="2" class="text-right">Totals</td>
               <td class="text-right">KES ${client.totalCharged.toLocaleString()}</td>
               <td class="text-right green">KES ${client.totalPaid.toLocaleString()}</td>
-              <td class="text-right ${client.balanceDue > 0 ? 'red' : 'green'}">KES ${client.balanceDue.toLocaleString()}</td>
+              <td class="text-right ${client.balanceDue > 0 ? 'red' : 'green'}">${balanceLabel(client.balanceDue)}</td>
             </tr>
           </tbody>
         </table>
@@ -777,7 +777,7 @@ const ClientStatements: React.FC = () => {
           <Card className="p-3">
             <div className="text-xs text-muted-foreground">Balance Due</div>
             <div className={`text-lg font-bold ${client.balanceDue > 0 ? 'text-red-600' : 'text-green-600'}`}>
-              KES {client.balanceDue.toLocaleString()}
+              {balanceLabel(client.balanceDue)}
             </div>
             {client.actionItemsPending > 0 && (
               <div className="text-xs text-muted-foreground mt-1">
@@ -824,7 +824,7 @@ const ClientStatements: React.FC = () => {
                 <TableCell className="text-right">KES {client.totalCharged.toLocaleString()}</TableCell>
                 <TableCell className="text-right text-green-600">KES {client.totalPaid.toLocaleString()}</TableCell>
                 <TableCell className={`text-right ${client.balanceDue > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                  KES {client.balanceDue.toLocaleString()}
+                  {balanceLabel(client.balanceDue)}
                 </TableCell>
               </TableRow>
             </TableBody>
@@ -932,7 +932,7 @@ const ClientStatements: React.FC = () => {
                       <TableCell className="text-right">
                         {client.balanceDue > 0 ? (
                           <Badge variant="destructive" className="text-xs">
-                            KES {client.balanceDue.toLocaleString()}
+                            {balanceLabel(client.balanceDue)}
                           </Badge>
                         ) : (
                           <Badge variant="default" className="text-xs bg-green-600">Paid</Badge>
