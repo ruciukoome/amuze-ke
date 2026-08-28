@@ -69,7 +69,10 @@ interface ClientSummary {
   // Outstanding from accounts_action_items (source of truth)
   actionItemsOutstanding: number;
   actionItemsPending: number;
+  /** true when at least one charge could not be resolved (data gap) */
+  chargesMissing?: boolean;
 }
+
 
 interface StatementLine {
   date: string;
