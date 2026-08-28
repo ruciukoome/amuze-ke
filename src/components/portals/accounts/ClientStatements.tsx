@@ -934,9 +934,14 @@ const ClientStatements: React.FC = () => {
                           <Badge variant="destructive" className="text-xs">
                             {balanceLabel(client.balanceDue)}
                           </Badge>
+                        ) : client.balanceDue < 0 ? (
+                          <Badge variant="secondary" className="text-xs">
+                            {balanceLabel(client.balanceDue)}
+                          </Badge>
                         ) : (
                           <Badge variant="default" className="text-xs bg-green-600">Paid</Badge>
                         )}
+
                       </TableCell>
                       <TableCell className="text-right">
                         <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); setSelectedClient(client); }}>
