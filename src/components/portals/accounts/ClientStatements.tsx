@@ -216,8 +216,21 @@ const ClientStatements: React.FC = () => {
         const regMap = new Map((registrations || []).map((r: any) => [r.id, r]));
         console.log('Registrations loaded:', (registrations || []).length, 'for', regIds.length, 'unique IDs');
 
+        // Ledger (accounts_action_items) is the source of truth for charges/payments.
+        const ledgerByKey = new Map<string, ActionItemRecord>();
+        aiAllData.forEach(item => {
+          if (!item.registration_id) return;
+          const key = ledgerKey(item.registration_id, item.child_name || '');
+          const existing = ledgerByKey.get(key);
+          // Prefer the item with the highest amount_due (most complete record)
+          if (!existing || Number(item.amount_due) > Number(existing.amount_due)) {
+            ledgerByKey.set(key, item);
+          }
+        });
+
         // Deduplicate by parent+child+camp_type to handle duplicate registrations from retries
         const seenChargeKeys = new Set<string>();
+        const usedLedgerKeys = new Set<string>();
 
         const records: AttendanceRecord[] = attendance.map(att => {
           const reg = regMap.get(att.registration_id) as any;
@@ -250,14 +263,24 @@ const ClientStatements: React.FC = () => {
           const isFirstCharge = !seenChargeKeys.has(chargeKey);
           seenChargeKeys.add(chargeKey);
 
-          const amountDue = isFirstCharge ? childAmount : 0;
+          // Ledger item for this registration + child (authoritative charge)
+          const lKey = ledgerKey(att.registration_id, att.child_name);
+          const ledgerItem = ledgerByKey.get(lKey);
+          if (ledgerItem) usedLedgerKeys.add(lKey);
 
-          // Use actual payment data from payments table instead of estimating
+          const ledgerDue = Number(ledgerItem?.amount_due) || 0;
+          const resolvedCharge = ledgerDue > 0 ? ledgerDue : childAmount;
+          const amountDue = isFirstCharge ? resolvedCharge : 0;
+
+          // Payments: prefer the ledger's recorded amount_paid, then the payments table
           let amountPaid = 0;
           if (isFirstCharge) {
             const paymentInfo = paymentsByRegId.get(att.registration_id);
+            const ledgerPaid = Number(ledgerItem?.amount_paid) || 0;
             if (reg?.payment_status === 'paid') {
-              amountPaid = childAmount; // Fully paid
+              amountPaid = resolvedCharge; // Fully paid
+            } else if (ledgerPaid > 0) {
+              amountPaid = Math.min(ledgerPaid, resolvedCharge || ledgerPaid);
             } else if (paymentInfo && paymentInfo.totalPaid > 0) {
               // Distribute actual payment amount per child
               amountPaid = Math.round(paymentInfo.totalPaid / childrenCount);
@@ -278,11 +301,41 @@ const ClientStatements: React.FC = () => {
             email: parentEmail,
             phone: parentPhoneVal,
             paid_at: reg?.payment_status === 'paid' ? reg?.updated_at : (paymentsByRegId.get(att.registration_id)?.paidAt || undefined),
+            charge_missing: isFirstCharge && resolvedCharge === 0,
           };
         });
 
+        // Include ledger items that never matched an attendance row so statement
+        // charges reconcile with Pending Collections / Total Outstanding.
+        aiAllData.forEach(item => {
+          if (!item.registration_id) return;
+          const lKey = ledgerKey(item.registration_id, item.child_name || '');
+          if (usedLedgerKeys.has(lKey)) return;
+          usedLedgerKeys.add(lKey);
+          const reg = regMap.get(item.registration_id) as any;
+          const amountDue = Number(item.amount_due) || 0;
+          const amountPaid = reg?.payment_status === 'paid' ? amountDue : (Number(item.amount_paid) || 0);
+          records.push({
+            id: `ledger-${item.id}`,
+            check_in_time: item.created_at || new Date().toISOString(),
+            child_name: item.child_name || 'Unknown',
+            registration_id: item.registration_id,
+            camp_type: reg?.camp_type || item.camp_type || '',
+            location: reg?.location || '',
+            amount_due: amountDue,
+            amount_paid: amountPaid,
+            payment_status: reg?.payment_status || item.status || 'pending',
+            parent_name: reg?.parent_name || item.parent_name || 'Unknown',
+            email: reg?.email || item.email || '',
+            phone: reg?.phone || item.phone || '',
+            paid_at: reg?.payment_status === 'paid' ? reg?.updated_at : undefined,
+            charge_missing: amountDue === 0,
+            ledger_only: true,
+          });
+        });
 
         setAttendanceData(records);
+
       } else if (aiData.length > 0) {
         // Fallback: build records from accounts_action_items if attendance table is empty/restricted
         console.log('Falling back to accounts_action_items for attendance data');
