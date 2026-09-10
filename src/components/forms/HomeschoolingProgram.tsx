@@ -362,8 +362,8 @@ const HomeschoolingProgram = () => {
       console.error("Registration error:", error);
       console.error("Error details:", error?.message, error?.details, error?.hint);
       toast.error(
-        config?.formConfig?.messages?.errorMessage ||
-          error?.message ||
+        error?.message ||
+          config?.formConfig?.messages?.errorMessage ||
           "Failed to submit registration. Please try again.",
       );
     }
