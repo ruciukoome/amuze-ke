@@ -164,7 +164,12 @@ export const HomeschoolingPageEditor: React.FC<HomeschoolingPageEditorProps> = (
         id: `package-${Date.now()}`,
         name: 'New Package',
         frequency: '1 session/week',
-        price: 'KES 0/month',
+        price: 'KES 0/session',
+        pricePerSession: 0,
+        hours: 'Half Day · 9:00 AM – 1:00 PM',
+        days: [3, 5],
+        dayChoice: 'single',
+        sessionType: 'half',
         description: 'Package description',
         features: ['Feature 1']
       }]
@@ -322,6 +327,35 @@ export const HomeschoolingPageEditor: React.FC<HomeschoolingPageEditorProps> = (
                     <div>
                       <Label>Frequency</Label>
                       <Input value={pkg.frequency} onChange={e => updatePackage(index, 'frequency', e.target.value)} />
+                    </div>
+                    <div>
+                      <Label>Hours</Label>
+                      <Input value={pkg.hours || ''} onChange={e => updatePackage(index, 'hours', e.target.value)} />
+                    </div>
+                    <div>
+                      <Label>Price per session (KES, number)</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        value={pkg.pricePerSession ?? 0}
+                        onChange={e => updatePackage(index, 'pricePerSession', Number(e.target.value) || 0)}
+                      />
+                    </div>
+                    <div>
+                      <Label>Session length</Label>
+                      <Input
+                        value={pkg.sessionType || 'half'}
+                        onChange={e => updatePackage(index, 'sessionType', e.target.value === 'full' ? 'full' : 'half')}
+                        placeholder="half or full"
+                      />
+                    </div>
+                    <div>
+                      <Label>Day choice</Label>
+                      <Input
+                        value={pkg.dayChoice || 'single'}
+                        onChange={e => updatePackage(index, 'dayChoice', e.target.value === 'all' ? 'all' : 'single')}
+                        placeholder="single or all"
+                      />
                     </div>
                   </div>
                   <div>
