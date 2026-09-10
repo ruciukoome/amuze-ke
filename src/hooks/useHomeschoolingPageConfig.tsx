@@ -217,11 +217,22 @@ export const useHomeschoolingPageConfig = () => {
 
       if (content?.metadata?.pageConfig) {
         const saved = content.metadata.pageConfig as Partial<HomeschoolingPageConfig>;
+        // Saved configs created before the Explorers/Adventure programme update have no
+        // per-session pricing or day metadata — ignore their programme copy so the page
+        // never shows the retired packages.
+        const isLegacy = !saved.packages?.some((p) => typeof p?.pricePerSession === 'number');
         setConfig({
           ...defaultConfig,
           ...saved,
+          ...(isLegacy
+            ? {
+                title: defaultConfig.title,
+                subtitle: defaultConfig.subtitle,
+                description: defaultConfig.description,
+              }
+            : {}),
           // Keep the new programme structure when the saved config predates it.
-          packages: saved.packages?.length ? saved.packages : defaultConfig.packages,
+          packages: !isLegacy && saved.packages?.length ? saved.packages : defaultConfig.packages,
           segments: saved.segments?.length ? saved.segments : defaultConfig.segments,
           signatureActivity: saved.signatureActivity || defaultConfig.signatureActivity,
           formConfig: {
