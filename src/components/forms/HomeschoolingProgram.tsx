@@ -43,6 +43,11 @@ import { performSecurityChecks, recordSubmission } from "@/services/formSecurity
 import { scrollToFirstError } from "@/utils/scrollToError";
 import { parseLocalDate } from "@/utils/dateUtils";
 
+const HALF_DAY_SLOTS = [
+  { value: "morning", label: "9:00 AM – 1:00 PM" },
+  { value: "afternoon", label: "12:00 – 4:00 PM" },
+];
+
 const homeschoolingSchema = z.object({
   parentName: z.string().min(1, "Parent name is required").max(100),
   children: z
@@ -226,9 +231,11 @@ const HomeschoolingProgram = () => {
     const sessionType = selectedPackage?.sessionType === "full" ? "full" : "half";
 
     try {
+      const slotLabel = HALF_DAY_SLOTS.find((s) => s.value === data.sessionSlot)?.label;
       const notes = [
         data.transport ? "Transport requested" : null,
         data.meal ? "Meal requested" : null,
+        sessionType === "half" && slotLabel ? `Preferred slot: ${slotLabel}` : null,
         data.allergies ? `Allergies: ${data.allergies}` : null,
       ]
         .filter(Boolean)
