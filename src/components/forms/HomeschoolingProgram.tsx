@@ -140,6 +140,7 @@ const HomeschoolingProgram = () => {
   const consent = watch("consent");
   const selectedPackageId = watch("package");
   const sessionDay = watch("sessionDay");
+  const sessionSlot = watch("sessionSlot");
   const watchedChildren = watch("children") || [];
 
   const selectedPackage = useMemo(
@@ -217,6 +218,10 @@ const HomeschoolingProgram = () => {
   const onSubmit = async (data: HomeschoolingFormData) => {
     if (needsDayChoice && !data.sessionDay) {
       toast.error("Please choose Wednesday or Friday for the Explorers package");
+      return;
+    }
+    if (selectedPackage?.sessionType === "half" && !data.sessionSlot) {
+      toast.error("Please choose a half-day time slot (9:00 AM – 1:00 PM or 12:00 – 4:00 PM)");
       return;
     }
 
