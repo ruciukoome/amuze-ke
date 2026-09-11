@@ -299,7 +299,11 @@ const HomeschoolingProgram = () => {
           phone: data.phone,
           program_type: "homeschooling",
           program_name: packageName,
-          form_data: { ...data, sessionDay: sessionDay ? WEEKDAY_LABELS[Number(sessionDay)] : undefined },
+          form_data: {
+            ...data,
+            sessionDay: sessionDay ? WEEKDAY_LABELS[Number(sessionDay)] : undefined,
+            sessionSlot: HALF_DAY_SLOTS.find((s) => s.value === data.sessionSlot)?.label,
+          },
           source: "website_registration",
         });
       } catch (e) {
@@ -339,6 +343,7 @@ const HomeschoolingProgram = () => {
               registrationId: result.id,
               package: packageName,
               sessionDay: sessionDay ? WEEKDAY_LABELS[Number(sessionDay)] : undefined,
+              sessionSlot: HALF_DAY_SLOTS.find((s) => s.value === data.sessionSlot)?.label,
               children: data.children.map((child, index) => ({
                 childName: child.name,
                 selectedDates: child.selectedDates,
@@ -630,6 +635,30 @@ const HomeschoolingProgram = () => {
                 <p className="text-sm text-muted-foreground">
                   This package attends {packageDays.map((d) => WEEKDAY_LABELS[d]).join(" and ")} each week.
                 </p>
+              )}
+
+              {/* Half-day slot choice (Explorers) */}
+              {selectedPackage?.sessionType === "half" && (
+                <div>
+                  <Label className="text-base font-medium">Preferred Time Slot *</Label>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Half-day sessions run 9:00 AM – 1:00 PM or 12:00 – 4:00 PM.
+                  </p>
+                  <RadioGroup
+                    value={sessionSlot || ""}
+                    onValueChange={(v) => setValue("sessionSlot", v, { shouldValidate: true })}
+                    className="mt-3 flex gap-6"
+                  >
+                    {HALF_DAY_SLOTS.map((slot) => (
+                      <div key={slot.value} className="flex items-center space-x-2">
+                        <RadioGroupItem value={slot.value} id={`session-slot-${slot.value}`} />
+                        <Label htmlFor={`session-slot-${slot.value}`} className="cursor-pointer">
+                          {slot.label}
+                        </Label>
+                      </div>
+                    ))}
+                  </RadioGroup>
+                </div>
               )}
 
               {/* Children */}
