@@ -27,6 +27,21 @@ import {
 } from '@/utils/clientStatement';
 
 const fromTable = (tableName: string) => supabase.from(tableName as never);
+const fetchAllRows = async (tableName: string, columns: string) => {
+  const rows: unknown[] = [];
+  const pageSize = 1000;
+  for (let start = 0; ; start += pageSize) {
+    const { data, error } = await (supabase as any)
+      .from(tableName)
+      .select(columns)
+      .range(start, start + pageSize - 1);
+    if (error) throw error;
+    const page = data || [];
+    rows.push(...page);
+    if (page.length < pageSize) break;
+  }
+  return rows;
+};
 const DEFAULT_COMPANY: StatementCompany = {
   company_name: 'Amuse Kenya',
   physical_address: '',
@@ -154,25 +169,21 @@ const ClientStatements: React.FC = () => {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [attendanceResult, actionResult, registrationsResult, invoicesResult, paymentsResult, companyResult] = await Promise.all([
-        supabase.from('camp_attendance').select('id, check_in_time, child_name, registration_id'),
-        fromTable('accounts_action_items').select('id, registration_id, child_name, parent_name, email, phone, camp_type, amount_due, amount_paid, status, created_at, invoice_id'),
-        supabase.from('camp_registrations').select('id, registration_number, invoice_number, parent_name, email, phone, camp_type, location, children, total_amount, created_at'),
-        fromTable('invoices').select('id, registration_id, invoice_number, due_date, payment_terms, created_at, total_amount, status'),
-        fromTable('payments').select('id, registration_id, invoice_id, amount, payment_date, created_at, payment_method, payment_reference, status'),
+      const [attendanceRows, actionRows, registrationRows, invoiceRows, paymentRows, companyResult] = await Promise.all([
+        fetchAllRows('camp_attendance', 'id, check_in_time, child_name, registration_id'),
+        fetchAllRows('accounts_action_items', 'id, registration_id, child_name, parent_name, email, phone, camp_type, amount_due, amount_paid, status, created_at, invoice_id'),
+        fetchAllRows('camp_registrations', 'id, registration_number, invoice_number, parent_name, email, phone, camp_type, location, children, total_amount, created_at'),
+        fetchAllRows('invoices', 'id, registration_id, invoice_number, due_date, payment_terms, created_at, total_amount, status'),
+        fetchAllRows('payments', 'id, registration_id, invoice_id, amount, payment_date, created_at, payment_method, payment_reference, status'),
         fromTable('company_settings').select('key, value'),
       ]);
-      const errors = [attendanceResult.error, actionResult.error, registrationsResult.error, invoicesResult.error, paymentsResult.error]
-        .filter(Boolean);
-      if (errors.length > 0) throw errors[0];
-
-      const actionItems = (actionResult.data || []) as unknown as StatementActionItem[];
+      const actionItems = actionRows as StatementActionItem[];
       const statements = buildClientStatements({
-        attendance: (attendanceResult.data || []) as StatementAttendance[],
+        attendance: attendanceRows as StatementAttendance[],
         actionItems,
-        registrations: (registrationsResult.data || []) as unknown as StatementRegistration[],
-        invoices: (invoicesResult.data || []) as unknown as StatementInvoice[],
-        payments: (paymentsResult.data || []) as unknown as StatementPayment[],
+        registrations: registrationRows as StatementRegistration[],
+        invoices: invoiceRows as StatementInvoice[],
+        payments: paymentRows as StatementPayment[],
       });
       setClients(statements);
       setPendingOutstanding(actionItems
@@ -213,6 +224,33 @@ const ClientStatements: React.FC = () => {
 
   const handleExportXlsx = (client: ClientStatement) => {
     const workbook = XLSX.utils.book_new();
+    const transactionRows: (string | number)[][] = [[
+      'Date', 'Type', 'Transaction / Reference', 'Description', 'Due Date',
+      'Charges', 'Payments', 'Credits', 'Running Balance',
+    ]];
+    client.lines.forEach((line, index) => {
+      const excelRow = index + 2;
+      transactionRows.push([
+        formatStatementDate(line.date, 'yyyy-MM-dd'), line.kind, line.reference, line.description,
+        line.dueDate ? formatStatementDate(line.dueDate, 'yyyy-MM-dd') : '', line.charges || '',
+        line.payments || '', line.credits || '', 0,
+      ]);
+      const previousBalance = excelRow === 2 ? '0' : `I${excelRow - 1}`;
+      transactionRows[transactionRows.length - 1][8] = { f: `=${previousBalance}+F${excelRow}-G${excelRow}-H${excelRow}` } as unknown as number;
+    });
+    const transactionSheet = XLSX.utils.aoa_to_sheet(transactionRows);
+    transactionSheet['!cols'] = [
+      { wch: 13 }, { wch: 12 }, { wch: 24 }, { wch: 58 }, { wch: 13 },
+      { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 18 },
+    ];
+    for (let row = 2; row <= transactionRows.length; row += 1) {
+      ['F', 'G', 'H', 'I'].forEach(column => {
+        const cell = transactionSheet[`${column}${row}`];
+        if (cell) cell.z = '"KES "#,##0.00;("KES "#,##0.00);-';
+      });
+    }
+    XLSX.utils.book_append_sheet(workbook, transactionSheet, 'Transactions');
+
     const summaryRows: (string | number)[][] = [
       [company.company_name], [companyAddress(company)], [company.phone_number, company.email_address], [],
       ['CLIENT STATEMENT'], ['Client', client.parentName], ['Email', client.email], ['Phone', client.phone],
@@ -223,35 +261,16 @@ const ClientStatements: React.FC = () => {
       ['Outstanding', client.ageing.current, client.ageing.days1To30, client.ageing.days31To60, client.ageing.days61To90, client.ageing.over90, client.ageing.noDueDate],
     ];
     const statementSheet = XLSX.utils.aoa_to_sheet(summaryRows);
+    statementSheet.B14 = { t: 'n', f: '=0' };
+    statementSheet.B15 = { t: 'n', f: '=SUM(Transactions!F:F)' };
+    statementSheet.B16 = { t: 'n', f: '=SUM(Transactions!G:G)' };
+    statementSheet.B17 = { t: 'n', f: '=SUM(Transactions!H:H)' };
+    statementSheet.B18 = { t: 'n', f: '=B14+B15-B16-B17' };
     statementSheet['!cols'] = [{ wch: 25 }, { wch: 22 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 18 }];
     ['B14', 'B15', 'B16', 'B17', 'B18', 'B21', 'C21', 'D21', 'E21', 'F21', 'G21'].forEach(cell => {
       if (statementSheet[cell]) statementSheet[cell].z = '"KES "#,##0.00;("KES "#,##0.00);-';
     });
     XLSX.utils.book_append_sheet(workbook, statementSheet, 'Client Statement');
-
-    const rows = client.lines.map(line => ({
-      Date: formatStatementDate(line.date, 'yyyy-MM-dd'),
-      Type: line.kind,
-      'Transaction / Reference': line.reference,
-      Description: line.description,
-      'Due Date': line.dueDate ? formatStatementDate(line.dueDate, 'yyyy-MM-dd') : '',
-      Charges: line.charges || '',
-      Payments: line.payments || '',
-      Credits: line.credits || '',
-      'Running Balance': line.balance,
-    }));
-    const transactionSheet = XLSX.utils.json_to_sheet(rows);
-    transactionSheet['!cols'] = [
-      { wch: 13 }, { wch: 12 }, { wch: 24 }, { wch: 58 }, { wch: 13 },
-      { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 18 },
-    ];
-    for (let row = 2; row <= rows.length + 1; row += 1) {
-      ['F', 'G', 'H', 'I'].forEach(column => {
-        const cell = transactionSheet[`${column}${row}`];
-        if (cell) cell.z = '"KES "#,##0.00;("KES "#,##0.00);-';
-      });
-    }
-    XLSX.utils.book_append_sheet(workbook, transactionSheet, 'Transactions');
     XLSX.writeFile(workbook, filename(client, 'xlsx'));
     toast.success('Excel statement downloaded');
   };
