@@ -215,7 +215,6 @@ export const buildClientStatements = (source: StatementSource): ClientStatement[
     return group;
   };
 
-  source.registrations.forEach(registration => ensureGroup(registration.id));
   const actionItemsByChild = new Map<string, StatementActionItem>();
   source.actionItems.forEach(item => {
     const key = `${item.registration_id}::${normalize(item.child_name)}`;
@@ -224,6 +223,14 @@ export const buildClientStatements = (source: StatementSource): ClientStatement[
   });
   actionItemsByChild.forEach(item => ensureGroup(item.registration_id, item)?.actionItems.push(item));
   source.attendance.forEach(visit => ensureGroup(visit.registration_id)?.attendance.push(visit));
+  source.invoices.forEach(invoice => {
+    if (invoice.registration_id) ensureGroup(invoice.registration_id);
+  });
+  source.payments.forEach(payment => {
+    const invoice = payment.invoice_id ? invoices.get(payment.invoice_id) : undefined;
+    const registrationId = payment.registration_id || invoice?.registration_id;
+    if (registrationId) ensureGroup(registrationId);
+  });
 
   return Array.from(groups.entries()).map(([key, group]) => {
     const groupRegistrations = Array.from(group.registrations)
