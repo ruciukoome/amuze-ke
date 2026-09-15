@@ -216,7 +216,13 @@ export const buildClientStatements = (source: StatementSource): ClientStatement[
   };
 
   source.registrations.forEach(registration => ensureGroup(registration.id));
-  source.actionItems.forEach(item => ensureGroup(item.registration_id, item)?.actionItems.push(item));
+  const actionItemsByChild = new Map<string, StatementActionItem>();
+  source.actionItems.forEach(item => {
+    const key = `${item.registration_id}::${normalize(item.child_name)}`;
+    const current = actionItemsByChild.get(key);
+    if (!current || money(item.amount_due) > money(current.amount_due)) actionItemsByChild.set(key, item);
+  });
+  actionItemsByChild.forEach(item => ensureGroup(item.registration_id, item)?.actionItems.push(item));
   source.attendance.forEach(visit => ensureGroup(visit.registration_id)?.attendance.push(visit));
 
   return Array.from(groups.entries()).map(([key, group]) => {
@@ -300,16 +306,15 @@ export const buildClientStatements = (source: StatementSource): ClientStatement[
       const registrationId = payment.registration_id || invoice?.registration_id || undefined;
       if (registrationId) paymentRegistrationIds.add(registrationId);
       const amount = money(payment.amount);
-      if (amount <= 0 || !['completed', 'refunded'].includes(payment.status)) return;
-      const isRefund = payment.status === 'refunded';
+      if (amount <= 0 || payment.status !== 'completed') return;
       financialLines.push({
         id: `payment-${payment.id}`,
-        kind: isRefund ? 'credit' : 'payment',
+        kind: 'payment',
         date: payment.payment_date || payment.created_at,
         reference: payment.payment_reference || invoice?.invoice_number || (registrationId ? registrations.get(registrationId)?.registration_number : '') || payment.id.slice(0, 8),
-        description: isRefund ? `Refund — ${methodLabel(payment.payment_method)}` : `Payment received — ${methodLabel(payment.payment_method)}`,
-        charges: isRefund ? amount : 0,
-        payments: isRefund ? 0 : amount,
+        description: `Payment received — ${methodLabel(payment.payment_method)}`,
+        charges: 0,
+        payments: amount,
         credits: 0,
         balance: 0,
         registrationId,
