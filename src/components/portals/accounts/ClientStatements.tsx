@@ -60,7 +60,6 @@ const escapeHtml = (value: string) => value.replace(/[&<>'"]/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;',
 }[character] || character));
 const displayAmount = (amount: number) => amount ? formatMoney(amount) : '—';
-const financialLines = (client: ClientStatement) => client.lines.filter(line => line.kind !== 'visit' && line.kind !== 'warning');
 const companyAddress = (company: StatementCompany) =>
   [company.physical_address, company.city, company.country].filter(Boolean).join(', ');
 
@@ -249,8 +248,6 @@ const ClientStatements: React.FC = () => {
         if (cell) cell.z = '"KES "#,##0.00;("KES "#,##0.00);-';
       });
     }
-    XLSX.utils.book_append_sheet(workbook, transactionSheet, 'Transactions');
-
     const summaryRows: (string | number)[][] = [
       [company.company_name], [companyAddress(company)], [company.phone_number, company.email_address], [],
       ['CLIENT STATEMENT'], ['Client', client.parentName], ['Email', client.email], ['Phone', client.phone],
@@ -271,6 +268,7 @@ const ClientStatements: React.FC = () => {
       if (statementSheet[cell]) statementSheet[cell].z = '"KES "#,##0.00;("KES "#,##0.00);-';
     });
     XLSX.utils.book_append_sheet(workbook, statementSheet, 'Client Statement');
+    XLSX.utils.book_append_sheet(workbook, transactionSheet, 'Transactions');
     XLSX.writeFile(workbook, filename(client, 'xlsx'));
     toast.success('Excel statement downloaded');
   };
