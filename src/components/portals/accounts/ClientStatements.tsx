@@ -235,7 +235,11 @@ const ClientStatements: React.FC = () => {
         line.payments || '', line.credits || '', 0,
       ]);
       const previousBalance = excelRow === 2 ? '0' : `I${excelRow - 1}`;
-      transactionRows[transactionRows.length - 1][8] = { f: `=${previousBalance}+F${excelRow}-G${excelRow}-H${excelRow}` } as unknown as number;
+      transactionRows[transactionRows.length - 1][8] = {
+        t: 'n',
+        v: line.balance,
+        f: `${previousBalance}+F${excelRow}-G${excelRow}-H${excelRow}`,
+      } as unknown as number;
     });
     const transactionSheet = XLSX.utils.aoa_to_sheet(transactionRows);
     transactionSheet['!cols'] = [
