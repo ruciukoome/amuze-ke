@@ -273,6 +273,7 @@ const ClientStatements: React.FC = () => {
     });
     XLSX.utils.book_append_sheet(workbook, statementSheet, 'Client Statement');
     XLSX.utils.book_append_sheet(workbook, transactionSheet, 'Transactions');
+    workbook.Workbook = { ...(workbook.Workbook || {}), CalcPr: { fullCalcOnLoad: true } };
     XLSX.writeFile(workbook, filename(client, 'xlsx'));
     toast.success('Excel statement downloaded');
   };
