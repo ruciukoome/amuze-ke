@@ -262,11 +262,11 @@ const ClientStatements: React.FC = () => {
       ['Outstanding', client.ageing.current, client.ageing.days1To30, client.ageing.days31To60, client.ageing.days61To90, client.ageing.over90, client.ageing.noDueDate],
     ];
     const statementSheet = XLSX.utils.aoa_to_sheet(summaryRows);
-    statementSheet.B14 = { t: 'n', f: '=0' };
-    statementSheet.B15 = { t: 'n', f: '=SUM(Transactions!F:F)' };
-    statementSheet.B16 = { t: 'n', f: '=SUM(Transactions!G:G)' };
-    statementSheet.B17 = { t: 'n', f: '=SUM(Transactions!H:H)' };
-    statementSheet.B18 = { t: 'n', f: '=B14+B15-B16-B17' };
+    statementSheet.B14 = { t: 'n', v: client.openingBalance };
+    statementSheet.B15 = { t: 'n', v: client.totalCharged, f: 'SUM(Transactions!F:F)' };
+    statementSheet.B16 = { t: 'n', v: client.totalPaid, f: 'SUM(Transactions!G:G)' };
+    statementSheet.B17 = { t: 'n', v: client.totalCredits, f: 'SUM(Transactions!H:H)' };
+    statementSheet.B18 = { t: 'n', v: client.balanceDue, f: 'B14+B15-B16-B17' };
     statementSheet['!cols'] = [{ wch: 25 }, { wch: 22 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 18 }];
     ['B14', 'B15', 'B16', 'B17', 'B18', 'B21', 'C21', 'D21', 'E21', 'F21', 'G21'].forEach(cell => {
       if (statementSheet[cell]) statementSheet[cell].z = '"KES "#,##0.00;("KES "#,##0.00);-';
