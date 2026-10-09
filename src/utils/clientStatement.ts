@@ -12,6 +12,7 @@ export interface StatementRegistration {
   location?: string | null;
   children?: unknown;
   total_amount?: number | null;
+  billing_doc_type?: string | null;
   created_at?: string | null;
 }
 
@@ -286,6 +287,10 @@ export const buildClientStatements = (source: StatementSource): ClientStatement[
       const amount = money(registration.total_amount);
       if (amount <= 0) return;
       const invoice = invoiceByRegistration.get(registration.id);
+      // Online bookings are quotations until attended or paid; exclude unattended, unpaid quotations.
+      const hasPayment = source.payments.some(p => p.status === 'completed' && p.registration_id === registration.id);
+      const isBilled = registration.billing_doc_type === 'invoice' || registration.billing_doc_type === 'paid';
+      if (!invoice && !hasPayment && !isBilled) return;
       chargeTotalsByRegistration.set(registration.id, amount);
       financialLines.push({
         id: `charge-registration-${registration.id}`,
