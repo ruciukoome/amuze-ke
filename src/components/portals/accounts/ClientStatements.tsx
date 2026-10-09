@@ -143,8 +143,8 @@ const addStatementPdf = (
 
   const transactionTable = doc as jsPDF & { lastAutoTable?: { finalY: number } };
   const ageingY = (transactionTable.lastAutoTable?.finalY || 230) + 8;
-  if (ageingY > 250) doc.addPage();
-  const actualAgeingY = ageingY > 250 ? 20 : ageingY;
+  if (ageingY > 275) doc.addPage();
+  const actualAgeingY = ageingY > 275 ? 20 : ageingY;
   autoTable(doc, {
     startY: actualAgeingY,
     head: [['AGEING SUMMARY', 'Current', '1–30 Days', '31–60 Days', '61–90 Days', 'Over 90 Days', 'No Due Date']],
@@ -171,7 +171,7 @@ const ClientStatements: React.FC = () => {
       const [attendanceRows, actionRows, registrationRows, invoiceRows, paymentRows, companyResult] = await Promise.all([
         fetchAllRows('camp_attendance', 'id, check_in_time, child_name, registration_id'),
         fetchAllRows('accounts_action_items', 'id, registration_id, child_name, parent_name, email, phone, camp_type, amount_due, amount_paid, status, created_at, invoice_id'),
-        fetchAllRows('camp_registrations', 'id, registration_number, invoice_number, parent_name, email, phone, camp_type, location, children, total_amount, created_at'),
+        fetchAllRows('camp_registrations', 'id, registration_number, invoice_number, parent_name, email, phone, camp_type, location, children, total_amount, billing_doc_type, created_at'),
         fetchAllRows('invoices', 'id, registration_id, invoice_number, due_date, payment_terms, created_at, total_amount, status'),
         fetchAllRows('payments', 'id, registration_id, invoice_id, amount, payment_date, created_at, payment_method, payment_reference, status'),
         fromTable('company_settings').select('key, value'),
@@ -223,56 +223,44 @@ const ClientStatements: React.FC = () => {
 
   const handleExportXlsx = (client: ClientStatement) => {
     const workbook = XLSX.utils.book_new();
-    const transactionRows: (string | number)[][] = [[
-      'Date', 'Type', 'Transaction / Reference', 'Description', 'Due Date',
-      'Charges', 'Payments', 'Credits', 'Running Balance',
-    ]];
-    client.lines.forEach((line, index) => {
-      const excelRow = index + 2;
-      transactionRows.push([
-        formatStatementDate(line.date, 'yyyy-MM-dd'), line.kind, line.reference, line.description,
-        line.dueDate ? formatStatementDate(line.dueDate, 'yyyy-MM-dd') : '', line.charges || '',
-        line.payments || '', line.credits || '', 0,
-      ]);
-      const previousBalance = excelRow === 2 ? '0' : `I${excelRow - 1}`;
-      transactionRows[transactionRows.length - 1][8] = {
-        t: 'n',
-        v: line.balance,
-        f: `${previousBalance}+F${excelRow}-G${excelRow}-H${excelRow}`,
-      } as unknown as number;
-    });
-    const transactionSheet = XLSX.utils.aoa_to_sheet(transactionRows);
-    transactionSheet['!cols'] = [
-      { wch: 13 }, { wch: 12 }, { wch: 24 }, { wch: 58 }, { wch: 13 },
-      { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 18 },
-    ];
-    for (let row = 2; row <= transactionRows.length; row += 1) {
-      ['F', 'G', 'H', 'I'].forEach(column => {
-        const cell = transactionSheet[`${column}${row}`];
-        if (cell) cell.z = '"KES "#,##0.00;("KES "#,##0.00);-';
-      });
-    }
-    const summaryRows: (string | number)[][] = [
+    const money = '"KES "#,##0.00;("KES "#,##0.00);-';
+    const rows: unknown[][] = [
       [company.company_name], [companyAddress(company)], [company.phone_number, company.email_address], [],
       ['CLIENT STATEMENT'], ['Client', client.parentName], ['Email', client.email], ['Phone', client.phone],
       ['Children', client.children.join(', ')], ['Statement Date', format(new Date(), 'dd MMM yyyy')], ['Period', 'All account history'], [],
-      ['ACCOUNT SUMMARY'], ['Opening Balance', client.openingBalance], ['Charges / Invoices', client.totalCharged],
-      ['Payments Received', client.totalPaid], ['Credits / Adjustments', client.totalCredits], ['Amount Due', client.balanceDue], [],
-      ['AGEING SUMMARY', 'Current', '1-30 Days', '31-60 Days', '61-90 Days', 'Over 90 Days', 'No Due Date'],
-      ['Outstanding', client.ageing.current, client.ageing.days1To30, client.ageing.days31To60, client.ageing.days61To90, client.ageing.over90, client.ageing.noDueDate],
+      ['ACCOUNT SUMMARY'], ['Opening Balance'], ['Charges / Invoices'], ['Payments Received'], ['Credits / Adjustments'],
+      [client.balanceDue < 0 ? 'Account Credit' : 'Amount Due'], [],
+      ['TRANSACTION DETAILS'],
+      ['Date', 'Type', 'Transaction / Reference', 'Description', 'Due Date', 'Charges', 'Payments', 'Credits', 'Running Balance'],
     ];
-    const statementSheet = XLSX.utils.aoa_to_sheet(summaryRows);
-    statementSheet.B14 = { t: 'n', v: client.openingBalance };
-    statementSheet.B15 = { t: 'n', v: client.totalCharged, f: 'SUM(Transactions!F:F)' };
-    statementSheet.B16 = { t: 'n', v: client.totalPaid, f: 'SUM(Transactions!G:G)' };
-    statementSheet.B17 = { t: 'n', v: client.totalCredits, f: 'SUM(Transactions!H:H)' };
-    statementSheet.B18 = { t: 'n', v: client.balanceDue, f: 'B14+B15-B16-B17' };
-    statementSheet['!cols'] = [{ wch: 25 }, { wch: 22 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 18 }];
-    ['B14', 'B15', 'B16', 'B17', 'B18', 'B21', 'C21', 'D21', 'E21', 'F21', 'G21'].forEach(cell => {
-      if (statementSheet[cell]) statementSheet[cell].z = '"KES "#,##0.00;("KES "#,##0.00);-';
+    const firstTx = rows.length + 1;
+    client.lines.forEach((line, index) => {
+      const r = firstTx + index;
+      const prev = index === 0 ? 'B14' : `I${r - 1}`;
+      rows.push([
+        formatStatementDate(line.date, 'yyyy-MM-dd'), line.kind, line.reference, line.description,
+        line.dueDate ? formatStatementDate(line.dueDate, 'yyyy-MM-dd') : '', line.charges || '',
+        line.payments || '', line.credits || '',
+        { t: 'n', v: line.balance, f: `${prev}+F${r}-G${r}-H${r}`, z: money },
+      ]);
     });
-    XLSX.utils.book_append_sheet(workbook, statementSheet, 'Client Statement');
-    XLSX.utils.book_append_sheet(workbook, transactionSheet, 'Transactions');
+    const lastTx = Math.max(firstTx, rows.length);
+    rows.push([], ['AGEING SUMMARY', 'Current', '1-30 Days', '31-60 Days', '61-90 Days', 'Over 90 Days', 'No Due Date'],
+      ['Outstanding', client.ageing.current, client.ageing.days1To30, client.ageing.days31To60, client.ageing.days61To90, client.ageing.over90, client.ageing.noDueDate]);
+    const ageRow = rows.length;
+    const sheet = XLSX.utils.aoa_to_sheet(rows);
+    sheet.B14 = { t: 'n', v: client.openingBalance, z: money };
+    sheet.B15 = { t: 'n', v: client.totalCharged, f: `SUM(F${firstTx}:F${lastTx})`, z: money };
+    sheet.B16 = { t: 'n', v: client.totalPaid, f: `SUM(G${firstTx}:G${lastTx})`, z: money };
+    sheet.B17 = { t: 'n', v: client.totalCredits, f: `SUM(H${firstTx}:H${lastTx})`, z: money };
+    sheet.B18 = { t: 'n', v: client.balanceDue, f: 'B14+B15-B16-B17', z: money };
+    for (let r = firstTx; r <= lastTx; r += 1) ['F', 'G', 'H'].forEach(c => { if (sheet[`${c}${r}`]) sheet[`${c}${r}`].z = money; });
+    ['B', 'C', 'D', 'E', 'F', 'G'].forEach(c => { if (sheet[`${c}${ageRow}`]) sheet[`${c}${ageRow}`].z = money; });
+    sheet['!cols'] = [
+      { wch: 22 }, { wch: 18 }, { wch: 24 }, { wch: 58 }, { wch: 13 },
+      { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 18 },
+    ];
+    XLSX.utils.book_append_sheet(workbook, sheet, 'Client Statement');
     workbook.Workbook = { ...(workbook.Workbook || {}), CalcPr: { fullCalcOnLoad: true } } as typeof workbook.Workbook;
     XLSX.writeFile(workbook, filename(client, 'xlsx'));
     toast.success('Excel statement downloaded');
