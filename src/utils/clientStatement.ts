@@ -183,6 +183,34 @@ const addAgeing = (ageing: StatementAgeing, amount: number, dueDate?: string | n
   else ageing.over90 += amount;
 };
 
+const FULL_DAY_RATE = 2500;
+const HALF_DAY_RATE = 1500;
+
+const localDateKey = (value: string) => {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : format(date, 'yyyy-MM-dd');
+};
+
+const visitRate = (registration: StatementRegistration, visit: StatementAttendance) => {
+  let parsed: unknown = registration.children;
+  try { if (typeof parsed === 'string') parsed = JSON.parse(parsed); } catch { parsed = []; }
+  const list = Array.isArray(parsed) ? parsed as Array<Record<string, unknown>> : [];
+  const child = list.find(c => normalize(String(c?.childName || c?.name || '')) === normalize(visit.child_name));
+  const dateKey = localDateKey(visit.check_in_time);
+  const sessions = child?.selectedSessions;
+  if (sessions && !Array.isArray(sessions) && typeof sessions === 'object') {
+    const session = (sessions as Record<string, string>)[dateKey];
+    if (session === 'half') return { amount: HALF_DAY_RATE, label: 'Half Day' };
+    if (session === 'full') return { amount: FULL_DAY_RATE, label: 'Full Day' };
+  }
+  const dates = Array.isArray(child?.selectedDates) ? (child?.selectedDates as unknown[]).length : 0;
+  const price = money(child?.price);
+  if (price > 0 && dates > 0) return { amount: Math.round(price / dates), label: 'Day session' };
+  return { amount: FULL_DAY_RATE, label: 'Full Day' };
+};
+
+
 export const buildClientStatements = (source: StatementSource): ClientStatement[] => {
   const registrations = new Map(source.registrations.map(registration => [registration.id, registration]));
   const invoices = new Map(source.invoices.map(invoice => [invoice.id, invoice]));
@@ -256,9 +284,36 @@ export const buildClientStatements = (source: StatementSource): ClientStatement[
 
     const financialLines: StatementLine[] = [];
     const chargeTotalsByRegistration = new Map<string, number>();
+    const visitBilledRegistrations = new Set<string>();
     let chargesMissing = false;
 
+    // Attendance-based billing: each visit is charged on the day it happened.
+    visitsByRegistration.forEach((visits, registrationId) => {
+      const registration = registrations.get(registrationId);
+      if (!registration) return;
+      visitBilledRegistrations.add(registrationId);
+      let total = 0;
+      visits.forEach(visit => {
+        const { amount, label } = visitRate(registration, visit);
+        total += amount;
+        financialLines.push({
+          id: `visit-charge-${visit.id}`,
+          kind: 'charge',
+          date: visit.check_in_time,
+          reference: registration.invoice_number || registration.registration_number || registrationId.slice(0, 8),
+          description: `${visit.child_name} — ${label}, ${campLabel(registration.camp_type)}${registration.location ? ` at ${registration.location}` : ''}`,
+          charges: amount,
+          payments: 0,
+          credits: 0,
+          balance: 0,
+          registrationId,
+        });
+      });
+      chargeTotalsByRegistration.set(registrationId, total);
+    });
+
     group.actionItems.forEach(item => {
+      if (visitBilledRegistrations.has(item.registration_id)) return;
       const registration = registrations.get(item.registration_id);
       const invoice = (item.invoice_id ? invoices.get(item.invoice_id) : undefined)
         || invoiceByRegistration.get(item.registration_id);
