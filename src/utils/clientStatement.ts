@@ -417,6 +417,7 @@ export const buildClientStatements = (source: StatementSource): ClientStatement[
     const lines: StatementLine[] = [];
     const insertedVisits = new Set<string>();
     let balance = 0;
+    visitBilledRegistrations.forEach(id => insertedVisits.add(id));
     financialLines.forEach(line => {
       balance += line.charges - line.payments - line.credits;
       line.balance = balance;
