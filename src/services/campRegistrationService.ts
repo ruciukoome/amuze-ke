@@ -1,3 +1,4 @@
+import { getCachedList, invalidateCacheOnWrites } from './registrationCache';
 import { supabase } from '@/integrations/supabase/client';
 import { CampRegistration, CampChild } from '@/types/campRegistration';
 import { Tables } from '@/integrations/supabase/types';
@@ -121,12 +122,6 @@ const withResolvedPaymentStatuses = async (registrations: CampRegistration[]): P
   });
 };
 
-// Short-lived cache so switching tabs/pages doesn't refetch the full list.
-// Any write through this service clears it (see wrapper at the end of the file).
-const LIST_CACHE_TTL_MS = 30_000;
-const listCache = new Map<string, { at: number; promise: Promise<CampRegistration[]> }>();
-export const clearRegistrationListCache = () => listCache.clear();
-
 export const campRegistrationService = {
   async createRegistration(
     data: Omit<CampRegistration, 'id' | 'registration_number' | 'created_at' | 'updated_at'>
@@ -240,15 +235,11 @@ export const campRegistrationService = {
     startDate?: string;
     endDate?: string;
   }, options?: { fresh?: boolean }) {
-    const cacheKey = JSON.stringify(filters || {});
-    const cached = listCache.get(cacheKey);
-    if (!options?.fresh && cached && Date.now() - cached.at < LIST_CACHE_TTL_MS) {
-      return cached.promise;
-    }
-    const promise = this._fetchAllRegistrations(filters);
-    listCache.set(cacheKey, { at: Date.now(), promise });
-    promise.catch(() => listCache.delete(cacheKey));
-    return promise;
+    return getCachedList(
+      `camp:${JSON.stringify(filters || {})}`,
+      () => campRegistrationService._fetchAllRegistrations(filters),
+      options?.fresh,
+    );
   },
 
   async _fetchAllRegistrations(filters?: {
@@ -636,3 +627,5 @@ export const campRegistrationService = {
     return true;
   },
 };
+
+invalidateCacheOnWrites(campRegistrationService as Record<string, any>);
