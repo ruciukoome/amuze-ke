@@ -68,7 +68,8 @@ export const DailyOperationsView: React.FC = () => {
       setRegistrations(activeRegs);
 
       // Load today's attendance in one query (paginated) instead of one request per child
-      const today = new Date().toISOString().split('T')[0];
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       const rows: any[] = [];
       for (let from = 0; ; from += 1000) {
         const { data, error } = await supabase
@@ -88,7 +89,7 @@ export const DailyOperationsView: React.FC = () => {
       }
       const statusMap: Record<string, any> = {};
       for (const reg of activeRegs) {
-        for (const child of reg.children) {
+        for (const child of (Array.isArray(reg.children) ? reg.children : [])) {
           const key = `${reg.id}-${child.childName}`;
           statusMap[key] = byKey[key] || null;
         }

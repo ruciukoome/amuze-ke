@@ -1,15 +1,31 @@
 // Shared short-lived cache for the full camp registrations list.
-// Cleared after any write from services that touch registrations,
-// so lists open instantly on revisit but never show stale data after a change.
+// Only successful, non-empty results are kept, and loads that hang are dropped,
+// so a blocked or slow request can never "stick" and show an empty page.
 const listCache = new Map<string, { at: number; promise: Promise<any> }>();
 const TTL_MS = 30_000;
+const LOAD_TIMEOUT_MS = 45_000;
 
 export function getCachedList<T>(key: string, load: () => Promise<T>, fresh = false): Promise<T> {
   const hit = listCache.get(key);
   if (!fresh && hit && Date.now() - hit.at < TTL_MS) return hit.promise as Promise<T>;
-  const promise = load();
-  listCache.set(key, { at: Date.now(), promise });
-  promise.catch(() => listCache.delete(key));
+
+  const promise = Promise.race([
+    load(),
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new Error('Loading registrations timed out')), LOAD_TIMEOUT_MS)
+    ),
+  ]);
+  const entry = { at: Date.now(), promise };
+  listCache.set(key, entry);
+  promise.then(
+    (result: any) => {
+      // Don't keep empty lists (e.g. returned before access was granted)
+      if (Array.isArray(result) && result.length === 0 && listCache.get(key) === entry) listCache.delete(key);
+    },
+    () => {
+      if (listCache.get(key) === entry) listCache.delete(key);
+    }
+  );
   return promise;
 }
 
