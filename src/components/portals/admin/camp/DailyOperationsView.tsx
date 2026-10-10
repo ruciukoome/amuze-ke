@@ -67,13 +67,30 @@ export const DailyOperationsView: React.FC = () => {
       const activeRegs = allRegs.filter(r => r.status === 'active');
       setRegistrations(activeRegs);
 
-      // Load attendance status
+      // Load today's attendance in one query (paginated) instead of one request per child
+      const today = new Date().toISOString().split('T')[0];
+      const rows: any[] = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase
+          .from('camp_attendance')
+          .select('*')
+          .eq('attendance_date', today)
+          .order('check_in_time', { ascending: true })
+          .range(from, from + 999);
+        if (error) throw error;
+        rows.push(...(data || []));
+        if (!data || data.length < 1000) break;
+      }
+      const byKey: Record<string, any> = {};
+      for (const row of rows) {
+        const k = `${row.registration_id}-${row.child_name}`;
+        if (!byKey[k]) byKey[k] = row; // earliest check-in wins, matching previous behaviour
+      }
       const statusMap: Record<string, any> = {};
       for (const reg of activeRegs) {
         for (const child of reg.children) {
           const key = `${reg.id}-${child.childName}`;
-          const attendance = await attendanceService.hasCheckedInToday(reg.id!, child.childName);
-          statusMap[key] = attendance;
+          statusMap[key] = byKey[key] || null;
         }
       }
       setAttendanceStatus(statusMap);
