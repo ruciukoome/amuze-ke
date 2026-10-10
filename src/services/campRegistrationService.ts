@@ -239,7 +239,24 @@ export const campRegistrationService = {
     paymentStatus?: string;
     startDate?: string;
     endDate?: string;
-  }) {
+  }, options?: { fresh?: boolean }) {
+    const cacheKey = JSON.stringify(filters || {});
+    const cached = listCache.get(cacheKey);
+    if (!options?.fresh && cached && Date.now() - cached.at < LIST_CACHE_TTL_MS) {
+      return cached.promise;
+    }
+    const promise = this._fetchAllRegistrations(filters);
+    listCache.set(cacheKey, { at: Date.now(), promise });
+    promise.catch(() => listCache.delete(cacheKey));
+    return promise;
+  },
+
+  async _fetchAllRegistrations(filters?: {
+    campType?: string;
+    paymentStatus?: string;
+    startDate?: string;
+    endDate?: string;
+  }): Promise<CampRegistration[]> {
     const buildQuery = (from: number, to: number) => {
       let query = supabase
         .from('camp_registrations')
