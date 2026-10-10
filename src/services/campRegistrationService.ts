@@ -121,6 +121,12 @@ const withResolvedPaymentStatuses = async (registrations: CampRegistration[]): P
   });
 };
 
+// Short-lived cache so switching tabs/pages doesn't refetch the full list.
+// Any write through this service clears it (see wrapper at the end of the file).
+const LIST_CACHE_TTL_MS = 30_000;
+const listCache = new Map<string, { at: number; promise: Promise<CampRegistration[]> }>();
+export const clearRegistrationListCache = () => listCache.clear();
+
 export const campRegistrationService = {
   async createRegistration(
     data: Omit<CampRegistration, 'id' | 'registration_number' | 'created_at' | 'updated_at'>
