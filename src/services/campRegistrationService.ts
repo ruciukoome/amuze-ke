@@ -281,8 +281,8 @@ export const campRegistrationService = {
       const resolved = await withResolvedPaymentStatuses(batch.map(fromDb));
       all.push(...resolved);
       from += batch.length;
-      if (batch.length < size) break;
       try { onBatch?.(keep([...all])); } catch (e) { console.warn('onBatch failed', e); }
+      if (batch.length < size) break;
     }
     return keep(all);
   },
