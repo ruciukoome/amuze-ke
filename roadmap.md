@@ -1,0 +1,2 @@
+- [ ] Add record counts and partial/complete/error status to All, Attendance, and Daily Ops.
+- [ ] Run code checks and verify loading states; check signed-in access availability.
