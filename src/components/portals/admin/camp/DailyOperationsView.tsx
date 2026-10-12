@@ -63,7 +63,9 @@ export const DailyOperationsView: React.FC = () => {
       const filters: any = {};
       if (campTypeFilter !== 'all') filters.campType = campTypeFilter;
 
-      const allRegs = await campRegistrationService.getAllRegistrations(filters);
+      const allRegs = await campRegistrationService.getAllRegistrations(filters, {
+        onBatch: (soFar) => { setRegistrations(soFar.filter(r => r.status === 'active')); },
+      });
       const activeRegs = allRegs.filter(r => r.status === 'active');
       setRegistrations(activeRegs);
 

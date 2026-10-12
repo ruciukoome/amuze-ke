@@ -102,7 +102,14 @@ export const AttendanceMarkingTab: React.FC = () => {
       let lastErr: any = null;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          allRegs = await campRegistrationService.getAllRegistrations(filters);
+          allRegs = await campRegistrationService.getAllRegistrations(filters, {
+            onBatch: (soFar) => {
+              const partial = soFar.filter(r => r.status === 'active');
+              setRegistrations(partial);
+              loadAttendanceBatch(partial, selectedDate).then(setAttendanceStatus).catch(() => {});
+              setLoading(false);
+            },
+          });
           lastErr = null;
           break;
         } catch (e) {
