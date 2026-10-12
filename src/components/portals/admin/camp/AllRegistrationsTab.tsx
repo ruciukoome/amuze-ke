@@ -104,17 +104,18 @@ export const AllRegistrationsTab: React.FC = () => {
 
       // Show the newest registrations as soon as the first batch arrives;
       // the rest stream in behind it.
-      const data = applyFilters(await campRegistrationService.getAllRegistrations(filters, {
+      const loaded = await campRegistrationService.getAllRegistrations(filters, {
         onBatch: (soFar) => {
           if (!request.isCurrent()) return;
           request.update(soFar.length);
           setRegistrations(applyFilters(soFar));
           setLoading(false);
         },
-      }));
+      });
 
       if (!request.isCurrent()) return;
-      request.complete(data.length);
+      const data = applyFilters(loaded);
+      request.complete(loaded.length);
       setRegistrations(data);
 
       // Keep the open details dialog in sync with the freshly-loaded list,

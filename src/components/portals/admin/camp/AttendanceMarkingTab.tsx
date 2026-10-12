@@ -95,6 +95,7 @@ export const AttendanceMarkingTab: React.FC = () => {
 
   const loadRegistrations = useCallback(async () => {
     const request = begin();
+    let attendanceComplete = false;
     try {
       if (!initialLoaded) setLoading(true);
       const filters: any = {};
@@ -112,7 +113,7 @@ export const AttendanceMarkingTab: React.FC = () => {
               const partial = soFar.filter(r => r.status === 'active');
               setRegistrations(partial);
               loadAttendanceBatch(partial, selectedDate).then(status => {
-                if (request.isCurrent()) setAttendanceStatus(status);
+                if (request.isCurrent() && !attendanceComplete) setAttendanceStatus(status);
               }).catch(() => {});
               setLoading(false);
             },
@@ -133,6 +134,7 @@ export const AttendanceMarkingTab: React.FC = () => {
       // Batch load attendance instead of N+1 queries
       const statusMap = await loadAttendanceBatch(activeRegs, selectedDate);
       if (!request.isCurrent()) return;
+      attendanceComplete = true;
       setAttendanceStatus(statusMap);
       request.complete(allRegs.length);
     } catch (error: any) {
@@ -623,6 +625,7 @@ export const AttendanceMarkingTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <RegistrationLoadStatus progress={progress} />
       {/* Header with stats */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         <Card>
