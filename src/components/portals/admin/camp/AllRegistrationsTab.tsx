@@ -70,9 +70,8 @@ export const AllRegistrationsTab: React.FC = () => {
       //   - invoices/paid bucket by `converted_to_invoice_at`
       // This is what makes "today" on the All page match the Attendance page.
 
-      let data = await campRegistrationService.getAllRegistrations(filters);
-
-      // Apply client-side filters
+      const applyFilters = (input: CampRegistration[]) => {
+      let data = input;
       if (registrationTypeFilter !== 'all') {
         data = data.filter(reg => reg.registration_type === registrationTypeFilter);
       }
@@ -96,6 +95,14 @@ export const AllRegistrationsTab: React.FC = () => {
       if (maxAmount) {
         data = data.filter(reg => reg.total_amount <= parseFloat(maxAmount));
       }
+      return data;
+      };
+
+      // Show the newest registrations as soon as the first batch arrives;
+      // the rest stream in behind it.
+      const data = applyFilters(await campRegistrationService.getAllRegistrations(filters, {
+        onBatch: (soFar) => { setRegistrations(applyFilters(soFar)); setLoading(false); },
+      }));
 
       setRegistrations(data);
 

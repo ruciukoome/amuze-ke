@@ -234,10 +234,10 @@ export const campRegistrationService = {
     paymentStatus?: string;
     startDate?: string;
     endDate?: string;
-  }, options?: { fresh?: boolean }) {
+  }, options?: { fresh?: boolean; onBatch?: (soFar: CampRegistration[]) => void }) {
     return getCachedList(
       `camp:${JSON.stringify(filters || {})}`,
-      () => campRegistrationService._fetchAllRegistrations(filters),
+      () => campRegistrationService._fetchAllRegistrations(filters, options?.onBatch),
       options?.fresh,
     );
   },
@@ -247,7 +247,7 @@ export const campRegistrationService = {
     paymentStatus?: string;
     startDate?: string;
     endDate?: string;
-  }): Promise<CampRegistration[]> {
+  }, onBatch?: (soFar: CampRegistration[]) => void): Promise<CampRegistration[]> {
     const buildQuery = (from: number, to: number) => {
       let query = supabase
         .from('camp_registrations')
@@ -267,13 +267,24 @@ export const campRegistrationService = {
       return query;
     };
 
-    const data = await fetchAllPages(buildQuery);
-
-    let registrations = await withResolvedPaymentStatuses(data.map(fromDb));
-    if (filters?.paymentStatus) {
-      registrations = registrations.filter((reg) => reg.payment_status === filters.paymentStatus);
+    // Progressive loading: newest registrations first in a small batch so the
+    // page can show them immediately, then larger batches in the background.
+    const keep = (regs: CampRegistration[]) =>
+      filters?.paymentStatus ? regs.filter((reg) => reg.payment_status === filters.paymentStatus) : regs;
+    const all: CampRegistration[] = [];
+    let from = 0;
+    for (let page = 0; ; page++) {
+      const size = page === 0 ? 100 : PAGE_SIZE;
+      const { data, error } = await buildQuery(from, from + size - 1);
+      if (error) throw error;
+      const batch = (data || []) as DbCampRegistration[];
+      const resolved = await withResolvedPaymentStatuses(batch.map(fromDb));
+      all.push(...resolved);
+      from += batch.length;
+      if (batch.length < size) break;
+      try { onBatch?.(keep([...all])); } catch (e) { console.warn('onBatch failed', e); }
     }
-    return registrations;
+    return keep(all);
   },
 
 
