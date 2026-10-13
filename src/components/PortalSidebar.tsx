@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import { ROLES } from '@/services/roleService';
 import { coachAccessService } from '@/services/coachAccessService';
+import { tabAccessService, tabKey } from '@/services/tabAccessService';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
@@ -44,6 +45,38 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useIsMobile } from '@/hooks/use-mobile';
+
+/**
+ * Resolves the tabs a signed-in staff member sees: their own staff rule, else their
+ * department rule, else the role defaults. Tabs from other portals get the id "PORTAL:tabId".
+ */
+export const useVisibleTabs = (role: string, userId: string | undefined, hasRecordPortalAccess: boolean): PortalTab[] => {
+  const [rules, setRules] = useState<{ user?: string[]; role?: string[] } | null>(null);
+
+  React.useEffect(() => {
+    let alive = true;
+    if (!userId || role === ROLES.ADMIN) { setRules({}); return; }
+    tabAccessService.getRulesFor(userId, role).then(r => { if (alive) setRules(r); });
+    return () => { alive = false; };
+  }, [userId, role]);
+
+  return React.useMemo(() => {
+    const own = getTabsForRole(role, hasRecordPortalAccess);
+    const allowed = rules?.user ?? rules?.role;
+    if (!allowed) return own;
+    const ownRole = role.toUpperCase();
+    const set = new Set(allowed);
+    // Profile and messages always stay available.
+    const always = new Set(['my-profile', 'communication', 'dashboard']);
+    const result: PortalTab[] = own.filter(t => always.has(t.id) || set.has(tabKey(ownRole, t.id)));
+    PORTAL_ROLES.filter(p => p !== ownRole).forEach(portal => {
+      getTabsForRole(portal, true)
+        .filter(t => !always.has(t.id) && set.has(tabKey(portal, t.id)))
+        .forEach(t => result.push({ ...t, id: tabKey(portal, t.id), sourcePortal: portal, label: t.label }));
+    });
+    return result;
+  }, [role, rules, hasRecordPortalAccess]);
+};
 
 interface PortalSidebarProps {
   userRole: string;
@@ -212,8 +245,7 @@ const PortalSidebar: React.FC<PortalSidebarProps> = ({
     }
   }, [userRole, user?.id]);
 
-
-  const tabs = getTabsForRole(userRole);
+  const tabs = useVisibleTabs(userRole, user?.id, hasRecordPortalAccess);
 
   const handleTabChange = (tabId: string) => {
     onTabChange(tabId);
