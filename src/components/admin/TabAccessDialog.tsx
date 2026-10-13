@@ -8,7 +8,6 @@ import { toast } from '@/hooks/use-toast';
 import { getTabsForRole, PORTAL_ROLES } from '@/components/PortalSidebar';
 import { getRoleDisplayName } from '@/services/roleService';
 import { tabAccessService, tabKey, TabAccessScope } from '@/services/tabAccessService';
-import { auditLogService } from '@/services/auditLogService';
 
 const ALWAYS = new Set(['my-profile', 'communication', 'dashboard']);
 
@@ -72,7 +71,6 @@ const TabAccessDialog: React.FC<Props> = ({ open, onOpenChange, scope, scopeId, 
     setSaving(true);
     try {
       await tabAccessService.saveRule(scope, scopeId, Array.from(selected));
-      auditLogService.log?.('tab_access_updated' as any, { scope, scopeId, tabs: Array.from(selected) } as any);
       toast({ title: 'Access saved', description: `${title} now sees ${selected.size} tab(s) plus Dashboard, Profile and Messages.` });
       onOpenChange(false);
     } catch (e: any) {
