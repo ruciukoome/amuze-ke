@@ -345,7 +345,7 @@ export const campRegistrationService = {
         .from('payments')
         .delete()
         .eq('registration_id', id)
-        .eq('source', 'camp_registration');
+        .in('source', ADMIN_PAYMENT_SOURCES);
       if (delError) throw new Error(`Could not clear the previous payment record: ${delError.message}`);
       if (status === 'unpaid') {
         const { data: current } = await (supabase as any)
@@ -467,7 +467,7 @@ export const campRegistrationService = {
       .from('payments')
       .delete()
       .eq('registration_id', id)
-      .eq('source', 'camp_registration');
+      .in('source', ADMIN_PAYMENT_SOURCES);
     if (delError) {
       throw new Error(`Could not clear the previous payment record: ${delError.message}`);
     }
