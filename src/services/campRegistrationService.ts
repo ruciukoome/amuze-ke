@@ -338,6 +338,27 @@ export const campRegistrationService = {
     if (method) updates.payment_method = method;
     if (reference) updates.payment_reference = reference;
 
+    if (status !== 'paid') {
+      // Clear admin-recorded payments so the list doesn't recompute it as paid,
+      // and step back from the "paid" document type.
+      const { error: delError } = await (supabase as any)
+        .from('payments')
+        .delete()
+        .eq('registration_id', id)
+        .eq('source', 'camp_registration');
+      if (delError) throw new Error(`Could not clear the previous payment record: ${delError.message}`);
+      if (status === 'unpaid') {
+        const { data: current } = await (supabase as any)
+          .from('camp_registrations')
+          .select('billing_doc_type, converted_to_invoice_at')
+          .eq('id', id)
+          .maybeSingle();
+        if (current?.billing_doc_type === 'paid') {
+          (updates as any).billing_doc_type = current.converted_to_invoice_at ? 'invoice' : 'quotation';
+        }
+      }
+    }
+
     const result = await this.updateRegistration(id, updates);
 
     // Create unified payment record if requested and status is paid
@@ -525,7 +546,7 @@ export const campRegistrationService = {
               amount_due: childDue,
               amount_paid: perChildPaid,
               status: newItemStatus,
-              ...(completedAt ? { completed_at: completedAt } : {}),
+              completed_at: completedAt ?? null,
             })
             .eq('id', item.id);
         }
