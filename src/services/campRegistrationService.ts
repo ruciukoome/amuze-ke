@@ -24,6 +24,16 @@ const isCompletedPayment = (payment: any) => {
   return source !== 'camp_registration_attempt' && (status === 'completed' || status === 'paid' || status === '');
 };
 
+// Payment rows recorded by staff (gate, admin dialog, pending collections) —
+// all must be cleared when a registration is reverted to unpaid/partial,
+// otherwise the leftover "completed" row flips it back to paid on reload.
+const ADMIN_PAYMENT_SOURCES = [
+  'camp_registration',
+  'ground_registration',
+  'pending_collections',
+  'manual',
+];
+
 const PAGE_SIZE = 1000;
 
 // PostgREST caps every response at max-rows (1000). Any unpaginated select silently
@@ -345,7 +355,7 @@ export const campRegistrationService = {
         .from('payments')
         .delete()
         .eq('registration_id', id)
-        .eq('source', 'camp_registration');
+        .in('source', ADMIN_PAYMENT_SOURCES);
       if (delError) throw new Error(`Could not clear the previous payment record: ${delError.message}`);
       if (status === 'unpaid') {
         const { data: current } = await (supabase as any)
@@ -467,7 +477,7 @@ export const campRegistrationService = {
       .from('payments')
       .delete()
       .eq('registration_id', id)
-      .eq('source', 'camp_registration');
+      .in('source', ADMIN_PAYMENT_SOURCES);
     if (delError) {
       throw new Error(`Could not clear the previous payment record: ${delError.message}`);
     }
