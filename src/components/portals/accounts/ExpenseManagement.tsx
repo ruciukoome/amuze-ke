@@ -236,7 +236,7 @@ const ExpenseManagement = () => {
               Submit Expense
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-md mx-4 sm:mx-auto">
+          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto mx-4 sm:mx-auto">
             <DialogHeader>
               <DialogTitle>Submit Expense</DialogTitle>
               <DialogDescription>Submit an expense against a budget allocation</DialogDescription>
