@@ -30,7 +30,7 @@ import { QuickGroundRegistration } from './QuickGroundRegistration';
 import { promptForPaymentMethod } from '@/utils/promptPaymentMethod';
 import { useRegistrationLoadProgress } from '@/hooks/useRegistrationLoadProgress';
 import { RegistrationLoadStatus } from './RegistrationLoadStatus';
-import { AllergyCell, MediaConsentCell } from './HealthConsentCells';
+import { AllergyCell, MediaConsentCell, isPhotoOptedOut } from './HealthConsentCells';
 
 const CAMP_TYPES = [
   { value: 'all', label: 'All Camps' },
@@ -48,6 +48,7 @@ export const DailyOperationsView: React.FC = () => {
   const { user } = useSupabaseAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [campTypeFilter, setCampTypeFilter] = useState<string>('all');
+  const [mediaFilter, setMediaFilter] = useState<'all' | 'optout' | 'consent'>('all');
   const [registrations, setRegistrations] = useState<CampRegistration[]>([]);
   const [loading, setLoading] = useState(false);
   const { progress, begin } = useRegistrationLoadProgress();
@@ -379,6 +380,13 @@ export const DailyOperationsView: React.FC = () => {
     }))
   );
 
+  // Media consent filter — stats above always use the full childRows list
+  const visibleChildRows = childRows.filter(row => {
+    if (mediaFilter === 'optout') return isPhotoOptedOut(row.reg.consent_given);
+    if (mediaFilter === 'consent') return row.reg.consent_given === true;
+    return true;
+  });
+
   return (
     <div className="space-y-4">
       <RegistrationLoadStatus progress={progress} />
@@ -438,6 +446,16 @@ export const DailyOperationsView: React.FC = () => {
                 ))}
               </SelectContent>
             </Select>
+            <Select value={mediaFilter} onValueChange={(v) => setMediaFilter(v as 'all' | 'optout' | 'consent')}>
+              <SelectTrigger className="w-full sm:w-[180px]">
+                <SelectValue placeholder="Media Consent" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Media Consents</SelectItem>
+                <SelectItem value="optout">No Photos (Opted Out)</SelectItem>
+                <SelectItem value="consent">Photo Consent Given</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </CardContent>
       </Card>
@@ -475,6 +493,8 @@ export const DailyOperationsView: React.FC = () => {
             <div className="text-center py-8 text-muted-foreground">Loading...</div>
           ) : childRows.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">No registrations found</div>
+          ) : visibleChildRows.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">No children match the media consent filter</div>
           ) : (
             <div className="overflow-x-auto">
               <Table>
@@ -492,7 +512,7 @@ export const DailyOperationsView: React.FC = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {childRows.map(({ reg, child, key, attendance }) => {
+                  {visibleChildRows.map(({ reg, child, key, attendance }) => {
                     const checkedIn = !!attendance;
                     const checkedOut = attendance?.check_out_time;
                     const lastCheckInAt = recentCheckIns[key] || 0;
