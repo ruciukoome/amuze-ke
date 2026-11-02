@@ -178,6 +178,9 @@ export const AttendanceMarkingTab: React.FC = () => {
     for (const reg of registrations) {
       // Filter by location
       if (locationFilter !== 'all' && (reg.location || 'Kurura Gate F') !== locationFilter) continue;
+      // Media consent filter (opted-out families surface first for staff awareness)
+      if (mediaFilter === 'optout' && !isPhotoOptedOut(reg.consent_given)) continue;
+      if (mediaFilter === 'consent' && reg.consent_given !== true) continue;
 
       for (const child of reg.children) {
         if (isChildBookedOnDate(child, selectedDate)) {
@@ -201,9 +204,7 @@ export const AttendanceMarkingTab: React.FC = () => {
       item.registration.parent_name.toLowerCase().includes(term) ||
       item.registration.registration_number?.toLowerCase().includes(term)
     );
-  }, [registrations, selectedDate, searchTerm, locationFilter]);
-
-  const paidExpected = filteredExpectedChildren.filter(e => e.registration.payment_status === 'paid');
+  }, [registrations, selectedDate, searchTerm, locationFilter, mediaFilter]);
   const unpaidExpected = filteredExpectedChildren.filter(e => e.registration.payment_status !== 'paid');
 
   // All expected (unfiltered) for stats
