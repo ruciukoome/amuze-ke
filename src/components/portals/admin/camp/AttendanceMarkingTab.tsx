@@ -205,6 +205,8 @@ export const AttendanceMarkingTab: React.FC = () => {
       item.registration.registration_number?.toLowerCase().includes(term)
     );
   }, [registrations, selectedDate, searchTerm, locationFilter, mediaFilter]);
+
+  const paidExpected = filteredExpectedChildren.filter(e => e.registration.payment_status === 'paid');
   const unpaidExpected = filteredExpectedChildren.filter(e => e.registration.payment_status !== 'paid');
 
   // All expected (unfiltered) for stats
