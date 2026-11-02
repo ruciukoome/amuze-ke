@@ -384,6 +384,7 @@ export const AttendanceMarkingTab: React.FC = () => {
         att?.check_out_time ? new Date(att.check_out_time).toLocaleTimeString() : '',
         mediaConsentLabel(item.registration.consent_given),
         item.child.specialNeeds || ''
+      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
     });
 
     const csv = [headers.join(','), ...rows].join('\n');
