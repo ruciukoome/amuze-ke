@@ -18,7 +18,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { getChildBookedDates, isChildBookedOnDate } from '@/utils/registrationDate';
-import { Search, CheckCircle, XCircle, Clock, QrCode, Calendar, Users, CalendarDays, Mail, Download, FileText } from 'lucide-react';
+import { Search, CheckCircle, XCircle, Clock, QrCode, Calendar, Users, CalendarDays, Mail, Download, FileText, CameraOff } from 'lucide-react';
 import { campRegistrationService } from '@/services/campRegistrationService';
 import { attendanceService } from '@/services/attendanceService';
 import { qrCodeService } from '@/services/qrCodeService';
@@ -31,7 +31,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { displayLocation } from '@/lib/locationDisplay';
 import { useRegistrationLoadProgress } from '@/hooks/useRegistrationLoadProgress';
 import { RegistrationLoadStatus } from './RegistrationLoadStatus';
-import { AllergyCell, MediaConsentCell } from './HealthConsentCells';
+import { AllergyCell, MediaConsentCell, isPhotoOptedOut, mediaConsentLabel } from './HealthConsentCells';
 
 interface ExpectedChild {
   registration: CampRegistration;
@@ -44,6 +44,7 @@ export const AttendanceMarkingTab: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [campTypeFilter, setCampTypeFilter] = useState<string>('all');
   const [locationFilter, setLocationFilter] = useState<string>('all');
+  const [mediaFilter, setMediaFilter] = useState<'all' | 'optout' | 'consent'>('all');
   const [registrations, setRegistrations] = useState<CampRegistration[]>([]);
   const [loading, setLoading] = useState(false);
   const [initialLoaded, setInitialLoaded] = useState(false);

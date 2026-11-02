@@ -20,6 +20,10 @@ export const AllergyCell: React.FC<{ children?: CampChild[]; child?: CampChild }
 /** True when the parent explicitly opted out of photography/video (consent_given === false). */
 export const isPhotoOptedOut = (consent?: boolean | null): boolean => consent === false;
 
+/** Plain-text label for CSV/PDF exports. */
+export const mediaConsentLabel = (consent?: boolean | null): string =>
+  consent === false ? 'No Photos (opted out)' : consent ? 'Yes' : 'No';
+
 export const MediaConsentCell: React.FC<{ consent?: boolean | null }> = ({ consent }) => {
   if (consent === false) {
     return (

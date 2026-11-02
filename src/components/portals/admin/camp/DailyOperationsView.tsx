@@ -16,7 +16,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Search, CheckCircle, XCircle, Clock, QrCode, UserPlus, DollarSign, RefreshCw } from 'lucide-react';
+import { Search, CheckCircle, XCircle, Clock, QrCode, UserPlus, DollarSign, RefreshCw, CameraOff } from 'lucide-react';
 import { campRegistrationService } from '@/services/campRegistrationService';
 import { attendanceService } from '@/services/attendanceService';
 import { accountsActionService } from '@/services/accountsActionService';
@@ -461,7 +461,7 @@ export const DailyOperationsView: React.FC = () => {
       </Card>
 
       {/* Stats summary */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <Card className="p-3">
           <div className="text-2xl font-bold">{childRows.length}</div>
           <div className="text-xs text-muted-foreground">Total Children</div>
@@ -483,6 +483,15 @@ export const DailyOperationsView: React.FC = () => {
             {childRows.filter(r => r.reg.payment_status !== 'paid').length}
           </div>
           <div className="text-xs text-muted-foreground">Unpaid/Partial</div>
+        </Card>
+        <Card className="p-3">
+          <div className="flex items-center gap-2">
+            <CameraOff className="h-4 w-4 text-destructive flex-shrink-0" />
+            <div className="text-2xl font-bold text-destructive">
+              {childRows.filter(r => isPhotoOptedOut(r.reg.consent_given)).length}
+            </div>
+          </div>
+          <div className="text-xs text-muted-foreground">No Photos (opted out)</div>
         </Card>
       </div>
 
