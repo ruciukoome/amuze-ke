@@ -743,6 +743,16 @@ export const AttendanceMarkingTab: React.FC = () => {
                 <SelectItem value="Ngong Sanctuary">Ngong Sanctuary</SelectItem>
               </SelectContent>
             </Select>
+            <Select value={mediaFilter} onValueChange={(v) => setMediaFilter(v as 'all' | 'optout' | 'consent')}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Media Consent" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Media Consents</SelectItem>
+                <SelectItem value="optout">No Photos (Opted Out)</SelectItem>
+                <SelectItem value="consent">Photo Consent Given</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div className="flex items-center gap-3 mt-4 p-3 bg-muted/50 rounded-lg">
             <Mail className="h-4 w-4 text-muted-foreground" />
