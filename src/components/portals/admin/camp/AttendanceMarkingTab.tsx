@@ -412,7 +412,7 @@ export const AttendanceMarkingTab: React.FC = () => {
       doc.setFontSize(16);
       doc.text(`Attendance - ${format(parseISO(selectedDate), 'EEEE, MMMM d, yyyy')}`, 14, 20);
       doc.setFontSize(10);
-      doc.text(`Expected: ${totalExpected} | Present: ${totalPresent} | Absent: ${totalAbsent} | Paid: ${paidExpectedCount} | Unpaid: ${unpaidExpectedCount}`, 14, 28);
+      doc.text(`Expected: ${totalExpected} | Present: ${totalPresent} | Absent: ${totalAbsent} | Paid: ${paidExpectedCount} | Unpaid: ${unpaidExpectedCount} | No Photos: ${items.filter(i => isPhotoOptedOut(i.registration.consent_given)).length}`, 14, 28);
 
       const tableData = items.map(item => {
         const key = `${item.registration.id}-${item.child.childName}-${selectedDate}`;
@@ -430,12 +430,13 @@ export const AttendanceMarkingTab: React.FC = () => {
           status,
           att?.check_in_time ? new Date(att.check_in_time).toLocaleTimeString() : '',
           att?.check_out_time ? new Date(att.check_out_time).toLocaleTimeString() : '',
+          mediaConsentLabel(item.registration.consent_given),
           item.child.specialNeeds || ''
         ];
       });
 
       autoTable(doc, {
-        head: [['Reg #', 'Camp', 'Parent', 'Phone', 'Child', 'Age', 'Session', 'Payment', 'Status', 'In', 'Out', 'Special Needs']],
+        head: [['Reg #', 'Camp', 'Parent', 'Phone', 'Child', 'Age', 'Session', 'Payment', 'Status', 'In', 'Out', 'Media', 'Special Needs']],
         body: tableData,
         startY: 34,
         styles: { fontSize: 8 },
@@ -462,6 +463,7 @@ export const AttendanceMarkingTab: React.FC = () => {
       const key = `${item.registration.id}-${item.child.childName}-${selectedDate}`;
       return attendanceStatus[key] && !attendanceStatus[key].check_out_time;
     }).length;
+    const optOutCount = items.filter(item => isPhotoOptedOut(item.registration.consent_given)).length;
 
     return (
       <Card className="mb-6">
@@ -478,6 +480,12 @@ export const AttendanceMarkingTab: React.FC = () => {
                 </Badge>
               )}
               <Badge variant="outline">{presentCount}/{items.length} Present</Badge>
+              {optOutCount > 0 && (
+                <Badge variant="destructive" className="gap-1" title="Families that opted out of photography/video">
+                  <CameraOff className="h-3 w-3" />
+                  {optOutCount} No Photos
+                </Badge>
+              )}
               <Badge variant={isPaid ? 'default' : 'secondary'}>{items.length} Expected</Badge>
             </div>
           </CardTitle>
