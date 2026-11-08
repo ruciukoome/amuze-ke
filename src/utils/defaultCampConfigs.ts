@@ -315,3 +315,8 @@ export const defaultCampFormConfigs: Record<string, CampFormConfig> = {
     ]
   }
 };
+
+export const createDefaultCampFormConfig = (formType: string): CampFormConfig => {
+  const defaults = defaultCampFormConfigs[formType] || baseFormConfig;
+  return JSON.parse(JSON.stringify(defaults)) as CampFormConfig;
+};

@@ -7,16 +7,18 @@ import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import { cmsService } from '@/services/cmsService';
+import { createDefaultCampFormConfig } from '@/utils/defaultCampConfigs';
 
 
 interface CampFormEditorProps {
   isOpen: boolean;
   onClose: () => void;
   formSlug: string | null;
+  formTitle?: string;
   onSave: () => void;
 }
 
-export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose, formSlug, onSave }) => {
+export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose, formSlug, formTitle, onSave }) => {
   const [formData, setFormData] = useState({
     pricing: {
       halfDayRate: 1500,
@@ -80,30 +82,26 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
   const loadFormData = async () => {
     if (!formSlug) return;
     
-    const data = await cmsService.getCampFormConfig(formSlug.replace('-form', ''));
-    if (data?.metadata?.formConfig) {
-      setFormData({
-        ...formData,
-        ...data.metadata.formConfig,
-        specialNeedsSection: {
-          ...formData.specialNeedsSection,
-          ...(data.metadata.formConfig.specialNeedsSection || {})
-        },
-        availableDates: data.metadata.formConfig.availableDates || [],
-        locations: data.metadata.formConfig.locations || ['Kurura Gate F', 'Ngong Sanctuary'],
-        archeryRate: data.metadata.formConfig.archeryRate || 1000,
-        emailContent: {
-          karura: {
-            ...formData.emailContent.karura,
-            ...(data.metadata.formConfig.emailContent?.karura || {})
-          },
-          ngong: {
-            ...formData.emailContent.ngong,
-            ...(data.metadata.formConfig.emailContent?.ngong || {})
-          }
-        }
-      });
-    }
+    const formType = formSlug.replace('-form', '');
+    const defaults = createDefaultCampFormConfig(formType);
+    const data = await cmsService.getCampFormConfig(formType);
+    const savedConfig = data?.metadata?.formConfig || {};
+    setFormData({
+      ...defaults,
+      ...savedConfig,
+      pricing: { ...defaults.pricing, ...(savedConfig.pricing || {}) },
+      fields: { ...defaults.fields, ...(savedConfig.fields || {}) },
+      buttons: { ...defaults.buttons, ...(savedConfig.buttons || {}) },
+      messages: { ...defaults.messages, ...(savedConfig.messages || {}) },
+      specialNeedsSection: { ...defaults.specialNeedsSection, ...(savedConfig.specialNeedsSection || {}) },
+      availableDates: savedConfig.availableDates || defaults.availableDates || [],
+      locations: savedConfig.locations || defaults.locations || ['Kurura Gate F', 'Ngong Sanctuary'],
+      archeryRate: savedConfig.archeryRate ?? defaults.archeryRate ?? 1000,
+      emailContent: {
+        karura: { ...defaults.emailContent?.karura, ...(savedConfig.emailContent?.karura || {}) },
+        ngong: { ...defaults.emailContent?.ngong, ...(savedConfig.emailContent?.ngong || {}) }
+      }
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -113,7 +111,7 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
     try {
       const formType = formSlug?.replace('-form', '') || '';
       
-      const result = await cmsService.updateCampFormConfig(formType, formData);
+      const result = await cmsService.updateCampFormConfig(formType, formData, formTitle);
       
       if (result) {
         toast.success('Camp form updated successfully');
@@ -134,8 +132,8 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Edit Camp Form Configuration</DialogTitle>
-          <DialogDescription>Customize all form labels, pricing, and messages</DialogDescription>
+          <DialogTitle>{formTitle || 'Edit Camp Form Configuration'}</DialogTitle>
+          <DialogDescription>Customize this camp’s labels, pricing, and messages</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6">
