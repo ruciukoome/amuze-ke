@@ -86,6 +86,8 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
     const defaults = createDefaultCampFormConfig(formType);
     const data = await cmsService.getCampFormConfig(formType);
     const savedConfig = data?.metadata?.formConfig || {};
+    const savedKaruraEmail = savedConfig.emailContent?.karura || {};
+    const savedNgongEmail = savedConfig.emailContent?.ngong || {};
     setFormData({
       ...defaults,
       ...savedConfig,
@@ -98,8 +100,18 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
       locations: savedConfig.locations || defaults.locations || ['Kurura Gate F', 'Ngong Sanctuary'],
       archeryRate: savedConfig.archeryRate ?? defaults.archeryRate ?? 1000,
       emailContent: {
-        karura: { ...defaults.emailContent?.karura, ...(savedConfig.emailContent?.karura || {}) },
-        ngong: { ...defaults.emailContent?.ngong, ...(savedConfig.emailContent?.ngong || {}) }
+        karura: {
+          ...defaults.emailContent?.karura,
+          ...savedKaruraEmail,
+          activities: Array.isArray(savedKaruraEmail.activities) ? savedKaruraEmail.activities : defaults.emailContent?.karura?.activities || [],
+          whatToBring: Array.isArray(savedKaruraEmail.whatToBring) ? savedKaruraEmail.whatToBring : defaults.emailContent?.karura?.whatToBring || []
+        },
+        ngong: {
+          ...defaults.emailContent?.ngong,
+          ...savedNgongEmail,
+          activities: Array.isArray(savedNgongEmail.activities) ? savedNgongEmail.activities : defaults.emailContent?.ngong?.activities || [],
+          whatToBring: Array.isArray(savedNgongEmail.whatToBring) ? savedNgongEmail.whatToBring : defaults.emailContent?.ngong?.whatToBring || []
+        }
       }
     });
   };
@@ -435,7 +447,7 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
                 <div>
                   <Label>Activities (comma-separated)</Label>
                   <Textarea
-                    value={formData.emailContent.karura.activities.join(', ')}
+                    value={formData.emailContent.karura.activities?.join(', ') || ''}
                     onChange={(e) => setFormData({
                       ...formData,
                       emailContent: { ...formData.emailContent, karura: { ...formData.emailContent.karura, activities: e.target.value.split(',').map(s => s.trim()).filter(Boolean) } }
@@ -446,7 +458,7 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
                 <div>
                   <Label>What to Bring (comma-separated)</Label>
                   <Textarea
-                    value={formData.emailContent.karura.whatToBring.join(', ')}
+                    value={formData.emailContent.karura.whatToBring?.join(', ') || ''}
                     onChange={(e) => setFormData({
                       ...formData,
                       emailContent: { ...formData.emailContent, karura: { ...formData.emailContent.karura, whatToBring: e.target.value.split(',').map(s => s.trim()).filter(Boolean) } }
@@ -472,7 +484,7 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
                 <div>
                   <Label>Activities (comma-separated)</Label>
                   <Textarea
-                    value={formData.emailContent.ngong.activities.join(', ')}
+                    value={formData.emailContent.ngong.activities?.join(', ') || ''}
                     onChange={(e) => setFormData({
                       ...formData,
                       emailContent: { ...formData.emailContent, ngong: { ...formData.emailContent.ngong, activities: e.target.value.split(',').map(s => s.trim()).filter(Boolean) } }
@@ -483,7 +495,7 @@ export const CampFormEditor: React.FC<CampFormEditorProps> = ({ isOpen, onClose,
                 <div>
                   <Label>What to Bring (comma-separated)</Label>
                   <Textarea
-                    value={formData.emailContent.ngong.whatToBring.join(', ')}
+                    value={formData.emailContent.ngong.whatToBring?.join(', ') || ''}
                     onChange={(e) => setFormData({
                       ...formData,
                       emailContent: { ...formData.emailContent, ngong: { ...formData.emailContent.ngong, whatToBring: e.target.value.split(',').map(s => s.trim()).filter(Boolean) } }
