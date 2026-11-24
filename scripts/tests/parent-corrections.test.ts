@@ -44,6 +44,7 @@ beforeAll(async () => {
   await db.exec((await readFile(new URL('../../supabase/migrations/20260812_sync_action_items_on_payment.sql', import.meta.url), 'utf8')).split('-- 2. One-time reconciliation')[0]);
   await db.exec(await readFile(new URL('../../supabase/legacy-sql/20261124_parent_corrections.sql', import.meta.url), 'utf8'));
   await db.exec(await readFile(new URL('../../supabase/legacy-sql/20261124_bulk_parent_corrections.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../../supabase/legacy-sql/20261124_multi_child_parent_corrections.sql', import.meta.url), 'utf8'));
 }, 30000);
 
 beforeEach(async () => {
@@ -207,8 +208,19 @@ test('name-matched visits not selected are never corrected', async () => {
   await bulkCorrect(visits.filter(v => v.id === source));
   expect((await db.query<any>('SELECT parent_name FROM camp_registrations WHERE id=$1', [other])).rows[0]?.parent_name).toBe('Amuse Kenya');
 });
-test('mixed-child bookings are excluded and cannot be bulk corrected', async () => {
-  await expect(db.query('SELECT camp_parent_visit_candidates($1)', [source])).rejects.toThrow('separate booking');
+test('sibling bookings support bulk email correction without splitting children or changing finances', async () => {
+  const visits = (await db.query<any>('SELECT camp_parent_visit_candidates($1) AS result', [source])).rows[0].result;
+  expect(visits.length).toBe(2);
+  expect((await bulkCorrect(visits)).rows[0]?.result.updated_count).toBe(2);
+  const registrations = await db.query<any>('SELECT children,email FROM camp_registrations');
+  expect(registrations.rows.map(r => r.email)).toEqual([parent.email, parent.email]);
+  for (const registration of registrations.rows) {
+    expect(registration.children).toEqual([child, { childName: 'Bob', price: 2500 }]);
+  }
+  expect((await db.query<any>('SELECT amount::float AS amount,payment_reference FROM payments')).rows).toEqual([{ amount: 5000, payment_reference: 'MPESA-123' }]);
+  expect((await db.query<any>('SELECT count(*)::int AS n FROM camp_attendance WHERE registration_id=$1', [source])).rows[0]?.n).toBe(2);
+});
+test('a changed sibling list invalidates the entire reviewed correction', async () => {
   const visits = await singleChildVisits();
   await db.query('UPDATE camp_registrations SET children=$1::jsonb WHERE id=$2', [JSON.stringify([child, { childName: 'Bob' }]), other]);
   await expect(bulkCorrect(visits)).rejects.toThrow('visit changed');
@@ -227,9 +239,9 @@ test('bulk correction requires approved staff', async () => {
 });
 test('unrelated child names cannot be injected into a bulk request', async () => {
   const visits = await singleChildVisits();
-  await db.query('UPDATE camp_registrations SET children=$1::jsonb WHERE id=$2', [JSON.stringify([{ childName: 'Carol', price: 2500 }]), other]);
+  await db.query("UPDATE camp_registrations SET children=$1::jsonb,parent_name='Unrelated Parent',phone='0799999999' WHERE id=$2", [JSON.stringify([{ childName: 'Carol', price: 2500 }]), other]);
   const current = await db.query<any>('SELECT * FROM camp_registrations WHERE id=$1', [other]);
-  await expect(bulkCorrect(visits.map(v => v.id === other ? current.rows[0] : v))).rejects.toThrow('same child');
+  await expect(bulkCorrect(visits.map(v => v.id === other ? current.rows[0] : v))).rejects.toThrow('must match');
 });
 test('a shared invoice blocks all selected corrections rather than partially changing a family', async () => {
   const visits = await singleChildVisits();
@@ -237,4 +249,41 @@ test('a shared invoice blocks all selected corrections rather than partially cha
   await db.query('UPDATE accounts_action_items SET invoice_id=$1 WHERE registration_id=$2', [invoice, source]);
   await expect(bulkCorrect(visits)).rejects.toThrow('shares an invoice');
   expect((await db.query<any>('SELECT DISTINCT parent_name FROM camp_registrations')).rows).toEqual([{ parent_name: 'Amuse Kenya' }]);
+});
+
+test.each([
+  ['phone', 'Different Parent', '0711 111 111', [{ childName: 'Carol' }, { childName: 'Dan' }]],
+  ['parent name', ' amuse kenya ', '0799999999', [{ childName: 'Carol' }, { childName: 'Dan' }]],
+  ['overlapping sibling', 'Different Parent', '0799999999', [{ childName: ' bob ' }, { childName: 'Carol' }]],
+])('%s discovers sibling bookings despite a different email', async (_reason, name, phone, children) => {
+  await db.query('UPDATE camp_registrations SET parent_name=$1,phone=$2,email=$3,children=$4::jsonb WHERE id=$5',
+    [name, phone, 'typo@example.test', JSON.stringify(children), other]);
+  const visits = (await db.query<any>('SELECT camp_parent_visit_candidates($1) AS result', [source])).rows[0].result;
+  expect(visits.map((v: any) => v.id).sort()).toEqual([source, other]);
+  expect((await bulkCorrect(visits)).rows[0]?.result.updated_count).toBe(2);
+  expect((await db.query<any>('SELECT email FROM camp_registrations WHERE id=$1', [other])).rows[0]?.email).toBe(parent.email);
+});
+
+test('shared company contacts never automatically select or update another sibling booking', async () => {
+  await db.query('UPDATE camp_registrations SET children=$1::jsonb WHERE id=$2', [JSON.stringify([{ childName: 'Carol' }, { childName: 'Dan' }]), other]);
+  const visits = (await db.query<any>('SELECT camp_parent_visit_candidates($1) AS result', [source])).rows[0].result;
+  expect(visits.length).toBe(2);
+  await bulkCorrect(visits.filter((v: any) => v.id === source));
+  expect((await db.query<any>('SELECT parent_name,email FROM camp_registrations WHERE id=$1', [other])).rows[0]).toEqual({ parent_name: 'Amuse Kenya', email: 'office@example.test' });
+});
+
+test('blank contacts and blank child names do not establish a family candidate match', async () => {
+  const result = await db.query<any>('SELECT camp_parent_booking_matches($1::jsonb,$2::jsonb) AS matches',
+    [JSON.stringify({ parent_name: ' ', phone: '', children: [{ childName: '' }] }), JSON.stringify({ parent_name: '', phone: ' ', children: [{ childName: ' ' }] })]);
+  expect(result.rows[0]?.matches).toBe(false);
+});
+
+test('bulk sibling corrections update linked invoice, receipt and action-item contact snapshots', async () => {
+  await db.query("INSERT INTO invoices VALUES($1,$2,'Amuse Kenya','office@example.test',5000,NULL)", [invoice, source]);
+  await db.query('UPDATE accounts_action_items SET invoice_id=$1 WHERE registration_id=$2', [invoice, source]);
+  const visits = (await db.query<any>('SELECT camp_parent_visit_candidates($1) AS result', [source])).rows[0].result;
+  await bulkCorrect(visits);
+  expect((await db.query<any>('SELECT customer_email FROM invoices WHERE id=$1', [invoice])).rows[0]?.customer_email).toBe(parent.email);
+  expect((await db.query<any>('SELECT customer_name FROM payments WHERE id=$1', [payment])).rows[0]?.customer_name).toBe(parent.parent_name);
+  expect((await db.query<any>('SELECT DISTINCT email FROM accounts_action_items WHERE registration_id=$1', [source])).rows).toEqual([{ email: parent.email }]);
 });

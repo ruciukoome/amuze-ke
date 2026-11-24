@@ -9,3 +9,5 @@
 - [ ] Activate and verify live parent corrections/splits — blocked until the existing hosted database receives supabase/legacy-sql/20261124_parent_corrections.sql and a staff session is available.
 - [x] Add reviewed, child-scoped bulk parent corrections; SQL safeguards and desktop/mobile fixture flows verified.
 - [ ] Activate and verify live bulk corrections — requires applying supabase/legacy-sql/20261124_bulk_parent_corrections.sql after the original correction update, and an available staff session.
+- [x] Extend reviewed bulk corrections to sibling bookings; 32 safety tests pass and desktop/mobile review/save flows pass with test records.
+- [ ] Activate multi-child bulk corrections — apply supabase/legacy-sql/20261124_multi_child_parent_corrections.sql after both earlier parent correction updates; live persistence requires an available staff session.

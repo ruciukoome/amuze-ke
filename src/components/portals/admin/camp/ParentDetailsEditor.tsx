@@ -63,13 +63,13 @@ export function ParentDetailsEditor({ registration, onUpdated, disabled }: {
 
   if (editing) return <form onSubmit={save} className="space-y-4">
     <ParentContactFields value={details} onChange={setDetails} disabled={saving} prefix="edit-parent" />
-    {registration.children.length === 1 ? <div className="space-y-3">
+    <div className="space-y-3">
       <div className="flex items-center gap-2">
         <Checkbox id="parent-all-visits" checked={bulk} disabled={saving} onCheckedChange={value => setBulk(value === true)} />
-        <Label htmlFor="parent-all-visits">Also correct other visits for {registration.children[0]?.childName}</Label>
+        <Label htmlFor="parent-all-visits">Also correct other bookings for this family</Label>
       </div>
       {bulk && <div className="space-y-3">
-        <p className="text-sm text-muted-foreground">Confirm each visit belongs to this child. A matching name alone does not confirm a family. Bookings with multiple children must be reassigned separately.</p>
+        <p className="text-sm text-muted-foreground">Select a booking only if every child listed belongs to this parent. Shared company contacts or matching names do not confirm a family. Reassign unrelated children separately.</p>
         {loadingVisits ? <p role="status">Loading matching visits…</p> : <>
           <p className="text-sm font-medium">{selected.length} of {visits.length} visits selected</p>
           <div className="max-h-60 overflow-y-auto space-y-3">
@@ -78,15 +78,16 @@ export function ParentDetailsEditor({ registration, onUpdated, disabled }: {
                 onCheckedChange={checked => setSelected(ids => checked === true ? [...ids, visit.id] : ids.filter(id => id !== visit.id))} />
               <Label htmlFor={`visit-${visit.id}`} className="min-w-0 space-y-1 leading-normal">
                 <span className="block font-semibold break-words">{visit.registration_number}{visit.id === registration.id ? ' (current)' : ''}</span>
+                <span className="block break-words">Children: {visit.children.map(child => child.childName || 'Name unavailable').join(', ') || 'No children listed'}</span>
                 <span className="block break-words">{visit.parent_name} · {visit.phone}</span>
                 <span className="block break-all text-muted-foreground">{visit.email}</span>
-                <span className="block text-muted-foreground">{visit.children[0]?.selectedDates?.join(', ') || visit.created_at?.slice(0, 10) || 'Date unavailable'}</span>
+                <span className="block break-words text-muted-foreground">{[...new Set(visit.children.flatMap(child => child.selectedDates || []))].sort().join(', ') || visit.created_at?.slice(0, 10) || 'Date unavailable'}</span>
               </Label>
             </div>)}
           </div>
         </>}
       </div>}
-    </div> : <p className="text-sm text-muted-foreground">To correct this child’s other visits, first reassign them to their own booking.</p>}
+    </div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     <div className="flex flex-wrap gap-2">
       <Button type="submit" disabled={saving || (bulk && (loadingVisits || !visits.length))}><Save className="h-4 w-4 mr-2" />{saving ? 'Saving…' : bulk ? `Save ${selected.length} Selected Visits` : 'Save Parent Details'}</Button>

@@ -11,7 +11,7 @@ const rpc = supabase.rpc.bind(supabase) as unknown as (
 function checkError(error: { message: string; code?: string } | null) {
   if (!error) return;
   if (error.code === 'PGRST202' || error.code === '42883') {
-    throw new Error('This correction option is not activated yet. An administrator must apply the parent-corrections SQL updates, including the bulk-visits update.');
+    throw new Error('This correction option is not activated yet. An administrator must apply the parent-corrections SQL updates, including the multi-child bulk update.');
   }
   throw new Error(error.message);
 }
