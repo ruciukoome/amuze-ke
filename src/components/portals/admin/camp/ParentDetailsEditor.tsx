@@ -27,7 +27,7 @@ export function ParentDetailsEditor({ registration, onUpdated, disabled }: {
     if (!registration.id) { setError('Missing registration.'); return; }
     setSaving(true); setError('');
     try {
-      const updated = await parentCorrectionService.updateParent(registration.id, parsed.data, registration.updated_at || null);
+      const updated = await parentCorrectionService.updateParent(registration.id, { parent_name: parsed.data.parent_name || '', email: parsed.data.email || '', phone: parsed.data.phone || '' }, registration.updated_at || null);
       onUpdated(updated); setEditing(false); toast.success('Parent details and linked accounts records updated');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not save parent details.'); }
     finally { setSaving(false); }

@@ -82,7 +82,7 @@ DECLARE
   reg public.camp_registrations; new_reg public.camp_registrations; pay public.payments;
   child jsonb; remaining jsonb; entry record; moved numeric := 0; share numeric;
   child_total numeric; child_discount numeric; paid_total numeric; ids uuid[]; target uuid; target_paid numeric;
-  net numeric; due_total numeric; row_item record; allocated numeric; credit_remaining numeric;
+  net numeric; row_item record; allocated numeric; credit_remaining numeric;
 BEGIN
   PERFORM public.assert_parent_correction_staff(true);
   PERFORM public.validate_camp_parent_details(p_details);
@@ -101,7 +101,7 @@ BEGIN
     THEN RAISE EXCEPTION 'Accounts must separate or reissue existing invoices before splitting this booking.'; END IF;
   PERFORM 1 FROM public.payments WHERE registration_id = reg.id ORDER BY id FOR UPDATE;
   IF EXISTS (SELECT 1 FROM public.payments WHERE registration_id = reg.id AND source NOT IN ('manual','ground_registration','camp_registration','pending_collections'))
-    OR EXISTS (SELECT 1 FROM public.payments WHERE registration_id = reg.id AND (source IS NULL OR notes ILIKE '%paystack%' OR payment_reference ILIKE 'AMU-%'))
+    OR EXISTS (SELECT 1 FROM public.payments WHERE registration_id = reg.id AND (source IS NULL OR status IS DISTINCT FROM 'completed' OR notes ILIKE '%paystack%' OR payment_reference ILIKE 'AMU-%'))
     THEN RAISE EXCEPTION 'Online or unclassified payments require an accounts review before splitting. Their original verification references have not been changed.'; END IF;
   SELECT coalesce(sum(amount), 0) INTO paid_total FROM public.payments WHERE registration_id = reg.id AND status = 'completed';
   IF reg.payment_status <> 'unpaid' AND paid_total = 0 THEN RAISE EXCEPTION 'This booking has a paid status without payment records. Accounts must reconcile the payment first.'; END IF;

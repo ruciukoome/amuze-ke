@@ -7,7 +7,7 @@ export const parentDetailsSchema = z.object({
     .regex(/^\+?[\d\s()-]+$/, 'Enter a valid phone number.'),
 });
 
-export type ParentDetails = z.infer<typeof parentDetailsSchema>;
+export interface ParentDetails { parent_name: string; email: string; phone: string }
 
 export interface ReassignmentPayment {
   id: string;

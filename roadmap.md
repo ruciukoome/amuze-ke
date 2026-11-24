@@ -3,6 +3,7 @@
 - [ ] Verify live signed-in tab loads — blocked because the external project's preview login is not available in the sandbox.
 - [x] Add page-matched seasonal camp forms to the CMS list, with default-prefilled editors and an Add Camp Form action.
 - [ ] Verify camp-form editing and persistence with a signed-in CMS user — external preview auth unavailable in the sandbox.
-- [ ] Add editable parent contacts and atomic registration/finance snapshot syncing.
-- [ ] Add safe child reassignment with explicit staff-payment allocation and retained attendance.
-- [ ] Test correction/splitting rules and verify the staff dialog; hosted activation requires the SQL migration.
+- [x] Add editable parent contacts and atomic registration/finance snapshot syncing.
+- [x] Add safe child reassignment with explicit staff-payment allocation and retained attendance.
+- [x] Test correction/splitting rules (18 passing SQL/validation tests) and desktop/small-screen dialog flows with fixtures.
+- [ ] Activate and verify live parent corrections/splits — blocked until the existing hosted database receives supabase/legacy-sql/20261124_parent_corrections.sql and a staff session is available.

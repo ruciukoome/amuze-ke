@@ -42,7 +42,7 @@ export function SplitChildDialog({ registration, childIndex, onClose, onUpdated 
     setError(''); setSaving(true);
     try {
       validatePaymentAllocations(payments, allocations);
-      const result = await parentCorrectionService.splitChild(registration, childIndex, parsed.data, payments, allocations);
+      const result = await parentCorrectionService.splitChild(registration, childIndex, { parent_name: parsed.data.parent_name || '', email: parsed.data.email || '', phone: parsed.data.phone || '' }, payments, allocations);
       onUpdated(result.source); onClose(); toast.success(`${child.childName} reassigned: ${result.split.registration_number}`);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not reassign this child.'); }
     finally { setSaving(false); }
