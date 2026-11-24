@@ -3,3 +3,6 @@
 - [ ] Verify live signed-in tab loads — blocked because the external project's preview login is not available in the sandbox.
 - [x] Add page-matched seasonal camp forms to the CMS list, with default-prefilled editors and an Add Camp Form action.
 - [ ] Verify camp-form editing and persistence with a signed-in CMS user — external preview auth unavailable in the sandbox.
+- [ ] Add editable parent contacts and atomic registration/finance snapshot syncing.
+- [ ] Add safe child reassignment with explicit staff-payment allocation and retained attendance.
+- [ ] Test correction/splitting rules and verify the staff dialog; hosted activation requires the SQL migration.
