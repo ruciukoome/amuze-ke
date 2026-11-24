@@ -4,3 +4,4 @@
 - Camp form CMS entries use `${campType}-form` slugs; missing seasonal entries remain editable from defaults and persist through the existing content_items upsert so public routes retain their camp-type mapping.
 - Parent corrections and child splits use approved-staff, transactional SQL functions with stale-record checks; match finance snapshots by registration links, never shared contacts, to prevent cross-family changes.
 - Child splits preserve attendance and require explicit staff-receipt allocation; reject gateway payments, linked invoices and ambiguous child names rather than guessing financial ownership.
+- Bulk parent corrections require staff-reviewed single-child visits, explicit selection and snapshot checks in one transaction; names only identify candidates and never authorize automatic family merging.

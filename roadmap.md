@@ -7,3 +7,5 @@
 - [x] Add safe child reassignment with explicit staff-payment allocation and retained attendance.
 - [x] Test correction/splitting rules (18 passing SQL/validation tests) and desktop/small-screen dialog flows with fixtures.
 - [ ] Activate and verify live parent corrections/splits — blocked until the existing hosted database receives supabase/legacy-sql/20261124_parent_corrections.sql and a staff session is available.
+- [x] Add reviewed, child-scoped bulk parent corrections; SQL safeguards and desktop/mobile fixture flows verified.
+- [ ] Activate and verify live bulk corrections — requires applying supabase/legacy-sql/20261124_bulk_parent_corrections.sql after the original correction update, and an available staff session.
