@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, afterAll, expect, test } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
-import { parentDetailsSchema, validatePaymentAllocations } from '../../src/utils/parentCorrection';
+import { filterParentVisits, parentDetailsSchema, setVisibleParentVisitSelection, validatePaymentAllocations } from '../../src/utils/parentCorrection';
 
 const staff = '10000000-0000-4000-8000-000000000001';
 const source = '20000000-0000-4000-8000-000000000001';
@@ -286,4 +286,63 @@ test('bulk sibling corrections update linked invoice, receipt and action-item co
   expect((await db.query<any>('SELECT customer_email FROM invoices WHERE id=$1', [invoice])).rows[0]?.customer_email).toBe(parent.email);
   expect((await db.query<any>('SELECT customer_name FROM payments WHERE id=$1', [payment])).rows[0]?.customer_name).toBe(parent.parent_name);
   expect((await db.query<any>('SELECT DISTINCT email FROM accounts_action_items WHERE registration_id=$1', [source])).rows).toEqual([{ email: parent.email }]);
+});
+
+const filterVisits = [
+  { id: 'grace-1', parent_name: 'Grace Parent', email: 'grace@example.test', phone: '0711111111', registration_number: 'CR-GRACE-1', children: [{ childName: 'Grace' }] },
+  { id: 'grace-2', parent_name: 'Amuse Kenya', email: 'office@example.test', phone: '0711111111', registration_number: 'CR-GRACE-2', children: [{ childName: 'Grace' }] },
+  { id: 'julia-1', parent_name: 'Julia Parent', email: 'julia@example.test', phone: '0711111111', registration_number: 'CR-JULIA-1', children: [{ childName: 'Julia' }] },
+];
+
+test('filtering by Grace excludes Julia despite a shared phone number', () => {
+  expect(filterParentVisits(filterVisits, '  GRACE  ').map(visit => visit.id)).toEqual(['grace-1', 'grace-2']);
+});
+
+test.each([
+  ['Julia Parent', ['julia-1']],
+  ['grace@example.test', ['grace-1']],
+  ['0711111111', ['grace-1', 'grace-2', 'julia-1']],
+  ['CR-GRACE-2', ['grace-2']],
+  ['', ['grace-1', 'grace-2', 'julia-1']],
+  ['no matching visit', []],
+])('booking filter %s searches the displayed candidate fields', (query, expected) => {
+  expect(filterParentVisits(filterVisits, query).map(visit => visit.id)).toEqual(expected);
+});
+
+test('Select All includes only filtered Grace visits and keeps the current booking', () => {
+  const visible = filterParentVisits(filterVisits, 'Grace').map(visit => visit.id);
+  expect(setVisibleParentVisitSelection(['grace-1'], visible, 'grace-1', true)).toEqual(['grace-1', 'grace-2']);
+});
+
+test('Select All keeps an explicitly selected booking outside the filter without duplicating visits', () => {
+  expect(setVisibleParentVisitSelection(['grace-1', 'grace-2'], ['julia-1', 'julia-1'], 'grace-1', true))
+    .toEqual(['grace-1', 'grace-2', 'julia-1']);
+});
+
+test('Deselect Shown removes only shown visits and cannot remove the current booking', () => {
+  expect(setVisibleParentVisitSelection(['grace-1', 'grace-2', 'julia-1'], ['grace-1', 'grace-2'], 'grace-1', false))
+    .toEqual(['julia-1', 'grace-1']);
+});
+
+test('an empty filter result does not select other bookings and retains the current booking', () => {
+  expect(setVisibleParentVisitSelection([], [], 'grace-1', true)).toEqual(['grace-1']);
+});
+
+test('filtered Select All corrects Grace visits without changing Julia contacts, receipts or attendance', async () => {
+  await db.query('UPDATE camp_registrations SET children=$1::jsonb WHERE id=$2', [JSON.stringify([{ ...child, childName: 'Grace' }]), source]);
+  await db.query('UPDATE camp_registrations SET children=$1::jsonb,email=$2 WHERE id=$3', [JSON.stringify([{ childName: 'Julia' }]), 'julia@example.test', other]);
+  await db.query(`INSERT INTO camp_registrations(id,registration_number,parent_name,email,phone,children,total_amount,payment_status,qr_code_data)
+    SELECT $1,'CR-GRACE-2',parent_name,email,phone,children,total_amount,payment_status,'CR-GRACE-2' FROM camp_registrations WHERE id=$2`, [split, source]);
+  const result = await db.query<{ result: typeof filterVisits }>('SELECT camp_parent_visit_candidates($1) AS result', [source]);
+  const visits = result.rows[0]?.result || [];
+  expect(visits.length).toBe(3);
+  const filtered = filterParentVisits(visits, 'Grace');
+  const selected = setVisibleParentVisitSelection([source], filtered.map(visit => visit.id), source, true);
+  expect((await bulkCorrect(visits.filter(visit => selected.includes(visit.id)))).rows[0]?.result.updated_count).toBe(2);
+  expect((await db.query<{ email: string }>('SELECT email FROM camp_registrations WHERE id IN ($1,$2)', [source, split])).rows.map(row => row.email))
+    .toEqual([parent.email, parent.email]);
+  expect((await db.query<{ email: string }>('SELECT email FROM camp_registrations WHERE id=$1', [other])).rows[0]?.email).toBe('julia@example.test');
+  expect((await db.query<{ amount: number; payment_reference: string }>('SELECT amount::float AS amount,payment_reference FROM payments WHERE id=$1', [payment])).rows[0])
+    .toEqual({ amount: 5000, payment_reference: 'MPESA-123' });
+  expect((await db.query<{ count: number }>('SELECT count(*)::int AS count FROM camp_attendance WHERE registration_id=$1', [source])).rows[0]?.count).toBe(2);
 });

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Pencil, Save, Mail, Phone } from 'lucide-react';
+import { Pencil, Save, Mail, Phone, CheckCheck, ListX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { CampRegistration } from '@/types/campRegistration';
 import { parentCorrectionService, ParentVisit } from '@/services/parentCorrectionService';
 import { Checkbox } from '@/components/ui/checkbox';
-import { parentDetailsSchema } from '@/utils/parentCorrection';
+import { Input } from '@/components/ui/input';
+import { filterParentVisits, parentDetailsSchema, setVisibleParentVisitSelection } from '@/utils/parentCorrection';
 import { ParentContactFields } from './ParentContactFields';
 import { toast } from 'sonner';
 
@@ -19,13 +20,14 @@ export function ParentDetailsEditor({ registration, onUpdated, disabled }: {
   const [loadingVisits, setLoadingVisits] = useState(false);
   const [visits, setVisits] = useState<ParentVisit[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
+  const [visitFilter, setVisitFilter] = useState('');
   useEffect(() => {
-    setBulk(false); setVisits([]); setSelected([]);
+    setBulk(false); setVisits([]); setSelected([]); setVisitFilter('');
   }, [registration, editing]);
   useEffect(() => {
     if (!bulk || !registration.id) return;
     let active = true;
-    setLoadingVisits(true); setError(''); setVisits([]); setSelected([]);
+    setLoadingVisits(true); setError(''); setVisits([]); setSelected([]); setVisitFilter('');
     parentCorrectionService.getParentVisits(registration.id)
       .then(rows => { if (active) { setVisits(rows); setSelected(registration.id ? [registration.id] : []); } })
       .catch(cause => { if (active) setError(cause instanceof Error ? cause.message : 'Could not load visits.'); })
@@ -37,6 +39,12 @@ export function ParentDetailsEditor({ registration, onUpdated, disabled }: {
     setDetails({ parent_name: registration.parent_name, email: registration.email, phone: registration.phone });
     setEditing(false); setError('');
   }, [registration]);
+
+  const filteredVisits = filterParentVisits(visits, visitFilter);
+  const visibleIds = filteredVisits.map(visit => visit.id);
+  const allShownSelected = visibleIds.every(id => selected.includes(id));
+  const hasShownSelection = visibleIds.some(id => id !== registration.id && selected.includes(id));
+  const hiddenSelectedCount = selected.filter(id => !visibleIds.includes(id)).length;
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -71,9 +79,27 @@ export function ParentDetailsEditor({ registration, onUpdated, disabled }: {
       {bulk && <div className="space-y-3">
         <p className="text-sm text-muted-foreground">Select a booking only if every child listed belongs to this parent. Shared company contacts or matching names do not confirm a family. Reassign unrelated children separately.</p>
         {loadingVisits ? <p role="status">Loading matching visits…</p> : <>
-          <p className="text-sm font-medium">{selected.length} of {visits.length} visits selected</p>
+          <div className="space-y-2">
+            <Label htmlFor="parent-visit-filter">Filter bookings</Label>
+            <Input id="parent-visit-filter" type="search" value={visitFilter} disabled={saving}
+              placeholder="Child, parent, email, phone or booking number"
+              onChange={event => setVisitFilter(event.target.value)} />
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" size="sm" disabled={saving || !filteredVisits.length || allShownSelected}
+                onClick={() => { if (registration.id) setSelected(ids => setVisibleParentVisitSelection(ids, visibleIds, registration.id, true)); }}>
+                <CheckCheck className="h-4 w-4 mr-2" />Select All
+              </Button>
+              <Button type="button" variant="outline" size="sm" disabled={saving || !hasShownSelection}
+                onClick={() => { if (registration.id) setSelected(ids => setVisibleParentVisitSelection(ids, visibleIds, registration.id, false)); }}>
+                <ListX className="h-4 w-4 mr-2" />Deselect Shown
+              </Button>
+            </div>
+          </div>
+          <p role="status" className="text-sm font-medium">{selected.length} of {visits.length} visits selected · {filteredVisits.length} shown</p>
+          {hiddenSelectedCount > 0 && <p className="text-sm text-muted-foreground">{hiddenSelectedCount} selected {hiddenSelectedCount === 1 ? 'booking is' : 'bookings are'} outside this filter{!visibleIds.includes(registration.id || '') ? ', including the current booking' : ''}.</p>}
+          {!filteredVisits.length && <p className="text-sm text-muted-foreground">No bookings match this filter.</p>}
           <div className="max-h-60 overflow-y-auto space-y-3">
-            {visits.map(visit => <div key={visit.id} className="flex items-start gap-3 border-b pb-3">
+            {filteredVisits.map(visit => <div key={visit.id} className="flex items-start gap-3 border-b pb-3">
               <Checkbox id={`visit-${visit.id}`} checked={selected.includes(visit.id)} disabled={saving || visit.id === registration.id}
                 onCheckedChange={checked => setSelected(ids => checked === true ? [...ids, visit.id] : ids.filter(id => id !== visit.id))} />
               <Label htmlFor={`visit-${visit.id}`} className="min-w-0 space-y-1 leading-normal">

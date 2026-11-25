@@ -9,6 +9,33 @@ export const parentDetailsSchema = z.object({
 
 export interface ParentDetails { parent_name: string; email: string; phone: string }
 
+interface FilterableParentVisit extends ParentDetails {
+  id: string;
+  registration_number?: string;
+  children: { childName?: string }[];
+}
+
+export function filterParentVisits<T extends FilterableParentVisit>(visits: T[], query: string): T[] {
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return visits.filter(visit => {
+    const values = [visit.parent_name, visit.email, visit.phone, visit.registration_number,
+      ...visit.children.map(child => child.childName || '')].map(value => (value || '').toLowerCase());
+    return terms.every(term => values.some(value => value.includes(term)));
+  });
+}
+
+export function setVisibleParentVisitSelection(
+  selected: string[], visibleIds: string[], currentId: string, checked: boolean,
+): string[] {
+  const next = new Set(selected);
+  for (const id of visibleIds) {
+    if (checked) next.add(id);
+    else next.delete(id);
+  }
+  next.add(currentId);
+  return [...next];
+}
+
 export interface ReassignmentPayment {
   id: string;
   amount: number;

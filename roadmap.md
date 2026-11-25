@@ -16,3 +16,6 @@
 - [x] Test expandable dates and selection retention while preserving existing camp controls — 17 date-rule tests and targeted lint pass; both forms pass desktop, 880×495, and mobile fixture checks for expansion/collapse, selected-week visibility, unchanged totals, and independent children; automatic build checks pass.
 - [x] Test date rules, expiry, and both forms with multi-week schedules on desktop and mobile — 12 rule tests pass; browser fixtures verify selection, price readback, withdrawn sessions, and automatic Kenya-midnight expiry; automatic build checks pass.
 - [ ] Verify real staff-calendar publishing into both public forms — blocked by the external project's unavailable staff session; no live calendar data was modified.
+- [x] Add filtered Select All / Deselect Shown to the parent correction dialog, retaining the current booking and disclosing hidden selections.
+- [x] Verify filtered bulk corrections — 44 correction/selection safety tests, targeted lint and automatic build checks pass; desktop, 895×495 and mobile test-booking flows verify selection, deselection, save/readback and reset without changing customer records.
+- [ ] Verify filtered bulk correction in the live staff dialog — /admin is signed out and the external app session cannot be supplied by the sandbox; no new SQL is needed for these selection controls.
