@@ -1,7 +1,6 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { format } from 'date-fns';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -17,37 +16,44 @@ interface DateOption {
 interface DateSelectorProps {
   availableDates: string[]; // Array of YYYY-MM-DD strings
   selectedDates: string[];
-  sessionTypes: Record<string, 'half' | 'full'>; // { '2025-11-13': 'full' }
+  sessionTypes?: Record<string, 'half' | 'full'>; // { '2025-11-13': 'full' }
   onDatesChange: (dates: string[]) => void;
-  onSessionTypeChange: (date: string, type: 'half' | 'full') => void;
-  halfDayRate: number;
-  fullDayRate: number;
+  onSessionTypeChange?: (date: string, type: 'half' | 'full') => void;
+  halfDayRate?: number;
+  fullDayRate?: number;
   currency: string;
   disabled?: boolean;
   flatRate?: number; // When set, hides half/full day toggle and uses this flat rate per day
+  label?: string;
+  compact?: boolean;
 }
 
 export const DateSelector: React.FC<DateSelectorProps> = ({
   availableDates,
   selectedDates,
-  sessionTypes,
+  sessionTypes = {},
   onDatesChange,
   onSessionTypeChange,
-  halfDayRate,
-  fullDayRate,
+  halfDayRate = 0,
+  fullDayRate = 0,
   currency,
   disabled = false,
-  flatRate
+  flatRate,
+  label = 'Select Camp Dates',
+  compact = false,
 }) => {
+  const id = useId();
+  const hasFlatRate = flatRate !== undefined;
   // Group dates by week for better UX
   const groupDatesByWeek = (dates: string[]): Map<number, DateOption[]> => {
     const weeks = new Map<number, DateOption[]>();
     
-    dates.forEach(dateStr => {
+    const sortedDates = [...new Set(dates)].sort();
+    sortedDates.forEach(dateStr => {
       try {
         // Parse as local date to avoid timezone shifts
         const date = parseLocalDate(dateStr);
-        const firstDate = parseLocalDate(dates[0]);
+        const firstDate = parseLocalDate(sortedDates[0]);
         const weekNumber = Math.floor((date.getTime() - firstDate.getTime()) / (7 * 24 * 60 * 60 * 1000)) + 1;
         
         const option: DateOption = {
@@ -59,7 +65,7 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
         if (!weeks.has(weekNumber)) {
           weeks.set(weekNumber, []);
         }
-        weeks.get(weekNumber)!.push(option);
+        weeks.get(weekNumber)?.push(option);
       } catch (error) {
         console.error('Error parsing date:', dateStr, error);
       }
@@ -97,8 +103,8 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
   };
 
   const calculateTotalPrice = () => {
-    if (flatRate) {
-      return selectedDates.length * flatRate;
+    if (hasFlatRate) {
+      return selectedDates.length * (flatRate ?? 0);
     }
     return selectedDates.reduce((sum, date) => {
       const sessionType = sessionTypes[date] || 'full';
@@ -120,13 +126,18 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <Label className="text-sm font-medium">Select Camp Dates</Label>
+        <Label className="text-sm font-medium">{label}</Label>
         <Badge variant="secondary" className="text-xs">
           {selectedDates.length} day{selectedDates.length !== 1 ? 's' : ''} selected
         </Badge>
       </div>
 
-      <div className="space-y-4">
+      <div
+        className={compact ? 'max-h-72 overflow-y-auto overscroll-contain space-y-4 pr-2 [scrollbar-gutter:stable]' : 'space-y-4'}
+        role={compact ? 'region' : undefined}
+        aria-label={compact ? `${label} options` : undefined}
+        tabIndex={compact ? 0 : undefined}
+      >
         {Array.from(weekGroups.entries()).map(([weekNum, dates]) => {
           const allWeekSelected = dates.every(d => selectedDates.includes(d.date));
           
@@ -155,42 +166,43 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
 
                   return (
                     <div key={dateOption.date} className="space-y-1.5">
-                      <button
+                      <Button
+                        variant="outline"
                         type="button"
                         role="checkbox"
                         aria-checked={isSelected}
                         aria-label={`${weekdayName}, ${fullDate}`}
-                        id={`date-${dateOption.date}`}
+                        id={`${id}-date-${dateOption.date}`}
                         onClick={() => handleDateToggle(dateOption.date)}
                         disabled={disabled}
-                        className={`w-full text-left rounded-md border p-2.5 transition-colors ${
+                        className={`block h-auto w-full whitespace-normal text-left font-normal rounded-md border p-2.5 transition-colors ${
                           isSelected
                             ? 'bg-primary/10 border-primary'
                             : 'bg-background hover:bg-muted/50 border-border'
                         } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                       >
-                        <div className="font-bold text-sm text-foreground leading-tight">{weekdayName}</div>
+                        <div className={compact ? 'font-bold text-xs sm:text-sm text-foreground leading-tight break-words' : 'font-bold text-sm text-foreground leading-tight'}>{weekdayName}</div>
                         <div className="text-xs text-muted-foreground mt-0.5">{fullDate}</div>
-                        {isSelected && !flatRate && (
+                        {isSelected && !hasFlatRate && (
                           <Badge variant="outline" className="text-xs mt-1.5">
                             {sessionType === 'half' ? 'Half Day' : 'Full Day'}
                           </Badge>
                         )}
-                        {isSelected && flatRate && (
+                        {isSelected && hasFlatRate && (
                           <Badge variant="outline" className="text-xs mt-1.5">
-                            {flatRate.toLocaleString()} {currency}/day
+                            {(flatRate ?? 0).toLocaleString()} {currency}/day
                           </Badge>
                         )}
-                      </button>
+                      </Button>
 
-                      {isSelected && !flatRate && (
+                      {isSelected && !hasFlatRate && (
                         <div className="flex flex-col gap-1">
                           <Button
                             type="button"
                             variant={sessionType === 'half' ? 'default' : 'outline'}
                             size="sm"
                             className="w-full text-[11px] h-8 px-2"
-                            onClick={() => onSessionTypeChange(dateOption.date, 'half')}
+                            onClick={() => onSessionTypeChange?.(dateOption.date, 'half')}
                             disabled={disabled}
                           >
                             Half ({halfDayRate.toLocaleString()} {currency})
@@ -200,7 +212,7 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
                             variant={sessionType === 'full' ? 'default' : 'outline'}
                             size="sm"
                             className="w-full text-[11px] h-8 px-2"
-                            onClick={() => onSessionTypeChange(dateOption.date, 'full')}
+                            onClick={() => onSessionTypeChange?.(dateOption.date, 'full')}
                             disabled={disabled}
                           >
                             Full ({fullDayRate.toLocaleString()} {currency})

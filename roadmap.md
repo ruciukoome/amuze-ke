@@ -11,3 +11,7 @@
 - [ ] Activate and verify live bulk corrections — requires applying supabase/legacy-sql/20261124_bulk_parent_corrections.sql after the original correction update, and an available staff session.
 - [x] Extend reviewed bulk corrections to sibling bookings; 32 safety tests pass and desktop/mobile review/save flows pass with test records.
 - [ ] Activate multi-child bulk corrections — apply supabase/legacy-sql/20261124_multi_child_parent_corrections.sql after both earlier parent correction updates; live persistence requires an available staff session.
+- [x] Make Homeschooling and Little Explorers strictly Admin Calendar-driven, with daily expiry and no saved-date fallback.
+- [x] Reuse the camp-form date format for both programs with bounded multi-week scrolling, preserving existing camp layouts and program prices.
+- [x] Test date rules, expiry, and both forms with multi-week schedules on desktop and mobile — 12 rule tests pass; browser fixtures verify selection, price readback, withdrawn sessions, and automatic Kenya-midnight expiry; automatic build checks pass.
+- [ ] Verify real staff-calendar publishing into both public forms — blocked by the external project's unavailable staff session; no live calendar data was modified.
