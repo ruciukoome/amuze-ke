@@ -1,11 +1,12 @@
-import React, { useId } from 'react';
+import React, { useId, useState } from 'react';
 import { format } from 'date-fns';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Calendar } from 'lucide-react';
+import { Calendar, ChevronDown, ChevronUp } from 'lucide-react';
 import { parseLocalDate } from '@/utils/dateUtils';
+import { getVisibleDateWeeks } from '@/utils/dateSelectorWeeks';
 
 interface DateOption {
   date: string; // YYYY-MM-DD
@@ -25,7 +26,7 @@ interface DateSelectorProps {
   disabled?: boolean;
   flatRate?: number; // When set, hides half/full day toggle and uses this flat rate per day
   label?: string;
-  compact?: boolean;
+  initialVisibleWeeks?: number;
 }
 
 export const DateSelector: React.FC<DateSelectorProps> = ({
@@ -40,9 +41,10 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
   disabled = false,
   flatRate,
   label = 'Select Camp Dates',
-  compact = false,
+  initialVisibleWeeks,
 }) => {
   const id = useId();
+  const [showAllWeeks, setShowAllWeeks] = useState(false);
   const hasFlatRate = flatRate !== undefined;
   // Group dates by week for better UX
   const groupDatesByWeek = (dates: string[]): Map<number, DateOption[]> => {
@@ -75,6 +77,10 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
   };
 
   const weekGroups = groupDatesByWeek(availableDates);
+  const allWeekGroups = Array.from(weekGroups.entries());
+  const collapsedWeekGroups = getVisibleDateWeeks(allWeekGroups, selectedDates, initialVisibleWeeks);
+  const visibleWeekGroups = showAllWeeks ? allWeekGroups : collapsedWeekGroups;
+  const hiddenWeekCount = allWeekGroups.length - collapsedWeekGroups.length;
 
   const handleDateToggle = (date: string) => {
     if (disabled) return;
@@ -133,12 +139,12 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
       </div>
 
       <div
-        className={compact ? 'max-h-72 overflow-y-auto overscroll-contain space-y-4 pr-2 [scrollbar-gutter:stable]' : 'space-y-4'}
-        role={compact ? 'region' : undefined}
-        aria-label={compact ? `${label} options` : undefined}
-        tabIndex={compact ? 0 : undefined}
+        id={`${id}-weeks`}
+        className="space-y-4"
+        role={initialVisibleWeeks !== undefined ? 'region' : undefined}
+        aria-label={initialVisibleWeeks !== undefined ? `${label} options` : undefined}
       >
-        {Array.from(weekGroups.entries()).map(([weekNum, dates]) => {
+        {visibleWeekGroups.map(([weekNum, dates]) => {
           const allWeekSelected = dates.every(d => selectedDates.includes(d.date));
           
           return (
@@ -181,7 +187,7 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
                             : 'bg-background hover:bg-muted/50 border-border'
                         } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                       >
-                        <div className={compact ? 'font-bold text-xs sm:text-sm text-foreground leading-tight break-words' : 'font-bold text-sm text-foreground leading-tight'}>{weekdayName}</div>
+                        <div className={initialVisibleWeeks !== undefined ? 'font-bold text-xs sm:text-sm text-foreground leading-tight break-words' : 'font-bold text-sm text-foreground leading-tight'}>{weekdayName}</div>
                         <div className="text-xs text-muted-foreground mt-0.5">{fullDate}</div>
                         {isSelected && !hasFlatRate && (
                           <Badge variant="outline" className="text-xs mt-1.5">
@@ -227,6 +233,21 @@ export const DateSelector: React.FC<DateSelectorProps> = ({
           );
         })}
       </div>
+
+      {hiddenWeekCount > 0 && (
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full h-auto min-h-10 whitespace-normal"
+          onClick={() => setShowAllWeeks((previous) => !previous)}
+          disabled={disabled}
+          aria-expanded={showAllWeeks}
+          aria-controls={`${id}-weeks`}
+        >
+          {showAllWeeks ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
+          {showAllWeeks ? 'Show fewer dates' : `Show more dates (${hiddenWeekCount} more week${hiddenWeekCount !== 1 ? 's' : ''})`}
+        </Button>
+      )}
 
       {selectedDates.length > 0 && (
         <Card className="p-4 bg-primary/5 border-primary/20">

@@ -4,6 +4,7 @@ import {
   resolveProgramDates, retainAvailableDates,
 } from '../../src/utils/publishedProgramDates';
 import { programTypes } from '../../src/services/programMappingService';
+import { getVisibleDateWeeks } from '../../src/utils/dateSelectorWeeks';
 
 const now = new Date('2026-11-25T05:05:00Z');
 const schedule = {
@@ -77,4 +78,35 @@ test('legacy camp fallbacks remain supported and seasonal camp mappings stay sep
 test('staff calendar exposes both program types', () => {
   expect(programTypes.find((program) => program.value === 'little-forest')?.url).toBe('/programs/little-forest');
   expect(programTypes.find((program) => program.value === 'homeschooling')?.url).toBe('/programs/homeschooling');
+});
+
+const publishedWeeks: Array<[number, { date: string }[]]> = [
+  [1, [{ date: '2026-11-25' }]],
+  [2, [{ date: '2026-12-02' }]],
+  [4, [{ date: '2026-12-16' }]],
+  [5, [{ date: '2026-12-23' }]],
+  [8, [{ date: '2027-01-13' }, { date: '2027-01-15' }]],
+  [10, [{ date: '2027-01-27' }]],
+];
+
+test('program date selection initially offers four published weeks, including schedules with gaps', () => {
+  expect(getVisibleDateWeeks(publishedWeeks, [], 4).map(([week]) => week)).toEqual([1, 2, 4, 5]);
+});
+
+test('collapsing later weeks keeps every selected later week visible without changing selections', () => {
+  const selected = ['2027-01-15', '2027-01-27'];
+  expect(getVisibleDateWeeks(publishedWeeks, selected, 4).map(([week]) => week)).toEqual([1, 2, 4, 5, 8, 10]);
+  expect(selected).toEqual(['2027-01-15', '2027-01-27']);
+});
+
+test('showing all dates and legacy camp defaults offer all published weeks', () => {
+  expect(getVisibleDateWeeks(publishedWeeks, [])).toEqual(publishedWeeks);
+});
+
+test('deselecting the last date in a later week allows it to collapse while another selected week stays visible', () => {
+  expect(getVisibleDateWeeks(publishedWeeks, ['2027-01-15'], 4).map(([week]) => week)).toEqual([1, 2, 4, 5, 8]);
+});
+
+test('a short schedule remains fully visible without requiring expansion', () => {
+  expect(getVisibleDateWeeks(publishedWeeks.slice(0, 2), [], 4)).toEqual(publishedWeeks.slice(0, 2));
 });

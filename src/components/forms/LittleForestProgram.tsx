@@ -590,7 +590,7 @@ const LittleForestProgram = () => {
                           flatRate={config.pricing.sessionRate}
                           currency={config.pricing.currency}
                           label="Select Session Dates"
-                          compact
+                          initialVisibleWeeks={4}
                         />
                       )}
                       {errors.children?.[index]?.selectedDates && (

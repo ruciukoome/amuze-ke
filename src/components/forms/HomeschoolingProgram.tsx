@@ -760,7 +760,7 @@ const HomeschoolingProgram = () => {
                               flatRate={sessionRate}
                               currency="KES"
                               label="Select Session Dates"
-                              compact
+                              initialVisibleWeeks={4}
                             />
                           </div>
                         )}

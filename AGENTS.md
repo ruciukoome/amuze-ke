@@ -6,4 +6,4 @@
 - Child splits preserve attendance and require explicit staff-receipt allocation; reject gateway payments, linked invoices and ambiguous child names rather than guessing financial ownership.
 - Bulk parent corrections support staff-reviewed sibling bookings, explicit selection and snapshot checks in one transaction; phone, parent name and overlapping child names only identify candidates and never authorize automatic family merging.
 - Public schedule resolution lives in publishedProgramDates and useCampDatesForLocation, with explicit calendar-only opt-in, Kenya-midnight refresh, and stale-selection pruning; this keeps published-date rules testable without changing legacy form fallbacks.
-- Program forms reuse DateSelector with optional compact scrolling and flat session pricing; defaults preserve existing camp layouts and half/full-day controls.
+- Program forms reuse DateSelector with optional week expansion and flat session pricing; dateSelectorWeeks keeps selected weeks visible, while defaults preserve existing camp layouts and half/full-day controls.
