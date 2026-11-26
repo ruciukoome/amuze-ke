@@ -31,6 +31,7 @@ import { promptForPaymentMethod } from '@/utils/promptPaymentMethod';
 import { useRegistrationLoadProgress } from '@/hooks/useRegistrationLoadProgress';
 import { RegistrationLoadStatus } from './RegistrationLoadStatus';
 import { AllergyCell, MediaConsentCell, isPhotoOptedOut } from './HealthConsentCells';
+import { ExtraActivitiesDialog, ExtraActivityTarget } from '../../shared/ExtraActivitiesDialog';
 
 const CAMP_TYPES = [
   { value: 'all', label: 'All Camps' },
@@ -54,6 +55,7 @@ export const DailyOperationsView: React.FC = () => {
   const { progress, begin } = useRegistrationLoadProgress();
   const [attendanceStatus, setAttendanceStatus] = useState<Record<string, any>>({});
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [activityTarget, setActivityTarget] = useState<ExtraActivityTarget | null>(null);
   const [groundRegOpen, setGroundRegOpen] = useState(false);
   const [confirmCheckoutOpen, setConfirmCheckoutOpen] = useState(false);
   const [recentCheckIns, setRecentCheckIns] = useState<Record<string, number>>({});
@@ -579,6 +581,15 @@ export const DailyOperationsView: React.FC = () => {
                           )}
                         </TableCell>
                         <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            title="Add an extra activity (billed even without camp check-in)"
+                            onClick={() => setActivityTarget({ kind: 'registration', registration: reg, childName: child.childName })}
+                          >
+                            + Activity
+                          </Button>
                           {!checkedIn ? (
                             <Button size="sm" onClick={() => handleCheckIn(reg, child.childName)}>
                               Check In
@@ -596,6 +607,7 @@ export const DailyOperationsView: React.FC = () => {
                           ) : (
                             <span className="text-xs text-muted-foreground">Done</span>
                           )}
+                          </div>
                         </TableCell>
                       </TableRow>
                     );
@@ -606,6 +618,8 @@ export const DailyOperationsView: React.FC = () => {
           )}
         </CardContent>
       </Card>
+
+      <ExtraActivitiesDialog target={activityTarget} onClose={() => setActivityTarget(null)} />
 
       <QRScannerDialog
         open={scannerOpen}

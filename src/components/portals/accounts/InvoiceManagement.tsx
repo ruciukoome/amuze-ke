@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, FileText, DollarSign, Calendar, Send, Trash2, Download, Mail, Percent, FileQuestion, FileDown, CheckCircle2 } from "lucide-react";
+import { Plus, FileText, DollarSign, Calendar, Send, Trash2, Download, Mail, Percent, FileQuestion, FileDown, CheckCircle2, ListPlus } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { financialService, Invoice } from '@/services/financialService';
 import { invoiceService, InvoiceItem, InvoiceWithItems } from '@/services/invoiceService';
@@ -17,6 +17,8 @@ import { campRegistrationService } from '@/services/campRegistrationService';
 import { CampRegistration } from '@/types/campRegistration';
 import { toast } from "@/hooks/use-toast";
 import { supabase } from '@/integrations/supabase/client';
+import { ExtraActivitiesDialog, ExtraActivityTarget } from '../shared/ExtraActivitiesDialog';
+import { EXTRA_ACTIVITY_PRESETS, EXTRA_ACTIVITY_TYPE, buildExtraActivityLine } from '@/utils/extraActivities';
 import { saveAs } from 'file-saver';
 
 const toCSV = (headers: string[], rows: (string | number)[][]) => {
@@ -37,6 +39,8 @@ const InvoiceManagement = () => {
   const [systemInvoices, setSystemInvoices] = useState<CampRegistration[]>([]);
   const [activeTab, setActiveTab] = useState<'system' | 'invoices' | 'quotations'>('system');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [itemsTarget, setItemsTarget] = useState<ExtraActivityTarget | null>(null);
+  const [isActivityInvoice, setIsActivityInvoice] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [sendingEmail, setSendingEmail] = useState<string | null>(null);
   const [sendingQuote, setSendingQuote] = useState<string | null>(null);
@@ -264,6 +268,18 @@ const InvoiceManagement = () => {
     setLineItems([...lineItems, { description: '', quantity: 1, unit_price: 0, discount_percent: 0, discount_amount: 0, line_total: 0 }]);
   };
 
+  const addActivityPreset = (presetId: string) => {
+    const preset = EXTRA_ACTIVITY_PRESETS.find(item => item.id === presetId);
+    if (!preset) return;
+    const line = buildExtraActivityLine(preset.label, 1, preset.price);
+    setLineItems([...lineItems.filter(item => item.description || item.unit_price > 0), line]);
+    setIsActivityInvoice(true);
+  };
+
+  const openInvoiceItems = (invoice: Invoice) => setItemsTarget({
+    kind: 'invoice', invoiceId: invoice.id, invoiceNumber: invoice.invoice_number, customerName: invoice.customer_name,
+  });
+
   const removeLineItem = (index: number) => {
     if (lineItems.length > 1) {
       setLineItems(lineItems.filter((_, i) => i !== index));
@@ -293,7 +309,9 @@ const InvoiceManagement = () => {
           status: 'draft',
           payment_terms: formData.payment_terms,
           notes: formData.notes,
-          created_by: user?.id
+          created_by: user?.id,
+          // Activity invoices appear on the client's statement.
+          ...(isActivityInvoice ? { registration_type: EXTRA_ACTIVITY_TYPE } : {}),
         },
         lineItems.filter(item => item.description && item.unit_price > 0)
       );
@@ -327,6 +345,7 @@ const InvoiceManagement = () => {
       tax_percent: '0'
     });
     setLineItems([{ description: '', quantity: 1, unit_price: 0, discount_percent: 0, discount_amount: 0, line_total: 0 }]);
+    setIsActivityInvoice(false);
   };
 
   const handleDownloadPDF = async (invoice: Invoice) => {
@@ -645,9 +664,21 @@ const InvoiceManagement = () => {
               <div>
                 <div className="flex justify-between items-center mb-2">
                   <Label>Line Items</Label>
-                  <Button type="button" variant="outline" size="sm" onClick={addLineItem}>
-                    <Plus className="h-4 w-4 mr-1" /> Add
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Select value="" onValueChange={addActivityPreset}>
+                      <SelectTrigger className="h-9 w-[150px]" aria-label="Add an extra activity">
+                        <SelectValue placeholder="+ Activity" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {EXTRA_ACTIVITY_PRESETS.map(preset => (
+                          <SelectItem key={preset.id} value={preset.id}>{preset.label} — KES {preset.price.toLocaleString()}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button type="button" variant="outline" size="sm" onClick={addLineItem}>
+                      <Plus className="h-4 w-4 mr-1" /> Add
+                    </Button>
+                  </div>
                 </div>
                 <div className="space-y-3 sm:hidden">
                   {lineItems.map((item, index) => (
@@ -1041,6 +1072,9 @@ const InvoiceManagement = () => {
                           <Button variant="outline" size="sm" onClick={() => handleDownloadPDF(invoice)}>
                             <Download className="h-4 w-4" />
                           </Button>
+                          <Button variant="outline" size="sm" title="Edit / Add Items" onClick={() => openInvoiceItems(invoice)}>
+                            <ListPlus className="h-4 w-4" />
+                          </Button>
                           {invoice.customer_email && (
                             <Button
                               variant="outline"
@@ -1094,6 +1128,9 @@ const InvoiceManagement = () => {
                               <div className="flex gap-1">
                                 <Button variant="outline" size="icon" title="Download PDF" onClick={() => handleDownloadPDF(invoice)}>
                                   <Download className="h-4 w-4" />
+                                </Button>
+                                <Button variant="outline" size="icon" title="Edit / Add Items" onClick={() => openInvoiceItems(invoice)}>
+                                  <ListPlus className="h-4 w-4" />
                                 </Button>
                                 {invoice.customer_email && (
                                   <Button
@@ -1247,6 +1284,7 @@ const InvoiceManagement = () => {
           </Card>
         </TabsContent>
       </Tabs>
+      <ExtraActivitiesDialog target={itemsTarget} onClose={() => setItemsTarget(null)} onChanged={loadData} />
     </div>
   );
 };
