@@ -171,7 +171,7 @@ const ClientStatements: React.FC = () => {
     try {
       const [attendanceRows, actionRows, registrationRows, invoiceRows, paymentRows, invoiceItemRows, companyResult] = await Promise.all([
         fetchAllRows('camp_attendance', 'id, check_in_time, child_name, registration_id'),
-        fetchAllRows('accounts_action_items', 'id, registration_id, child_name, parent_name, email, phone, camp_type, amount_due, amount_paid, status, created_at, invoice_id'),
+        fetchAllRows('accounts_action_items', 'id, registration_id, registration_type, child_name, parent_name, email, phone, camp_type, amount_due, amount_paid, status, created_at, updated_at, invoice_id'),
         fetchAllRows('camp_registrations', 'id, registration_number, invoice_number, parent_name, email, phone, camp_type, location, children, total_amount, billing_doc_type, created_at'),
         fetchAllRows('invoices', 'id, registration_id, registration_type, customer_name, customer_email, invoice_number, due_date, payment_terms, created_at, total_amount, status'),
         fetchAllRows('payments', 'id, registration_id, invoice_id, amount, payment_date, created_at, payment_method, payment_reference, status'),

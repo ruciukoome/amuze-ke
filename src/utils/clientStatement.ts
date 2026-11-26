@@ -26,6 +26,7 @@ export interface StatementAttendance {
 export interface StatementActionItem {
   id: string;
   registration_id: string;
+  registration_type?: string | null;
   child_name: string;
   parent_name?: string | null;
   email?: string | null;
@@ -35,6 +36,7 @@ export interface StatementActionItem {
   amount_paid: number;
   status: string;
   created_at: string;
+  updated_at?: string | null;
   invoice_id?: string | null;
 }
 
@@ -241,13 +243,15 @@ export const buildClientStatements = (source: StatementSource): ClientStatement[
     }
   });
 
-  const groups = new Map<string, {
+  interface StatementGroup {
     registrations: Set<string>;
     actionItems: StatementActionItem[];
+    extraActionItems: StatementActionItem[];
     attendance: StatementAttendance[];
     extraInvoices: StatementInvoice[];
-  }>();
-  const newGroup = () => ({ registrations: new Set<string>(), actionItems: [], attendance: [], extraInvoices: [] });
+  }
+  const groups = new Map<string, StatementGroup>();
+  const newGroup = (): StatementGroup => ({ registrations: new Set<string>(), actionItems: [], extraActionItems: [], attendance: [], extraInvoices: [] });
 
   const ensureGroup = (registrationId: string, fallback?: StatementActionItem) => {
     const registration = registrations.get(registrationId);
@@ -265,7 +269,7 @@ export const buildClientStatements = (source: StatementSource): ClientStatement[
   };
 
   const actionItemsByChild = new Map<string, StatementActionItem>();
-  source.actionItems.forEach(item => {
+  source.actionItems.filter(item => item.registration_type !== EXTRA_ACTIVITY_TYPE).forEach(item => {
     const key = `${item.registration_id}::${normalize(item.child_name)}`;
     const current = actionItemsByChild.get(key);
     if (!current || money(item.amount_due) > money(current.amount_due)) actionItemsByChild.set(key, item);
@@ -279,6 +283,7 @@ export const buildClientStatements = (source: StatementSource): ClientStatement[
   // Extra-activity invoices: booking-linked ones join the booking's family; stand-alone ones
   // join a family with the same email or name, otherwise start their own statement.
   const extraInvoiceIds = new Set<string>();
+  const extraGroupByInvoiceId = new Map<string, StatementGroup>();
   const itemsByInvoice = new Map<string, StatementInvoiceItem[]>();
   (source.invoiceItems || []).forEach(item => {
     const list = itemsByInvoice.get(item.invoice_id) || [];
@@ -304,6 +309,10 @@ export const buildClientStatements = (source: StatementSource): ClientStatement[
     if (!group) return;
     group.extraInvoices.push(invoice);
     extraInvoiceIds.add(invoice.id);
+    extraGroupByInvoiceId.set(invoice.id, group);
+  });
+  source.actionItems.filter(item => item.registration_type === EXTRA_ACTIVITY_TYPE).forEach(item => {
+    if (item.invoice_id) extraGroupByInvoiceId.get(item.invoice_id)?.extraActionItems.push(item);
   });
   source.payments.forEach(payment => {
     const invoice = payment.invoice_id ? invoices.get(payment.invoice_id) : undefined;
@@ -445,7 +454,7 @@ export const buildClientStatements = (source: StatementSource): ClientStatement[
     groupPayments.forEach(payment => {
       const invoice = payment.invoice_id ? invoices.get(payment.invoice_id) : undefined;
       const registrationId = payment.registration_id || invoice?.registration_id || undefined;
-      if (registrationId) paymentRegistrationIds.add(registrationId);
+      if (registrationId && !isExtraInvoice(invoice)) paymentRegistrationIds.add(registrationId);
       const amount = money(payment.amount);
       if (amount <= 0 || payment.status !== 'completed') return;
       financialLines.push({
@@ -456,6 +465,27 @@ export const buildClientStatements = (source: StatementSource): ClientStatement[
         description: `Payment received — ${methodLabel(payment.payment_method)}`,
         charges: 0,
         payments: amount,
+        credits: 0,
+        balance: 0,
+        registrationId,
+        ledgerId: registrationId ? undefined : (invoice ? `invoice:${invoice.id}` : undefined),
+      });
+    });
+
+    group.extraActionItems.forEach(item => {
+      const paid = money(item.amount_paid);
+      const hasInvoicePayment = groupPayments.some(payment => payment.status === 'completed' && payment.invoice_id === item.invoice_id);
+      if (paid <= 0 || hasInvoicePayment) return;
+      const invoice = item.invoice_id ? invoices.get(item.invoice_id) : undefined;
+      const registrationId = item.registration_id && group.registrations.has(item.registration_id) ? item.registration_id : undefined;
+      financialLines.push({
+        id: `payment-extra-ledger-${item.id}`,
+        kind: 'payment',
+        date: item.updated_at || item.created_at,
+        reference: invoice?.invoice_number || item.invoice_id?.slice(0, 8) || item.id.slice(0, 8),
+        description: `Payment recorded — ${item.child_name}`,
+        charges: 0,
+        payments: paid,
         credits: 0,
         balance: 0,
         registrationId,

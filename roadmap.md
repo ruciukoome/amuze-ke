@@ -19,3 +19,6 @@
 - [x] Add filtered Select All / Deselect Shown to the parent correction dialog, retaining the current booking and disclosing hidden selections.
 - [x] Verify filtered bulk corrections — 44 correction/selection safety tests, targeted lint and automatic build checks pass; desktop, 895×495 and mobile test-booking flows verify selection, deselection, save/readback and reset without changing customer records.
 - [ ] Verify filtered bulk correction in the live staff dialog — /admin is signed out and the external app session cannot be supplied by the sandbox; no new SQL is needed for these selection controls.
+- [x] Show child and specific activity names with invoice references in Pending Collections.
+- [x] Synchronize extra-activity invoice totals, payments and collection balances without billing or paying the related camp booking.
+- [x] Backfill existing extra-activity invoices and verify billing, payment and statement rules with tests.

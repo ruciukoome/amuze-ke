@@ -11,6 +11,9 @@ export const EXTRA_ACTIVITY_PRESETS: ExtraActivityPreset[] = [
   { id: 'archery', label: 'Archery', price: 1200 },
 ];
 
+export const formatExtraActivityCollectionLabel = (childName?: string | null, activityNames?: string | null) =>
+  `${(childName || '').trim() || 'Client'} — ${(activityNames || '').trim() || 'Extra activity'}`;
+
 export interface ExtraActivityLine {
   description: string;
   quantity: number;

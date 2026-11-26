@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { buildClientStatements, StatementSource } from '../../src/utils/clientStatement';
-import { buildExtraActivityLine, recalculateInvoiceTotals } from '../../src/utils/extraActivities';
+import { buildExtraActivityLine, formatExtraActivityCollectionLabel, recalculateInvoiceTotals } from '../../src/utils/extraActivities';
 
 const registration = {
   id: 'reg-1', registration_number: 'J-1', parent_name: 'Maureen T', email: 'maureen@example.com', phone: '0700000001',
@@ -73,6 +73,46 @@ test('adding an activity keeps existing lines and raises the invoice total', () 
 test('invoice discount and tax rate are kept when a line is added', () => {
   const totals = recalculateInvoiceTotals({ amount: 900, tax_amount: 144, discount_percent: 10 }, [{ line_total: 1000 }, { line_total: 1000 }]);
   expect(totals).toMatchObject({ subtotal: 2000, discount_amount: 200, amount: 1800, tax_amount: 288, total_amount: 2088 });
+});
+
+test('activity collection rows show the child and specific activity name', () => {
+  expect(formatExtraActivityCollectionLabel('Malik Amani', 'Horse Riding')).toBe('Malik Amani — Horse Riding');
+});
+
+test('an activity collection does not duplicate its invoice charge on the statement', () => {
+  const actionItem = {
+    id: 'action-1', registration_id: 'reg-1', registration_type: 'extra_activity', child_name: 'Malik Amani',
+    amount_due: 2000, amount_paid: 0, status: 'pending', created_at: '2026-11-26T07:00:00Z', invoice_id: 'inv-1',
+  };
+  const [statement] = buildClientStatements(source({ actionItems: [actionItem] }));
+  expect(statement.totalCharged).toBe(2000);
+  expect(statement.lines.filter(line => line.kind === 'charge')).toHaveLength(1);
+  expect(statement.balanceDue).toBe(2000);
+});
+
+test('a paid activity collection clears the statement without a duplicate payment', () => {
+  const actionItem = {
+    id: 'action-1', registration_id: 'reg-1', registration_type: 'extra_activity', child_name: 'Malik Amani',
+    amount_due: 2000, amount_paid: 2000, status: 'completed', created_at: '2026-11-26T07:00:00Z',
+    updated_at: '2026-11-26T08:00:00Z', invoice_id: 'inv-1',
+  };
+  const [statement] = buildClientStatements(source({ actionItems: [actionItem] }));
+  expect(statement.totalCharged).toBe(2000);
+  expect(statement.totalPaid).toBe(2000);
+  expect(statement.balanceDue).toBe(0);
+  expect(statement.lines.filter(line => line.kind === 'payment')).toHaveLength(1);
+});
+
+test('an invoice payment and its synchronized activity collection count only once', () => {
+  const actionItem = {
+    id: 'action-1', registration_id: 'reg-1', registration_type: 'extra_activity', child_name: 'Malik Amani',
+    amount_due: 2000, amount_paid: 500, status: 'pending', created_at: '2026-11-26T07:00:00Z', invoice_id: 'inv-1',
+  };
+  const payment = { id: 'pay-1', registration_id: 'reg-1', invoice_id: 'inv-1', amount: 500, created_at: '2026-11-26T09:00:00Z', status: 'completed' };
+  const [statement] = buildClientStatements(source({ actionItems: [actionItem], payments: [payment] }));
+  expect(statement.totalPaid).toBe(500);
+  expect(statement.balanceDue).toBe(1500);
+  expect(statement.lines.filter(line => line.kind === 'payment')).toHaveLength(1);
 });
 
 test('activities need a name, a quantity of at least 1 and an amount above zero', () => {

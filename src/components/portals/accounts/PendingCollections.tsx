@@ -20,6 +20,7 @@ import { useSupabaseAuth } from '@/hooks/useSupabaseAuth';
 import { formatDistanceToNow } from 'date-fns';
 import { downloadPendingInvoicePDF, downloadFamilyInvoicePDF, exportPendingCollectionsCSV } from '@/utils/pendingCollectionsExport';
 import { displayLocation } from '@/lib/locationDisplay';
+import { EXTRA_ACTIVITY_TYPE, formatExtraActivityCollectionLabel } from '@/utils/extraActivities';
 
 // Helper to get a stable parent key from an action item
 const getParentKey = (item: AccountsActionItem) =>
@@ -206,108 +207,128 @@ export const PendingCollections: React.FC = () => {
     if (!family || family.items.length === 0) return;
 
     const enteredAmount = parseFloat(paymentAmount) || 0;
+    const familyBalance = family.totalDue - family.totalPaid;
     if (enteredAmount <= 0) {
       toast.error('Please enter a valid payment amount');
       return;
     }
+    if (enteredAmount > familyBalance) {
+      toast.error(`Payment cannot exceed the outstanding KES ${familyBalance.toLocaleString()}`);
+      return;
+    }
 
-    const familyBalance = family.totalDue - family.totalPaid;
-    const isFullPayment = enteredAmount >= familyBalance;
+    const activityItems = family.items.filter(item => item.registration_type === EXTRA_ACTIVITY_TYPE);
+    const campItems = family.items.filter(item => item.registration_type !== EXTRA_ACTIVITY_TYPE);
+    if (activityItems.some(item => !item.invoice_id)) {
+      toast.error('An activity is missing its invoice link. Reload collections before recording payment.');
+      return;
+    }
 
     try {
       const paymentRef = `ACCOUNTS-${Date.now()}`;
+      let remaining = enteredAmount;
 
-      if (isFullPayment) {
-        // ── Full payment: mark all items completed ──
-        for (const item of family.items) {
-          if (item.registration_id) {
-            await campRegistrationService.updatePaymentStatus(
-              item.registration_id, 'paid', 'mpesa', paymentRef
-            );
-          }
-          if (item.invoice_id) {
-            await financialService.updateInvoice(item.invoice_id, { status: 'paid' });
-          }
-          await accountsActionService.markCompleted(item.id, user.id, notes || 'Full payment recorded');
-        }
+      // Activity receipts belong to their own invoices and must never mark the camp booking paid.
+      for (const [index, item] of activityItems.entries()) {
+        const itemBalance = item.amount_due - item.amount_paid;
+        if (remaining <= 0 || itemBalance <= 0) continue;
+        const allocated = Math.min(remaining, itemBalance);
+        const newAmountPaid = item.amount_paid + allocated;
+        const isItemFullyPaid = newAmountPaid >= item.amount_due;
+        remaining -= allocated;
 
-        // Record one unified payment
-        await financialService.createPaymentFromRegistration({
-          registrationId: family.items[0].registration_id,
-          registrationType: (family.items[0].registration_type || 'camp') as 'camp' | 'program',
+        await financialService.createPayment({
+          invoice_id: item.invoice_id,
+          registration_id: item.registration_id || null,
+          registration_type: EXTRA_ACTIVITY_TYPE,
           source: 'pending_collections',
-          customerName: family.parentName,
-          programName: family.items[0].camp_type || 'Camp',
-          amount: enteredAmount,
-          paymentMethod: 'mpesa',
-          paymentReference: paymentRef,
-          notes: notes || 'Full family payment from Pending Collections',
-          createdBy: user.id,
-          invoiceId: family.items[0].invoice_id,
+          customer_name: family.parentName,
+          program_name: item.camp_type || 'Extra activity',
+          amount: allocated,
+          payment_method: 'mpesa',
+          payment_reference: `${paymentRef}-ACT-${index + 1}`,
+          payment_date: new Date().toISOString().split('T')[0],
+          status: 'completed',
+          notes: notes || `Activity payment for ${formatExtraActivityCollectionLabel(item.child_name, item.camp_type)}`,
+          created_by: user.id,
         });
-
-        toast.success(`Full payment of KES ${enteredAmount.toLocaleString()} recorded for ${family.parentName}`);
-      } else {
-        // ── Partial payment: distribute proportionally across items ──
-        let remaining = enteredAmount;
-
-        for (const item of family.items) {
-          const itemBalance = item.amount_due - item.amount_paid;
-          if (itemBalance <= 0) continue;
-
-          const allocated = Math.min(remaining, itemBalance);
-          remaining -= allocated;
-
-          const newAmountPaid = item.amount_paid + allocated;
-          const isItemFullyPaid = newAmountPaid >= item.amount_due;
-
-          // Update action item's amount_paid
-          await accountsActionService.updateActionItem(item.id, {
-            amount_paid: newAmountPaid,
-            notes: notes || `Partial payment: KES ${allocated.toLocaleString()} applied`,
-            ...(isItemFullyPaid ? {
-              status: 'completed' as const,
-              completed_at: new Date().toISOString(),
-              completed_by: user.id,
-            } : {}),
-          });
-
-          // Update registration payment status
-          if (item.registration_id) {
-            await campRegistrationService.updatePaymentStatus(
-              item.registration_id,
-              isItemFullyPaid ? 'paid' : 'partial',
-              isItemFullyPaid ? 'mpesa' : undefined,
-              paymentRef
-            );
-          }
-
-          if (remaining <= 0) break;
-        }
-
-        // Record the payment record
-        await financialService.createPaymentFromRegistration({
-          registrationId: family.items[0].registration_id,
-          registrationType: (family.items[0].registration_type || 'camp') as 'camp' | 'program',
-          source: 'pending_collections',
-          customerName: family.parentName,
-          programName: family.items[0].camp_type || 'Camp',
-          amount: enteredAmount,
-          paymentMethod: 'mpesa',
-          paymentReference: paymentRef,
-          notes: notes || `Partial payment (KES ${enteredAmount.toLocaleString()} of ${familyBalance.toLocaleString()})`,
-          createdBy: user.id,
-          invoiceId: family.items[0].invoice_id,
+        await accountsActionService.updateActionItem(item.id, {
+          amount_paid: newAmountPaid,
+          notes: notes || `Activity payment: KES ${allocated.toLocaleString()} applied`,
+          ...(isItemFullyPaid ? {
+            status: 'completed' as const,
+            completed_at: new Date().toISOString(),
+            completed_by: user.id,
+          } : {}),
         });
-
-        toast.success(`Partial payment of KES ${enteredAmount.toLocaleString()} recorded for ${family.parentName}. Remaining: KES ${(familyBalance - enteredAmount).toLocaleString()}`);
+        await financialService.updateInvoice(item.invoice_id!, { status: isItemFullyPaid ? 'paid' : 'sent' });
       }
 
+      // Preserve the established camp-family allocation for the non-activity portion.
+      const campItemsWithBalance = campItems.filter(item => item.amount_due - item.amount_paid > 0);
+      const campBalance = campItemsWithBalance.reduce((sum, item) => sum + item.amount_due - item.amount_paid, 0);
+      const campPaymentAmount = Math.min(remaining, campBalance);
+      const isCampFullPayment = campPaymentAmount >= campBalance && campBalance > 0;
+      let campRemaining = campPaymentAmount;
+
+      for (const item of campItemsWithBalance) {
+        const itemBalance = item.amount_due - item.amount_paid;
+        const allocated = isCampFullPayment ? itemBalance : Math.min(campRemaining, itemBalance);
+        if (allocated <= 0) continue;
+        campRemaining -= allocated;
+        const newAmountPaid = item.amount_paid + allocated;
+        const isItemFullyPaid = newAmountPaid >= item.amount_due;
+
+        if (item.registration_id) {
+          await campRegistrationService.updatePaymentStatus(
+            item.registration_id,
+            isItemFullyPaid ? 'paid' : 'partial',
+            isItemFullyPaid ? 'mpesa' : undefined,
+            paymentRef
+          );
+        }
+        if (item.invoice_id && isItemFullyPaid) {
+          await financialService.updateInvoice(item.invoice_id, { status: 'paid' });
+        }
+        await accountsActionService.updateActionItem(item.id, {
+          amount_paid: newAmountPaid,
+          notes: notes || `Payment: KES ${allocated.toLocaleString()} applied`,
+          ...(isItemFullyPaid ? {
+            status: 'completed' as const,
+            completed_at: new Date().toISOString(),
+            completed_by: user.id,
+          } : {}),
+        });
+      }
+
+      if (campPaymentAmount > 0 && campItemsWithBalance[0]?.registration_id) {
+        const primary = campItemsWithBalance[0];
+        await financialService.createPayment({
+          registration_id: primary.registration_id,
+          registration_type: 'camp',
+          invoice_id: primary.invoice_id || null,
+          source: 'pending_collections',
+          customer_name: family.parentName,
+          program_name: primary.camp_type || 'Camp',
+          amount: campPaymentAmount,
+          payment_method: 'mpesa',
+          payment_reference: paymentRef,
+          payment_date: new Date().toISOString().split('T')[0],
+          status: 'completed',
+          notes: notes || `${isCampFullPayment ? 'Full' : 'Partial'} camp payment from Pending Collections`,
+          created_by: user.id,
+        });
+      }
+
+      const remainingBalance = familyBalance - enteredAmount;
+      toast.success(remainingBalance <= 0
+        ? `Full payment of KES ${enteredAmount.toLocaleString()} recorded for ${family.parentName}`
+        : `Partial payment of KES ${enteredAmount.toLocaleString()} recorded for ${family.parentName}. Remaining: KES ${remainingBalance.toLocaleString()}`);
       closeDialog();
       loadItems();
     } catch (error) {
       console.error('Error recording payment:', error);
-      toast.error('Failed to record payment');
+      toast.error(error instanceof Error ? error.message : 'Failed to record payment');
     }
   };
 
@@ -356,7 +377,9 @@ export const PendingCollections: React.FC = () => {
       item.child_name.toLowerCase().includes(search) ||
       item.parent_name.toLowerCase().includes(search) ||
       item.email?.toLowerCase().includes(search) ||
-      item.phone?.includes(search)
+      item.phone?.includes(search) ||
+      item.camp_type?.toLowerCase().includes(search) ||
+      item.invoice_number?.toLowerCase().includes(search)
     );
   });
 
@@ -539,8 +562,14 @@ export const PendingCollections: React.FC = () => {
                     return (
                       <TableRow key={item.id}>
                         <TableCell>
-                          <div className="font-medium">{item.child_name}</div>
-                          <div className="text-xs text-muted-foreground">{item.camp_type}</div>
+                          <div className="font-medium">
+                            {item.registration_type === EXTRA_ACTIVITY_TYPE
+                              ? formatExtraActivityCollectionLabel(item.child_name, item.camp_type)
+                              : item.child_name}
+                          </div>
+                          {item.registration_type !== EXTRA_ACTIVITY_TYPE && (
+                            <div className="text-xs text-muted-foreground">{item.camp_type}</div>
+                          )}
                           {(item as any).location && (item as any).location !== 'Kurura Gate F' && (
                             <div className="text-xs text-muted-foreground">{displayLocation((item as any).location)}</div>
                           )}
@@ -552,6 +581,9 @@ export const PendingCollections: React.FC = () => {
                         </TableCell>
                         <TableCell>
                           <div className="font-medium">KES {(item.amount_due - item.amount_paid).toLocaleString()}</div>
+                          {item.invoice_number && (
+                            <div className="text-xs text-muted-foreground mt-1">Invoice {item.invoice_number}</div>
+                          )}
                           {item.amount_paid > 0 && (
                             <Badge variant="outline" className="text-xs mt-1 bg-amber-50 text-amber-700 border-amber-200">
                               Partial — KES {item.amount_paid.toLocaleString()} paid
@@ -687,8 +719,14 @@ export const PendingCollections: React.FC = () => {
                 {selectedFamilyItems.map(item => (
                   <div key={item.id} className="flex justify-between items-center bg-muted/30 rounded px-3 py-2 text-sm">
                     <div>
-                      <span className="font-medium">{item.child_name}</span>
-                      <span className="text-muted-foreground ml-2">({item.camp_type})</span>
+                      <span className="font-medium">
+                        {item.registration_type === EXTRA_ACTIVITY_TYPE
+                          ? formatExtraActivityCollectionLabel(item.child_name, item.camp_type)
+                          : item.child_name}
+                      </span>
+                      <span className="text-muted-foreground ml-2">
+                        ({item.registration_type === EXTRA_ACTIVITY_TYPE ? item.invoice_number || 'Activity invoice' : item.camp_type})
+                      </span>
                     </div>
                     <div className="text-right">
                       <span className="font-medium">KES {(item.amount_due - item.amount_paid).toLocaleString()}</span>

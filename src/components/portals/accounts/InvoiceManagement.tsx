@@ -490,13 +490,24 @@ const InvoiceManagement = () => {
     if (!confirm(`Mark invoice ${invoice.invoice_number} as PAID? This updates the ledger across the system.`)) return;
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      // Record a payment so revenue / reports stay in sync
+      const existingPayments = await financialService.getPaymentsByInvoice(invoice.id);
+      const alreadyPaid = existingPayments
+        .filter(payment => payment.status === 'completed')
+        .reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+      const outstanding = Math.max(0, (Number(invoice.total_amount) || 0) - alreadyPaid);
+      // Record only the remaining balance so a partially paid invoice is never overpaid.
       try {
-        await financialService.createPayment({
+        if (outstanding > 0) await financialService.createPayment({
           invoice_id: invoice.id,
-          amount: Number(invoice.total_amount) || 0,
+          registration_id: invoice.registration_id || null,
+          registration_type: invoice.registration_type || null,
+          source: 'invoice',
+          customer_name: invoice.customer_name,
+          program_name: invoice.program_name,
+          amount: outstanding,
           payment_method: 'other',
           payment_date: new Date().toISOString().split('T')[0],
+          status: 'completed',
           notes: 'Marked paid from Invoice Management',
           created_by: user?.id,
         } as any);
