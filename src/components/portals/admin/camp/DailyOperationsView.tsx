@@ -32,6 +32,8 @@ import { useRegistrationLoadProgress } from '@/hooks/useRegistrationLoadProgress
 import { RegistrationLoadStatus } from './RegistrationLoadStatus';
 import { AllergyCell, MediaConsentCell, isPhotoOptedOut } from './HealthConsentCells';
 import { ExtraActivitiesDialog, ExtraActivityTarget } from '../../shared/ExtraActivitiesDialog';
+import { useFamilyLedger } from '@/hooks/useFamilyLedger';
+import { verifiedFamilyStatement } from '@/utils/familyCredit';
 
 const CAMP_TYPES = [
   { value: 'all', label: 'All Camps' },
@@ -47,6 +49,7 @@ const CAMP_TYPES = [
 
 export const DailyOperationsView: React.FC = () => {
   const { user } = useSupabaseAuth();
+  const ledger = useFamilyLedger();
   const [searchTerm, setSearchTerm] = useState('');
   const [campTypeFilter, setCampTypeFilter] = useState<string>('all');
   const [mediaFilter, setMediaFilter] = useState<'all' | 'optout' | 'consent'>('all');
@@ -205,6 +208,7 @@ export const DailyOperationsView: React.FC = () => {
       
       const attendance = await attendanceService.hasCheckedInToday(reg.id!, childName);
       setAttendanceStatus(prev => ({ ...prev, [key]: attendance }));
+      void ledger.refetch();
       setRecentCheckIns(prev => ({ ...prev, [key]: Date.now() }));
     } catch (error) {
       console.error('Error checking in:', error);
@@ -524,6 +528,10 @@ export const DailyOperationsView: React.FC = () => {
                 </TableHeader>
                 <TableBody>
                   {visibleChildRows.map(({ reg, child, key, attendance }) => {
+                    const familyStatement = ledger.data && !ledger.isError
+                      ? verifiedFamilyStatement({ ...reg, id: reg.id || key }, ledger.data.source, ledger.data.statements)
+                      : undefined;
+                    const availableCredit = Math.max(0, -(familyStatement?.balanceDue || 0));
                     const checkedIn = !!attendance;
                     const checkedOut = attendance?.check_out_time;
                     const lastCheckInAt = recentCheckIns[key] || 0;
@@ -564,6 +572,15 @@ export const DailyOperationsView: React.FC = () => {
                               <SelectItem value="unpaid">Unpaid</SelectItem>
                             </SelectContent>
                           </Select>
+                          <div className="mt-1">
+                            {ledger.isFetching || ledger.isPending ? (
+                              <span className="text-xs text-muted-foreground">Checking family credit…</span>
+                            ) : !familyStatement ? (
+                              <span className="text-xs text-muted-foreground">Family credit unavailable</span>
+                            ) : availableCredit > 0 ? (
+                              <Badge variant="secondary" className="text-xs whitespace-normal">Family prepaid · KES {availableCredit.toLocaleString()}</Badge>
+                            ) : <span className="text-xs text-muted-foreground">No available family credit</span>}
+                          </div>
                         </TableCell>
                         <TableCell>
                           {checkedOut ? (

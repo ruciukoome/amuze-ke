@@ -403,10 +403,9 @@ export const buildClientStatements = (source: StatementSource): ClientStatement[
       if (amount <= 0) return;
       const invoice = invoiceByRegistration.get(registration.id);
       // Online bookings are quotations until attended or paid; exclude unattended, unpaid quotations.
-      const hasPayment = source.payments.some(p => p.status === 'completed' && p.registration_id === registration.id
-        && !(p.invoice_id && extraInvoiceIds.has(p.invoice_id)));
-      const isBilled = registration.billing_doc_type === 'invoice' || registration.billing_doc_type === 'paid';
-      if (!invoice && !hasPayment && !isBilled) return;
+      // An advance is a receipt, not a charge for days the child has not attended.
+      const isBilled = registration.billing_doc_type === 'invoice';
+      if (!isBilled) return;
       chargeTotalsByRegistration.set(registration.id, amount);
       financialLines.push({
         id: `charge-registration-${registration.id}`,
@@ -454,9 +453,9 @@ export const buildClientStatements = (source: StatementSource): ClientStatement[
     groupPayments.forEach(payment => {
       const invoice = payment.invoice_id ? invoices.get(payment.invoice_id) : undefined;
       const registrationId = payment.registration_id || invoice?.registration_id || undefined;
-      if (registrationId && !isExtraInvoice(invoice)) paymentRegistrationIds.add(registrationId);
       const amount = money(payment.amount);
       if (amount <= 0 || payment.status !== 'completed') return;
+      if (registrationId && !isExtraInvoice(invoice)) paymentRegistrationIds.add(registrationId);
       financialLines.push({
         id: `payment-${payment.id}`,
         kind: 'payment',

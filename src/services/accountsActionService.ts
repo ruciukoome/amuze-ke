@@ -155,9 +155,14 @@ export const accountsActionService = {
       query = query.lte('created_at', filters.endDate);
     }
 
-    const { data, error } = await query;
-    if (error) throw error;
-    const items = (data || []) as unknown as AccountsActionItem[];
+    const items: AccountsActionItem[] = [];
+    for (let start = 0; ; start += 1000) {
+      const { data, error } = await query.order('id').range(start, start + 999);
+      if (error) throw error;
+      const page = (data || []) as unknown as AccountsActionItem[];
+      items.push(...page);
+      if (page.length < 1000) break;
+    }
     return enrichWithInvoiceDetails(await enrichWithRegistrationContact(items));
   },
 
@@ -191,6 +196,7 @@ export const accountsActionService = {
     const { data: items, error } = await fromTable('accounts_action_items')
       .select('*')
       .eq('registration_id', registrationId)
+      .neq('registration_type', 'extra_activity')
       .eq('status', 'pending');
 
     if (error) throw error;

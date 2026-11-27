@@ -21,13 +21,20 @@ import { formatDistanceToNow } from 'date-fns';
 import { downloadPendingInvoicePDF, downloadFamilyInvoicePDF, exportPendingCollectionsCSV } from '@/utils/pendingCollectionsExport';
 import { displayLocation } from '@/lib/locationDisplay';
 import { EXTRA_ACTIVITY_TYPE, formatExtraActivityCollectionLabel } from '@/utils/extraActivities';
-
-// Helper to get a stable parent key from an action item
-const getParentKey = (item: AccountsActionItem) =>
-  item.phone || item.email || item.parent_name;
+import { useFamilyLedger } from '@/hooks/useFamilyLedger';
+import { collectionBalances, collectionContact, familyKey, CollectionBalance } from '@/utils/familyCredit';
+import { loadClientLedger } from '@/services/clientStatementService';
 
 export const PendingCollections: React.FC = () => {
   const { user } = useSupabaseAuth();
+  const ledger = useFamilyLedger();
+  const getParentKey = (item: AccountsActionItem) => familyKey(collectionContact(item, ledger.data?.source));
+  const balances = useMemo(() => ledger.data && !ledger.isError
+    ? collectionBalances(ledger.data.source, ledger.data.statements) : new Map<string, CollectionBalance>(), [ledger.data, ledger.isError]);
+  const balanceFor = (item: AccountsActionItem) => balances.get(item.id);
+  const netDue = (item: AccountsActionItem) => balanceFor(item)?.outstanding ?? Math.max(0, item.amount_due - item.amount_paid);
+  const canCollect = (familyItems: AccountsActionItem[]) => !ledger.isFetching && !ledger.isError
+    && familyItems.length > 0 && familyItems.every(item => balanceFor(item)?.verified);
   const [items, setItems] = useState<AccountsActionItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>('pending');
@@ -73,6 +80,7 @@ export const PendingCollections: React.FC = () => {
         status: statusFilter !== 'all' ? statusFilter : undefined
       });
       setItems(data);
+      void ledger.refetch();
     } catch (error) {
       console.error('Error loading action items:', error);
       toast.error('Failed to load pending items');
@@ -115,7 +123,7 @@ export const PendingCollections: React.FC = () => {
       map.set(key, existing);
     });
     return map;
-  }, [items]);
+  }, [items, ledger.data]);
 
   // Get family items for the selected parent
   const selectedFamilyItems = useMemo(() => {
@@ -124,8 +132,8 @@ export const PendingCollections: React.FC = () => {
   }, [selectedParentKey, parentAggregates]);
 
   const selectedFamilyBalance = useMemo(() => {
-    return selectedFamilyItems.reduce((sum, i) => sum + (i.amount_due - i.amount_paid), 0);
-  }, [selectedFamilyItems]);
+    return selectedFamilyItems.reduce((sum, i) => sum + netDue(i), 0);
+  }, [selectedFamilyItems, balances]);
 
   // Track which parent keys are the "first row" so we only show buttons once
   const isFirstRowForParent = useMemo(() => {
@@ -137,7 +145,7 @@ export const PendingCollections: React.FC = () => {
       seen.add(key);
     });
     return map;
-  }, [items]);
+  }, [items, ledger.data]);
 
   // Check if any items for a parent already have invoices sent
   const parentHasInvoiceSent = (parentKey: string) => {
@@ -151,11 +159,16 @@ export const PendingCollections: React.FC = () => {
     const family = parentAggregates.get(selectedParentKey);
     if (!family || family.items.length === 0) return;
 
+    if (!canCollect(family.items)) { toast.error('Wait for verified family balances before invoicing.'); return; }
+    if (family.items.some(item => (balanceFor(item)?.covered || 0) > 0)) {
+      toast.info('Use the client statement for this credit-adjusted balance; existing invoices are kept unchanged.');
+      return;
+    }
     try {
       // Build children array for consolidated invoice
       const children = family.items.map(item => ({
         childName: item.child_name,
-        price: item.amount_due - item.amount_paid,
+        price: netDue(item),
       }));
 
       const totalAmount = children.reduce((sum, c) => sum + c.price, 0);
@@ -207,7 +220,8 @@ export const PendingCollections: React.FC = () => {
     if (!family || family.items.length === 0) return;
 
     const enteredAmount = parseFloat(paymentAmount) || 0;
-    const familyBalance = family.totalDue - family.totalPaid;
+    if (!canCollect(family.items)) { toast.error('Wait for verified family balances before recording payment.'); return; }
+    const familyBalance = family.items.reduce((sum, item) => sum + netDue(item), 0);
     if (enteredAmount <= 0) {
       toast.error('Please enter a valid payment amount');
       return;
@@ -225,12 +239,23 @@ export const PendingCollections: React.FC = () => {
     }
 
     try {
+      // Revalidate before accepting money; projected coverage is never a new receipt.
+      const fresh = await loadClientLedger();
+      const freshBalances = collectionBalances(fresh.source, fresh.statements);
+      if (family.items.some(item => {
+        const current = freshBalances.get(item.id);
+        return !current?.verified || current.outstanding !== netDue(item);
+      })) {
+        await ledger.refetch();
+        toast.info('The family balance changed. Review the updated amount before recording payment.');
+        return;
+      }
       const paymentRef = `ACCOUNTS-${Date.now()}`;
       let remaining = enteredAmount;
 
       // Activity receipts belong to their own invoices and must never mark the camp booking paid.
       for (const [index, item] of activityItems.entries()) {
-        const itemBalance = item.amount_due - item.amount_paid;
+        const itemBalance = netDue(item);
         if (remaining <= 0 || itemBalance <= 0) continue;
         const allocated = Math.min(remaining, itemBalance);
         const newAmountPaid = item.amount_paid + allocated;
@@ -261,18 +286,18 @@ export const PendingCollections: React.FC = () => {
             completed_by: user.id,
           } : {}),
         });
-        await financialService.updateInvoice(item.invoice_id!, { status: isItemFullyPaid ? 'paid' : 'sent' });
+        if (item.invoice_id) await financialService.updateInvoice(item.invoice_id, { status: isItemFullyPaid ? 'paid' : 'sent' });
       }
 
       // Preserve the established camp-family allocation for the non-activity portion.
-      const campItemsWithBalance = campItems.filter(item => item.amount_due - item.amount_paid > 0);
-      const campBalance = campItemsWithBalance.reduce((sum, item) => sum + item.amount_due - item.amount_paid, 0);
+      const campItemsWithBalance = campItems.filter(item => netDue(item) > 0);
+      const campBalance = campItemsWithBalance.reduce((sum, item) => sum + netDue(item), 0);
       const campPaymentAmount = Math.min(remaining, campBalance);
       const isCampFullPayment = campPaymentAmount >= campBalance && campBalance > 0;
       let campRemaining = campPaymentAmount;
 
       for (const item of campItemsWithBalance) {
-        const itemBalance = item.amount_due - item.amount_paid;
+        const itemBalance = netDue(item);
         const allocated = isCampFullPayment ? itemBalance : Math.min(campRemaining, itemBalance);
         if (allocated <= 0) continue;
         campRemaining -= allocated;
@@ -357,7 +382,7 @@ export const PendingCollections: React.FC = () => {
     setActionDialog(action);
     if (action === 'payment') {
       const agg = parentAggregates.get(key);
-      setPaymentAmount(agg ? (agg.totalDue - agg.totalPaid).toString() : (item.amount_due - item.amount_paid).toString());
+      setPaymentAmount(agg ? agg.items.reduce((sum, row) => sum + netDue(row), 0).toString() : netDue(item).toString());
     }
   };
 
@@ -385,7 +410,8 @@ export const PendingCollections: React.FC = () => {
 
   const hasActiveFilters = !!(dateFrom || dateTo || searchTerm || statusFilter !== 'all');
   const statsSource = hasActiveFilters ? filteredItems : items;
-  const totalPending = statsSource.filter(i => i.status === 'pending').reduce((sum, i) => sum + (i.amount_due - i.amount_paid), 0);
+  const totalPending = statsSource.filter(i => i.status === 'pending').reduce((sum, i) => sum + netDue(i), 0);
+  const balancesReady = !ledger.isError && !ledger.isPending && !ledger.isFetching;
   const todayStr = new Date().toISOString().slice(0, 10);
   const completedTodayCount = hasActiveFilters
     ? statsSource.filter(i => i.status === 'completed').length
@@ -405,13 +431,14 @@ export const PendingCollections: React.FC = () => {
               <Button
                 variant="outline"
                 size="sm"
+                disabled={!balancesReady}
                 onClick={() => {
                   if (filteredItems.length === 0) {
                     toast.info('No rows to export');
                     return;
                   }
                   const stamp = new Date().toISOString().slice(0, 10);
-                  exportPendingCollectionsCSV(filteredItems, `pending-collections-${stamp}.csv`);
+                  exportPendingCollectionsCSV(filteredItems.map(item => ({ ...item, amount_due: item.amount_paid + netDue(item) })), `pending-collections-${stamp}.csv`);
                   toast.success(`Exported ${filteredItems.length} rows to CSV`);
                 }}
               >
@@ -499,6 +526,7 @@ export const PendingCollections: React.FC = () => {
             </div>
           </div>
 
+          {ledger.isError && <p role="alert" className="text-sm text-destructive mb-3">Family balances unavailable. Refresh before collecting payment.</p>}
           {/* Summary */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
             <Card className="p-3 bg-orange-50 dark:bg-orange-950/20">
@@ -509,7 +537,7 @@ export const PendingCollections: React.FC = () => {
             </Card>
             <Card className="p-3 bg-blue-50 dark:bg-blue-950/20">
               <div className="text-xl font-bold text-blue-600">
-                KES {totalPending.toLocaleString()}
+                {balancesReady ? `KES ${totalPending.toLocaleString()}` : ledger.isError ? 'Unavailable' : 'Updating…'}
               </div>
               <div className="text-xs text-muted-foreground">Total Outstanding{hasActiveFilters ? ' (filtered)' : ''}</div>
             </Card>
@@ -556,7 +584,7 @@ export const PendingCollections: React.FC = () => {
                     const isFirst = isFirstRowForParent.get(item.id) || false;
                     const agg = parentAggregates.get(parentKey);
                     const familyChildCount = agg?.items.length || 1;
-                    const familyBalance = agg ? agg.totalDue - agg.totalPaid : 0;
+                    const familyBalance = agg ? agg.items.reduce((sum, row) => sum + netDue(row), 0) : 0;
                     const familyPaid = agg?.totalPaid || 0;
 
                     return (
@@ -580,7 +608,16 @@ export const PendingCollections: React.FC = () => {
                           <div className="text-xs text-muted-foreground">{item.email}</div>
                         </TableCell>
                         <TableCell>
-                          <div className="font-medium">KES {(item.amount_due - item.amount_paid).toLocaleString()}</div>
+                          <div className="font-medium">KES {netDue(item).toLocaleString()}</div>
+                          {item.status === 'pending' && balanceFor(item)?.verified && (balanceFor(item)?.covered || 0) > 0 && (
+                            <Badge variant="secondary" className="text-xs mt-1">{netDue(item) === 0 ? 'Covered by family funds' : 'Family funds applied'} · KES {balanceFor(item)?.covered.toLocaleString()}</Badge>
+                          )}
+                          {item.status === 'pending' && !balanceFor(item)?.verified && (
+                            <div className="text-xs text-muted-foreground">{ledger.isFetching ? 'Checking family balance…' : 'Family balance needs review'}</div>
+                          )}
+                          {(balanceFor(item)?.availableCredit || 0) > 0 && isFirst && (
+                            <div className="text-xs text-primary">Remaining family credit: KES {balanceFor(item)?.availableCredit.toLocaleString()}</div>
+                          )}
                           {item.invoice_number && (
                             <div className="text-xs text-muted-foreground mt-1">Invoice {item.invoice_number}</div>
                           )}
@@ -625,8 +662,9 @@ export const PendingCollections: React.FC = () => {
                               size="sm"
                               variant="ghost"
                               title="Download personal invoice PDF for this child"
+                              disabled={!balancesReady || (item.status === 'pending' && !balanceFor(item)?.verified)}
                               onClick={() => {
-                                downloadPendingInvoicePDF(item);
+                                downloadPendingInvoicePDF({ ...item, amount_due: item.amount_paid + netDue(item) });
                                 toast.success('Personal invoice PDF downloaded');
                               }}
                             >
@@ -639,8 +677,9 @@ export const PendingCollections: React.FC = () => {
                                 size="sm"
                                 variant="ghost"
                                 title={`Download consolidated family invoice (${familyChildCount} children)`}
+                                disabled={!canCollect(agg?.items || [item])}
                                 onClick={async () => {
-                                  await downloadFamilyInvoicePDF(agg?.items || [item]);
+                                  await downloadFamilyInvoicePDF((agg?.items || [item]).map(row => ({ ...row, amount_due: row.amount_paid + netDue(row) })));
                                   toast.success('Family invoice PDF downloaded');
                                 }}
                               >
@@ -656,6 +695,7 @@ export const PendingCollections: React.FC = () => {
                                     size="sm"
                                     variant="outline"
                                     onClick={() => openFamilyAction(item, 'invoice')}
+                                    disabled={!canCollect(agg?.items || [item]) || familyBalance <= 0 || (agg?.items || [item]).some(row => (balanceFor(row)?.covered || 0) > 0)}
                                   >
                                     <Send className="h-3 w-3 mr-1" />
                                     <span className="hidden sm:inline">
@@ -668,6 +708,7 @@ export const PendingCollections: React.FC = () => {
                                   <Button
                                     size="sm"
                                     onClick={() => openFamilyAction(item, 'payment')}
+                                    disabled={!canCollect(agg?.items || [item]) || familyBalance <= 0}
                                   >
                                     <DollarSign className="h-3 w-3 mr-1" />
                                     <span className="hidden sm:inline">
@@ -729,7 +770,8 @@ export const PendingCollections: React.FC = () => {
                       </span>
                     </div>
                     <div className="text-right">
-                      <span className="font-medium">KES {(item.amount_due - item.amount_paid).toLocaleString()}</span>
+                      <span className="font-medium">KES {netDue(item).toLocaleString()}</span>
+                      {(balanceFor(item)?.covered || 0) > 0 && <div className="text-xs text-primary">KES {balanceFor(item)?.covered.toLocaleString()} covered by family funds</div>}
                       {item.amount_paid > 0 && (
                         <div className="text-xs text-amber-600">KES {item.amount_paid.toLocaleString()} already paid</div>
                       )}
@@ -775,7 +817,7 @@ export const PendingCollections: React.FC = () => {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={closeDialog}>Cancel</Button>
-            <Button onClick={actionDialog === 'invoice' ? handleSendFamilyInvoice : handleRecordPayment}>
+            <Button disabled={!canCollect(selectedFamilyItems) || selectedFamilyBalance <= 0} onClick={actionDialog === 'invoice' ? handleSendFamilyInvoice : handleRecordPayment}>
               {actionDialog === 'invoice'
                 ? `Send Invoice (${selectedFamilyItems.length} ${selectedFamilyItems.length === 1 ? 'child' : 'children'})`
                 : 'Record Payment'}

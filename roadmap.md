@@ -22,3 +22,7 @@
 - [x] Show child and specific activity names with invoice references in Pending Collections.
 - [x] Synchronize extra-activity invoice totals, payments and collection balances without billing or paying the related camp booking.
 - [x] Backfill existing extra-activity invoices and verify billing, payment and statement rules with tests.
+- [x] Net Pending Collections against the shared family statement without creating duplicate receipts or allocating the same coverage twice; projected credit does not rewrite invoices or booking payment status.
+- [x] Show available family prepayment in Daily Operations and refresh after attendance, activity and payment changes.
+- [x] Test advance-payment reduction, cross-camp/activity use, exhausted credit and unavailable balances — 13 credit tests, 20 activity tests and 44 parent reconciliation regressions pass; actual staff components verify check-in reduction and KES 500 payment save/readback with isolated fixtures on desktop/mobile.
+- [ ] Verify prepaid balances with real staff records — external app session unavailable; live Accounts → Pending Collections / Client Statements and Daily Operations remain unverified. No new SQL is required; the existing approved-staff helper and finance access must already be active.
