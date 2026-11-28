@@ -501,7 +501,7 @@ export class FinancialService {
     try {
       const { data, error } = await getSupabaseClient()
         .from('expenses')
-        .select('*')
+        .select('*, budget:budgets(*)')
         .order('expense_date', { ascending: false });
 
       if (error) {
