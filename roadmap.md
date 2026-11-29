@@ -1,4 +1,7 @@
 - [x] Add record counts and partial/complete/error status to All, Attendance, and Daily Ops.
+- [x] Add QR check-in payment popups to Daily Operations and Attendance, keeping booking payment status separate from verified remaining family prepayment.
+- [x] Verify QR popup rules and desktop/mobile rendering — 7 QR payment tests and 13 family-credit regressions pass; isolated popup fixtures verify all payment/credit/error states and closing at 1280×1800, 880×495 and 390×844 with no runtime errors.
+- [ ] Verify QR check-in popups with real staff scans in Daily Operations and Attendance — external app staff session unavailable in the sandbox; no customer attendance or payment records were changed.
 - [x] Check compilation, lint, patch formatting, and browser-rendered loading states; compilation and new-file lint pass, repository lint has existing failures.
 - [ ] Verify live signed-in tab loads — blocked because the external project's preview login is not available in the sandbox.
 - [x] Add page-matched seasonal camp forms to the CMS list, with default-prefilled editors and an Add Camp Form action.

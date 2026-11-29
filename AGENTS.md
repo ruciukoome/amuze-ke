@@ -12,3 +12,4 @@
 
 - Calendar event locations are free text; publishedProgramDates.normalizeProgramLocation maps venue spellings to the form venue keys before matching, so a typed address never hides published dates.
 - Budget usage reports derive spend from linked expenses via budgetUsage helpers (approved and paid claims only) and load them with a throwing, paginated query; never report from the cached budgets.spent_amount or a partial list, so screen, PDF and CSV totals always equal the listed rows.
+- QR check-in summaries share QRCheckInPaymentDialog and qrCheckInPayment; refresh the complete family ledger after check-in and display remaining credit separately from booking payment status to avoid stale credit or silently marking bookings paid.
