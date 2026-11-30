@@ -32,3 +32,5 @@
 - [x] Add Homeschooling to full and quick ground registration with session slots, pricing, published future dates, and consistent statement/detail rates.
 - [x] Verify Homeschooling ground-registration rules — 59 finance/date/payment tests pass; isolated full, quick, partial-payment and published multi-date save/readback flows pass at 895×495 and mobile with no runtime errors. New helper/test lint and automatic build checks pass; legacy component lint errors remain unchanged.
 - [ ] Verify real staff Homeschooling ground-registration submission — /admin requires the external application's login, and the sandbox cannot supply a staff session; no customer records were changed.
+- [x] Party and Team Building: expected headcount validation, client-chosen venue, staff Event Details, list summary and CSV/PDF columns.
+- [ ] Activate client-chosen venues — run supabase/legacy-sql/20261130_event_custom_location.sql on the hosted database; until then only listed locations submit. Redeploy send-confirmation-email for the venue to show in emails.
