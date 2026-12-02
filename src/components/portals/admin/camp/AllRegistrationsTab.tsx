@@ -150,7 +150,12 @@ export const AllRegistrationsTab: React.FC = () => {
     const request = begin();
     try {
       setLoading(true);
-      const data = await campRegistrationService.searchRegistrations(searchTerm);
+      const data = await campRegistrationService.searchRegistrations(searchTerm, matches => {
+        if (!request.isCurrent()) return;
+        request.update(matches.length);
+        setRegistrations(matches);
+        setLoading(false);
+      });
       if (!request.isCurrent()) return;
       request.complete(data.length);
       setRegistrations(data);
@@ -383,7 +388,7 @@ export const AllRegistrationsTab: React.FC = () => {
           <div className="flex flex-col gap-3">
             <div className="flex gap-2">
               <Input
-                placeholder="Search..."
+                placeholder="Search child, parent, contact or booking..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSearch()}

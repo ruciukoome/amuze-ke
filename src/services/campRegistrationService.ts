@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { CampRegistration, CampChild } from '@/types/campRegistration';
 import { Tables } from '@/integrations/supabase/types';
 import { financialService } from './financialService';
+import { searchRegistrationPages } from '@/utils/registrationSearch';
 
 type DbCampRegistration = Tables<'camp_registrations'>;
 
@@ -597,15 +598,24 @@ export const campRegistrationService = {
     } as Partial<CampRegistration>);
   },
 
-  async searchRegistrations(searchTerm: string) {
-    const { data, error } = await supabase
-      .from('camp_registrations')
-      .select('*')
-      .or(`registration_number.ilike.%${searchTerm}%,parent_name.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%,phone.ilike.%${searchTerm}%`)
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
-    return withResolvedPaymentStatuses(data.map(fromDb));
+  async searchRegistrations(searchTerm: string, onBatch?: (matches: CampRegistration[]) => void) {
+    return searchRegistrationPages(searchTerm, async (from, to) => {
+      const { data, error } = await supabase.from('camp_registrations')
+        .select('id, registration_number, parent_name, email, phone, children')
+        .order('created_at', { ascending: false }).order('id', { ascending: false })
+        .range(from, to);
+      if (error) throw error;
+      return data || [];
+    }, async matches => {
+      const rows: CampRegistration[] = [];
+      for (const ids of chunk(matches.map(row => row.id), 150)) {
+        const { data, error } = await supabase.from('camp_registrations').select('*').in('id', ids)
+          .order('created_at', { ascending: false }).order('id', { ascending: false });
+        if (error) throw error;
+        rows.push(...await withResolvedPaymentStatuses((data || []).map(fromDb)));
+      }
+      return rows;
+    }, onBatch);
   },
 
   /**

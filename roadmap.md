@@ -1,3 +1,5 @@
+- [ ] Verify child-name searches in All with real staff records — requires an available external app staff session.
+- [x] Add child-name search with paginated identity scanning and progressive matches while preserving parent/contact/booking searches.
 - [x] Add record counts and partial/complete/error status to All, Attendance, and Daily Ops.
 - [x] Add QR check-in payment popups to Daily Operations and Attendance, keeping booking payment status separate from verified remaining family prepayment.
 - [x] Verify QR popup rules and desktop/mobile rendering — 7 QR payment tests and 13 family-credit regressions pass; isolated popup fixtures verify all payment/credit/error states and closing at 1280×1800, 880×495 and 390×844 with no runtime errors.

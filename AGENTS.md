@@ -1,5 +1,7 @@
 # Architecture rules
 
+- Registration searches use registrationSearch to scan paginated identity fields and every child's name, hydrating only matches; this avoids row-cap omissions and resolving payments for unrelated bookings without requiring a schema change.
+
 - Ground Homeschooling uses homeschoolingSessions for CMS-aware rates, canonical half/full sessions, and date-keyed slot/rate snapshots; future dates use the published-calendar hook so attendance and statements retain the booked price without changing camp tariffs.
 
 - Camp registration loading uses a shared status component and request-scoped progress hook; completion is reported only after registrations and required attendance data finish, so partial totals are never labelled complete.- Portal tab delegation lives in the staff_tab_access table (staff rule > department rule > role defaults); tabs from another portal use the id "PORTAL:tabId" and RoleBasedPortal renders the owning portal, so delegation reuses existing screens instead of duplicating them.
