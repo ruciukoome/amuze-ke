@@ -34,3 +34,5 @@
 - [ ] Verify real staff Homeschooling ground-registration submission — /admin requires the external application's login, and the sandbox cannot supply a staff session; no customer records were changed.
 - [x] Party and Team Building: expected headcount validation, client-chosen venue, staff Event Details, list summary and CSV/PDF columns.
 - [ ] Activate client-chosen venues — run supabase/legacy-sql/20261130_event_custom_location.sql on the hosted database; until then only listed locations submit. Redeploy send-confirmation-email for the venue to show in emails.
+- [x] Make Pending Collections actions clickable with explicit contact warnings, booking-scoped document review, in-place parent corrections, and verified-prepayment safeguards; 85 finance/correction tests pass. Desktop/mobile isolated flows verify download, invoice review/save/readback, parent correction, covered credit and KES 500 partial payment; automatic build passes. Existing component lint errors remain unchanged.
+- [ ] Verify clickable collection warnings with real staff records — external app staff session unavailable; no customer data or emails were changed.
