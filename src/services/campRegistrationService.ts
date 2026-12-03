@@ -152,6 +152,8 @@ export const campRegistrationService = {
           return 'LF';
         case 'homeschooling':
           return 'HS';
+        case 'weekend-tamasha':
+          return 'WT';
         case 'day-camps':
           return 'DC';
         case 'holiday-camp':

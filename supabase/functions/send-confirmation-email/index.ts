@@ -26,10 +26,31 @@ interface ChildDetails {
   selectedDates?: string[];
   selectedSessions?: Record<string, string>;
   sessionTypes?: Record<string, string>; // Fallback
+  /** Weekend Tamasha: activity names booked per date. */
+  selectedActivities?: Record<string, string[]>;
   price?: number;
   totalPrice?: number; // Fallback
   specialNeeds?: string;
 }
+
+const tamashaEscape = (value: unknown): string =>
+  String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char] as string));
+
+/** Sessions line for a child: Weekend Tamasha lists the booked activities per day. */
+const childSessionsText = (child: ChildDetails): string => {
+  const activities = child.selectedActivities;
+  if (activities && typeof activities === "object" && Object.keys(activities).length > 0) {
+    return Object.entries(activities)
+      .map(([date, names]) => `${tamashaEscape(date)}: ${(Array.isArray(names) ? names : []).map(tamashaEscape).join(" + ")}`)
+      .join(", ");
+  }
+  const sessionsData = child.selectedSessions || child.sessionTypes;
+  return sessionsData && Object.keys(sessionsData).length > 0
+    ? Object.entries(sessionsData)
+        .map(([date, type]) => `${date}: ${type === "full" ? "Full Day" : "Half Day"}`)
+        .join(", ")
+    : "Not specified";
+};
 
 interface ProgramConfirmationRequest {
   email: string;
@@ -168,6 +189,9 @@ const handler = async (req: Request): Promise<Response> => {
         case "little-forest":
           programTitle = "Little Forest Explorers";
           break;
+        case "weekend-tamasha":
+          programTitle = "Weekend Tamasha";
+          break;
         default:
           programTitle = "Amuse Kenya Program";
       }
@@ -180,12 +204,7 @@ const handler = async (req: Request): Promise<Response> => {
         .map((child, index) => {
           const selectedDates = child.selectedDates?.join(", ") || "Not specified";
           // Handle both naming conventions: selectedSessions (from form) or sessionTypes (legacy)
-          const sessionsData = child.selectedSessions || child.sessionTypes;
-          const sessions = sessionsData
-            ? Object.entries(sessionsData)
-                .map(([date, type]) => `${date}: ${type === "full" ? "Full Day" : "Half Day"}`)
-                .join(", ")
-            : "Not specified";
+          const sessions = childSessionsText(child);
           // Handle both naming conventions: price (from form) or totalPrice (legacy)
           const childPrice = child.price || child.totalPrice;
 
@@ -333,6 +352,23 @@ const handler = async (req: Request): Promise<Response> => {
               <li><strong>Time:</strong> ${timing}</li>
               <li><strong>Activities:</strong> ${activities.join(", ")}</li>
               <li><strong>What to Bring:</strong> ${whatToBring.join(", ")}</li>
+            </ul>
+          </div>
+        `;
+        break;
+      }
+      case "weekend-tamasha": {
+        const venue = (registrationDetails?.location || "").toLowerCase().includes("ngong")
+          ? "Ngong Road Forest Sanctuary (Block A)"
+          : "Sigiria (Karura Forest Gate F)";
+        programDetails = `
+          <div style="margin: 20px 0;">
+            <h3 style="color: #2d5016;">Weekend Tamasha Information</h3>
+            <ul style="padding-left: 20px;">
+              <li><strong>Location:</strong> ${venue}</li>
+              <li><strong>Time:</strong> Open 9:00 AM - 5:00 PM on Saturdays and Sundays. The Tamasha runs for up to 3 hours from check-in.</li>
+              <li><strong>What to Bring:</strong> Comfortable clothes, closed shoes, water bottle, sunscreen</li>
+              <li><strong>Check-in:</strong> Show your QR code at the desk when you arrive.</li>
             </ul>
           </div>
         `;
@@ -490,7 +526,7 @@ const handler = async (req: Request): Promise<Response> => {
                 <strong>📧 Email:</strong> info@amusekenya.co.ke<br>
                 <strong>📞 Phone:</strong> +254 114 705 763<br>
                 <strong>🌐 Website:</strong> <a href="https://amusekenya.co.ke" style="color: #2d5016;">amusekenya.co.ke</a><br>
-                <strong>📍 Location:</strong> ${["day-camps", "holiday-camp", "little-forest"].includes(programType) && registrationDetails?.location && registrationDetails.location.toLowerCase().includes("ngong") ? registrationDetails.location + ", Nairobi" : ["parties", "team-building"].includes(programType) ? eventVenueText(registrationDetails) : "Sigiria Karura Forest Gate F entrance (Sigiria coffee house), Nairobi"}
+                <strong>📍 Location:</strong> ${["day-camps", "holiday-camp", "little-forest", "weekend-tamasha"].includes(programType) && registrationDetails?.location && registrationDetails.location.toLowerCase().includes("ngong") ? registrationDetails.location + ", Nairobi" : ["parties", "team-building"].includes(programType) ? eventVenueText(registrationDetails) : "Sigiria Karura Forest Gate F entrance (Sigiria coffee house), Nairobi"}
               </p>
             </div>
           </div>
@@ -705,12 +741,7 @@ const handler = async (req: Request): Promise<Response> => {
             ${registrationDetails.children
               .map((child, index) => {
                 const selectedDates = child.selectedDates?.join(", ") || "Not specified";
-                const sessionsData = child.selectedSessions || child.sessionTypes;
-                const sessions = sessionsData
-                  ? Object.entries(sessionsData)
-                      .map(([date, type]) => `${date}: ${type === "full" ? "Full Day" : "Half Day"}`)
-                      .join(", ")
-                  : "Not specified";
+                const sessions = childSessionsText(child);
                 const childPrice = child.price || child.totalPrice;
 
                 return `
