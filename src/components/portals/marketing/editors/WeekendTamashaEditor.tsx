@@ -240,7 +240,7 @@ export const WeekendTamashaEditor: React.FC<WeekendTamashaEditorProps> = ({ isOp
                     <Input id="wt-subtitle" value={config.subtitle} onChange={(event) => set({ subtitle: event.target.value })} />
                   </div>
                   <div>
-                    <Label htmlFor="wt-quick-answer">Quick answer (shown directly under the title)</Label>
+                    <Label htmlFor="wt-quick-answer">Quick answer (used for search engines, not shown on the page)</Label>
                     <Textarea id="wt-quick-answer" rows={4} value={config.quickAnswer} onChange={(event) => set({ quickAnswer: event.target.value })} />
                   </div>
                   <div>

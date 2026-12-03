@@ -413,11 +413,8 @@ const WeekendTamashaProgram: React.FC<WeekendTamashaProgramProps> = ({ config, i
                   <p className="text-lg text-muted-foreground">{config.subtitle}</p>
                 </div>
               </div>
-              <p className="text-lg text-foreground leading-relaxed" data-testid="tamasha-quick-answer">
-                <strong>Quick answer:</strong> {fillTamashaText(config.quickAnswer, options)}
-              </p>
               {config.description && (
-                <p className="text-lg text-muted-foreground leading-relaxed mt-4">{fillTamashaText(config.description, options)}</p>
+                <p className="text-lg text-muted-foreground leading-relaxed">{fillTamashaText(config.description, options)}</p>
               )}
             </div>
 
