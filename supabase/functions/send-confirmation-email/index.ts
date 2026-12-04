@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { Resend } from "npm:resend@2.0.0";
 import QRCode from "npm:qrcode@1.5.3";
+import { buildPackingEmail, isPackingCampType, kenyaTodayKey, normalizePackingConfig } from "./packingList.ts";
 
 // Party and Team Building bookings may name the client's own venue; it is client-typed text, so escape it.
 const escapeHtml = (value: unknown) =>
@@ -596,6 +597,64 @@ const handler = async (req: Request): Promise<Response> => {
       console.error("⚠️ Error tracking email delivery:", trackingError);
     }
 
+    // ===== Second, standalone email: "What to Pack & Prepare" (seasonal camps only) =====
+    // The wording comes from the camp's saved form settings, never from the request body,
+    // and a failure here must never fail the confirmation that was already sent.
+    let packingEmailSent = false;
+    try {
+      const packingCampType = [registrationDetails?.campType, programType].find(isPackingCampType);
+      if (packingCampType) {
+        const { data: campForm } = await supabase
+          .from("content_items")
+          .select("metadata")
+          .eq("content_type", "camp_form")
+          .eq("slug", `${packingCampType}-form`)
+          .eq("status", "published")
+          .maybeSingle();
+        const packingConfig = normalizePackingConfig(
+          (campForm as any)?.metadata?.formConfig?.emailContent?.packing,
+          packingCampType,
+        );
+        const packingEmail = buildPackingEmail({
+          config: packingConfig,
+          parentName: registrationDetails?.parentName,
+          campTitle: programTitle,
+          location: registrationDetails?.location,
+          children: registrationDetails?.children,
+          today: kenyaTodayKey(),
+        });
+        if (packingEmail) {
+          const packingResponse = await resend.emails.send({
+            from: senderEmail,
+            to: [email],
+            subject: packingEmail.subject,
+            html: packingEmail.html,
+          });
+          if (packingResponse.error) {
+            console.error("⚠️ Packing email rejected:", JSON.stringify(packingResponse.error));
+          } else {
+            packingEmailSent = true;
+            const packingMessageId = packingResponse.data?.id || `resend-packing-${Date.now()}`;
+            const { error: packingTrackError } = await supabase.from("email_deliveries").insert({
+              email,
+              message_id: packingMessageId,
+              recipient_type: "registration",
+              email_type: "transactional",
+              subject: packingEmail.subject,
+              status: "sent",
+              postmark_data: { provider: "resend", message_id: packingMessageId, notification_type: "packing_list" },
+              sent_at: new Date().toISOString(),
+            });
+            if (packingTrackError) console.error("⚠️ Error tracking packing email:", packingTrackError);
+          }
+        } else {
+          console.log("ℹ️ Packing email skipped (switched off, or no booked day still to come)");
+        }
+      }
+    } catch (packingError) {
+      console.error("⚠️ Failed to send packing email:", packingError);
+    }
+
     // Resolve admin notification recipient & toggle from system_settings (with fallback)
     let adminEmail = "amusekenya@gmail.com";
     let notifyOnRegistration = true;
@@ -621,7 +680,7 @@ const handler = async (req: Request): Promise<Response> => {
     if (!notifyOnRegistration) {
       console.log("🔕 Admin registration notifications disabled in system_settings; skipping admin email.");
       return new Response(
-        JSON.stringify({ success: true, data: emailResponse }),
+        JSON.stringify({ success: true, data: emailResponse, packingEmailSent }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
@@ -830,6 +889,7 @@ const handler = async (req: Request): Promise<Response> => {
       JSON.stringify({
         success: true,
         data: emailResponse,
+        packingEmailSent,
       }),
       {
         status: 200,
