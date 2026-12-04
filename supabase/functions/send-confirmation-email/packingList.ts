@@ -166,8 +166,11 @@ const cleanWeekdays = (value: unknown, fallback: string[]): string[] => {
 export const normalizePackingConfig = (saved: unknown, campType?: string): PackingConfig => {
   const defaults = defaultPackingConfig(campType);
   if (!saved || typeof saved !== "object") return defaults;
-  const s = saved as Record<string, any>;
-  const savedBands: any[] = Array.isArray(s.ageBands) ? s.ageBands : [];
+  type Loose = Record<string, unknown>;
+  const s = saved as Loose;
+  const savedBands: Loose[] = Array.isArray(s.ageBands) ? s.ageBands : [];
+  const bikeDays = (s.bikeDays || {}) as Loose;
+  const horseDays = (s.horseDays || {}) as Loose;
   return {
     enabled: typeof s.enabled === "boolean" ? s.enabled : defaults.enabled,
     subject: cleanText(s.subject, "") || defaults.subject,
@@ -188,17 +191,17 @@ export const normalizePackingConfig = (saved: unknown, campType?: string): Packi
       };
     }),
     bikeDays: {
-      karura: cleanWeekdays(s.bikeDays?.karura, defaults.bikeDays.karura),
-      ngong: cleanWeekdays(s.bikeDays?.ngong, defaults.bikeDays.ngong),
+      karura: cleanWeekdays(bikeDays.karura, defaults.bikeDays.karura),
+      ngong: cleanWeekdays(bikeDays.ngong, defaults.bikeDays.ngong),
     },
     horseDays: {
-      karura: cleanWeekdays(s.horseDays?.karura, defaults.horseDays.karura),
-      ngong: cleanWeekdays(s.horseDays?.ngong, defaults.horseDays.ngong),
+      karura: cleanWeekdays(horseDays.karura, defaults.horseDays.karura),
+      ngong: cleanWeekdays(horseDays.ngong, defaults.horseDays.ngong),
     },
     horseDayItems: cleanList(s.horseDayItems, defaults.horseDayItems),
     specialDates: Array.isArray(s.specialDates)
       ? s.specialDates
-          .map((entry: any) => ({ date: String(entry?.date ?? "").trim(), item: String(entry?.item ?? "").trim() }))
+          .map((entry: Loose | null) => ({ date: String(entry?.date ?? "").trim(), item: String(entry?.item ?? "").trim() }))
           .filter((entry: { date: string; item: string }) => parseDateKey(entry.date) && entry.item)
       : defaults.specialDates,
     houseRules: cleanList(s.houseRules, defaults.houseRules),
