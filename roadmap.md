@@ -43,3 +43,6 @@
 - [ ] Weekend Tamasha content still needed from the user: this weekend's theme, the list of themes for the year, and the rope course, archery and Tigoni painting photos.
 - [ ] Activate Weekend Tamasha bookings on the live database — the user must run supabase/migrations/20261203_add_weekend_tamasha_camp_type.sql and redeploy send-confirmation-email and rate-limit-check.
 - [ ] Verify a live Weekend Tamasha booking, payment, QR check-in and the staff editor — needs the SQL above and a staff session.
+- [x] Add existing Media Library image selection to Hero Slide and Program editors, retaining device uploads and unchanged carousel rendering.
+- [x] Verify both editors with isolated fixtures at desktop, 867×495 and phone sizes: image filtering, search, selection, cancel, save/readback and reusable device uploads pass; seven button-rule tests and live public landing-page navigation checks pass.
+- [ ] Verify Media Library selection with real saved staff content — external app staff session unavailable; no customer records or live files were changed.
