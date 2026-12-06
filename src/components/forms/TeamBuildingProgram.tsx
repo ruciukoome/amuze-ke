@@ -128,14 +128,15 @@ interface BookingResult {
 const SITE = "https://amusekenya.co.ke";
 const PAGE_URL = `${SITE}/group-activities/team-building`;
 
-const functionErrorMessage = async (error: any): Promise<string> => {
+const functionErrorMessage = async (error: unknown): Promise<string> => {
+  const failure = error as { message?: string; context?: { json?: () => Promise<{ error?: unknown }> } } | null;
   try {
-    const body = await error?.context?.json?.();
+    const body = await failure?.context?.json?.();
     if (body?.error) return String(body.error);
   } catch {
     // The response had no readable body; fall through to the generic message.
   }
-  return error?.message || "Verification failed";
+  return failure?.message || "Verification failed";
 };
 
 const TeamBuildingProgram = () => {
@@ -306,8 +307,8 @@ const TeamBuildingProgram = () => {
           quoteNumber,
           qrCode,
         });
-      } catch (error: any) {
-        if (error?.code === TB_DATE_LOCKED) return dateTaken();
+      } catch (error) {
+        if ((error as { code?: string } | null)?.code === TB_DATE_LOCKED) return dateTaken();
         throw error;
       }
 
@@ -408,13 +409,13 @@ const TeamBuildingProgram = () => {
               const qrCodeDataUrl = await qrCodeService.generateQRCode(qrCode).catch(() => undefined);
               toast.success(cmsConfig?.formConfig?.messages?.paidMessage || "Payment received. Thank you!");
               finish({ kind: "paid", quoteNumber, row, qrCodeDataUrl });
-            } catch (e: any) {
+            } catch (e) {
               console.error("Team building payment verification failed:", e);
               finish({
                 kind: "payment-issue",
                 quoteNumber,
                 row,
-                message: `${e?.message || "We could not confirm your payment yet."} Payment reference: ${ref}`,
+                message: `${(e instanceof Error && e.message) || "We could not confirm your payment yet."} Payment reference: ${ref}`,
               });
             }
           },
@@ -426,9 +427,8 @@ const TeamBuildingProgram = () => {
         console.error("Paystack init error:", e);
         await unpaid("Online payment could not be started. Your booking request is saved and we have sent your quotation by email.");
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error("Registration error:", error);
-      console.error("Error details:", error?.message, error?.details, error?.hint);
       toast.error(cmsConfig?.formConfig?.messages?.errorMessage || "Failed to submit registration. Please try again.");
     }
   };
@@ -820,7 +820,7 @@ const TeamBuildingProgram = () => {
 
               <div>
                 <Label className="text-base font-medium">Age range (optional)</Label>
-                <Select value={watch("ageRange") ?? ""} onValueChange={(value) => setValue("ageRange", value as any)}>
+                <Select value={watch("ageRange") ?? ""} onValueChange={(value) => setValue("ageRange", value as TeamBuildingFormData["ageRange"])}>
                   <SelectTrigger className="mt-2" aria-label="Age range">
                     <SelectValue placeholder="Select age range" />
                   </SelectTrigger>
@@ -878,7 +878,7 @@ const TeamBuildingProgram = () => {
                 <Label className="text-base font-medium">Format *</Label>
                 <Select
                   value={selectedFormat ?? ""}
-                  onValueChange={(value) => setValue("format", value as any, { shouldValidate: true })}
+                  onValueChange={(value) => setValue("format", value as TeamBuildingFormData["format"], { shouldValidate: true })}
                 >
                   <SelectTrigger className="mt-2" aria-label="Format">
                     <SelectValue placeholder="Select format" />
@@ -909,7 +909,7 @@ const TeamBuildingProgram = () => {
                 <Label className="text-base font-medium">Programme *</Label>
                 <Select
                   value={selectedProgramme ?? ""}
-                  onValueChange={(value) => setValue("programme", value as any, { shouldValidate: true })}
+                  onValueChange={(value) => setValue("programme", value as TeamBuildingFormData["programme"], { shouldValidate: true })}
                 >
                   <SelectTrigger className="mt-2" aria-label="Programme">
                     <SelectValue placeholder="Select a programme" />
@@ -997,7 +997,7 @@ const TeamBuildingProgram = () => {
                     <Label htmlFor="catering">Meals and catering</Label>
                   </div>
                 </div>
-                {fieldError((errors.extras as any)?.message || liveRules.extras)}
+                {fieldError(errors.extras?.message || liveRules.extras)}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -46,8 +46,8 @@ export const TeamBuildingDateManager: React.FC<Props> = ({ pricing }) => {
       setEventDate("");
       setNote("");
       refresh();
-    } catch (e: any) {
-      toast.error(e?.message || "Could not lock the date");
+    } catch (e) {
+      toast.error((e instanceof Error ? e.message : "") || "Could not lock the date");
     } finally {
       setBusy(false);
     }
@@ -64,8 +64,8 @@ export const TeamBuildingDateManager: React.FC<Props> = ({ pricing }) => {
       await teamBuildingLockService.release(lock, reason);
       toast.success("Date released");
       refresh();
-    } catch (e: any) {
-      toast.error(e?.message || "Could not release the date");
+    } catch (e) {
+      toast.error((e instanceof Error ? e.message : "") || "Could not release the date");
     } finally {
       setBusy(false);
     }

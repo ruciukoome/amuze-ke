@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { parseLocalDate } from '@/utils/dateUtils';
 
@@ -13,7 +14,9 @@ export interface TeamBuildingLock {
   released_at: string | null;
 }
 
-const table = () => (supabase as any).from('team_building_locked_dates');
+// The locked-dates table is newer than the generated database types.
+const db = supabase as unknown as SupabaseClient;
+const table = () => db.from('team_building_locked_dates');
 
 export const DATE_ALREADY_LOCKED = 'This venue is already locked on that date.';
 
@@ -25,7 +28,7 @@ export const teamBuildingLockService = {
    */
   async getUnavailableDates(venue: string): Promise<Date[]> {
     if (!venue) return [];
-    const { data, error } = await (supabase as any).rpc('team_building_unavailable_dates', { p_venue: venue });
+    const { data, error } = await db.rpc('team_building_unavailable_dates', { p_venue: venue });
     if (error) {
       console.error('Could not load unavailable dates:', error);
       return [];

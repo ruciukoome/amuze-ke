@@ -39,8 +39,9 @@ export const TeamBuildingBookingPanel: React.FC<Props> = ({ registration, onChan
       queryClient.invalidateQueries({ queryKey: lockKey });
       queryClient.invalidateQueries({ queryKey: ['team-building-locks'] });
       if (reload) onChanged();
-    } catch (e: any) {
-      toast.error(e?.message === DATE_ALREADY_LOCKED ? 'Another booking already holds this date at this venue.' : e?.message || 'Action failed');
+    } catch (e) {
+      const message = e instanceof Error ? e.message : '';
+      toast.error(message === DATE_ALREADY_LOCKED ? 'Another booking already holds this date at this venue.' : message || 'Action failed');
     } finally {
       setBusy(false);
     }
@@ -72,8 +73,8 @@ export const TeamBuildingBookingPanel: React.FC<Props> = ({ registration, onChan
   const downloadQuotation = () => {
     try {
       invoiceService.downloadPDF(quotationService.buildTeamBuildingInvoiceShape(registration), 'quotation');
-    } catch (e: any) {
-      toast.error(e?.message || 'Could not create the quotation');
+    } catch (e) {
+      toast.error((e instanceof Error ? e.message : '') || 'Could not create the quotation');
     }
   };
 

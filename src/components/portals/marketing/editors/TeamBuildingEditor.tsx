@@ -32,7 +32,7 @@ interface RowField {
 }
 
 /** A list of rows with the same few text boxes, used for every repeating section of the page. */
-const RowsEditor = ({
+const RowsEditor = <T extends object>({
   title,
   rows,
   fields,
@@ -40,16 +40,16 @@ const RowsEditor = ({
   fixed = false,
 }: {
   title: string;
-  rows: Array<Record<string, any>>;
+  rows: T[];
   fields: RowField[];
-  onChange: (rows: Array<Record<string, any>>) => void;
+  onChange: (rows: T[]) => void;
   fixed?: boolean;
 }) => (
   <div className="space-y-3">
     <div className="flex justify-between items-center">
       <h3 className="text-lg font-semibold">{title}</h3>
       {!fixed && (
-        <Button size="sm" variant="outline" onClick={() => onChange([...rows, Object.fromEntries(fields.map((f) => [f.key, ""]))])}>
+        <Button size="sm" variant="outline" onClick={() => onChange([...rows, Object.fromEntries(fields.map((f) => [f.key, ""])) as T])}>
           <Plus className="h-4 w-4 mr-1" /> Add
         </Button>
       )}
@@ -63,12 +63,12 @@ const RowsEditor = ({
               {field.long ? (
                 <Textarea
                   rows={2}
-                  value={row[field.key] ?? ""}
+                  value={(row as Record<string, string | undefined>)[field.key] ?? ""}
                   onChange={(e) => onChange(rows.map((r, i) => (i === index ? { ...r, [field.key]: e.target.value } : r)))}
                 />
               ) : (
                 <Input
-                  value={row[field.key] ?? ""}
+                  value={(row as Record<string, string | undefined>)[field.key] ?? ""}
                   onChange={(e) => onChange(rows.map((r, i) => (i === index ? { ...r, [field.key]: e.target.value } : r)))}
                 />
               )}
@@ -209,7 +209,7 @@ export const TeamBuildingEditor: React.FC<TeamBuildingEditorProps> = ({ isOpen, 
                 title="Quick facts"
                 rows={content.quickFacts}
                 fields={[{ key: "question", label: "Question" }, { key: "answer", label: "Answer", long: true }]}
-                onChange={(rows) => setContent("quickFacts", rows as TeamBuildingContent["quickFacts"])}
+                onChange={(rows) => setContent("quickFacts", rows)}
               />
             </TabsContent>
 
@@ -226,7 +226,7 @@ export const TeamBuildingEditor: React.FC<TeamBuildingEditorProps> = ({ isOpen, 
                   { key: "bestFor", label: "Best for" },
                   { key: "whatHappens", label: "What happens", long: true },
                 ]}
-                onChange={(rows) => setContent("programmes", rows as TeamBuildingContent["programmes"])}
+                onChange={(rows) => setContent("programmes", rows)}
               />
             </TabsContent>
 
@@ -287,14 +287,14 @@ export const TeamBuildingEditor: React.FC<TeamBuildingEditorProps> = ({ isOpen, 
                   { key: "duration", label: "Duration" },
                   { key: "from", label: "From (only for rows without a rate above)" },
                 ]}
-                onChange={(rows) => setContent("venueRows", rows as TeamBuildingContent["venueRows"])}
+                onChange={(rows) => setContent("venueRows", rows)}
               />
               <TextField label="Note under the rates table" value={content.ratesNote} onChange={(v) => setContent("ratesNote", v)} rows={2} />
               <RowsEditor
                 title="Extras table"
                 rows={content.extras}
                 fields={[{ key: "extra", label: "Extra", long: true }, { key: "from", label: "From" }]}
-                onChange={(rows) => setContent("extras", rows as TeamBuildingContent["extras"])}
+                onChange={(rows) => setContent("extras", rows)}
               />
               <TextField label="Note under the extras table" value={content.extrasNote} onChange={(v) => setContent("extrasNote", v)} rows={2} />
             </TabsContent>
@@ -304,7 +304,7 @@ export const TeamBuildingEditor: React.FC<TeamBuildingEditorProps> = ({ isOpen, 
                 title="How every programme works"
                 rows={content.howItWorksSteps}
                 fields={[{ key: "title", label: "Step" }, { key: "text", label: "Description", long: true }]}
-                onChange={(rows) => setContent("howItWorksSteps", rows as TeamBuildingContent["howItWorksSteps"])}
+                onChange={(rows) => setContent("howItWorksSteps", rows)}
               />
               <TextField label="After the programme" value={content.howItWorksAfter} onChange={(v) => setContent("howItWorksAfter", v)} rows={2} />
               <LinesEditor label="What's included" value={content.included} onChange={(v) => setContent("included", v)} />
@@ -314,19 +314,19 @@ export const TeamBuildingEditor: React.FC<TeamBuildingEditorProps> = ({ isOpen, 
                 title="Accessibility, weather and alcohol"
                 rows={content.safetyNotes}
                 fields={[{ key: "title", label: "Title" }, { key: "text", label: "Text", long: true }]}
-                onChange={(rows) => setContent("safetyNotes", rows as TeamBuildingContent["safetyNotes"])}
+                onChange={(rows) => setContent("safetyNotes", rows)}
               />
               <RowsEditor
                 title="Why Choose Us"
                 rows={content.whyChooseUs}
                 fields={[{ key: "title", label: "Title" }, { key: "text", label: "Text", long: true }]}
-                onChange={(rows) => setContent("whyChooseUs", rows as TeamBuildingContent["whyChooseUs"])}
+                onChange={(rows) => setContent("whyChooseUs", rows)}
               />
               <RowsEditor
                 title="Who We Work With"
                 rows={content.audiences}
                 fields={[{ key: "title", label: "Title" }, { key: "text", label: "Text", long: true }]}
-                onChange={(rows) => setContent("audiences", rows as TeamBuildingContent["audiences"])}
+                onChange={(rows) => setContent("audiences", rows)}
               />
               <TextField label="How to book" value={content.howToBook} onChange={(v) => setContent("howToBook", v)} rows={4} />
               <TextField label="Closing line" value={content.cta} onChange={(v) => setContent("cta", v)} />
@@ -337,7 +337,7 @@ export const TeamBuildingEditor: React.FC<TeamBuildingEditorProps> = ({ isOpen, 
                 title="Questions clients ask"
                 rows={content.faqs}
                 fields={[{ key: "question", label: "Question", long: true }, { key: "answer", label: "Answer", long: true }]}
-                onChange={(rows) => setContent("faqs", rows as TeamBuildingContent["faqs"])}
+                onChange={(rows) => setContent("faqs", rows)}
               />
             </TabsContent>
 

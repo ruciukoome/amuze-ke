@@ -46,9 +46,9 @@
 - [x] Add existing Media Library image selection to Hero Slide and Program editors, retaining device uploads and unchanged carousel rendering.
 - [x] Verify both editors with isolated fixtures at desktop, 867×495 and phone sizes: image filtering, search, selection, cancel, save/readback and reusable device uploads pass; seven button-rule tests and live public landing-page navigation checks pass.
 - [ ] Verify Media Library selection with real saved staff content — external app staff session unavailable; no customer records or live files were changed.
-- [ ] Team Building update: new page content (from Team Building.docx) with SEO/JSON-LD, editable in the CMS.
-- [ ] Team Building form: new fields, venue/format/programme rules, live price estimate from CMS rates.
-- [ ] Team Building submit paths: "Pay in full" (server-verified payment, lock, invoice, QR, email) and "Book only" (enquiry, quotation, staff notice).
-- [ ] Team Building date locking: locked-dates table, picker blocking, server re-check, staff lock/release manager.
-- [ ] Team Building database columns, staff views/exports, Accounts enquiries and quotations.
-- [ ] Team Building checks: lint, tests, check:sitemap.
+- [x] Team Building page: new content from Team Building.docx, SEO and JSON-LD (Service, area served, prices, FAQ), all editable in the Team Building editor.
+- [x] Team Building form: new fields, venue/format/programme rules, live estimate from editor rates, "Pay in full" and "Book" paths, locked dates in the picker.
+- [x] Team Building staff side: locked-dates manager in the editor, booking details/mark paid/lock/release in Program Registrations, new export columns, enquiries under Accounts → Invoices → Quotations.
+- [x] Team Building checks: 20 rule tests, check:sitemap, lint on the new files and browser flows with stubbed saves/payments pass (repository-wide lint still has older failures).
+- [ ] Activate Team Building bookings: run supabase/legacy-sql/20261207_team_building_bookings.sql on the hosted database, then deploy team-building-payment (new) and redeploy paystack-webhook and send-confirmation-email. Until then the form saves enquiries in the old shape, Pay in full falls back to Book, and dates are not locked.
+- [ ] Verify a real Team Building payment, lock, invoice, QR email and staff lock/release — needs the steps above and a staff session.
