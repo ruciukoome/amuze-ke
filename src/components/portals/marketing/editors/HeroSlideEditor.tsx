@@ -9,6 +9,23 @@ import { cmsService } from '@/services/cmsService';
 import { supabase } from '@/integrations/supabase/client';
 import { Upload } from 'lucide-react';
 import { auditLogService } from '@/services/auditLogService';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { HOME_INTERNAL_LINKS, EXTERNAL_LINK_VALUE } from '@/lib/homeLinkOptions';
+import {
+  DEFAULT_CONTACT_BUTTON_TEXT,
+  getSlideContactUrl,
+  getSlideDestination,
+  isSafeLink,
+} from '@/lib/homeActivities';
+
+const ACTIVITY_PAGE_VALUE = '__activity__';
+
+/** Which dropdown entry matches a slide's saved (or inferred) destination. */
+const getDestinationChoice = (destination: string): string => {
+  if (HOME_INTERNAL_LINKS.some((option) => option.value === destination)) return destination;
+  if (destination.startsWith('/activity/')) return ACTIVITY_PAGE_VALUE;
+  return EXTERNAL_LINK_VALUE;
+};
 
 interface HeroSlide {
   id?: string;
@@ -21,6 +38,8 @@ interface HeroSlide {
   order: number;
   secondaryButtonText: string;
   detailPageSlug: string;
+  destinationChoice: string;
+  customLink: string;
 }
 
 interface HeroSlideEditorProps {
@@ -31,6 +50,13 @@ interface HeroSlideEditorProps {
 }
 
 export const HeroSlideEditor: React.FC<HeroSlideEditorProps> = ({ isOpen, onClose, slide, onSave }) => {
+  const savedLink = isSafeLink(slide?.metadata?.link) ? String(slide.metadata.link).trim() : '';
+  const initialDestination = getSlideDestination({
+    title: slide?.title,
+    link: savedLink,
+    detailPageSlug: slide?.metadata?.detailPageSlug,
+  });
+  const initialChoice = getDestinationChoice(initialDestination);
   const [formData, setFormData] = useState<HeroSlide>({
     title: slide?.title || '',
     subtitle: slide?.metadata?.subtitle || '',
@@ -39,8 +65,11 @@ export const HeroSlideEditor: React.FC<HeroSlideEditorProps> = ({ isOpen, onClos
     buttonText: slide?.metadata?.buttonText || 'Book Now',
     imageUrl: slide?.metadata?.imageUrl || '',
     order: slide?.metadata?.order || 1,
-    secondaryButtonText: slide?.metadata?.secondaryButtonText || 'View All Programs',
-    detailPageSlug: slide?.metadata?.detailPageSlug || ''
+    // Slides saved before destinations existed had wording for a "view programme" button.
+    secondaryButtonText: (savedLink && slide?.metadata?.secondaryButtonText) || DEFAULT_CONTACT_BUTTON_TEXT,
+    detailPageSlug: slide?.metadata?.detailPageSlug || '',
+    destinationChoice: initialChoice,
+    customLink: initialChoice === EXTERNAL_LINK_VALUE ? initialDestination : ''
   });
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -118,9 +147,38 @@ export const HeroSlideEditor: React.FC<HeroSlideEditorProps> = ({ isOpen, onClos
     }
   };
 
+  const destination =
+    formData.destinationChoice === ACTIVITY_PAGE_VALUE
+      ? (formData.detailPageSlug.trim() ? `/activity/${formData.detailPageSlug.trim()}` : '')
+      : formData.destinationChoice === EXTERNAL_LINK_VALUE
+        ? formData.customLink.trim()
+        : formData.destinationChoice;
+  const destinationIsValid = isSafeLink(destination);
+  const contactUrl = getSlideContactUrl({ title: formData.title, link: destination });
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!destinationIsValid) {
+      toast({
+        title: 'Choose where the main button leads',
+        description: 'Pick a page, or enter a link starting with / or https://',
+        variant: 'destructive'
+      });
+      return;
+    }
     setIsSaving(true);
+    const metadata = {
+      // Spread first so fields this editor does not manage are kept.
+      ...(slide?.metadata || {}),
+      subtitle: formData.subtitle,
+      badge: formData.badge,
+      buttonText: formData.buttonText,
+      imageUrl: formData.imageUrl,
+      order: formData.order,
+      secondaryButtonText: formData.secondaryButtonText.trim() || DEFAULT_CONTACT_BUTTON_TEXT,
+      detailPageSlug: formData.detailPageSlug,
+      link: destination
+    };
 
     try {
       if (slide?.id) {
@@ -128,15 +186,7 @@ export const HeroSlideEditor: React.FC<HeroSlideEditorProps> = ({ isOpen, onClos
           title: formData.title,
           slug: formData.title.toLowerCase().replace(/\s+/g, '-'),
           content: formData.description,
-          metadata: {
-            subtitle: formData.subtitle,
-            badge: formData.badge,
-            buttonText: formData.buttonText,
-            imageUrl: formData.imageUrl,
-            order: formData.order,
-            secondaryButtonText: formData.secondaryButtonText,
-            detailPageSlug: formData.detailPageSlug
-          }
+          metadata
         });
         
         await auditLogService.logContentUpdated('hero_slide', slide.id, formData.title);
@@ -148,15 +198,7 @@ export const HeroSlideEditor: React.FC<HeroSlideEditorProps> = ({ isOpen, onClos
           content: formData.description,
           content_type: 'hero_slide',
           status: 'draft',
-          metadata: {
-            subtitle: formData.subtitle,
-            badge: formData.badge,
-            buttonText: formData.buttonText,
-            imageUrl: formData.imageUrl,
-            order: formData.order,
-            secondaryButtonText: formData.secondaryButtonText,
-            detailPageSlug: formData.detailPageSlug
-          }
+          metadata
         });
         
         await auditLogService.logContentCreated('hero_slide', result?.id || 'new', formData.title);
@@ -229,7 +271,6 @@ export const HeroSlideEditor: React.FC<HeroSlideEditorProps> = ({ isOpen, onClos
               value={formData.imageUrl}
               onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
               placeholder="https://..."
-              required
             />
             <input
               ref={fileInputRef}
@@ -250,6 +291,7 @@ export const HeroSlideEditor: React.FC<HeroSlideEditorProps> = ({ isOpen, onClos
             </Button>
             <p className="text-xs text-muted-foreground mt-1">
               Upload JPG, PNG, GIF, or WebP (max 5MB). HEIC not supported.
+              Leave blank to use the built-in picture.
             </p>
           </div>
           
@@ -257,10 +299,10 @@ export const HeroSlideEditor: React.FC<HeroSlideEditorProps> = ({ isOpen, onClos
           <div className="space-y-4 p-4 border rounded-lg bg-muted/50">
             <h3 className="font-semibold">Button Configuration</h3>
             <p className="text-sm text-muted-foreground">
-              Primary button (colored) → Always goes to Contact Us page<br />
-              Secondary button (outlined) → Goes to activity detail page or programs
+              Primary button (colored) → opens the page or form you choose below<br />
+              Secondary button (outlined) → always opens the Contact page
             </p>
-            
+
             <div>
               <Label htmlFor="buttonText">Primary Button Text</Label>
               <Input
@@ -270,10 +312,56 @@ export const HeroSlideEditor: React.FC<HeroSlideEditorProps> = ({ isOpen, onClos
                 placeholder="Book Now"
                 required
               />
-              <p className="text-xs text-muted-foreground mt-1">
-                This button always navigates to /contact
-              </p>
             </div>
+
+            <div>
+              <Label htmlFor="destination">Primary Button Leads To</Label>
+              <Select
+                value={formData.destinationChoice}
+                onValueChange={(value) => setFormData({ ...formData, destinationChoice: value })}
+              >
+                <SelectTrigger id="destination"><SelectValue placeholder="Choose a page" /></SelectTrigger>
+                <SelectContent className="max-h-[300px]">
+                  {HOME_INTERNAL_LINKS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.group ? `${option.group} · ${option.label}` : option.label}
+                    </SelectItem>
+                  ))}
+                  <SelectItem value={ACTIVITY_PAGE_VALUE}>Activity detail page…</SelectItem>
+                  <SelectItem value={EXTERNAL_LINK_VALUE}>Custom link…</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {formData.destinationChoice === ACTIVITY_PAGE_VALUE && (
+              <div>
+                <Label htmlFor="detailPageSlug">Activity Detail Page Slug</Label>
+                <Input
+                  id="detailPageSlug"
+                  value={formData.detailPageSlug}
+                  onChange={(e) => setFormData({ ...formData, detailPageSlug: e.target.value })}
+                  placeholder="mountain-biking"
+                />
+              </div>
+            )}
+
+            {formData.destinationChoice === EXTERNAL_LINK_VALUE && (
+              <div>
+                <Label htmlFor="customLink">Custom Link</Label>
+                <Input
+                  id="customLink"
+                  value={formData.customLink}
+                  onChange={(e) => setFormData({ ...formData, customLink: e.target.value })}
+                  placeholder="https://example.com or /page"
+                />
+              </div>
+            )}
+
+            <p className="text-xs text-muted-foreground">
+              {destinationIsValid
+                ? `Primary button will open: ${destination}`
+                : 'Enter a link starting with / or https://'}
+            </p>
 
             <div>
               <Label htmlFor="secondaryButtonText">Secondary Button Text</Label>
@@ -281,22 +369,10 @@ export const HeroSlideEditor: React.FC<HeroSlideEditorProps> = ({ isOpen, onClos
                 id="secondaryButtonText"
                 value={formData.secondaryButtonText}
                 onChange={(e) => setFormData({ ...formData, secondaryButtonText: e.target.value })}
-                placeholder="View All Programs"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="detailPageSlug">Activity Detail Page Slug (Optional)</Label>
-              <Input
-                id="detailPageSlug"
-                value={formData.detailPageSlug}
-                onChange={(e) => setFormData({ ...formData, detailPageSlug: e.target.value })}
-                placeholder="mountain-biking"
+                placeholder={DEFAULT_CONTACT_BUTTON_TEXT}
               />
               <p className="text-xs text-muted-foreground mt-1">
-                {formData.detailPageSlug 
-                  ? `Secondary button will link to: /activity/${formData.detailPageSlug}`
-                  : 'Leave blank to link to /programs instead'}
+                Secondary button will open: {contactUrl}
               </p>
             </div>
           </div>
