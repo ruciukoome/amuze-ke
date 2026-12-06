@@ -77,47 +77,134 @@ export const defaultTeamBuildingConfig: TeamBuildingPageConfig = {
   content: {
     heading: "Team building that changes how your team works on Monday",
     tagline: "Groups of 15 to 400+ · 2 hours to 2 nights · Nairobi's green spaces · from KES 1,000 per person",
-    quickAnswer:
-      "Amuse runs experiential team building in Nairobi for corporate, institutional, NGO and government groups of 15 to 400+ people. Programmes run from 2–3 hours to a full day or 1–2 nights, at Karura Forest (Gates A and F), Ngong Road Forest Sanctuary, Rowallan Camp, Bracken Hurst or your own venue. Prices start at KES 1,000 per person at your venue (plus a KES 2,000 event fee) and KES 1,500 per person at Karura Gate F, Ngong or Rowallan. Every programme includes a pre-brief, a structured debrief and a written report.",
+
     intro:
       "Most team building days are fun and then forgotten. Ours are built around what you actually want to change: how people communicate, decide, lead or simply know each other. It's not a race and not a fitness test. No experience or fitness is needed, and everyone has a real role.",
     quickFacts: [
       { question: "Who for?", answer: "Corporate, institutional, NGO, government and other groups of 15 to 400+" },
       { question: "Formats?", answer: "2–3 hours · half day · full day · extended day · 1 or 2 nights" },
-      { question: "Venues?", answer: "Karura Gate A and Gate F (day only) · Ngong Sanctuary · Rowallan Camp · Bracken Hurst · your own venue" },
-      { question: "Price from?", answer: "KES 1,000 per person at your venue + KES 2,000 event fee · KES 1,500 at Karura Gate F, Ngong or Rowallan · KES 2,500 at Karura Gate A" },
-      { question: "Included?", answer: "Facilitation, equipment, registration, security, pre-brief, structured debrief, risk assessment, written report and photographs" },
-      { question: "How to book?", answer: "Send group size, date and goal using the form on this page; proposal within 5 working days" },
+      {
+        question: "Venues?",
+        answer:
+          "Karura Gate A and Gate F (day only) · Ngong Sanctuary · Rowallan Camp · Bracken Hurst · your own venue",
+      },
+      {
+        question: "Price from?",
+        answer:
+          "KES 1,000 per person at your venue + KES 2,000 event fee · KES 1,500 at Karura Gate F, Ngong or Rowallan · KES 2,500 at Karura Gate A",
+      },
+      {
+        question: "Included?",
+        answer:
+          "Facilitation, equipment, registration, security, pre-brief, structured debrief, risk assessment, written report and photographs",
+      },
+      {
+        question: "How to book?",
+        answer: "Send group size, date and goal using the form on this page; proposal within 5 working days",
+      },
     ],
     howItWorksSteps: [
       { title: "Pre-brief", text: "We tell teams how to succeed, so the day starts with purpose." },
       { title: "The activity", text: "Challenges designed around your goal." },
-      { title: "Structured debrief", text: "Included as standard, because it's the part that decides whether anything reaches Monday." },
+      {
+        title: "Structured debrief",
+        text: "Included as standard, because it's the part that decides whether anything reaches Monday.",
+      },
     ],
     howItWorksAfter:
       "Within 5 working days you receive a written report, cleared photographs, discussion prompts for managers and collated feedback.",
     programmes: [
-      { id: "nyati", name: "Nyati · Buffalo", whatHappens: "Rotating timed challenge stations: obstacle circuits, strategy relays and team builds. No single station decides the result.", bestFor: "A team that has grown and doesn't know itself yet" },
-      { id: "tembo", name: "Tembo · Elephant", whatHappens: "Teams build something useful, such as play equipment, reading corners or classroom kits, then the recipients arrive to collect it.", bestFor: "A CSR day that is more than a photo" },
-      { id: "chui", name: "Chui · Leopard", whatHappens: "A written trail of clues across the venue. Running doesn't help and isn't allowed. Custom questions about your organisation on request.", bestFor: "Mixing people who never work together" },
-      { id: "simba", name: "Simba · Lion", whatHappens: "Navigation and strategy missions, ending with several teams coordinating without a shared leader.", bestFor: "Poor communication between departments" },
-      { id: "nyegere", name: "Nyegere · Honey Badger", whatHappens: "Limited-resource builds and innovation sprints, judged against a brief and defended in a pitch.", bestFor: "Teams that need to solve rather than just execute" },
-      { id: "twiga", name: "Twiga · Giraffe", whatHappens: "Guided nature walks, journaling and bushcraft: unhurried and low-intensity, optionally with a wellness practitioner.", bestFor: "A team that is tired rather than disconnected" },
-      { id: "pundamilia", name: "Pundamilia · Zebra", whatHappens: "Any programme above, extended to one or two nights, with a deliberately unstructured evening.", bestFor: "Relationships that need more than a day" },
+      {
+        id: "nyati",
+        name: "Nyati · Buffalo",
+        whatHappens:
+          "Rotating timed challenge stations: obstacle circuits, strategy relays and team builds. No single station decides the result.",
+        bestFor: "A team that has grown and doesn't know itself yet",
+      },
+      {
+        id: "tembo",
+        name: "Tembo · Elephant",
+        whatHappens:
+          "Teams build something useful, such as play equipment, reading corners or classroom kits, then the recipients arrive to collect it.",
+        bestFor: "A CSR day that is more than a photo",
+      },
+      {
+        id: "chui",
+        name: "Chui · Leopard",
+        whatHappens:
+          "A written trail of clues across the venue. Running doesn't help and isn't allowed. Custom questions about your organisation on request.",
+        bestFor: "Mixing people who never work together",
+      },
+      {
+        id: "simba",
+        name: "Simba · Lion",
+        whatHappens:
+          "Navigation and strategy missions, ending with several teams coordinating without a shared leader.",
+        bestFor: "Poor communication between departments",
+      },
+      {
+        id: "nyegere",
+        name: "Nyegere · Honey Badger",
+        whatHappens: "Limited-resource builds and innovation sprints, judged against a brief and defended in a pitch.",
+        bestFor: "Teams that need to solve rather than just execute",
+      },
+      {
+        id: "twiga",
+        name: "Twiga · Giraffe",
+        whatHappens:
+          "Guided nature walks, journaling and bushcraft: unhurried and low-intensity, optionally with a wellness practitioner.",
+        bestFor: "A team that is tired rather than disconnected",
+      },
+      {
+        id: "pundamilia",
+        name: "Pundamilia · Zebra",
+        whatHappens: "Any programme above, extended to one or two nights, with a deliberately unstructured evening.",
+        bestFor: "Relationships that need more than a day",
+      },
     ],
     venueRows: [
       { venueKey: "other", venue: "Your own venue", activities: "1–2", duration: "2–3 hours", from: "" },
-      { venueKey: "karura-gate-f", venue: "Karura Forest Gate F", activities: "1–7", duration: "Half to full day (day only)", from: "" },
-      { venueKey: "ngong", venue: "Ngong Road Forest Sanctuary", activities: "1–7", duration: "Half to full day", from: "" },
+      {
+        venueKey: "karura-gate-f",
+        venue: "Karura Forest Gate F",
+        activities: "1–7",
+        duration: "Half to full day (day only)",
+        from: "",
+      },
+      {
+        venueKey: "ngong",
+        venue: "Ngong Road Forest Sanctuary",
+        activities: "1–7",
+        duration: "Half to full day",
+        from: "",
+      },
       { venueKey: "rowallan", venue: "Rowallan Camp", activities: "1–7", duration: "Half to full day", from: "" },
-      { venueKey: "karura-gate-a", venue: "Karura Forest Gate A", activities: "1–10", duration: "Half to full day (day only)", from: "" },
-      { venue: "Overnight (Rowallan, Bracken Hurst, Ngong or a lodge)", activities: "Any programme", duration: "1 or 2 nights", from: "Quoted on venue and tier" },
+      {
+        venueKey: "karura-gate-a",
+        venue: "Karura Forest Gate A",
+        activities: "1–10",
+        duration: "Half to full day (day only)",
+        from: "",
+      },
+      {
+        venue: "Overnight (Rowallan, Bracken Hurst, Ngong or a lodge)",
+        activities: "Any programme",
+        duration: "1 or 2 nights",
+        from: "Quoted on venue and tier",
+      },
     ],
     ratesNote:
       "Final pricing depends on group size, venue and the activities you choose. Above about 120 people we run parallel circuits with a central scoreboard.",
     extras: [
-      { extra: "Themed talk or speaker session (counsellor, tech, engineering, coach, wellness)", from: "On application" },
-      { extra: "Add-on activities: archery, canvas or T-shirt painting, origami, face painting, balloon art, mountain biking", from: "KES 700 – 1,500 per head" },
+      {
+        extra: "Themed talk or speaker session (counsellor, tech, engineering, coach, wellness)",
+        from: "On application",
+      },
+      {
+        extra:
+          "Add-on activities: archery, canvas or T-shirt painting, origami, face painting, balloon art, mountain biking",
+        from: "KES 700 – 1,500 per head",
+      },
       { extra: "Conference rooms and seating", from: "KES 10,000 – 100,000" },
       { extra: "Overnight accommodation, catering and night cover", from: "Quoted on venue and tier" },
       { extra: "Meals and catering · sound and technical · décor and branding · transport", from: "On request" },
@@ -139,30 +226,79 @@ export const defaultTeamBuildingConfig: TeamBuildingPageConfig = {
       "On overnights, a facilitator stays on site and can be reached through the night.",
     ],
     safetyNotes: [
-      { title: "Accessibility", text: "Tell us about mobility needs, injuries or anyone who would rather not do anything physical. We build real roles into the day (navigator, recorder, strategist, judge) instead of leaving anyone to watch." },
-      { title: "Weather", text: "Events run in the rain. We bring tents, most venues have sheltered backup, and every programme has an undercover version planned." },
-      { title: "Alcohol", text: "None during activities, for anyone. After the programme closes, it's your call as the employer." },
+      {
+        title: "Accessibility",
+        text: "Tell us about mobility needs, injuries or anyone who would rather not do anything physical. We build real roles into the day (navigator, recorder, strategist, judge) instead of leaving anyone to watch.",
+      },
+      {
+        title: "Weather",
+        text: "Events run in the rain. We bring tents, most venues have sheltered backup, and every programme has an undercover version planned.",
+      },
+      {
+        title: "Alcohol",
+        text: "None during activities, for anyone. After the programme closes, it's your call as the employer.",
+      },
     ],
     howToBook:
       "Tell us the group size, the date and one honest sentence about what has changed in the team, using the form on this page. We'll send a designed proposal within 5 working days. Overnight programmes need 4 to 6 weeks' notice, because accommodation (not our diary) is the constraint. Overnight rooming is allocated by you in advance, never on arrival.",
     faqs: [
-      { question: "How much does team building cost?", answer: "From KES 1,000 per person at your venue (plus a KES 2,000 event fee), and from KES 1,500 per person at Karura Gate F, Ngong Sanctuary or Rowallan Camp. Final pricing depends on group size, venue and activities." },
-      { question: "How big can the group be?", answer: "From 15 to 400+. Above about 120 we run parallel circuits with a central scoreboard." },
-      { question: "Do people need to be fit?", answer: "No. No fitness or experience is needed, and everyone gets a real role." },
-      { question: "Is the debrief extra?", answer: "No. The pre-brief, structured debrief and written report are included in every programme." },
-      { question: "Can we stay overnight?", answer: "Yes, at Rowallan, Bracken Hurst, Ngong or a lodge. Please allow 4 to 6 weeks." },
-      { question: "What if it rains?", answer: "We go ahead. We bring tents, and every programme has an undercover version." },
+      {
+        question: "How much does team building cost?",
+        answer:
+          "From KES 1,000 per person at your venue (plus a KES 2,000 event fee), and from KES 1,500 per person at Karura Gate F, Ngong Sanctuary or Rowallan Camp. Final pricing depends on group size, venue and activities.",
+      },
+      {
+        question: "How big can the group be?",
+        answer: "From 15 to 400+. Above about 120 we run parallel circuits with a central scoreboard.",
+      },
+      {
+        question: "Do people need to be fit?",
+        answer: "No. No fitness or experience is needed, and everyone gets a real role.",
+      },
+      {
+        question: "Is the debrief extra?",
+        answer: "No. The pre-brief, structured debrief and written report are included in every programme.",
+      },
+      {
+        question: "Can we stay overnight?",
+        answer: "Yes, at Rowallan, Bracken Hurst, Ngong or a lodge. Please allow 4 to 6 weeks.",
+      },
+      {
+        question: "What if it rains?",
+        answer: "We go ahead. We bring tents, and every programme has an undercover version.",
+      },
     ],
     whyChooseUs: [
-      { title: "Built around your goal", text: "Every day is designed around what you want to change: how people communicate, decide, lead or simply know each other." },
-      { title: "A real role for everyone", text: "It's not a race and not a fitness test. No experience or fitness is needed." },
-      { title: "Debrief and report included", text: "A pre-brief, a structured debrief and a written report come with every programme." },
-      { title: "Safe and professionally run", text: "First-aid certified facilitators and a written risk assessment for every event." },
+      {
+        title: "Built around your goal",
+        text: "Every day is designed around what you want to change: how people communicate, decide, lead or simply know each other.",
+      },
+      {
+        title: "A real role for everyone",
+        text: "It's not a race and not a fitness test. No experience or fitness is needed.",
+      },
+      {
+        title: "Debrief and report included",
+        text: "A pre-brief, a structured debrief and a written report come with every programme.",
+      },
+      {
+        title: "Safe and professionally run",
+        text: "First-aid certified facilitators and a written risk assessment for every event.",
+      },
     ],
     audiences: [
-      { title: "Corporate teams", text: "Teams that have grown, merged or changed and need to work together better on Monday." },
-      { title: "Institutions and NGOs", text: "Staff and project teams, including CSR days where teams build something useful for the people who collect it." },
-      { title: "Government and other groups", text: "Departments and groups of 15 to 400+, with parallel circuits for larger numbers." },
+      {
+        title: "Corporate teams",
+        text: "Teams that have grown, merged or changed and need to work together better on Monday.",
+      },
+      {
+        title: "Institutions and NGOs",
+        text: "Staff and project teams, including CSR days where teams build something useful for the people who collect it.",
+      },
+      {
+        title: "Government and other groups",
+        text: "Departments and groups of 15 to 400+, with parallel circuits for larger numbers.",
+      },
     ],
     cta: "Let's design your day.",
     imageAlt: "Corporate team on a challenge station in Karura Forest, Nairobi",
