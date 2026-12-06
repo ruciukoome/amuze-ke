@@ -537,8 +537,12 @@ const TeamBuildingProgram = () => {
               <p className="text-lg text-muted-foreground">{content.tagline}</p>
             </div>
           </div>
-          <p className="text-xl text-muted-foreground leading-relaxed max-w-4xl">{content.quickAnswer}</p>
-          <p className="text-lg text-muted-foreground leading-relaxed max-w-4xl mt-4">{content.intro}</p>
+          {content.quickAnswer?.trim() && (
+            <p className="text-xl text-muted-foreground leading-relaxed max-w-4xl">{content.quickAnswer}</p>
+          )}
+          {content.intro?.trim() && (
+            <p className="text-lg text-muted-foreground leading-relaxed max-w-4xl mt-4">{content.intro}</p>
+          )}
         </div>
 
         {/* Two Column Layout */}

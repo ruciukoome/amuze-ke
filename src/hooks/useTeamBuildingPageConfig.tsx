@@ -77,7 +77,9 @@ export const defaultTeamBuildingConfig: TeamBuildingPageConfig = {
   content: {
     heading: "Team building that changes how your team works on Monday",
     tagline: "Groups of 15 to 400+ · 2 hours to 2 nights · Nairobi's green spaces · from KES 1,000 per person",
-
+    // Left empty on purpose: the page hides these two paragraphs until staff type text in the editor.
+    quickAnswer: "",
+    intro: "",
     quickFacts: [
       { question: "Who for?", answer: "Corporate, institutional, NGO, government and other groups of 15 to 400+" },
       { question: "Formats?", answer: "2–3 hours · half day · full day · extended day · 1 or 2 nights" },
