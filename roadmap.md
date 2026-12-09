@@ -59,3 +59,5 @@
 - [ ] Birthday Parties content still needed from the user: activities per package, what parents bring, the full extras list and the real "Questions parents ask" (the document held only the SEO pack); forest entry rate per adult.
 - [ ] Activate Birthday Parties bookings: run supabase/legacy-sql/20261208_parties_bookings.sql (after 20261207), deploy parties-payment (new) and redeploy paystack-webhook and send-confirmation-email. Until then bookings save in the old shape as enquiries, Pay in full falls back to Book only and times are not locked.
 - [ ] Verify a real party payment, slot lock, invoice, QR email and the staff editor — needs the steps above and a staff session.
+- [x] Inventory tab in Accounts: items, per-location stock, check in, check out, transfer, stock take, low-stock status, history and location management.
+- [ ] Activate Inventory: run supabase/legacy-sql/20261209_inventory.sql on the database, then verify a real check in, transfer and stock take with a staff session.
