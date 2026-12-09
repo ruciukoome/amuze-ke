@@ -104,13 +104,14 @@ export const InventoryImportDialog: React.FC<{
 
   return (
     <Dialog open={open} onOpenChange={o => !o && onClose()}>
-      <DialogContent className="max-w-5xl">
-        <DialogHeader>
+      <DialogContent className="flex h-[92dvh] w-[95vw] max-w-5xl flex-col gap-0 overflow-hidden p-0">
+        <DialogHeader className="shrink-0 px-6 pb-4 pt-6 pr-12">
           <DialogTitle>Import spreadsheet</DialogTitle>
           <DialogDescription>
             Upload the stock workbook with one sheet per location. Nothing is saved until you press Apply, and an item that is not on a sheet is left as it is.
           </DialogDescription>
         </DialogHeader>
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-4">
         <div className="space-y-1.5">
           <Label htmlFor="inv-import-file">Stock workbook (.xlsx)</Label>
           <Input id="inv-import-file" type="file" accept=".xlsx,.xls" onChange={e => void readFile(e.target.files?.[0])} />
@@ -170,7 +171,8 @@ export const InventoryImportDialog: React.FC<{
           </Tabs>
         )}
 
-        <DialogFooter className="items-center">
+        </div>
+        <DialogFooter className="shrink-0 gap-2 border-t bg-background px-6 py-4 sm:items-center">
           {views.length > 0 && !ready && (
             <p className="text-sm text-muted-foreground sm:mr-auto">
               {undecided > 0 ? `${undecided} row${undecided === 1 ? '' : 's'} need a number or a skip before you can apply.` : 'Choose a location for every sheet before you apply.'}

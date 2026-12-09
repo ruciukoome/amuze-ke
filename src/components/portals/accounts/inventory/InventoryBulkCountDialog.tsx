@@ -68,11 +68,12 @@ export const InventoryBulkCountDialog: React.FC<{
 
   return (
     <Dialog open={open} onOpenChange={o => !o && onClose()}>
-      <DialogContent className="max-w-4xl">
-        <DialogHeader>
+      <DialogContent className="flex h-[92dvh] w-[95vw] max-w-4xl flex-col gap-0 overflow-hidden p-0">
+        <DialogHeader className="shrink-0 px-6 pb-4 pt-6 pr-12">
           <DialogTitle>Bulk count</DialogTitle>
           <DialogDescription>Type what you counted at one location and save the whole count in one go. Good is whatever is not Neutral or Bad.</DialogDescription>
         </DialogHeader>
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="space-y-1.5 sm:w-64">
             <Label>Location</Label>
@@ -103,7 +104,8 @@ export const InventoryBulkCountDialog: React.FC<{
           <Label htmlFor="inv-bulk-note">Note (optional)</Label>
           <Input id="inv-bulk-note" placeholder="e.g. Weekly count" value={note} onChange={e => setNote(e.target.value)} />
         </div>
-        <DialogFooter>
+        </div>
+        <DialogFooter className="shrink-0 gap-2 border-t bg-background px-6 py-4">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button onClick={() => void save()} disabled={busy || !locationId || summary.held > 0 || sendable.length === 0}>
             {busy ? 'Saving…' : 'Save count'}

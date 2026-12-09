@@ -18,8 +18,8 @@ export const InventoryCountRows: React.FC<{
   allowSkip?: boolean;
   hint?: (line: CountLine) => string | undefined;
 }> = ({ lines, onChange, editableName, allowSkip, hint }) => (
-  <div className="max-h-[50vh] overflow-auto rounded-md border">
-    <Table>
+  <div className="overflow-x-auto rounded-md border">
+    <Table className="min-w-[640px]">
       <TableHeader>
         <TableRow>
           <TableHead>Item</TableHead>

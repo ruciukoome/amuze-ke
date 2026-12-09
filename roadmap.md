@@ -63,3 +63,4 @@
 - [ ] Activate Inventory: run supabase/legacy-sql/20261209_inventory.sql on the database, then verify a real check in, transfer and stock take with a staff session.
 - [x] Inventory matched to the stock sheets: Good / Neutral / Bad per location, description, date updated, change condition, bulk count, spreadsheet import with preview, and download in the same layout.
 - [ ] Activate the above: run supabase/legacy-sql/20261210_inventory_conditions.sql after 20261209_inventory.sql, then import the stock workbook with a staff session and check the three locations.
+- [x] Fit Inventory import and bulk-count windows to short and mobile screens; six isolated browser checks at 1046×557, 880×495 and 390×844 verify scrolling, reachable final rows and fixed actions. Inventory's 29 regression tests pass; stock rules unchanged.
