@@ -61,3 +61,5 @@
 - [ ] Verify a real party payment, slot lock, invoice, QR email and the staff editor — needs the steps above and a staff session.
 - [x] Inventory tab in Accounts: items, per-location stock, check in, check out, transfer, stock take, low-stock status, history and location management.
 - [ ] Activate Inventory: run supabase/legacy-sql/20261209_inventory.sql on the database, then verify a real check in, transfer and stock take with a staff session.
+- [x] Inventory matched to the stock sheets: Good / Neutral / Bad per location, description, date updated, change condition, bulk count, spreadsheet import with preview, and download in the same layout.
+- [ ] Activate the above: run supabase/legacy-sql/20261210_inventory_conditions.sql after 20261209_inventory.sql, then import the stock workbook with a staff session and check the three locations.

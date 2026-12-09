@@ -10,28 +10,34 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeftRight, ClipboardCheck, MapPin, Minus, Package, Pencil, Plus, Search, Archive } from 'lucide-react';
+import * as XLSX from 'xlsx';
+import { ArrowLeftRight, ClipboardCheck, Download, ListChecks, MapPin, Minus, Package, Pencil, Plus, Search, Archive, Upload, Wrench } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useSupabaseAuth } from '@/hooks/useSupabaseAuth';
 import { inventoryService, INVENTORY_HISTORY_LIMIT } from '@/services/inventoryService';
 import {
   INVENTORY_CATEGORIES, INVENTORY_KIND_LABELS, INVENTORY_OUT_REASONS, INVENTORY_UNITS, STOCK_STATUS_LABELS,
   inventoryErrorMessage, isLoss, itemStatus, itemTotal, quantityAt, stockTakeDifference, stockValue,
-  validateMove, validateTransfer,
-  type InventoryItem, type InventoryMoveKind, type StockStatus,
+  validateMove, validateTransfer, CONDITION_LABELS, INVENTORY_CONDITIONS, conditionAt, validateCondition,
+  type InventoryCondition, type InventoryItem, type InventoryMoveKind, type StockStatus,
 } from '@/utils/inventory';
+import { buildInventoryWorkbook } from '@/utils/inventorySheet';
+import { InventoryBulkCountDialog } from './InventoryBulkCountDialog';
+import { InventoryImportDialog } from './InventoryImportDialog';
 
 const ALL = 'all';
 const kes = (n: number) => `KES ${Math.round(n).toLocaleString('en-KE')}`;
 const qty = (n: number) => Number(n).toLocaleString('en-KE', { maximumFractionDigits: 2 });
+const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 const when = (iso: string) => new Date(iso).toLocaleString('en-KE', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 const STATUS_VARIANT: Record<StockStatus, 'outline' | 'secondary' | 'destructive'> = { in: 'outline', low: 'secondary', out: 'destructive' };
 const MOVE_TITLES: Record<InventoryMoveKind, string> = { in: 'Check stock in', out: 'Check stock out', adjust: 'Stock take (physical count)' };
 
-const emptyItem = { id: '', name: '', category: INVENTORY_CATEGORIES[0] as string, unit: INVENTORY_UNITS[0] as string, reorder_level: '', supplier: '' };
+const emptyItem = { id: '', name: '', category: INVENTORY_CATEGORIES[0] as string, unit: INVENTORY_UNITS[0] as string, reorder_level: '', supplier: '', description: '' };
 const emptyMove = { itemId: '', locationId: '', quantity: '', reason: '', unitCost: '', supplier: '', reference: '', note: '' };
-const emptyTransfer = { itemId: '', fromId: '', toId: '', quantity: '', note: '' };
+const emptyTransfer = { itemId: '', fromId: '', toId: '', quantity: '', note: '', condition: 'good' as InventoryCondition };
+const emptyCondition = { itemId: '', locationId: '', neutral: '', bad: '', note: '' };
 
 const Field: React.FC<{ label: string; htmlFor?: string; children: React.ReactNode }> = ({ label, htmlFor, children }) => (
   <div className="space-y-1.5">
@@ -70,6 +76,10 @@ export const InventoryManagement: React.FC = () => {
   const [locationsOpen, setLocationsOpen] = useState(false);
   const [newLocation, setNewLocation] = useState('');
   const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(ALL);
+  const [conditionForm, setConditionForm] = useState<typeof emptyCondition | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const staffName = (user?.user_metadata?.full_name as string) || user?.email || '';
   const locationId = location === ALL ? null : location;
@@ -93,8 +103,9 @@ export const InventoryManagement: React.FC = () => {
     const term = search.trim().toLowerCase();
     return items.filter(i =>
       (category === ALL || i.category === category) &&
-      (!term || i.name.toLowerCase().includes(term) || (i.supplier || '').toLowerCase().includes(term)));
-  }, [items, search, category]);
+      (show === ALL || (show === 'low' ? itemStatus(i, stock, locationId) !== 'in' : conditionAt(stock, i.id, locationId).bad > 0)) &&
+      (!term || i.name.toLowerCase().includes(term) || (i.supplier || '').toLowerCase().includes(term) || (i.description || '').toLowerCase().includes(term)));
+  }, [items, search, category, show, stock, locationId]);
 
   const shownHistory = useMemo(() => (data?.history ?? []).filter(t =>
     (!locationId || t.location_id === locationId) &&
@@ -126,7 +137,26 @@ export const InventoryManagement: React.FC = () => {
 
   const moveItem = itemById.get(moveForm.itemId);
   const moveAvailable = moveForm.itemId && moveForm.locationId ? quantityAt(stock, moveForm.itemId, moveForm.locationId) : 0;
-  const transferAvailable = transferForm?.itemId && transferForm.fromId ? quantityAt(stock, transferForm.itemId, transferForm.fromId) : 0;
+  const transferAvailable = transferForm?.itemId && transferForm.fromId
+    ? conditionAt(stock, transferForm.itemId, transferForm.fromId)[transferForm.condition] : 0;
+  const conditionHeld = conditionForm?.itemId && conditionForm.locationId ? conditionAt(stock, conditionForm.itemId, conditionForm.locationId) : null;
+
+  const openCondition = (itemId: string, atLocation: string) => {
+    const c = atLocation ? conditionAt(stock, itemId, atLocation) : null;
+    setConditionForm({ ...emptyCondition, itemId, locationId: atLocation, neutral: c ? String(c.neutral) : '', bad: c ? String(c.bad) : '' });
+  };
+  const submitCondition = () => {
+    if (!conditionForm || !conditionHeld) return void toast({ title: 'Choose a location.', variant: 'destructive' });
+    const neutral = Number(conditionForm.neutral || 0), bad = Number(conditionForm.bad || 0);
+    const problem = validateCondition(conditionHeld.quantity, neutral, bad);
+    if (problem) return void toast({ title: problem, variant: 'destructive' });
+    void run(() => inventoryService.setCondition({ itemId: conditionForm.itemId, locationId: conditionForm.locationId, neutral, bad, note: conditionForm.note, name: staffName }),
+      'Condition updated', () => setConditionForm(null));
+  };
+  const downloadSheet = () => {
+    if (activeLocations.length === 0) return void toast({ title: 'Add a location first.', variant: 'destructive' });
+    XLSX.writeFile(buildInventoryWorkbook(activeLocations, items, stock), `amuse-inventory-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
 
   const submitMove = () => {
     if (!moveKind) return;
@@ -145,7 +175,7 @@ export const InventoryManagement: React.FC = () => {
     if (!transferForm) return;
     const quantity = transferForm.quantity === '' ? NaN : Number(transferForm.quantity);
     const problem = validateTransfer({ itemId: transferForm.itemId, fromId: transferForm.fromId, toId: transferForm.toId, quantity, available: transferAvailable });
-    if (problem) return void toast({ title: problem, variant: 'destructive' });
+    if (problem) return void toast({ title: transferForm.condition === 'good' ? problem : problem.replace('available', `in ${CONDITION_LABELS[transferForm.condition].toLowerCase()} condition`), variant: 'destructive' });
     void run(() => inventoryService.transfer({ ...transferForm, quantity, name: staffName }), 'Stock transferred', () => setTransferForm(null));
   };
 
@@ -220,6 +250,11 @@ export const InventoryManagement: React.FC = () => {
         <Button variant="outline" onClick={() => openMove('adjust')}><ClipboardCheck className="h-4 w-4 mr-2" />Stock take</Button>
         <Button variant="outline" onClick={() => setItemForm({ ...emptyItem })}><Package className="h-4 w-4 mr-2" />New item</Button>
       </div>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={() => setBulkOpen(true)}><ListChecks className="h-4 w-4 mr-2" />Bulk count</Button>
+        <Button variant="outline" onClick={() => setImportOpen(true)}><Upload className="h-4 w-4 mr-2" />Import spreadsheet</Button>
+        <Button variant="outline" onClick={downloadSheet}><Download className="h-4 w-4 mr-2" />Download stock sheet</Button>
+      </div>
 
       <Tabs defaultValue="stock">
         <TabsList>
@@ -245,6 +280,16 @@ export const InventoryManagement: React.FC = () => {
                     </SelectContent>
                   </Select>
                 </div>
+                <div className="sm:w-48">
+                  <Select value={show} onValueChange={setShow}>
+                    <SelectTrigger aria-label="Show"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ALL}>All items</SelectItem>
+                      <SelectItem value="low">Low or out of stock</SelectItem>
+                      <SelectItem value="bad">Needs attention (bad condition)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </CardHeader>
             <CardContent>
@@ -258,8 +303,14 @@ export const InventoryManagement: React.FC = () => {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Item</TableHead>
-                        <TableHead>Category</TableHead>
                         <TableHead>{locationId ? 'Quantity' : 'Quantity by location'}</TableHead>
+                        <TableHead className="text-right">Good</TableHead>
+                        <TableHead className="text-right">Neutral</TableHead>
+                        <TableHead className="text-right">Bad</TableHead>
+                        <TableHead className="text-right">Price per unit</TableHead>
+                        <TableHead className="text-right">Total amount</TableHead>
+                        <TableHead>Description</TableHead>
+                        <TableHead>Date updated</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
@@ -267,14 +318,14 @@ export const InventoryManagement: React.FC = () => {
                     <TableBody>
                       {shownItems.map(i => {
                         const status = itemStatus(i, stock, locationId);
+                        const c = conditionAt(stock, i.id, locationId);
                         return (
                           <TableRow key={i.id}>
-                            <TableCell>
+                            <TableCell className="min-w-[11rem]">
                               <p className="font-medium">{i.name}</p>
-                              <p className="text-xs text-muted-foreground">Warn below {qty(i.reorder_level)} {i.unit} · avg {kes(i.avg_cost)}/{i.unit}</p>
+                              <p className="text-xs text-muted-foreground">{i.category} · warn below {qty(i.reorder_level)} {i.unit}</p>
                             </TableCell>
-                            <TableCell>{i.category}</TableCell>
-                            <TableCell>
+                            <TableCell className="whitespace-nowrap">
                               {locationId ? (
                                 <span className="font-medium">{qty(quantityAt(stock, i.id, locationId))} {i.unit}</span>
                               ) : (
@@ -286,13 +337,21 @@ export const InventoryManagement: React.FC = () => {
                                 </div>
                               )}
                             </TableCell>
-                            <TableCell><Badge variant={STATUS_VARIANT[status]}>{STOCK_STATUS_LABELS[status]}</Badge></TableCell>
+                            <TableCell className="text-right">{qty(c.good)}</TableCell>
+                            <TableCell className="text-right">{qty(c.neutral)}</TableCell>
+                            <TableCell className={`text-right ${c.bad > 0 ? 'font-semibold text-destructive' : ''}`}>{qty(c.bad)}</TableCell>
+                            <TableCell className="text-right whitespace-nowrap">{Number(i.avg_cost) ? kes(i.avg_cost) : '—'}</TableCell>
+                            <TableCell className="text-right whitespace-nowrap">{Number(i.avg_cost) ? kes(c.quantity * Number(i.avg_cost)) : '—'}</TableCell>
+                            <TableCell className="max-w-[14rem] text-sm text-muted-foreground">{i.description || '—'}</TableCell>
+                            <TableCell className="whitespace-nowrap">{day(c.lastCounted)}</TableCell>
+                            <TableCell className="whitespace-nowrap"><Badge variant={STATUS_VARIANT[status]}>{STOCK_STATUS_LABELS[status]}</Badge></TableCell>
                             <TableCell className="text-right whitespace-nowrap">
                               <Button size="sm" variant="ghost" aria-label={`Check in ${i.name}`} onClick={() => openMove('in', i.id)}><Plus className="h-4 w-4" /></Button>
                               <Button size="sm" variant="ghost" aria-label={`Check out ${i.name}`} onClick={() => openMove('out', i.id)}><Minus className="h-4 w-4" /></Button>
                               <Button size="sm" variant="ghost" aria-label={`Transfer ${i.name}`} onClick={() => openTransfer(i.id)}><ArrowLeftRight className="h-4 w-4" /></Button>
+                              <Button size="sm" variant="ghost" aria-label={`Change condition of ${i.name}`} onClick={() => openCondition(i.id, locationId || '')}><Wrench className="h-4 w-4" /></Button>
                               <Button size="sm" variant="ghost" aria-label={`Edit ${i.name}`}
-                                onClick={() => setItemForm({ id: i.id, name: i.name, category: i.category, unit: i.unit, reorder_level: String(i.reorder_level), supplier: i.supplier || '' })}>
+                                onClick={() => setItemForm({ id: i.id, name: i.name, category: i.category, unit: i.unit, reorder_level: String(i.reorder_level), supplier: i.supplier || '', description: i.description || '' })}>
                                 <Pencil className="h-4 w-4" />
                               </Button>
                               <Button size="sm" variant="ghost" aria-label={`Retire ${i.name}`} onClick={() => retireItem(i)}><Archive className="h-4 w-4" /></Button>
@@ -358,7 +417,9 @@ export const InventoryManagement: React.FC = () => {
                             <TableCell className="text-right">{qty(t.balance_after)}</TableCell>
                             <TableCell>{t.logged_by_name || '—'}</TableCell>
                             <TableCell className="text-sm text-muted-foreground">
-                              {[t.kind === 'out' ? t.reason : null, t.supplier, t.reference, t.note].filter(Boolean).join(' · ') || '—'}
+                              {[t.kind === 'out' || (t.kind === 'adjust' && t.reason !== 'Stock take') ? t.reason : null,
+                                t.kind === 'adjust' && (Number(t.neutral_after) || Number(t.bad_after)) ? `Neutral ${qty(Number(t.neutral_after) || 0)}, Bad ${qty(Number(t.bad_after) || 0)}` : null,
+                                t.supplier, t.reference, t.note].filter(Boolean).join(' · ') || '—'}
                             </TableCell>
                           </TableRow>
                         );
@@ -438,8 +499,10 @@ export const InventoryManagement: React.FC = () => {
                 <Pick label="From" value={transferForm.fromId} onChange={v => setTransferForm({ ...transferForm, fromId: v })} placeholder="Sending location" options={locationOptions} />
                 <Pick label="To" value={transferForm.toId} onChange={v => setTransferForm({ ...transferForm, toId: v })} placeholder="Receiving location" options={locationOptions} />
               </div>
+              <Pick label="Condition" value={transferForm.condition} onChange={v => setTransferForm({ ...transferForm, condition: v as InventoryCondition })} placeholder="Condition"
+                options={INVENTORY_CONDITIONS.map(c => ({ value: c, label: CONDITION_LABELS[c] }))} />
               {transferForm.itemId && transferForm.fromId && (
-                <p className="text-sm text-muted-foreground">Available to send: <span className="font-medium text-foreground">{qty(transferAvailable)} {itemById.get(transferForm.itemId)?.unit}</span></p>
+                <p className="text-sm text-muted-foreground">Available to send in {CONDITION_LABELS[transferForm.condition].toLowerCase()} condition: <span className="font-medium text-foreground">{qty(transferAvailable)} {itemById.get(transferForm.itemId)?.unit}</span></p>
               )}
               <Field label="Quantity" htmlFor="inv-tqty">
                 <Input id="inv-tqty" type="number" min="0" step="any" value={transferForm.quantity} onChange={e => setTransferForm({ ...transferForm, quantity: e.target.value })} />
@@ -480,6 +543,9 @@ export const InventoryManagement: React.FC = () => {
                   <Input id="inv-isupplier" value={itemForm.supplier} onChange={e => setItemForm({ ...itemForm, supplier: e.target.value })} />
                 </Field>
               </div>
+              <Field label="Description (optional)" htmlFor="inv-description">
+                <Textarea id="inv-description" rows={2} placeholder="Size, colour, brand or where it is kept" value={itemForm.description} onChange={e => setItemForm({ ...itemForm, description: e.target.value })} />
+              </Field>
               <p className="text-xs text-muted-foreground">The warning level is checked at each location separately.</p>
             </div>
           )}
@@ -489,6 +555,50 @@ export const InventoryManagement: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Condition */}
+      <Dialog open={!!conditionForm} onOpenChange={o => !o && setConditionForm(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Change condition</DialogTitle>
+            <DialogDescription>
+              {conditionForm ? `${itemById.get(conditionForm.itemId)?.name ?? ''}: ` : ''}say how many are Neutral or Bad. The rest count as Good and the quantity stays the same.
+            </DialogDescription>
+          </DialogHeader>
+          {conditionForm && (
+            <div className="space-y-4">
+              <Pick label="Location" value={conditionForm.locationId} placeholder="Choose a location" options={locationOptions}
+                onChange={v => { const c = conditionAt(stock, conditionForm.itemId, v); setConditionForm({ ...conditionForm, locationId: v, neutral: String(c.neutral), bad: String(c.bad) }); }} />
+              {conditionHeld && (
+                <p className="text-sm text-muted-foreground">
+                  Held here: <span className="font-medium text-foreground">{qty(conditionHeld.quantity)}</span> · Good after this change:{' '}
+                  <span className="font-medium text-foreground">{qty(Math.max(conditionHeld.quantity - Number(conditionForm.neutral || 0) - Number(conditionForm.bad || 0), 0))}</span>
+                </p>
+              )}
+              <div className="grid grid-cols-2 gap-4">
+                <Field label="Neutral" htmlFor="inv-cneutral">
+                  <Input id="inv-cneutral" type="number" min="0" step="any" value={conditionForm.neutral} onChange={e => setConditionForm({ ...conditionForm, neutral: e.target.value })} />
+                </Field>
+                <Field label="Bad" htmlFor="inv-cbad">
+                  <Input id="inv-cbad" type="number" min="0" step="any" value={conditionForm.bad} onChange={e => setConditionForm({ ...conditionForm, bad: e.target.value })} />
+                </Field>
+              </div>
+              <Field label="Note (optional)" htmlFor="inv-cnote">
+                <Textarea id="inv-cnote" rows={2} value={conditionForm.note} onChange={e => setConditionForm({ ...conditionForm, note: e.target.value })} />
+              </Field>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConditionForm(null)}>Cancel</Button>
+            <Button onClick={submitCondition} disabled={busy}>{busy ? 'Saving…' : 'Save condition'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <InventoryBulkCountDialog open={bulkOpen} onClose={() => setBulkOpen(false)} onSaved={refresh}
+        items={items} stock={stock} locations={activeLocations} defaultLocationId={locationId} staffName={staffName} />
+      <InventoryImportDialog open={importOpen} onClose={() => setImportOpen(false)} onSaved={refresh}
+        items={items} stock={stock} locations={activeLocations} staffName={staffName} />
 
       {/* Locations */}
       <Dialog open={locationsOpen} onOpenChange={setLocationsOpen}>

@@ -30,4 +30,4 @@
 - Birthday parties mirror Team Building: self-contained src/utils/partiesPricing is inlined into the single-file parties-payment function (sync:parties, test:parties), the only non-staff path that marks a party paid.
 - Party slot locks are team_building_locked_dates rows with program 'parties' and times; a trigger rejects overlaps and days over the venue's daily maximum, and Team Building filters on program.
 - Parties page text uses contentVersion in usePartiesPageConfig; RefundPolicyDialog variant "parties" shows the page's own cancellation terms.
-- Inventory stock is per location and changes only through the inventory_move and inventory_transfer database functions (rules in src/utils/inventory); the browser only reads it, so every change is logged.
+- Inventory stock and its Good/Neutral/Bad split are per location, changed only via the inventory_* database functions (rules in src/utils/inventory); imports and bulk counts share inventory_bulk_count.
