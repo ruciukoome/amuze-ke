@@ -16,7 +16,7 @@ interface RefundPolicyDialogProps {
   terms?: string[];
 }
 
-export const PARTY_REFUND_TERMS = [
+const PARTY_REFUND_TERMS = [
   "Full refund when you cancel 7 or more days before the party.",
   "50% refund when you cancel within 7 days of the party.",
   "No refund within 48 hours of the party, or for no-shows.",

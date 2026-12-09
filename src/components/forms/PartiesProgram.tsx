@@ -458,7 +458,7 @@ const PartiesProgram = () => {
 
               <div>
                 <Label className="text-base font-medium">Event Timing *</Label>
-                <Select onValueChange={(value) => setValue("eventTiming", value as any)}>
+                <Select value={watch("eventTiming") || "day"} onValueChange={(value) => setValue("eventTiming", value as PartiesFormData["eventTiming"], { shouldValidate: true })}>
                   <SelectTrigger className="mt-2">
                     <SelectValue placeholder="Select event timing" />
                   </SelectTrigger>
@@ -511,7 +511,7 @@ const PartiesProgram = () => {
                 <Label className="text-base font-medium">Location *</Label>
                 <Select
                   value={selectedLocation ?? ""}
-                  onValueChange={(value) => setValue("location", value as any, { shouldValidate: true })}
+                  onValueChange={(value) => setValue("location", value as PartiesFormData["location"], { shouldValidate: true })}
                 >
                   <SelectTrigger className="mt-2" aria-label="Location">
                     <SelectValue placeholder="Select location" />
