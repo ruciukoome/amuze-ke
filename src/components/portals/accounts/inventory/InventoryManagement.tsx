@@ -438,14 +438,14 @@ export const InventoryManagement: React.FC = () => {
 
       {/* Check in / check out / stock take */}
       <Dialog open={!!moveKind} onOpenChange={o => !o && setMoveKind(null)}>
-        <DialogContent>
-          <DialogHeader>
+        <DialogContent className="flex max-h-[92dvh] w-[95vw] flex-col gap-0 overflow-hidden p-0">
+          <DialogHeader className="shrink-0 px-6 pb-4 pt-6 pr-12">
             <DialogTitle>{moveKind ? MOVE_TITLES[moveKind] : ''}</DialogTitle>
             <DialogDescription>
               {moveKind === 'adjust' ? 'Enter what you physically counted. The difference is recorded.' : 'Choose the item and the location it applies to.'}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-4">
             <Pick label="Item" value={moveForm.itemId} onChange={v => setMoveForm({ ...moveForm, itemId: v })} placeholder="Choose an item" options={itemOptions} />
             <Pick label="Location" value={moveForm.locationId} onChange={v => setMoveForm({ ...moveForm, locationId: v })} placeholder="Choose a location" options={locationOptions} />
             {moveForm.itemId && moveForm.locationId && (
@@ -478,7 +478,7 @@ export const InventoryManagement: React.FC = () => {
               <Textarea id="inv-note" rows={2} value={moveForm.note} onChange={e => setMoveForm({ ...moveForm, note: e.target.value })} />
             </Field>
           </div>
-          <DialogFooter>
+          <DialogFooter className="shrink-0 gap-2 border-t bg-background px-6 py-4">
             <Button variant="outline" onClick={() => setMoveKind(null)}>Cancel</Button>
             <Button onClick={submitMove} disabled={busy}>{busy ? 'Saving…' : 'Save'}</Button>
           </DialogFooter>
@@ -487,13 +487,13 @@ export const InventoryManagement: React.FC = () => {
 
       {/* Transfer */}
       <Dialog open={!!transferForm} onOpenChange={o => !o && setTransferForm(null)}>
-        <DialogContent>
-          <DialogHeader>
+        <DialogContent className="flex max-h-[92dvh] w-[95vw] flex-col gap-0 overflow-hidden p-0">
+          <DialogHeader className="shrink-0 px-6 pb-4 pt-6 pr-12">
             <DialogTitle>Transfer stock</DialogTitle>
             <DialogDescription>Move stock from one location to another in one step.</DialogDescription>
           </DialogHeader>
           {transferForm && (
-            <div className="space-y-4">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-4">
               <Pick label="Item" value={transferForm.itemId} onChange={v => setTransferForm({ ...transferForm, itemId: v })} placeholder="Choose an item" options={itemOptions} />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Pick label="From" value={transferForm.fromId} onChange={v => setTransferForm({ ...transferForm, fromId: v })} placeholder="Sending location" options={locationOptions} />
@@ -512,7 +512,7 @@ export const InventoryManagement: React.FC = () => {
               </Field>
             </div>
           )}
-          <DialogFooter>
+          <DialogFooter className="shrink-0 gap-2 border-t bg-background px-6 py-4">
             <Button variant="outline" onClick={() => setTransferForm(null)}>Cancel</Button>
             <Button onClick={submitTransfer} disabled={busy}>{busy ? 'Saving…' : 'Transfer'}</Button>
           </DialogFooter>
@@ -521,13 +521,13 @@ export const InventoryManagement: React.FC = () => {
 
       {/* Item */}
       <Dialog open={!!itemForm} onOpenChange={o => !o && setItemForm(null)}>
-        <DialogContent>
-          <DialogHeader>
+        <DialogContent className="flex max-h-[92dvh] w-[95vw] flex-col gap-0 overflow-hidden p-0">
+          <DialogHeader className="shrink-0 px-6 pb-4 pt-6 pr-12">
             <DialogTitle>{itemForm?.id ? 'Edit item' : 'New item'}</DialogTitle>
             <DialogDescription>Quantities are added afterwards with Check in.</DialogDescription>
           </DialogHeader>
           {itemForm && (
-            <div className="space-y-4">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-4">
               <Field label="Item name" htmlFor="inv-name">
                 <Input id="inv-name" value={itemForm.name} onChange={e => setItemForm({ ...itemForm, name: e.target.value })} />
               </Field>
@@ -549,7 +549,7 @@ export const InventoryManagement: React.FC = () => {
               <p className="text-xs text-muted-foreground">The warning level is checked at each location separately.</p>
             </div>
           )}
-          <DialogFooter>
+          <DialogFooter className="shrink-0 gap-2 border-t bg-background px-6 py-4">
             <Button variant="outline" onClick={() => setItemForm(null)}>Cancel</Button>
             <Button onClick={submitItem} disabled={busy}>{busy ? 'Saving…' : 'Save item'}</Button>
           </DialogFooter>
@@ -558,15 +558,15 @@ export const InventoryManagement: React.FC = () => {
 
       {/* Condition */}
       <Dialog open={!!conditionForm} onOpenChange={o => !o && setConditionForm(null)}>
-        <DialogContent>
-          <DialogHeader>
+        <DialogContent className="flex max-h-[92dvh] w-[95vw] flex-col gap-0 overflow-hidden p-0">
+          <DialogHeader className="shrink-0 px-6 pb-4 pt-6 pr-12">
             <DialogTitle>Change condition</DialogTitle>
             <DialogDescription>
               {conditionForm ? `${itemById.get(conditionForm.itemId)?.name ?? ''}: ` : ''}say how many are Neutral or Bad. The rest count as Good and the quantity stays the same.
             </DialogDescription>
           </DialogHeader>
           {conditionForm && (
-            <div className="space-y-4">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-4">
               <Pick label="Location" value={conditionForm.locationId} placeholder="Choose a location" options={locationOptions}
                 onChange={v => { const c = conditionAt(stock, conditionForm.itemId, v); setConditionForm({ ...conditionForm, locationId: v, neutral: String(c.neutral), bad: String(c.bad) }); }} />
               {conditionHeld && (
@@ -588,7 +588,7 @@ export const InventoryManagement: React.FC = () => {
               </Field>
             </div>
           )}
-          <DialogFooter>
+          <DialogFooter className="shrink-0 gap-2 border-t bg-background px-6 py-4">
             <Button variant="outline" onClick={() => setConditionForm(null)}>Cancel</Button>
             <Button onClick={submitCondition} disabled={busy}>{busy ? 'Saving…' : 'Save condition'}</Button>
           </DialogFooter>
@@ -602,11 +602,12 @@ export const InventoryManagement: React.FC = () => {
 
       {/* Locations */}
       <Dialog open={locationsOpen} onOpenChange={setLocationsOpen}>
-        <DialogContent>
-          <DialogHeader>
+        <DialogContent className="flex max-h-[92dvh] w-[95vw] flex-col gap-0 overflow-hidden p-0">
+          <DialogHeader className="shrink-0 px-6 pb-4 pt-6 pr-12">
             <DialogTitle>Manage locations</DialogTitle>
             <DialogDescription>Each location keeps its own stock. A location can be retired once it holds no stock.</DialogDescription>
           </DialogHeader>
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-4">
           <div className="space-y-2">
             {locations.map(l => (
               <div key={l.id} className="flex items-center justify-between rounded-md border p-3">
@@ -638,6 +639,7 @@ export const InventoryManagement: React.FC = () => {
               onClick={() => void run(() => inventoryService.saveLocation({ name: newLocation }), 'Location added', () => setNewLocation(''))}>
               Add
             </Button>
+          </div>
           </div>
         </DialogContent>
       </Dialog>
