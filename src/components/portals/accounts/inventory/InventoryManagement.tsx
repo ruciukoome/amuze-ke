@@ -22,6 +22,7 @@ import {
   type InventoryCondition, type InventoryItem, type InventoryMoveKind, type StockStatus,
 } from '@/utils/inventory';
 import { buildInventoryWorkbook } from '@/utils/inventorySheet';
+import { downloadInventoryReport } from '@/utils/inventoryReportExport';
 import { InventoryBulkCountDialog } from './InventoryBulkCountDialog';
 import { InventoryImportDialog } from './InventoryImportDialog';
 
@@ -63,7 +64,7 @@ const Pick: React.FC<{
 export const InventoryManagement: React.FC = () => {
   const { user } = useSupabaseAuth();
   const queryClient = useQueryClient();
-  const { data, isLoading, error } = useQuery({ queryKey: ['inventory'], queryFn: () => inventoryService.load() });
+  const { data, isLoading, isFetching, error } = useQuery({ queryKey: ['inventory'], queryFn: () => inventoryService.load() });
 
   const [location, setLocation] = useState(ALL);
   const [search, setSearch] = useState('');
@@ -80,6 +81,7 @@ export const InventoryManagement: React.FC = () => {
   const [conditionForm, setConditionForm] = useState<typeof emptyCondition | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [reportBusy, setReportBusy] = useState(false);
 
   const staffName = (user?.user_metadata?.full_name as string) || user?.email || '';
   const locationId = location === ALL ? null : location;
@@ -156,6 +158,18 @@ export const InventoryManagement: React.FC = () => {
   const downloadSheet = () => {
     if (activeLocations.length === 0) return void toast({ title: 'Add a location first.', variant: 'destructive' });
     XLSX.writeFile(buildInventoryWorkbook(activeLocations, items, stock), `amuse-inventory-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
+  const downloadReport = () => {
+    if (!data || isFetching || shownItems.length === 0) return;
+    setReportBusy(true);
+    const filters = [
+      category === ALL ? 'All categories' : category,
+      show === ALL ? 'All items' : show === 'low' ? 'Low or out of stock' : 'Needs attention (bad condition)',
+      search.trim() ? `Search: ${search.trim()}` : '',
+    ].filter(Boolean).join(' | ');
+    void downloadInventoryReport({ items: shownItems, stock, locations, locationId, filters })
+      .catch(() => toast({ title: 'Report could not be downloaded. Please try again.', variant: 'destructive' }))
+      .finally(() => setReportBusy(false));
   };
 
   const submitMove = () => {
@@ -254,6 +268,7 @@ export const InventoryManagement: React.FC = () => {
         <Button variant="outline" onClick={() => setBulkOpen(true)}><ListChecks className="h-4 w-4 mr-2" />Bulk count</Button>
         <Button variant="outline" onClick={() => setImportOpen(true)}><Upload className="h-4 w-4 mr-2" />Import spreadsheet</Button>
         <Button variant="outline" onClick={downloadSheet}><Download className="h-4 w-4 mr-2" />Download stock sheet</Button>
+        <Button variant="outline" onClick={downloadReport} disabled={isFetching || reportBusy || shownItems.length === 0}><Download className="h-4 w-4 mr-2" />{reportBusy ? 'Preparing report…' : 'Download report (PDF)'}</Button>
       </div>
 
       <Tabs defaultValue="stock">

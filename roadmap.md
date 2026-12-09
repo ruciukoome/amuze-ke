@@ -66,3 +66,4 @@
 - [x] Fit Inventory import and bulk-count windows to short and mobile screens; six isolated browser checks at 1046×557, 880×495 and 390×844 verify scrolling, reachable final rows and fixed actions. Inventory's 29 regression tests pass; stock rules unchanged.
 
 - [x] Fit all remaining Inventory stock windows to the viewport with scrollable fields and visible actions; 21 browser checks pass at 1046×557, 880×495 and 390×844.
+- [x] Add a downloadable PDF inventory report with filtered stock, condition counts, values and location breakdowns; 33 tests pass and browser downloads verified at desktop/mobile with fixture stock.
