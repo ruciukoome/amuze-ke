@@ -68,6 +68,8 @@ export const buildSeedSql = (rows: SavedRow[], generatedAt: string): string => {
   for (const page of SEED_PAGES) {
     const row = rows.find((r) => r.slug === page.slug);
     const json = JSON.stringify(seedConfigFor(page, row?.metadata?.pageConfig));
+    // The update runs inside a $do$ block, so page text may not contain that marker.
+    if (json.includes("$do$")) throw new Error(`${page.slug}: page text contains "$do$", which the seed file cannot carry`);
     out.push(`-- ${page.slug}`);
     if (row) {
       out.push(
