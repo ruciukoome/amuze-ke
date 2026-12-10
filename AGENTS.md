@@ -29,4 +29,4 @@
 - Weekend Tamasha adults are not separate participants: an adult joining is stored on the child's day (adultActivities, adultSessionRates) and folded into selectedActivities ("Adult: ...") and selectedSessionRates by weekendTamasha helpers, so registers, statements and emails bill and show adults without their own code path.
 - Birthday parties mirror Team Building: self-contained src/utils/partiesPricing is inlined into the single-file parties-payment function (sync:parties, test:parties), the only non-staff path that marks a party paid.
 - Party slot locks are team_building_locked_dates rows with program 'parties' and times; a trigger rejects overlaps and days over the venue's daily maximum, and Team Building filters on program.
-- Inventory writes use inventory_* RPCs (bulk: inventory_bulk_count; check-in: inventory_return per check-out). Figures use inventoryReport/inventoryStatDetails; never sum mixed units.
+- Inventory writes use inventory_* RPCs (bulk: inventory_bulk_count; check-in: inventory_return per checkout). Figures use inventoryReport/inventoryStatDetails; never sum mixed units.
