@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildSeedSql, SEED_PAGES, seedConfigFor } from "../cms-seed";
+import { buildSeedSql, SEED_PAGES, seedConfigFor, selectSeedPages } from "../cms-seed";
 import { HOMESCHOOLING_DEFAULT_CONFIG, mergeHomeschoolingConfig } from "../../src/hooks/useHomeschoolingPageConfig";
 import { SCHOOL_ADVENTURES_DEFAULT_CONFIG, mergeSchoolAdventuresConfig } from "../../src/hooks/useSchoolAdventuresPageConfig";
 import { defaultPageConfig, mergeLittleForestPageConfig } from "../../src/hooks/useLittleForestConfig";
@@ -110,5 +110,21 @@ describe("The seed file", () => {
   test("refuses page text that would break out of the update block", () => {
     const bad = [{ ...rows[0], metadata: { pageConfig: { ...legacyHomeschooling, activities: ["x $do$ y"] } } }];
     expect(() => buildSeedSql(bad, "now")).toThrow("$do$");
+  });
+
+  test("can generate a guarded seed for Homeschooling only", () => {
+    const selected = selectSeedPages("homeschooling-page");
+    expect(selected.map((p) => p.slug)).toEqual(["homeschooling-page"]);
+    const homeschoolSql = buildSeedSql(rows, "2026-12-10T00:00:00.000Z", selected);
+    expect(homeschoolSql.match(/update public\.content_items/g)).toHaveLength(1);
+    expect(homeschoolSql.match(/insert into public\.content_items/g)).toBeNull();
+    expect(homeschoolSql).toContain("where slug = 'homeschooling-page'");
+    for (const other of SEED_PAGES.filter((p) => p.slug !== "homeschooling-page")) {
+      expect(homeschoolSql).not.toContain(`where slug = '${other.slug}'`);
+    }
+  });
+
+  test("rejects an unknown single-page seed instead of touching every page", () => {
+    expect(() => selectSeedPages("unknown-page")).toThrow("Unknown CMS page");
   });
 });

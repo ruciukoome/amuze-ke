@@ -53,8 +53,15 @@ const quote = (text: string): string => {
 
 const literal = (text: string) => `'${text.replace(/'/g, "''")}'`;
 
-/** One guarded statement per page: an entry edited after it was read is left alone. */
-export const buildSeedSql = (rows: SavedRow[], generatedAt: string): string => {
+export const selectSeedPages = (requestedSlug?: string): SeedPage[] => {
+  if (!requestedSlug) return SEED_PAGES;
+  const selected = SEED_PAGES.find((page) => page.slug === requestedSlug);
+  if (!selected) throw new Error(`Unknown CMS page "${requestedSlug}". Choose one of: ${SEED_PAGES.map((page) => page.slug).join(", ")}`);
+  return [selected];
+};
+
+/** One guarded statement per selected page: an entry edited after it was read is left alone. */
+export const buildSeedSql = (rows: SavedRow[], generatedAt: string, pages: SeedPage[] = SEED_PAGES): string => {
   const out: string[] = [
     "-- Seeds the CMS entries for the Schools and Group Activities pages with the content",
     "-- the public pages show, so every editor opens on the live wording.",
@@ -65,7 +72,7 @@ export const buildSeedSql = (rows: SavedRow[], generatedAt: string): string => {
     "begin;",
     "",
   ];
-  for (const page of SEED_PAGES) {
+  for (const page of pages) {
     const row = rows.find((r) => r.slug === page.slug);
     const json = JSON.stringify(seedConfigFor(page, row?.metadata?.pageConfig));
     // The update runs inside a $do$ block, so page text may not contain that marker.

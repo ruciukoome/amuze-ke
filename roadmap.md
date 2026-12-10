@@ -74,6 +74,8 @@
 - [x] Make Schools and Group Activities form headings, labels and captions editable in the six CMS editors; current defaults preserved and guarded seed regenerated from fresh public CMS content.
 - [x] Verify editable form text save/reopen/public readback in all six editors at desktop and 390×844 using isolated copies of saved content; 77 CMS/booking regressions pass, new helper/editor and hook lint clean, automatic build passes. Legacy form/editor lint errors remain unchanged.
 - [ ] Verify editable form text with real staff sign-in — external app session unavailable; isolated saves did not change live content.
+- [x] Generate and verify a Homeschooling-only CMS seed containing the complete public page and form content without changing the public page or other programme entries; 11 seed tests pass, a throwaway database verifies repeat safety, and isolated editor save/reopen/public readback passes.
+- [ ] Run the Homeschooling-only seed SQL on the live database and verify the editor with a real staff sign-in — waits on the owner and an external app staff session.
 
 - [x] Inventory matched to the Master Inventory Register: import reads the register (category, unit, damaged quantity, remarks; report sheets ignored), download gives Master Inventory + Summary + Priced Items, stock still per location. The real register reads as 90 lines with the repeated "Water bottle" held.
 - [x] Check-out records who the items were assigned to, "Other" needs a typed reason, damage needs a note; Check in is a return against a check-out at its location with Good / Bad counts, a mandatory reason for Bad, and damage kept against the person. "Checked out" tab lists who holds what.
