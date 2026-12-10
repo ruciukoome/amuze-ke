@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cmsService } from '@/services/cmsService';
-import { defaultPageConfig, LittleForestPageConfig, ScheduleItem, SpecialFeature } from '@/hooks/useLittleForestConfig';
+import { defaultPageConfig, mergeLittleForestPageConfig, LittleForestPageConfig, ScheduleItem, SpecialFeature } from '@/hooks/useLittleForestConfig';
 import { MultiDatePicker } from '@/components/forms/MultiDatePicker';
 import MediaUploader from './MediaUploader';
 
@@ -36,7 +36,7 @@ export const LittleForestEditor: React.FC<LittleForestEditorProps> = ({ isOpen, 
       // Try new format first
       const data = await cmsService.getContentBySlug('little-forest-page', 'experience_page');
       if (data?.metadata?.pageConfig) {
-        setConfig({ ...defaultPageConfig, ...data.metadata.pageConfig });
+        setConfig(mergeLittleForestPageConfig(data.metadata.pageConfig));
       } else {
         // Try legacy format
         const legacyData = await cmsService.getContentBySlug('little-forest-form');

@@ -130,6 +130,31 @@ export const defaultPageConfig: LittleForestPageConfig = {
 // Legacy export for backwards compatibility
 export const defaultLittleForestConfig = defaultFormConfig;
 
+/**
+ * The one rule for turning the saved CMS entry into the page and form content.
+ * The page and its editor both call it, so the editor always opens on the live content.
+ * Saved session dates are kept here for the editor; the public page clears them.
+ */
+export const mergeLittleForestPageConfig = (savedConfig: unknown): LittleForestPageConfig => {
+  if (!savedConfig || typeof savedConfig !== 'object') return defaultPageConfig;
+  const cmsPageConfig = savedConfig as Partial<LittleForestPageConfig>;
+  return {
+    ...defaultPageConfig,
+    ...cmsPageConfig,
+    schedule: cmsPageConfig.schedule || defaultPageConfig.schedule,
+    specialFeatures: cmsPageConfig.specialFeatures || defaultPageConfig.specialFeatures,
+    formConfig: {
+      ...defaultFormConfig,
+      ...cmsPageConfig.formConfig,
+      pricing: {
+        ...defaultFormConfig.pricing,
+        ...cmsPageConfig.formConfig?.pricing
+      },
+      ageOptions: cmsPageConfig.formConfig?.ageOptions || defaultFormConfig.ageOptions
+    }
+  };
+};
+
 export const useLittleForestConfig = () => {
   const [config, setConfig] = useState<LittleForestFormConfig>(defaultFormConfig);
   const [pageConfig, setPageConfig] = useState<LittleForestPageConfig>(defaultPageConfig);
@@ -144,25 +169,11 @@ export const useLittleForestConfig = () => {
       const data = await cmsService.getContentBySlug('little-forest-page', 'experience_page');
       
       if (data?.metadata?.pageConfig) {
-        const cmsPageConfig = data.metadata.pageConfig;
-        
-        // Merge page config with defaults
+        // The location-scoped schedule hook is the sole public date source.
+        const merged = mergeLittleForestPageConfig(data.metadata.pageConfig);
         const mergedPageConfig: LittleForestPageConfig = {
-          ...defaultPageConfig,
-          ...cmsPageConfig,
-          schedule: cmsPageConfig.schedule || defaultPageConfig.schedule,
-          specialFeatures: cmsPageConfig.specialFeatures || defaultPageConfig.specialFeatures,
-          formConfig: {
-            ...defaultFormConfig,
-            ...cmsPageConfig.formConfig,
-            pricing: {
-              ...defaultFormConfig.pricing,
-              ...cmsPageConfig.formConfig?.pricing
-            },
-            // The location-scoped schedule hook is the sole public date source.
-            availableDates: [],
-            ageOptions: cmsPageConfig.formConfig?.ageOptions || defaultFormConfig.ageOptions
-          }
+          ...merged,
+          formConfig: { ...merged.formConfig, availableDates: [] }
         };
         
         setPageConfig(mergedPageConfig);

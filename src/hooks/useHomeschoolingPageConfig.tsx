@@ -203,6 +203,42 @@ const defaultConfig: HomeschoolingPageConfig = {
     'Nature-based homeschool programme in Nairobi. Explorers (once a week) and Adventure (twice a week) outdoor learning for ages 3 and below to 15.',
 };
 
+/**
+ * The one rule for turning the saved CMS entry into what the public page shows.
+ * The page and its editor both call it, so the editor always opens on the live content.
+ */
+export const mergeHomeschoolingConfig = (savedConfig: unknown): HomeschoolingPageConfig => {
+  if (!savedConfig || typeof savedConfig !== 'object') return defaultConfig;
+  // Older saves nested a second copy under "pageConfig"; it was never read, so drop it.
+  const { pageConfig: _nested, ...saved } = savedConfig as Partial<HomeschoolingPageConfig> & { pageConfig?: unknown };
+  // Saved configs created before the Explorers/Adventure programme update have no
+  // per-session pricing or day metadata — ignore their programme copy so the page
+  // never shows the retired packages.
+  const isLegacy = !saved.packages?.some((p) => typeof p?.pricePerSession === 'number');
+  return {
+    ...defaultConfig,
+    ...saved,
+    ...(isLegacy
+      ? {
+          title: defaultConfig.title,
+          subtitle: defaultConfig.subtitle,
+          description: defaultConfig.description,
+        }
+      : {}),
+    // Keep the new programme structure when the saved config predates it.
+    packages: !isLegacy && saved.packages?.length ? saved.packages : defaultConfig.packages,
+    segments: saved.segments?.length ? saved.segments : defaultConfig.segments,
+    signatureActivity: saved.signatureActivity || defaultConfig.signatureActivity,
+    formConfig: {
+      ...defaultConfig.formConfig,
+      ...(saved.formConfig || {}),
+      fields: { ...defaultConfig.formConfig.fields, ...(saved.formConfig?.fields || {}) },
+      buttons: { ...defaultConfig.formConfig.buttons, ...(saved.formConfig?.buttons || {}) },
+      messages: { ...defaultConfig.formConfig.messages, ...(saved.formConfig?.messages || {}) },
+    },
+  };
+};
+
 export const useHomeschoolingPageConfig = () => {
   const [config, setConfig] = useState<HomeschoolingPageConfig | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -215,37 +251,7 @@ export const useHomeschoolingPageConfig = () => {
 
       const content = await cmsService.getContentBySlug('homeschooling-page', 'experience_page');
 
-      if (content?.metadata?.pageConfig) {
-        const saved = content.metadata.pageConfig as Partial<HomeschoolingPageConfig>;
-        // Saved configs created before the Explorers/Adventure programme update have no
-        // per-session pricing or day metadata — ignore their programme copy so the page
-        // never shows the retired packages.
-        const isLegacy = !saved.packages?.some((p) => typeof p?.pricePerSession === 'number');
-        setConfig({
-          ...defaultConfig,
-          ...saved,
-          ...(isLegacy
-            ? {
-                title: defaultConfig.title,
-                subtitle: defaultConfig.subtitle,
-                description: defaultConfig.description,
-              }
-            : {}),
-          // Keep the new programme structure when the saved config predates it.
-          packages: !isLegacy && saved.packages?.length ? saved.packages : defaultConfig.packages,
-          segments: saved.segments?.length ? saved.segments : defaultConfig.segments,
-          signatureActivity: saved.signatureActivity || defaultConfig.signatureActivity,
-          formConfig: {
-            ...defaultConfig.formConfig,
-            ...(saved.formConfig || {}),
-            fields: { ...defaultConfig.formConfig.fields, ...(saved.formConfig?.fields || {}) },
-            buttons: { ...defaultConfig.formConfig.buttons, ...(saved.formConfig?.buttons || {}) },
-            messages: { ...defaultConfig.formConfig.messages, ...(saved.formConfig?.messages || {}) },
-          },
-        });
-      } else {
-        setConfig(defaultConfig);
-      }
+      setConfig(mergeHomeschoolingConfig(content?.metadata?.pageConfig));
     } catch (err) {
       console.error('Error loading homeschooling config:', err);
       setError('Failed to load configuration');

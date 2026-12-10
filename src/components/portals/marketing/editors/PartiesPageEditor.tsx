@@ -24,6 +24,8 @@ interface PartiesPageEditorProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: () => Promise<void> | void;
+  /** Tab to open on, e.g. "form" when opened from the Forms list. */
+  initialTab?: string;
 }
 
 const VENUE_SWITCHES: Array<{ key: keyof PartyVenueRate; label: string }> = [
@@ -35,7 +37,7 @@ const VENUE_SWITCHES: Array<{ key: keyof PartyVenueRate; label: string }> = [
 
 const TIER_NAMES = ["Small group", "Medium group", "Large group"];
 
-export const PartiesPageEditor: React.FC<PartiesPageEditorProps> = ({ isOpen, onClose, onSave }) => {
+export const PartiesPageEditor: React.FC<PartiesPageEditorProps> = ({ isOpen, onClose, onSave, initialTab = "content" }) => {
   const [config, setConfig] = useState<PartiesPageConfig>(defaultPartiesConfig);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -124,7 +126,7 @@ export const PartiesPageEditor: React.FC<PartiesPageEditorProps> = ({ isOpen, on
         {isLoading ? (
           <div className="flex items-center justify-center py-8">Loading...</div>
         ) : (
-          <Tabs defaultValue="content" className="space-y-4">
+          <Tabs defaultValue={initialTab} className="space-y-4">
             <TabsList className="flex flex-wrap h-auto justify-start gap-1">
               <TabsTrigger value="content">Page</TabsTrigger>
               <TabsTrigger value="packages">Packages & Prices</TabsTrigger>

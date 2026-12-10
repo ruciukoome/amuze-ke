@@ -23,6 +23,8 @@ interface TeamBuildingEditorProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: () => void;
+  /** Tab to open on, e.g. "form" when opened from the Forms list. */
+  initialTab?: string;
 }
 
 interface RowField {
@@ -107,7 +109,7 @@ const VENUE_SWITCHES: Array<{ key: keyof TeamBuildingVenueRate; label: string }>
   { key: "lockOnPayment", label: "Lock the date when paid" },
 ];
 
-export const TeamBuildingEditor: React.FC<TeamBuildingEditorProps> = ({ isOpen, onClose, onSave }) => {
+export const TeamBuildingEditor: React.FC<TeamBuildingEditorProps> = ({ isOpen, onClose, onSave, initialTab = "content" }) => {
   const [config, setConfig] = useState<TeamBuildingPageConfig>(defaultTeamBuildingConfig);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -177,7 +179,7 @@ export const TeamBuildingEditor: React.FC<TeamBuildingEditorProps> = ({ isOpen, 
         {isLoading ? (
           <div className="flex items-center justify-center py-8">Loading...</div>
         ) : (
-          <Tabs defaultValue="content" className="space-y-4">
+          <Tabs defaultValue={initialTab} className="space-y-4">
             <TabsList className="flex flex-wrap h-auto justify-start gap-1">
               <TabsTrigger value="content">Page</TabsTrigger>
               <TabsTrigger value="programmes">Programmes</TabsTrigger>
