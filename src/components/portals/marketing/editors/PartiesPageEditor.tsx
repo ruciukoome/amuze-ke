@@ -1,3 +1,4 @@
+import { ProgramFormTextEditor } from "./ProgramFormTextEditor";
 import React, { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -347,6 +348,10 @@ export const PartiesPageEditor: React.FC<PartiesPageEditorProps> = ({ isOpen, on
             </TabsContent>
 
             <TabsContent value="form" className="space-y-4">
+            <ProgramFormTextEditor
+              value={config.formConfig.text}
+              onChange={(text) => setConfig({ ...config, formConfig: { ...config.formConfig, text } })}
+            />
               <TextField label="Form title" value={config.formConfig.formTitle} onChange={(v) => setConfig({ ...config, formConfig: { ...config.formConfig, formTitle: v } })} />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <TextField label="Pay in full button" value={config.formConfig.buttons.payInFull || ""} onChange={(v) => setFormText("buttons", "payInFull", v)} />

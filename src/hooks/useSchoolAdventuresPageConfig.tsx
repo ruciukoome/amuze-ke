@@ -1,3 +1,4 @@
+import { resolveProgramFormText } from "@/lib/programFormText";
 import { useState, useEffect, useCallback } from 'react';
 import { cmsService } from '@/services/cmsService';
 
@@ -18,6 +19,7 @@ export interface SchoolAdventuresPageConfig {
   featuredImage: string;
   programs: SchoolAdventuresProgram[];
   formConfig: {
+    text: Record<string, string>;
     fields: Record<string, { label: string; placeholder?: string; helpText?: string }>;
     buttons: Record<string, string>;
     messages: Record<string, string>;
@@ -72,6 +74,7 @@ const defaultConfig: SchoolAdventuresPageConfig = {
   featuredImage: '',
   programs: defaultPrograms,
   formConfig: {
+    text: resolveProgramFormText("school-adventures"),
     fields: {
       schoolName: { label: 'School Name', placeholder: 'Enter your school name' },
       numberOfStudents: { label: 'Number of Students', placeholder: 'Estimated number' },
@@ -106,7 +109,16 @@ export const mergeSchoolAdventuresConfig = (savedConfig: unknown): SchoolAdventu
   if (!savedConfig || typeof savedConfig !== 'object') return defaultConfig;
   // Older saves nested a second copy under "pageConfig"; it was never read, so drop it.
   const { pageConfig: _nested, ...saved } = savedConfig as Partial<SchoolAdventuresPageConfig> & { pageConfig?: unknown };
-  return { ...defaultConfig, ...saved };
+  return {
+    ...defaultConfig, ...saved,
+    formConfig: {
+      ...defaultConfig.formConfig, ...saved.formConfig,
+      text: resolveProgramFormText("school-adventures", saved.formConfig?.text),
+      fields: { ...defaultConfig.formConfig.fields, ...saved.formConfig?.fields },
+      buttons: { ...defaultConfig.formConfig.buttons, ...saved.formConfig?.buttons },
+      messages: { ...defaultConfig.formConfig.messages, ...saved.formConfig?.messages },
+    },
+  };
 };
 
 export const useSchoolAdventuresPageConfig = () => {

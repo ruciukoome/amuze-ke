@@ -1,3 +1,4 @@
+import { resolveProgramFormText } from "@/lib/programFormText";
 import { useState, useEffect, useCallback } from 'react';
 import { cmsService } from '@/services/cmsService';
 
@@ -37,6 +38,7 @@ export interface HomeschoolingPageConfig {
   activities: string[];
   whatsIncluded: string[];
   formConfig: {
+    text: Record<string, string>;
     fields: Record<string, { label: string; placeholder?: string; helpText?: string }>;
     buttons: Record<string, string>;
     messages: Record<string, string>;
@@ -179,6 +181,7 @@ const defaultConfig: HomeschoolingPageConfig = {
     'Healthy outdoor snacks',
   ],
   formConfig: {
+    text: resolveProgramFormText("homeschooling"),
     fields: {
       parentName: { label: 'Parent/Guardian Name', placeholder: 'Your full name' },
       childName: { label: 'Children', placeholder: "Child's full name" },
@@ -232,6 +235,7 @@ export const mergeHomeschoolingConfig = (savedConfig: unknown): HomeschoolingPag
     formConfig: {
       ...defaultConfig.formConfig,
       ...(saved.formConfig || {}),
+      text: resolveProgramFormText("homeschooling", saved.formConfig?.text),
       fields: { ...defaultConfig.formConfig.fields, ...(saved.formConfig?.fields || {}) },
       buttons: { ...defaultConfig.formConfig.buttons, ...(saved.formConfig?.buttons || {}) },
       messages: { ...defaultConfig.formConfig.messages, ...(saved.formConfig?.messages || {}) },

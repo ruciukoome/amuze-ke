@@ -1,3 +1,4 @@
+import { resolveProgramFormText } from "@/lib/programFormText";
 import { useState, useEffect, useCallback } from 'react';
 import { cmsService } from '@/services/cmsService';
 
@@ -13,6 +14,7 @@ export interface SpecialFeature {
 }
 
 export interface LittleForestFormConfig {
+  text: Record<string, string>;
   pricing: {
     sessionRate: number;
     currency: string;
@@ -69,6 +71,7 @@ export interface LittleForestPageConfig {
 }
 
 export const defaultFormConfig: LittleForestFormConfig = {
+  text: resolveProgramFormText("little-forest"),
   pricing: {
     sessionRate: 1500,
     currency: 'KES'
@@ -146,6 +149,7 @@ export const mergeLittleForestPageConfig = (savedConfig: unknown): LittleForestP
     formConfig: {
       ...defaultFormConfig,
       ...cmsPageConfig.formConfig,
+      text: resolveProgramFormText("little-forest", cmsPageConfig.formConfig?.text),
       pricing: {
         ...defaultFormConfig.pricing,
         ...cmsPageConfig.formConfig?.pricing
@@ -186,6 +190,7 @@ export const useLittleForestConfig = () => {
           const mergedConfig: LittleForestFormConfig = {
             ...defaultFormConfig,
             ...cmsConfig,
+            text: resolveProgramFormText("little-forest", cmsConfig.text),
             pricing: {
               ...defaultFormConfig.pricing,
               ...cmsConfig.pricing

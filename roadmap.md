@@ -70,3 +70,7 @@
 - [x] Fit Inventory controls and Stock/History tables to phones; fixture checks at 393×557, 320×640 and desktop verify vertical page scrolling, contained horizontal table scrolling, filters, actions and PDF downloads; 33 regression tests pass. Live staff view remains unverified because an external app session is unavailable.
 - [x] Seed the CMS for the three Schools and three Group Activities pages with the public wording; editors share the page merge rule, Homeschooling gains Segments, four Forms cards open the page editor. 9 seed tests pass; seed file run twice on a throwaway copy of the saved pages and browser-checked with stand-in sign-in.
 - [ ] Run supabase/legacy-sql/20261211_seed_cms_pages.sql on the live database — waits on the owner; regenerate with bun run seed:cms if a page was edited since.
+
+- [x] Make Schools and Group Activities form headings, labels and captions editable in the six CMS editors; current defaults preserved and guarded seed regenerated from fresh public CMS content.
+- [x] Verify editable form text save/reopen/public readback in all six editors at desktop and 390×844 using isolated copies of saved content; 77 CMS/booking regressions pass, new helper/editor and hook lint clean, automatic build passes. Legacy form/editor lint errors remain unchanged.
+- [ ] Verify editable form text with real staff sign-in — external app session unavailable; isolated saves did not change live content.

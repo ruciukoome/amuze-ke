@@ -1,3 +1,4 @@
+import { ProgramFormTextEditor } from "./ProgramFormTextEditor";
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -395,6 +396,10 @@ export const HomeschoolingPageEditor: React.FC<HomeschoolingPageEditorProps> = (
           </TabsContent>
 
           <TabsContent value="form" className="space-y-4 pt-4">
+            <ProgramFormTextEditor
+              value={config.formConfig.text}
+              onChange={(text) => setConfig({ ...config, formConfig: { ...config.formConfig, text } })}
+            />
             <Card>
               <CardHeader><CardTitle className="text-lg">Form Field Labels</CardTitle></CardHeader>
               <CardContent className="space-y-4">
