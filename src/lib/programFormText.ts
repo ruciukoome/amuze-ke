@@ -120,7 +120,7 @@ export const PROGRAM_FORM_TEXT: Record<string, Record<string, string>> = {
     "childName": "Child Name",
     "medicalOrAllergyNotesOptional": "Medical or allergy notes (optional)",
     "numberOfChildren": "Number of children",
-    "adultsToAddToTheBillOptional": "Adults to add to the bill (optional)",
+    "adultsToAddToTheBillOptional": "Adults attending (optional)",
     "package": "Package",
     "eventTiming": "Event Timing",
     "startTime": "Start Time",

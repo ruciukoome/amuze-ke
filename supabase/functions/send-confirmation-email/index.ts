@@ -491,7 +491,7 @@ const handler = async (req: Request): Promise<Response> => {
         row = data || null;
       }
       const packages: Record<string, string> = { "little-explorers": "Little Explorers", "pick-and-play": "Pick & Play", "amuse-party": "Amuse Party", "ultimate-celebration": "Ultimate Celebration" };
-      const extraLabels: Record<string, string> = { "face-painting": "Face painting", "balloon-art": "Balloon art", archery: "Archery", decor: "Decoration and theming", catering: "Cake and catering", photography: "Photography" };
+      const extraLabels: Record<string, string> = { "face-painting": "Face painting", "balloon-art": "Balloon art", archery: "Archery", decor: "Birthday cake styling & décor", catering: "Catering & cupcakes", photography: "Photography", pinata: "Piñata", clown: "Clown", "photo-booth": "Photo booth", "bouncy-castle": "Bouncy castle", "dj-sound": "DJ & sound system", "puppet-show": "Puppet show", mascot: "Mascot appearance", "party-favours": "Party favours" };
       const hasNewColumns = !!row && row.package != null;
       const src = hasNewColumns
         ? { parentName: row.parent_name, pkg: d.packageLabel || row.package, children: row.children_count, adults: row.adults_billed, venue: row.location === "other" ? row.custom_location : row.venue || row.location, eventDate: row.event_date, start: row.start_time, end: row.end_time, extras: row.extras, estimate: row.estimated_total, quoteNumber: row.quote_number }
@@ -519,8 +519,9 @@ const handler = async (req: Request): Promise<Response> => {
           ["Party date", clip(String(src.eventDate ?? "").slice(0, 10), 40)],
           ["Time", clip(time, 40)],
           ["Children", clip(src.children, 10)],
-          ["Adults added to the bill", Number(src.adults) > 0 ? clip(src.adults, 10) : ""],
+          ["Adults attending", Number(src.adults) > 0 ? clip(src.adults, 10) : ""],
           ["Extras", clip(extras.map((e: string) => extraLabels[e] || e).join(", "), 300)],
+          ["Gate fees", typeof d.gateFeeNote === "string" ? clip(d.gateFeeNote, 240) : ""],
         ].filter(([, value]) => value),
       };
       if (tbView.contactPerson && registrationDetails) registrationDetails.parentName = tbView.contactPerson;
@@ -547,7 +548,7 @@ const handler = async (req: Request): Promise<Response> => {
                 ${tbView.conflict ? `<div style="background-color: #fee2e2; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #dc2626;"><strong>Your ${isPartyView ? "party time" : "date"} needs attention.</strong> Another ${isPartyView ? "party secured this time" : "group secured this date"} at this venue moments before your payment. Our team will contact you to choose another ${isPartyView ? "time or date" : "date"} or refund you in full.</div>` : ""}`
               : `<div style="background-color: #e8f5e9; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #2d5016;">
                   <h3 style="margin-top: 0; color: #2d5016;">Quotation${tbView.quoteNumber ? ` ${tbView.quoteNumber}` : ""}</h3>
-                  ${tbView.estimate !== null ? `<p style="margin: 5px 0;"><strong>${isPartyView ? "Estimate (children × package rate, plus priced extras and billed adults)" : "Estimate (group size × venue rate, plus any event fee)"}:</strong> KES ${tbView.estimate.toLocaleString()}</p>` : ""}
+                  ${tbView.estimate !== null ? `<p style="margin: 5px 0;"><strong>${isPartyView ? "Estimate (children × package rate)" : "Estimate (group size × venue rate, plus any event fee)"}:</strong> KES ${tbView.estimate.toLocaleString()}</p>` : ""}
                   ${tbView.quoted.length ? `<p style="margin: 5px 0;"><strong>To be quoted by our team:</strong> ${tbView.quoted.join(", ")}</p>` : ""}
                   <p style="margin: 10px 0 0 0;">${isPartyView ? "This is not yet a confirmed booking and the party time is not reserved until payment is received. Our team will be in touch to confirm any quoted items." : "Final pricing depends on group size, venue and activities. This is not yet a confirmed booking and the date is not reserved until payment. We will send a designed proposal within 5 working days."}</p>
                 </div>`
