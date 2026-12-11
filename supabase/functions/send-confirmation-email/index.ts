@@ -437,11 +437,13 @@ const handler = async (req: Request): Promise<Response> => {
       }
       const formats: Record<string, string> = { "2-3-hours": "2–3 hours", "half-day": "Half day", "full-day": "Full day", overnight: "Overnight (1 or 2 nights)" };
       const programmes: Record<string, string> = { nyati: "Nyati · Buffalo", tembo: "Tembo · Elephant", chui: "Chui · Leopard", simba: "Simba · Lion", nyegere: "Nyegere · Honey Badger", twiga: "Twiga · Giraffe", pundamilia: "Pundamilia · Zebra" };
+      const packageLabels: Record<string, string> = { starter: "Team Starter", challenge: "Team Challenge", ultimate: "Team Ultimate" };
+      const addOnLabels: Record<string, string> = { archery: "Archery", painting: "Canvas or T-shirt painting", "mountain-biking": "Mountain biking" };
       const extraLabels: Record<string, string> = { archery: "Archery", "add-on-activities": "Add-on activities", speaker: "Themed talk or speaker session", "conference-room": "Conference room and seating", "sound-system": "Sound and technical", transport: "Transport", accommodation: "Accommodation and night cover" };
       const hasNewColumns = !!row && row.format != null;
       const src = hasNewColumns
-        ? { organisation: row.organisation, contactPerson: row.contact_person, groupSize: row.group_size, format: row.format, programme: row.programme, venue: row.location === "other" ? row.custom_location : row.venue || row.location, eventDate: row.event_date, extras: row.extras, decor: row.decor, catering: row.catering, teamChange: row.team_change_note, estimate: row.estimated_total, quoteNumber: row.quote_number }
-        : { organisation: d.organisation, contactPerson: d.contactPerson, groupSize: d.groupSize ?? d.expectedPeople, format: d.format, programme: d.programme, venue: d.clientVenue || d.location, eventDate: d.eventDate, extras: d.extras, decor: d.decor, catering: d.catering, teamChange: d.teamChangeNote, estimate: d.estimatedTotal, quoteNumber: d.quoteNumber };
+        ? { organisation: row.organisation, contactPerson: row.contact_person, groupSize: row.group_size, format: row.format, pkg: row.package, addOn: row.included_addon, programme: row.programme, venue: row.location === "other" ? row.custom_location : row.venue || row.location, eventDate: row.event_date, extras: row.extras, decor: row.decor, catering: row.catering, teamChange: row.team_change_note, estimate: row.estimated_total, quoteNumber: row.quote_number }
+        : { organisation: d.organisation, contactPerson: d.contactPerson, groupSize: d.groupSize ?? d.expectedPeople, format: d.format, pkg: d.package, addOn: d.includedAddOn, programme: d.programme, venue: d.clientVenue || d.location, eventDate: d.eventDate, extras: d.extras, decor: d.decor, catering: d.catering, teamChange: d.teamChangeNote, estimate: d.estimatedTotal, quoteNumber: d.quoteNumber };
       const extras = (Array.isArray(src.extras) ? src.extras : []).filter((e: unknown) => typeof e === "string").slice(0, 12);
       const estimate = src.estimate == null || src.estimate === "" || !Number.isFinite(Number(src.estimate)) ? null : Number(src.estimate);
       const quoted = [
@@ -467,6 +469,8 @@ const handler = async (req: Request): Promise<Response> => {
           ["Organisation", clip(src.organisation)],
           ["Contact person", clip(src.contactPerson, 100)],
           ["Programme", clip(programmes[String(src.programme)] || src.programme, 80)],
+          ["Package", clip(packageLabels[String(src.pkg)] || "", 40)],
+          ["Included add-on", clip(addOnLabels[String(src.addOn)] || "", 40)],
           ["Format", clip(formats[String(src.format)] || src.format, 40)],
           ["Venue", clip(src.venue)],
           ["Event date", clip(String(src.eventDate ?? "").slice(0, 10), 40)],
