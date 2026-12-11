@@ -34,7 +34,10 @@ export const PROGRAM_FORM_TEXT: Record<string, Record<string, string>> = {
     "selectDateOfBirthPlaceholder": "Select date of birth",
     "selectSessionDatesLabel": "Select Session Dates",
     "pleaseListAnyAllergiesOrDietaryRestrictionsPlaceholder": "Please list any allergies or dietary restrictions",
-    "childHeading": "Child"
+    "childHeading": "Child",
+    "registerOnly": "Register only (pay later)",
+    "registerAndPay": "Register & pay now",
+    "addOnsNotInPayment": "Transport and meals are arranged separately and are not part of this payment."
   },
   "little-forest": {
     "formHeading": "Register Your Little Explorer",
