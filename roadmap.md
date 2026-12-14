@@ -92,3 +92,6 @@
 - [x] Add simple full-payment and selected-attended-day receipts without changing client account figures.
 - [x] Verify receipt allocation safeguards, desktop/mobile selection and printed output — 14 tests and real Registration Details with isolated booking/payment responses pass; no customer data changed.
 - [ ] Verify receipt choices on the real client's staff booking — requires an external app staff session; isolated checks do not confirm live records.
+- [x] Simplify Kenyan Experiences to CMS-configured age-band counters and Parties to one birthday child with Age Turning, preserving old records.
+- [x] Add validated CMS age cut-offs and matching party payment verification; 36 tests, type checking, isolated CMS save/reopen/public refresh, complete enquiries, invoices and desktop/mobile checks pass without runtime errors.
+- [ ] Activate Age Turning for paid party bookings and confirm real staff CMS editing — deploy parties-payment and send-confirmation-email; a real staff session and online payment remain unavailable in the sandbox.
