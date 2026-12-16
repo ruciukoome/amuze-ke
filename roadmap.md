@@ -95,3 +95,8 @@
 - [x] Simplify Kenyan Experiences to CMS-configured age-band counters and Parties to one birthday child with Age Turning, preserving old records.
 - [x] Add validated CMS age cut-offs and matching party payment verification; 36 tests, type checking, isolated CMS save/reopen/public refresh, complete enquiries, invoices and desktop/mobile checks pass without runtime errors.
 - [ ] Activate Age Turning for paid party bookings and confirm real staff CMS editing — deploy parties-payment and send-confirmation-email; a real staff session and online payment remain unavailable in the sandbox.
+
+- [x] Phase one: instant loaded-list search in Daily Ops / All, returned-row attendance updates and no check-in registration-cache eviction.
+- [x] Phase one: background billing fallbacks, grouped family-credit refresh and memoized per-booking credit.
+- [x] Phase one: regression tests and desktop/mobile preview workflows with isolated records.
+- [ ] Verify Phase one timing with real staff records and network conditions — requires an external app staff session; isolated checks do not measure the live site.

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,11 +29,13 @@ import { QRScannerDialog } from '@/components/attendance/QRScannerDialog';
 import { QRCheckInPaymentDialog, type QRCheckInResult } from '@/components/attendance/QRCheckInPaymentDialog';
 import { QuickGroundRegistration } from './QuickGroundRegistration';
 import { promptForPaymentMethod } from '@/utils/promptPaymentMethod';
+import { useCheckInCooldown } from '@/hooks/useCheckInCooldown';
 import { useRegistrationLoadProgress } from '@/hooks/useRegistrationLoadProgress';
 import { RegistrationLoadStatus } from './RegistrationLoadStatus';
 import { AllergyCell, MediaConsentCell, isPhotoOptedOut } from './HealthConsentCells';
 import { ExtraActivitiesDialog, ExtraActivityTarget } from '../../shared/ExtraActivitiesDialog';
 import { useFamilyLedger } from '@/hooks/useFamilyLedger';
+import { filterLoadedRegistrations } from '@/utils/registrationSearch';
 import { verifiedFamilyStatement } from '@/utils/familyCredit';
 
 const CAMP_TYPES = [
@@ -51,7 +53,9 @@ const CAMP_TYPES = [
 
 export const DailyOperationsView: React.FC = () => {
   const { user } = useSupabaseAuth();
-  const ledger = useFamilyLedger();
+  const ledger = useFamilyLedger(1500);
+  const busyRows = useRef(new Set<string>());
+  const searchSequence = useRef(0);
   const [searchTerm, setSearchTerm] = useState('');
   const [campTypeFilter, setCampTypeFilter] = useState<string>('all');
   const [mediaFilter, setMediaFilter] = useState<'all' | 'optout' | 'consent'>('all');
@@ -64,7 +68,7 @@ export const DailyOperationsView: React.FC = () => {
   const [activityTarget, setActivityTarget] = useState<ExtraActivityTarget | null>(null);
   const [groundRegOpen, setGroundRegOpen] = useState(false);
   const [confirmCheckoutOpen, setConfirmCheckoutOpen] = useState(false);
-  const [recentCheckIns, setRecentCheckIns] = useState<Record<string, number>>({});
+  const [recentCheckIns, setRecentCheckIns] = useCheckInCooldown(4000);
   const [confirmReady, setConfirmReady] = useState(false);
   const CHECKIN_COOLDOWN_MS = 4000;
   const CONFIRM_DELAY_MS = 100;
@@ -170,77 +174,68 @@ export const DailyOperationsView: React.FC = () => {
     };
   }, []);
 
+  const queueUnpaidCollection = (reg: CampRegistration, childName: string) => {
+    if (reg.payment_status === 'paid') return;
+    void accountsActionService.createUnpaidCheckInItem(
+      reg.id!, childName, reg.parent_name, reg.email, reg.phone, reg.total_amount, 0, reg.camp_type
+    ).then(() => {
+      toast.info(`Invoice request sent to accounts for ${childName}`);
+    }).catch(actionError => {
+      console.error('Failed to create pending collection item:', actionError);
+      toast.warning(`${childName} checked in, but pending collection item could not be created. Please notify accounts manually.`);
+    }).finally(ledger.refreshSoon);
+  };
+
   const handleCheckIn = async (reg: CampRegistration, childName: string) => {
     if (!user?.id) {
       toast.error('You must be logged in');
       return;
     }
-
+    const key = `${reg.id}-${childName}`;
+    if (busyRows.current.has(key)) return;
+    busyRows.current.add(key);
+    const previous = attendanceStatus[key];
     try {
-      const key = `${reg.id}-${childName}`;
-      
-      // Optimistic update
       setAttendanceStatus(prev => ({
         ...prev,
         [key]: { id: 'temp', check_in_time: new Date().toISOString(), check_out_time: null }
       }));
-
-      await attendanceService.checkIn(reg.id!, childName, user.id);
-      
-      // If unpaid, create action item for accounts
-      if (reg.payment_status !== 'paid') {
-        try {
-          await accountsActionService.createUnpaidCheckInItem(
-            reg.id!,
-            childName,
-            reg.parent_name,
-            reg.email,
-            reg.phone,
-            reg.total_amount,
-            0,
-            reg.camp_type
-          );
-          toast.info(`Invoice request sent to accounts for ${childName}`);
-        } catch (actionError) {
-          console.error('Failed to create pending collection item:', actionError);
-          toast.warning(`${childName} checked in, but pending collection item could not be created. Please notify accounts manually.`);
-        }
-      }
-
-      toast.success(`${childName} checked in`);
-      
-      const attendance = await attendanceService.hasCheckedInToday(reg.id!, childName);
+      const attendance = await attendanceService.checkIn(reg.id!, childName, user.id);
       setAttendanceStatus(prev => ({ ...prev, [key]: attendance }));
-      void ledger.refetch();
       setRecentCheckIns(prev => ({ ...prev, [key]: Date.now() }));
+      toast.success(`${childName} checked in`);
+      ledger.refreshSoon();
+      queueUnpaidCollection(reg, childName);
     } catch (error) {
       console.error('Error checking in:', error);
       toast.error('Check-in failed');
-      loadTodaysRegistrations();
+      setAttendanceStatus(prev => ({ ...prev, [key]: previous }));
+    } finally {
+      busyRows.current.delete(key);
     }
   };
 
   const handleCheckOut = async () => {
     if (!pendingCheckout) return;
     const { attendanceId, childName, registrationId } = pendingCheckout;
+    const key = `${registrationId}-${childName}`;
+    if (busyRows.current.has(key) || attendanceId === 'temp') return;
+    busyRows.current.add(key);
+    const previous = attendanceStatus[key];
     try {
-      const key = `${registrationId}-${childName}`;
-
       setAttendanceStatus(prev => ({
-        ...prev,
-        [key]: { ...prev[key], check_out_time: new Date().toISOString() }
+        ...prev, [key]: { ...prev[key], check_out_time: new Date().toISOString() }
       }));
-
-      await attendanceService.checkOut(attendanceId);
-      toast.success(`${childName} checked out`);
-
-      const attendance = await attendanceService.hasCheckedInToday(registrationId, childName);
+      const attendance = await attendanceService.checkOut(attendanceId);
       setAttendanceStatus(prev => ({ ...prev, [key]: attendance }));
+      toast.success(`${childName} checked out`);
+      ledger.refreshSoon();
     } catch (error) {
       console.error('Error checking out:', error);
       toast.error('Check-out failed');
-      loadTodaysRegistrations();
+      setAttendanceStatus(prev => ({ ...prev, [key]: previous }));
     } finally {
+      busyRows.current.delete(key);
       setPendingCheckout(null);
       setConfirmCheckoutOpen(false);
     }
@@ -289,19 +284,16 @@ export const DailyOperationsView: React.FC = () => {
   };
 
   const handleSearch = async () => {
-    if (!searchTerm.trim()) {
-      loadTodaysRegistrations();
-      return;
-    }
-
+    if (!searchTerm.trim()) return;
+    const sequence = ++searchSequence.current;
     try {
-      setLoading(true);
       const results = await campRegistrationService.searchRegistrations(searchTerm);
-      setRegistrations(results.filter(r => r.status === 'active'));
+      if (sequence !== searchSequence.current) return;
+      // Keep the loaded list so clearing/changing text never starts another download.
+      setRegistrations(prev => Array.from(new Map([...prev, ...results.filter(r => r.status === 'active')]
+        .map(reg => [reg.id, reg])).values()));
     } catch (error) {
-      toast.error('Search failed');
-    } finally {
-      setLoading(false);
+      if (sequence === searchSequence.current) toast.error('Search failed');
     }
   };
 
@@ -326,39 +318,34 @@ export const DailyOperationsView: React.FC = () => {
 
       let checkedInCount = 0;
       for (const child of registration.children) {
-        const hasCheckedIn = await attendanceService.hasCheckedInToday(registration.id!, child.childName);
-        if (!hasCheckedIn) {
-          await attendanceService.checkIn(registration.id!, child.childName, user.id);
-          
-          // Create action item if unpaid
-          if (registration.payment_status !== 'paid') {
-            try {
-              await accountsActionService.createUnpaidCheckInItem(
-                registration.id!,
-                child.childName,
-                registration.parent_name,
-                registration.email,
-                registration.phone,
-                registration.total_amount,
-                0,
-                registration.camp_type
-              );
-            } catch (actionError) {
-              console.error('Failed to create pending collection item:', actionError);
-              toast.warning(`Checked in ${child.childName}, but pending collection item could not be created.`);
-            }
+        const key = `${registration.id}-${child.childName}`;
+        if (busyRows.current.has(key)) continue;
+        busyRows.current.add(key);
+        try {
+          const hasCheckedIn = Object.prototype.hasOwnProperty.call(attendanceStatus, key)
+            ? attendanceStatus[key]
+            : await attendanceService.hasCheckedInToday(registration.id!, child.childName);
+          if (!hasCheckedIn) {
+            const attendance = await attendanceService.checkIn(registration.id!, child.childName, user.id);
+            setAttendanceStatus(prev => ({ ...prev, [key]: attendance }));
+            setRecentCheckIns(prev => ({ ...prev, [key]: Date.now() }));
+            ledger.refreshSoon();
+            queueUnpaidCollection(registration, child.childName);
+            checkedInCount++;
+          } else {
+            setAttendanceStatus(prev => ({ ...prev, [key]: hasCheckedIn }));
           }
-          checkedInCount++;
+        } finally {
+          busyRows.current.delete(key);
         }
       }
-
+      setRegistrations(prev => prev.some(reg => reg.id === registration.id) ? prev : [...prev, registration]);
       setScannerOpen(false);
       setQRResult({ registration, message: checkedInCount > 0
         ? `Checked in ${checkedInCount} child(ren) from ${registration.registration_number}`
         : 'All children already checked in' });
       if (checkedInCount > 0) {
         toast.success(`Checked in ${checkedInCount} child(ren) from ${registration.registration_number}`);
-        loadTodaysRegistrations();
       } else {
         toast.info('All children already checked in');
       }
@@ -383,17 +370,24 @@ export const DailyOperationsView: React.FC = () => {
   };
 
   // Flatten registrations to rows per child
-  const childRows = registrations.flatMap(reg =>
+  const childRows = useMemo(() => registrations.flatMap(reg =>
     reg.children.map(child => ({
       reg,
       child,
       key: `${reg.id}-${child.childName}`,
       attendance: attendanceStatus[`${reg.id}-${child.childName}`]
     }))
-  );
+  ), [registrations, attendanceStatus]);
+
+  const matchingIds = useMemo(() => new Set(filterLoadedRegistrations(registrations, searchTerm).map(reg => reg.id)), [registrations, searchTerm]);
+  const familyStatements = useMemo(() => new Map(registrations.map(reg => [reg.id,
+    ledger.data && !ledger.isError
+      ? verifiedFamilyStatement({ ...reg, id: reg.id || '' }, ledger.data.source, ledger.data.statements)
+      : undefined])), [registrations, ledger.data, ledger.isError]);
 
   // Media consent filter — stats above always use the full childRows list
   const visibleChildRows = childRows.filter(row => {
+    if (!matchingIds.has(row.reg.id)) return false;
     if (mediaFilter === 'optout') return isPhotoOptedOut(row.reg.consent_given);
     if (mediaFilter === 'consent') return row.reg.consent_given === true;
     return true;
@@ -438,13 +432,14 @@ export const DailyOperationsView: React.FC = () => {
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="flex-1 flex gap-2">
               <Input
+                aria-label="Search by name, registration #, or phone..."
                 placeholder="Search by name, registration #, or phone..."
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => { ++searchSequence.current; setSearchTerm(e.target.value); }}
                 onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                 className="flex-1"
               />
-              <Button variant="outline" onClick={handleSearch}>
+              <Button variant="outline" onClick={handleSearch} aria-label="Search all registrations">
                 <Search className="h-4 w-4" />
               </Button>
             </div>
@@ -512,7 +507,7 @@ export const DailyOperationsView: React.FC = () => {
         <CardContent className="p-0">
           {loading ? (
             <div className="text-center py-8 text-muted-foreground">Loading...</div>
-          ) : childRows.length === 0 ? (
+          ) : childRows.length === 0 || matchingIds.size === 0 ? (
             <div className="text-center py-8 text-muted-foreground">No registrations found</div>
           ) : visibleChildRows.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">No children match the media consent filter</div>
@@ -534,15 +529,13 @@ export const DailyOperationsView: React.FC = () => {
                 </TableHeader>
                 <TableBody>
                   {visibleChildRows.map(({ reg, child, key, attendance }) => {
-                    const familyStatement = ledger.data && !ledger.isError
-                      ? verifiedFamilyStatement({ ...reg, id: reg.id || key }, ledger.data.source, ledger.data.statements)
-                      : undefined;
+                    const familyStatement = familyStatements.get(reg.id);
                     const availableCredit = Math.max(0, -(familyStatement?.balanceDue || 0));
                     const checkedIn = !!attendance;
                     const checkedOut = attendance?.check_out_time;
                     const lastCheckInAt = recentCheckIns[key] || 0;
                     const cooldownRemaining = Math.max(0, CHECKIN_COOLDOWN_MS - (Date.now() - lastCheckInAt));
-                    const checkoutLocked = cooldownRemaining > 0;
+                    const checkoutLocked = attendance?.id === 'temp' || cooldownRemaining > 0;
 
                     return (
                       <TableRow key={key} className={!checkedIn ? 'bg-muted/30' : ''}>
