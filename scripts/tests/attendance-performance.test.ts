@@ -81,3 +81,27 @@ test('actual registration writes still invalidate the cached registration list',
   await getCachedList('performance', load);
   expect(load).toHaveBeenCalledTimes(2);
 });
+
+test('a fresh complete list answers a recent-bookings request without another download', async () => {
+  const everything = [
+    { id: 'old', created_at: '2026-01-05T09:00:00Z' },
+    { id: 'recent', created_at: '2026-11-20T09:00:00Z' },
+  ];
+  const original = campRegistrationService._fetchAllRegistrations;
+  const fetch = mock(async () => everything as never);
+  campRegistrationService._fetchAllRegistrations = fetch as never;
+  try {
+    await campRegistrationService.getAllRegistrations({});
+    const recent = await campRegistrationService.getAllRegistrations({ startDate: '2026-06-17' });
+    expect(recent.map(reg => reg.id)).toEqual(['recent']);
+    expect(campRegistrationService.getLoadedRegistrations({ startDate: '2026-06-17' })?.map(reg => reg.id)).toEqual(['recent']);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    // Without a complete list, the recent request downloads only its own window.
+    clearRegistrationListCache();
+    await campRegistrationService.getAllRegistrations({ startDate: '2026-06-17' });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch.mock.calls[1][0]).toEqual({ startDate: '2026-06-17' });
+  } finally {
+    campRegistrationService._fetchAllRegistrations = original;
+  }
+});

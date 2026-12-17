@@ -4,14 +4,16 @@ import { supabase } from '@/integrations/supabase/client';
 import { useSupabaseAuth } from './useSupabaseAuth';
 import { loadClientLedger } from '@/services/clientStatementService';
 
-export const useFamilyLedger = (refreshDelay = 300) => {
+/** Defaults suit Accounts screens; the gate passes a later start and slower safety refresh. */
+export const useFamilyLedger = (refreshDelay = 300, options: { enabled?: boolean; refetchInterval?: number } = {}) => {
+  const { enabled = true, refetchInterval = 60_000 } = options;
   const { user } = useSupabaseAuth();
   const queryClient = useQueryClient();
   const userId = user?.id;
   const queryKey = ['family-ledger', user?.id];
   const query = useQuery({
-    queryKey, queryFn: loadClientLedger, enabled: Boolean(user),
-    staleTime: 30_000, refetchOnWindowFocus: true, refetchInterval: 60_000, retry: false,
+    queryKey, queryFn: loadClientLedger, enabled: Boolean(user) && enabled,
+    staleTime: 30_000, refetchOnWindowFocus: true, refetchInterval, retry: false,
   });
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const refreshSequence = useRef(0);

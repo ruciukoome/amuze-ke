@@ -34,6 +34,7 @@ import { displayLocation } from '@/lib/locationDisplay';
 import { useCheckInCooldown } from '@/hooks/useCheckInCooldown';
 import { useRegistrationLoadProgress } from '@/hooks/useRegistrationLoadProgress';
 import { RegistrationLoadStatus } from './RegistrationLoadStatus';
+import { RECENT_BOOKING_MONTHS, recentBookingsStart } from '@/utils/registrationWindow';
 import { AllergyCell, MediaConsentCell, isPhotoOptedOut, mediaConsentLabel } from './HealthConsentCells';
 
 /** Session shown on the register; Weekend Tamasha lists the activities booked for the day. */
@@ -58,6 +59,9 @@ export const AttendanceMarkingTab: React.FC = () => {
   const [registrations, setRegistrations] = useState<CampRegistration[]>([]);
   const [loading, setLoading] = useState(false);
   const [initialLoaded, setInitialLoaded] = useState(false);
+  const [includeOlder, setIncludeOlder] = useState(false);
+  // Bookings brought in by a QR scan stay listed across refreshes.
+  const extraRows = useRef(new Map<string, CampRegistration>());
   const { progress, begin } = useRegistrationLoadProgress();
   const [attendanceStatus, setAttendanceStatus] = useState<Record<string, any>>({});
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -116,9 +120,26 @@ export const AttendanceMarkingTab: React.FC = () => {
     const request = begin();
     let attendanceComplete = false;
     try {
-      if (!initialLoaded) setLoading(true);
       const filters: any = {};
       if (campTypeFilter !== 'all') filters.campType = campTypeFilter;
+      // Recent bookings only, counted back from the day being marked.
+      if (!includeOlder) filters.startDate = recentBookingsStart(selectedDate);
+      const withExtras = (rows: CampRegistration[]) => {
+        const active = rows.filter(r => r.status === 'active');
+        const ids = new Set(active.map(r => r.id));
+        return [...active, ...Array.from(extraRows.current.values()).filter(r => !ids.has(r.id))];
+      };
+
+      // Rows from the last complete load show at once; the refresh replaces them.
+      const shown = campRegistrationService.getLoadedRegistrations(filters);
+      if (shown?.length) {
+        const rows = withExtras(shown);
+        setRegistrations(rows);
+        setLoading(false);
+        loadAttendanceBatch(rows, selectedDate).then(status => {
+          if (request.isCurrent() && !attendanceComplete) setAttendanceStatus(prev => ({ ...prev, ...status }));
+        }).catch(() => {});
+      } else if (!initialLoaded) setLoading(true);
 
       // Retry once on transient failure (network/concurrent load spikes)
       let allRegs: CampRegistration[] = [];
@@ -129,7 +150,8 @@ export const AttendanceMarkingTab: React.FC = () => {
             onBatch: (soFar) => {
               if (!request.isCurrent()) return;
               request.update(soFar.length);
-              const partial = soFar.filter(r => r.status === 'active');
+              if (shown?.length) return;
+              const partial = withExtras(soFar);
               setRegistrations(partial);
               loadAttendanceBatch(partial, selectedDate).then(status => {
                 if (request.isCurrent() && !attendanceComplete) setAttendanceStatus(status);
@@ -147,7 +169,7 @@ export const AttendanceMarkingTab: React.FC = () => {
       if (lastErr) throw lastErr;
       if (!request.isCurrent()) return;
 
-      const activeRegs = allRegs.filter(r => r.status === 'active');
+      const activeRegs = withExtras(allRegs);
       setRegistrations(activeRegs);
 
       // Batch load attendance instead of N+1 queries
@@ -171,11 +193,11 @@ export const AttendanceMarkingTab: React.FC = () => {
         setInitialLoaded(true);
       }
     }
-  }, [campTypeFilter, selectedDate, initialLoaded, loadAttendanceBatch, begin]);
+  }, [campTypeFilter, selectedDate, includeOlder, initialLoaded, loadAttendanceBatch, begin]);
 
   useEffect(() => {
     loadRegistrations();
-  }, [campTypeFilter, selectedDate]);
+  }, [campTypeFilter, selectedDate, includeOlder]);
 
   useEffect(() => {
     if (!confirmCheckoutOpen) {
@@ -357,6 +379,7 @@ export const AttendanceMarkingTab: React.FC = () => {
           busyRows.current.delete(key);
         }
       }
+      if (registration.id && !registrations.some(reg => reg.id === registration.id)) extraRows.current.set(registration.id, registration);
       setRegistrations(prev => prev.some(reg => reg.id === registration.id) ? prev : [...prev, registration]);
       setScannerOpen(false);
       setQRResult({ registration, message: [
@@ -637,7 +660,12 @@ export const AttendanceMarkingTab: React.FC = () => {
                       </TableCell>
                       <TableCell>
                         {!checkedIn ? (
-                          <Button size="sm" onClick={() => handleCheckIn(item.registration.id!, item.child.childName)}>
+                          <Button
+                            size="sm"
+                            disabled={attendance === undefined}
+                            title={attendance === undefined ? 'Checking attendance for this day…' : undefined}
+                            onClick={() => handleCheckIn(item.registration.id!, item.child.childName)}
+                          >
                             Check In
                           </Button>
                         ) : !checkedOut ? (
@@ -667,7 +695,11 @@ export const AttendanceMarkingTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <RegistrationLoadStatus progress={progress} />
+      <RegistrationLoadStatus
+        progress={progress}
+        recentMonths={includeOlder ? undefined : RECENT_BOOKING_MONTHS}
+        onLoadOlder={() => setIncludeOlder(true)}
+      />
       {/* Header with stats */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         <Card>

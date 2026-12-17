@@ -68,9 +68,9 @@ export const AllRegistrationsTab: React.FC = () => {
   const loadRegistrations = async () => {
     const request = begin();
     try {
-      setLoading(true);
       const filters: any = {};
       if (campTypeFilter !== 'all') filters.campType = campTypeFilter;
+      setLoading(!campRegistrationService.getLoadedRegistrations({ ...filters, ...(paymentFilter !== 'all' ? { paymentStatus: paymentFilter } : {}) })?.length);
       if (paymentFilter !== 'all') filters.paymentStatus = paymentFilter;
 
       // IMPORTANT: We always do the date filter client-side using
@@ -109,10 +109,17 @@ export const AllRegistrationsTab: React.FC = () => {
 
       // Show the newest registrations as soon as the first batch arrives;
       // the rest stream in behind it.
+      // Rows from the last complete load show at once; the refresh replaces them.
+      const shown = campRegistrationService.getLoadedRegistrations(filters);
+      if (shown?.length) {
+        setRegistrations(applyFilters(shown));
+        setLoading(false);
+      }
       const loaded = await campRegistrationService.getAllRegistrations(filters, {
         onBatch: (soFar) => {
           if (!request.isCurrent()) return;
           request.update(soFar.length);
+          if (shown?.length) return;
           setRegistrations(applyFilters(soFar));
           setLoading(false);
         },

@@ -37,6 +37,7 @@ import { ExtraActivitiesDialog, ExtraActivityTarget } from '../../shared/ExtraAc
 import { useFamilyLedger } from '@/hooks/useFamilyLedger';
 import { filterLoadedRegistrations } from '@/utils/registrationSearch';
 import { verifiedFamilyStatement } from '@/utils/familyCredit';
+import { RECENT_BOOKING_MONTHS, localDay, recentBookingsStart } from '@/utils/registrationWindow';
 
 const CAMP_TYPES = [
   { value: 'all', label: 'All Camps' },
@@ -53,7 +54,15 @@ const CAMP_TYPES = [
 
 export const DailyOperationsView: React.FC = () => {
   const { user } = useSupabaseAuth();
-  const ledger = useFamilyLedger(1500);
+  // The booking list comes first: family credit starts once rows are on screen and
+  // then relies on check-ins, payments and live changes, with a slow safety refresh.
+  const [listShown, setListShown] = useState(false);
+  const ledger = useFamilyLedger(1500, { enabled: listShown, refetchInterval: 300_000 });
+  const [includeOlder, setIncludeOlder] = useState(false);
+  // Today's attendance must be known before a child can be checked in (no double check-ins).
+  const [attendanceReady, setAttendanceReady] = useState(false);
+  // Bookings brought in by an all-records search or a QR scan stay listed across refreshes.
+  const extraRows = useRef(new Map<string, CampRegistration>());
   const busyRows = useRef(new Set<string>());
   const searchSequence = useRef(0);
   const [searchTerm, setSearchTerm] = useState('');
@@ -74,54 +83,84 @@ export const DailyOperationsView: React.FC = () => {
   const CONFIRM_DELAY_MS = 100;
   const [pendingCheckout, setPendingCheckout] = useState<{ attendanceId: string; childName: string; registrationId: string } | null>(null);
 
+  /** Today's attendance, earliest check-in per child; optionally only for some bookings. */
+  const loadTodaysAttendance = async (registrationIds?: string[]) => {
+    const today = localDay();
+    const byKey: Record<string, any> = {};
+    const groups = registrationIds
+      ? Array.from({ length: Math.ceil(registrationIds.length / 100) }, (_, i) => registrationIds.slice(i * 100, i * 100 + 100))
+      : [undefined];
+    for (const ids of groups) {
+      for (let from = 0; ; from += 1000) {
+        let query = supabase
+          .from('camp_attendance')
+          .select('*')
+          .eq('attendance_date', today);
+        if (ids) query = query.in('registration_id', ids);
+        const { data, error } = await query
+          .order('check_in_time', { ascending: true })
+          .range(from, from + 999);
+        if (error) throw error;
+        for (const row of data || []) {
+          const k = `${row.registration_id}-${row.child_name}`;
+          if (!byKey[k]) byKey[k] = row; // earliest check-in wins, matching previous behaviour
+        }
+        if (!data || data.length < 1000) break;
+      }
+    }
+    return byKey;
+  };
+
   const loadTodaysRegistrations = async () => {
     const request = begin();
+    const withExtras = (rows: CampRegistration[]) => {
+      const active = rows.filter(r => r.status === 'active');
+      const ids = new Set(active.map(r => r.id));
+      return [...active, ...Array.from(extraRows.current.values()).filter(r => !ids.has(r.id))];
+    };
     try {
-      setLoading(true);
       const filters: any = {};
       if (campTypeFilter !== 'all') filters.campType = campTypeFilter;
+      if (!includeOlder) filters.startDate = recentBookingsStart(localDay());
+
+      // Attendance is one small request for today, so it runs alongside the list.
+      const attendance = loadTodaysAttendance().then(byKey => {
+        if (!request.isCurrent()) return byKey;
+        // Saves still in progress keep their own row state.
+        setAttendanceStatus(prev => ({
+          ...byKey,
+          ...Object.fromEntries(Object.entries(prev).filter(([key, row]) => row?.id === 'temp' || busyRows.current.has(key))),
+        }));
+        setAttendanceReady(true);
+        return byKey;
+      });
+      attendance.catch(() => undefined);
+
+      // Rows from the last complete load show at once; the refresh replaces them.
+      const shown = campRegistrationService.getLoadedRegistrations(filters);
+      if (shown?.length) {
+        setRegistrations(withExtras(shown));
+        setListShown(true);
+        setLoading(false);
+      } else {
+        setLoading(true);
+      }
 
       const allRegs = await campRegistrationService.getAllRegistrations(filters, {
         onBatch: (soFar) => {
           if (!request.isCurrent()) return;
           request.update(soFar.length);
-          setRegistrations(soFar.filter(r => r.status === 'active'));
+          if (shown?.length) return;
+          setRegistrations(withExtras(soFar));
+          setListShown(true);
           setLoading(false);
         },
       });
       if (!request.isCurrent()) return;
-      const activeRegs = allRegs.filter(r => r.status === 'active');
-      setRegistrations(activeRegs);
-
-      // Load today's attendance in one query (paginated) instead of one request per child
-      const now = new Date();
-      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-      const rows: any[] = [];
-      for (let from = 0; ; from += 1000) {
-        const { data, error } = await supabase
-          .from('camp_attendance')
-          .select('*')
-          .eq('attendance_date', today)
-          .order('check_in_time', { ascending: true })
-          .range(from, from + 999);
-        if (error) throw error;
-        rows.push(...(data || []));
-        if (!data || data.length < 1000) break;
-      }
-      const byKey: Record<string, any> = {};
-      for (const row of rows) {
-        const k = `${row.registration_id}-${row.child_name}`;
-        if (!byKey[k]) byKey[k] = row; // earliest check-in wins, matching previous behaviour
-      }
-      const statusMap: Record<string, any> = {};
-      for (const reg of activeRegs) {
-        for (const child of (Array.isArray(reg.children) ? reg.children : [])) {
-          const key = `${reg.id}-${child.childName}`;
-          statusMap[key] = byKey[key] || null;
-        }
-      }
+      setRegistrations(withExtras(allRegs));
+      setListShown(true);
+      await attendance;
       if (!request.isCurrent()) return;
-      setAttendanceStatus(statusMap);
       request.complete(allRegs.length);
     } catch (error) {
       if (!request.isCurrent()) return;
@@ -135,7 +174,7 @@ export const DailyOperationsView: React.FC = () => {
 
   useEffect(() => {
     loadTodaysRegistrations();
-  }, [campTypeFilter]);
+  }, [campTypeFilter, includeOlder]);
 
   useEffect(() => {
     if (!confirmCheckoutOpen) {
@@ -287,10 +326,16 @@ export const DailyOperationsView: React.FC = () => {
     if (!searchTerm.trim()) return;
     const sequence = ++searchSequence.current;
     try {
-      const results = await campRegistrationService.searchRegistrations(searchTerm);
+      const results = (await campRegistrationService.searchRegistrations(searchTerm)).filter(r => r.status === 'active');
+      // Older bookings are not in the loaded list, so read their status for today before showing them.
+      const loadedIds = new Set(registrations.map(reg => reg.id));
+      const added = results.filter(reg => reg.id && !loadedIds.has(reg.id));
+      const addedStatus = added.length ? await loadTodaysAttendance(added.map(reg => reg.id!)) : {};
       if (sequence !== searchSequence.current) return;
+      added.forEach(reg => extraRows.current.set(reg.id!, reg));
+      setAttendanceStatus(prev => ({ ...addedStatus, ...prev }));
       // Keep the loaded list so clearing/changing text never starts another download.
-      setRegistrations(prev => Array.from(new Map([...prev, ...results.filter(r => r.status === 'active')]
+      setRegistrations(prev => Array.from(new Map([...prev, ...results]
         .map(reg => [reg.id, reg])).values()));
     } catch (error) {
       if (sequence === searchSequence.current) toast.error('Search failed');
@@ -322,7 +367,7 @@ export const DailyOperationsView: React.FC = () => {
         if (busyRows.current.has(key)) continue;
         busyRows.current.add(key);
         try {
-          const hasCheckedIn = Object.prototype.hasOwnProperty.call(attendanceStatus, key)
+          const hasCheckedIn = attendanceReady && registrations.some(reg => reg.id === registration.id)
             ? attendanceStatus[key]
             : await attendanceService.hasCheckedInToday(registration.id!, child.childName);
           if (!hasCheckedIn) {
@@ -339,6 +384,7 @@ export const DailyOperationsView: React.FC = () => {
           busyRows.current.delete(key);
         }
       }
+      if (registration.id && !registrations.some(reg => reg.id === registration.id)) extraRows.current.set(registration.id, registration);
       setRegistrations(prev => prev.some(reg => reg.id === registration.id) ? prev : [...prev, registration]);
       setScannerOpen(false);
       setQRResult({ registration, message: checkedInCount > 0
@@ -395,7 +441,11 @@ export const DailyOperationsView: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <RegistrationLoadStatus progress={progress} />
+      <RegistrationLoadStatus
+        progress={progress}
+        recentMonths={includeOlder ? undefined : RECENT_BOOKING_MONTHS}
+        onLoadOlder={() => setIncludeOlder(true)}
+      />
       {/* Header with actions */}
       <Card>
         <CardHeader className="pb-3">
@@ -607,7 +657,12 @@ export const DailyOperationsView: React.FC = () => {
                             + Activity
                           </Button>
                           {!checkedIn ? (
-                            <Button size="sm" onClick={() => handleCheckIn(reg, child.childName)}>
+                            <Button
+                              size="sm"
+                              disabled={!attendanceReady}
+                              title={attendanceReady ? undefined : "Checking today's attendance…"}
+                              onClick={() => handleCheckIn(reg, child.childName)}
+                            >
                               Check In
                             </Button>
                           ) : !checkedOut ? (
