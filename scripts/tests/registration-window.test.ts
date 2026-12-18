@@ -2,7 +2,7 @@ import { afterEach, expect, mock, test } from 'bun:test';
 import {
   clearRegistrationListCache, getCachedList, hasFreshList, peekCachedList, resetRegistrationListCache,
 } from '../../src/services/registrationCache';
-import { RECENT_BOOKING_MONTHS, bookedSince, recentBookingsStart } from '../../src/utils/registrationWindow';
+import { RECENT_BOOKING_MONTHS, bookedSince, localDay, recentBookingsStart } from '../../src/utils/registrationWindow';
 
 afterEach(resetRegistrationListCache);
 
@@ -65,4 +65,21 @@ test('signing out forgets the rows kept for display', async () => {
   await getCachedList('list', async () => [{ id: 'reg-1' }]);
   resetRegistrationListCache();
   expect(peekCachedList('list')).toBeUndefined();
+});
+
+test('the recent-bookings reference day follows Kenya midnight, not the staff device timezone', () => {
+  expect(localDay(new Date('2026-12-17T21:30:00Z'))).toBe('2026-12-18');
+});
+
+
+test('an earlier attendance read cannot undo a check-in saved while it was loading', async () => {
+  const { mergeAttendanceRead } = await import('../../src/utils/attendanceReadMerge');
+  const current = { child: { id: 'saved' }, other: { id: 'old-other' } };
+  const read = new Map([['child', 0]]);
+  const writes = new Map([['child', 2]]);
+  expect(mergeAttendanceRead({ other: { id: 'new-other' } }, current, read, writes))
+    .toEqual({ child: { id: 'saved' }, other: { id: 'new-other' } });
+  // A later fresh read must still accept changes made on another device.
+  expect(mergeAttendanceRead({ child: { id: 'other-device' } }, current, writes, writes))
+    .toEqual({ child: { id: 'other-device' } });
 });

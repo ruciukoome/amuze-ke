@@ -19,6 +19,7 @@ import {
 import { Search, CheckCircle, XCircle, Clock, QrCode, UserPlus, DollarSign, RefreshCw, CameraOff } from 'lucide-react';
 import { campRegistrationService } from '@/services/campRegistrationService';
 import { attendanceService } from '@/services/attendanceService';
+import { mergeAttendanceRead } from '@/utils/attendanceReadMerge';
 import { accountsActionService } from '@/services/accountsActionService';
 import { qrCodeService } from '@/services/qrCodeService';
 import { supabase } from '@/integrations/supabase/client';
@@ -64,6 +65,7 @@ export const DailyOperationsView: React.FC = () => {
   // Bookings brought in by an all-records search or a QR scan stay listed across refreshes.
   const extraRows = useRef(new Map<string, CampRegistration>());
   const busyRows = useRef(new Set<string>());
+  const attendanceWrites = useRef(new Map<string, number>());
   const searchSequence = useRef(0);
   const [searchTerm, setSearchTerm] = useState('');
   const [campTypeFilter, setCampTypeFilter] = useState<string>('all');
@@ -124,13 +126,11 @@ export const DailyOperationsView: React.FC = () => {
       if (!includeOlder) filters.startDate = recentBookingsStart(localDay());
 
       // Attendance is one small request for today, so it runs alongside the list.
+      const versionsAtRead = new Map(attendanceWrites.current);
       const attendance = loadTodaysAttendance().then(byKey => {
         if (!request.isCurrent()) return byKey;
         // Saves still in progress keep their own row state.
-        setAttendanceStatus(prev => ({
-          ...byKey,
-          ...Object.fromEntries(Object.entries(prev).filter(([key, row]) => row?.id === 'temp' || busyRows.current.has(key))),
-        }));
+        setAttendanceStatus(prev => mergeAttendanceRead(byKey, prev, versionsAtRead, attendanceWrites.current));
         setAttendanceReady(true);
         return byKey;
       });
@@ -233,6 +233,7 @@ export const DailyOperationsView: React.FC = () => {
     const key = `${reg.id}-${childName}`;
     if (busyRows.current.has(key)) return;
     busyRows.current.add(key);
+    attendanceWrites.current.set(key, (attendanceWrites.current.get(key) || 0) + 1);
     const previous = attendanceStatus[key];
     try {
       setAttendanceStatus(prev => ({
@@ -250,6 +251,7 @@ export const DailyOperationsView: React.FC = () => {
       toast.error('Check-in failed');
       setAttendanceStatus(prev => ({ ...prev, [key]: previous }));
     } finally {
+      attendanceWrites.current.set(key, (attendanceWrites.current.get(key) || 0) + 1);
       busyRows.current.delete(key);
     }
   };
@@ -260,6 +262,7 @@ export const DailyOperationsView: React.FC = () => {
     const key = `${registrationId}-${childName}`;
     if (busyRows.current.has(key) || attendanceId === 'temp') return;
     busyRows.current.add(key);
+    attendanceWrites.current.set(key, (attendanceWrites.current.get(key) || 0) + 1);
     const previous = attendanceStatus[key];
     try {
       setAttendanceStatus(prev => ({
@@ -274,6 +277,7 @@ export const DailyOperationsView: React.FC = () => {
       toast.error('Check-out failed');
       setAttendanceStatus(prev => ({ ...prev, [key]: previous }));
     } finally {
+      attendanceWrites.current.set(key, (attendanceWrites.current.get(key) || 0) + 1);
       busyRows.current.delete(key);
       setPendingCheckout(null);
       setConfirmCheckoutOpen(false);
@@ -316,6 +320,7 @@ export const DailyOperationsView: React.FC = () => {
       setRegistrations(prev => prev.map(r => 
         r.id === regId ? { ...r, payment_status: newStatus, ...(method ? { payment_method: method } : {}) } : r
       ));
+      ledger.refreshSoon();
     } catch (error) {
       console.error('Error updating payment:', error);
       toast.error('Failed to update payment');
@@ -366,6 +371,7 @@ export const DailyOperationsView: React.FC = () => {
         const key = `${registration.id}-${child.childName}`;
         if (busyRows.current.has(key)) continue;
         busyRows.current.add(key);
+    attendanceWrites.current.set(key, (attendanceWrites.current.get(key) || 0) + 1);
         try {
           const hasCheckedIn = attendanceReady && registrations.some(reg => reg.id === registration.id)
             ? attendanceStatus[key]
@@ -381,7 +387,8 @@ export const DailyOperationsView: React.FC = () => {
             setAttendanceStatus(prev => ({ ...prev, [key]: hasCheckedIn }));
           }
         } finally {
-          busyRows.current.delete(key);
+          attendanceWrites.current.set(key, (attendanceWrites.current.get(key) || 0) + 1);
+      busyRows.current.delete(key);
         }
       }
       if (registration.id && !registrations.some(reg => reg.id === registration.id)) extraRows.current.set(registration.id, registration);

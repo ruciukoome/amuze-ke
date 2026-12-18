@@ -3,8 +3,10 @@ export const RECENT_BOOKING_MONTHS = 6;
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
-/** Today's date (YYYY-MM-DD) on the device, without a timezone shift. */
-export const localDay = (now = new Date()) => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+/** Today's date in Kenya, independent of the staff device's timezone. */
+export const localDay = (now = new Date()) => new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Africa/Nairobi', year: 'numeric', month: '2-digit', day: '2-digit',
+}).format(now);
 
 /**
  * First booking date (YYYY-MM-DD) loaded for a reference day.
