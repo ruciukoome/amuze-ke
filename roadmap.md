@@ -104,3 +104,7 @@
 - [x] Phase two: tabs show the last loaded list at once and refresh in the background; family credit starts after the list and refreshes every 5 minutes instead of every minute on Daily Ops.
 - [ ] Verify Phase two opening time with real staff records — requires an external app staff session; isolated checks do not measure the live site.
 - [x] Phase two: 55 regression tests and isolated desktop/mobile preview checks passed, including an older-booking QR image, saved attendance, retained rows during refresh and complete-credit refresh.
+
+- [ ] Accounts speed: shared complete paginated reads, retained rows and grouped invalidation across Dashboard, Collections, Statements, Reports, Invoices, Payments, Expenses and Budgets.
+- [ ] Accounts speed: verify financial parity, caching, failure safeguards and desktop/mobile with isolated records.
+- [ ] Confirm live Accounts counts, totals and opening times — hosted data and a real staff session are unavailable in this sandbox.
