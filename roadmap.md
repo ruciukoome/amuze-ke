@@ -103,3 +103,4 @@
 - [x] Phase two: Daily Ops and Attendance open on the last 6 months of bookings with a Load older bookings link; search and QR still reach older bookings.
 - [x] Phase two: tabs show the last loaded list at once and refresh in the background; family credit starts after the list and refreshes every 5 minutes instead of every minute on Daily Ops.
 - [ ] Verify Phase two opening time with real staff records — requires an external app staff session; isolated checks do not measure the live site.
+- [x] Phase two: 55 regression tests and isolated desktop/mobile preview checks passed, including an older-booking QR image, saved attendance, retained rows during refresh and complete-credit refresh.
