@@ -1,3 +1,4 @@
+import { useAccountsReport } from '@/hooks/useAccountsData';
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -36,29 +37,16 @@ interface Props {
 }
 
 const ProfitLossStatement: React.FC<Props> = ({ dateRange, activities }) => {
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<ProfitLossData | null>(null);
-  const [openAR, setOpenAR] = useState<number | null>(null);
-
-  useEffect(() => {
-    loadData();
-  }, [dateRange, activities]);
-
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      const [plData, arData] = await Promise.all([
-        financialReportService.generateProfitLoss(dateRange, activities),
-        financialReportService.generateARAgingReport(activities).catch(() => null),
-      ]);
-      setData(plData);
-      setOpenAR(arData ? arData.total : null);
-    } catch (error) {
-      console.error('Error loading P&L data:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const report = useAccountsReport('profit-loss', [dateRange, activities], async () => {
+    const [data, arData] = await Promise.all([
+      financialReportService.generateProfitLoss(dateRange, activities),
+      financialReportService.generateARAgingReport(activities),
+    ]);
+    return { data, openAR: arData.total };
+  });
+  const loading = report.isPending;
+  const data = report.data?.data;
+  const openAR = report.data?.openAR ?? null;
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('en-KE', {
@@ -79,6 +67,8 @@ const ProfitLossStatement: React.FC<Props> = ({ dateRange, activities }) => {
       financialReportService.exportProfitLossToPDF(data);
     }
   };
+
+  if (report.isError && !report.data) return <Card><CardContent className="py-8"><p role="alert">Could not load this report. Please try again.</p></CardContent></Card>;
 
   if (loading) {
     return (
@@ -129,6 +119,9 @@ const ProfitLossStatement: React.FC<Props> = ({ dateRange, activities }) => {
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      {report.isFetching && <p role="status" className="text-xs text-muted-foreground">Updating…</p>}
+      {report.isError && <p role="alert" className="text-sm text-destructive">Could not refresh this report. Previous figures may be out of date.</p>}
+
       {/* Header with export buttons */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -138,11 +131,11 @@ const ProfitLossStatement: React.FC<Props> = ({ dateRange, activities }) => {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={handleExportCSV}>
+          <Button disabled={report.isFetching || report.isError} variant="outline" size="sm" onClick={handleExportCSV}>
             <Download className="h-4 w-4 sm:mr-2" />
             <span className="hidden sm:inline">CSV</span>
           </Button>
-          <Button variant="outline" size="sm" onClick={handleExportPDF}>
+          <Button disabled={report.isFetching || report.isError} variant="outline" size="sm" onClick={handleExportPDF}>
             <Download className="h-4 w-4 sm:mr-2" />
             <span className="hidden sm:inline">PDF</span>
           </Button>

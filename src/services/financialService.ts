@@ -1,3 +1,4 @@
+import { loadAccountsData, invalidateAccountsData } from './accountsData';
 import { supabase, isSupabaseAvailable } from './supabaseService';
 
 export interface Invoice {
@@ -103,27 +104,7 @@ export class FinancialService {
   // ============ INVOICES ============
 
   async getInvoices(): Promise<Invoice[]> {
-    if (!isSupabaseAvailable()) {
-      console.warn('Supabase not available');
-      return [];
-    }
-
-    try {
-      const { data, error } = await getSupabaseClient()
-        .from('invoices')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Error fetching invoices:', error);
-        return [];
-      }
-
-      return (data || []) as Invoice[];
-    } catch (error) {
-      console.error('Error fetching invoices:', error);
-      return [];
-    }
+    return loadAccountsData('invoices');
   }
 
   async getInvoiceById(id: string): Promise<Invoice | null> {
@@ -215,24 +196,7 @@ export class FinancialService {
   // ============ PAYMENTS ============
 
   async getPayments(): Promise<Payment[]> {
-    if (!isSupabaseAvailable()) return [];
-
-    try {
-      const { data, error } = await getSupabaseClient()
-        .from('payments')
-        .select('*')
-        .order('payment_date', { ascending: false });
-
-      if (error) {
-        console.error('Error fetching payments:', error);
-        return [];
-      }
-
-      return (data || []) as Payment[];
-    } catch (error) {
-      console.error('Error fetching payments:', error);
-      return [];
-    }
+    return loadAccountsData('payments');
   }
 
   async getPaymentsByInvoice(invoiceId: string): Promise<Payment[]> {
@@ -392,50 +356,13 @@ export class FinancialService {
   // ============ BUDGETS ============
 
   async getBudgets(): Promise<Budget[]> {
-    if (!isSupabaseAvailable()) return [];
-
-    try {
-      const { data, error } = await getSupabaseClient()
-        .from('budgets')
-        .select('*')
-        .order('period_start', { ascending: false });
-
-      if (error) {
-        console.error('Error fetching budgets:', error);
-        return [];
-      }
-
-      return (data || []) as Budget[];
-    } catch (error) {
-      console.error('Error fetching budgets:', error);
-      return [];
-    }
+    return loadAccountsData('budgets');
   }
 
   async getActiveBudgets(): Promise<Budget[]> {
-    if (!isSupabaseAvailable()) return [];
-
     const today = new Date().toISOString().split('T')[0];
-
-    try {
-      const { data, error } = await getSupabaseClient()
-        .from('budgets')
-        .select('*')
-        .eq('status', 'active')
-        .lte('period_start', today)
-        .gte('period_end', today)
-        .order('period_start', { ascending: false });
-
-      if (error) {
-        console.error('Error fetching active budgets:', error);
-        return [];
-      }
-
-      return (data || []) as Budget[];
-    } catch (error) {
-      console.error('Error fetching active budgets:', error);
-      return [];
-    }
+    return (await this.getBudgets()).filter(budget => budget.status === 'active'
+      && budget.period_start <= today && budget.period_end >= today);
   }
 
   async createBudget(budget: Omit<Budget, 'id' | 'created_at' | 'updated_at' | 'spent_amount'>): Promise<Budget> {
@@ -496,24 +423,7 @@ export class FinancialService {
   // ============ EXPENSES ============
 
   async getExpenses(): Promise<Expense[]> {
-    if (!isSupabaseAvailable()) return [];
-
-    try {
-      const { data, error } = await getSupabaseClient()
-        .from('expenses')
-        .select('*, budget:budgets(*)')
-        .order('expense_date', { ascending: false });
-
-      if (error) {
-        console.error('Error fetching expenses:', error);
-        return [];
-      }
-
-      return (data || []) as Expense[];
-    } catch (error) {
-      console.error('Error fetching expenses:', error);
-      return [];
-    }
+    return loadAccountsData('expenses');
   }
 
   async getExpensesByBudget(budgetId: string): Promise<Expense[]> {
@@ -724,3 +634,17 @@ export class FinancialService {
 }
 
 export const financialService = FinancialService.getInstance();
+
+// Service callers outside Accounts must also refresh shared financial snapshots.
+for (const [method, datasets] of Object.entries({
+  createInvoice: ['invoices'], updateInvoice: ['invoices'], deleteInvoice: ['invoices'],
+  createPayment: ['payments', 'invoices', 'action-items', 'registrations'], updatePayment: ['payments', 'invoices', 'action-items', 'registrations'],
+  createBudget: ['budgets'], updateBudget: ['budgets'], deleteBudget: ['budgets'],
+  createExpense: ['expenses', 'budgets'], updateExpense: ['expenses', 'budgets'], deleteExpense: ['expenses', 'budgets'],
+})) {
+  const original = (financialService as any)[method].bind(financialService);
+  (financialService as any)[method] = async (...args: any[]) => {
+    try { return await original(...args); }
+    finally { invalidateAccountsData(datasets as any); }
+  };
+}

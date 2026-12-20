@@ -1,3 +1,4 @@
+import { useAccountsReport } from '@/hooks/useAccountsData';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -35,31 +36,11 @@ interface ARAgingReportProps {
 }
 
 const ARAgingReport: React.FC<ARAgingReportProps> = ({ activities = [], dateRange }) => {
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<ARAgingSummary | null>(null);
+  // Preserve the existing point-in-time scope, regardless of the P&L date picker.
+  const report = useAccountsReport('ar-aging', [activities], () => financialReportService.generateARAgingReport(activities));
+  const loading = report.isPending;
+  const data = report.data;
   const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
-
-  useEffect(() => {
-    loadData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(activities), dateRange?.startDate?.toISOString(), dateRange?.endDate?.toISOString()]);
-
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      // AR Aging is "as of today, what's outstanding for this activity".
-      // Honor the activity filter, but don't restrict by the narrow date window
-      // (P&L/Sales own the window — AR is a point-in-time view).
-      const agingData = await financialReportService.generateARAgingReport(
-        activities,
-      );
-      setData(agingData);
-    } catch (error) {
-      console.error('Error loading AR aging data:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('en-KE', {
@@ -97,6 +78,8 @@ const ARAgingReport: React.FC<ARAgingReportProps> = ({ activities = [], dateRang
         return <Badge variant="secondary">{bucket}</Badge>;
     }
   };
+
+  if (report.isError && !report.data) return <Card><CardContent className="py-8"><p role="alert">Could not load this report. Please try again.</p></CardContent></Card>;
 
   if (loading) {
     return (
@@ -153,6 +136,9 @@ const ARAgingReport: React.FC<ARAgingReportProps> = ({ activities = [], dateRang
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      {report.isFetching && <p role="status" className="text-xs text-muted-foreground">Updating…</p>}
+      {report.isError && <p role="alert" className="text-sm text-destructive">Could not refresh this report. Previous figures may be out of date.</p>}
+
       {/* Header with export buttons */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -162,11 +148,11 @@ const ARAgingReport: React.FC<ARAgingReportProps> = ({ activities = [], dateRang
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={handleExportCSV}>
+          <Button disabled={report.isFetching || report.isError} variant="outline" size="sm" onClick={handleExportCSV}>
             <Download className="h-4 w-4 sm:mr-2" />
             <span className="hidden sm:inline">CSV</span>
           </Button>
-          <Button variant="outline" size="sm" onClick={handleExportPDF}>
+          <Button disabled={report.isFetching || report.isError} variant="outline" size="sm" onClick={handleExportPDF}>
             <Download className="h-4 w-4 sm:mr-2" />
             <span className="hidden sm:inline">PDF</span>
           </Button>

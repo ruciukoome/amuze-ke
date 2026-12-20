@@ -1,3 +1,4 @@
+import { useAccountsData } from '@/hooks/useAccountsData';
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -22,10 +23,15 @@ import ReceiptsInbox from './ReceiptsInbox';
 
 const ExpenseManagement = () => {
   useActivityCategories();
-  const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [budgets, setBudgets] = useState<Budget[]>([]);
+  const expensesQuery = useAccountsData('expenses');
+  const budgetsQuery = useAccountsData('budgets');
+  const expenses = expensesQuery.data || [];
+  const today = new Date().toISOString().split('T')[0];
+  const budgets = (budgetsQuery.data || []).filter(b => b.status === 'active' && b.period_start <= today && b.period_end >= today);
+  const isLoading = expensesQuery.isPending || budgetsQuery.isPending;
+  const isUpdating = expensesQuery.isFetching || budgetsQuery.isFetching;
+  const loadFailed = expensesQuery.isError || budgetsQuery.isError;
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
   const [customCategory, setCustomCategory] = useState('');
   const [customDepartment, setCustomDepartment] = useState('');
 
@@ -43,29 +49,7 @@ const ExpenseManagement = () => {
   const [uploadingReceipt, setUploadingReceipt] = useState(false);
   const [rowUploadingId, setRowUploadingId] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
-    try {
-      const [expensesData, budgetsData] = await Promise.all([
-        financialService.getExpenses(),
-        financialService.getActiveBudgets()
-      ]);
-      setExpenses(expensesData);
-      setBudgets(budgetsData);
-    } catch (error) {
-      console.error('Error loading data:', error);
-      toast({
-        title: "Error",
-        description: "Failed to load expense data.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const loadData = async () => { await Promise.all([expensesQuery.refresh(),budgetsQuery.refresh()]); };
 
   const getEffectiveCategory = () => {
     return formData.category === 'Others' ? customCategory : formData.category;
@@ -226,6 +210,9 @@ const ExpenseManagement = () => {
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      {isUpdating && <p role="status" className="text-xs text-muted-foreground">Updating…</p>}
+      {loadFailed && <p role="alert" className="text-sm text-destructive">Could not refresh records. Previous figures may be out of date.</p>}
+
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold">Expense Management</h2>

@@ -1,3 +1,4 @@
+import { loadAccountsData, invalidateAccountsData } from './accountsData';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface AccountsActionItem {
@@ -68,20 +69,8 @@ const enrichWithRegistrationContact = async (
   if (ids.length === 0) return items;
 
   const regMap = new Map<string, { parent_name?: string; email?: string; phone?: string }>();
-  const CHUNK = 200;
-  try {
-    for (let i = 0; i < ids.length; i += CHUNK) {
-      const chunk = ids.slice(i, i + CHUNK);
-      const { data, error } = await supabase
-        .from('camp_registrations')
-        .select('id, parent_name, email, phone')
-        .in('id', chunk);
-      if (error) throw error;
-      (data || []).forEach((r: any) => regMap.set(r.id, r));
-    }
-  } catch (err) {
-    console.error('Failed to enrich action items with registration contacts:', err);
-    return items;
+  for (const reg of await loadAccountsData('registrations')) {
+    if (reg.id && ids.includes(reg.id)) regMap.set(reg.id, reg);
   }
 
   return items.map(item => {
@@ -100,18 +89,8 @@ const enrichWithInvoiceDetails = async (items: AccountsActionItem[]): Promise<Ac
   const ids = Array.from(new Set(items.map(item => item.invoice_id).filter((id): id is string => Boolean(id))));
   if (ids.length === 0) return items;
   const invoices = new Map<string, { invoice_number?: string; status?: string }>();
-  try {
-    for (let index = 0; index < ids.length; index += 200) {
-      const { data, error } = await fromTable('invoices')
-        .select('id, invoice_number, status')
-        .in('id', ids.slice(index, index + 200));
-      if (error) throw error;
-      const invoiceRows = (data || []) as unknown as Array<{ id: string; invoice_number?: string; status?: string }>;
-      invoiceRows.forEach(invoice => invoices.set(invoice.id, invoice));
-    }
-  } catch (error) {
-    console.error('Failed to enrich collection items with invoice details:', error);
-    return items;
+  for (const invoice of await loadAccountsData('invoices')) {
+    if (ids.includes(invoice.id)) invoices.set(invoice.id, invoice);
   }
   return items.map(item => {
     const invoice = item.invoice_id ? invoices.get(item.invoice_id) : undefined;
@@ -137,31 +116,11 @@ export const accountsActionService = {
     startDate?: string;
     endDate?: string;
   }) {
-    let query = fromTable('accounts_action_items')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (filters?.status) {
-      query = query.eq('status', filters.status);
-    }
-    if (filters?.actionType) {
-      query = query.eq('action_type', filters.actionType);
-    }
-    if (filters?.startDate) {
-      query = query.gte('created_at', filters.startDate);
-    }
-    if (filters?.endDate) {
-      query = query.lte('created_at', filters.endDate);
-    }
-
-    const items: AccountsActionItem[] = [];
-    for (let start = 0; ; start += 1000) {
-      const { data, error } = await query.order('id').range(start, start + 999);
-      if (error) throw error;
-      const page = (data || []) as unknown as AccountsActionItem[];
-      items.push(...page);
-      if (page.length < 1000) break;
-    }
+    const items = (await loadAccountsData('action-items')).filter(item =>
+      (!filters?.status || item.status === filters.status)
+      && (!filters?.actionType || item.action_type === filters.actionType)
+      && (!filters?.startDate || item.created_at >= filters.startDate)
+      && (!filters?.endDate || item.created_at <= filters.endDate));
     return enrichWithInvoiceDetails(await enrichWithRegistrationContact(items));
   },
 
@@ -284,3 +243,11 @@ export const accountsActionService = {
 };
 
 // Collection writes do not change registrations; financial ledgers refresh separately.
+
+for (const name of ['createActionItem', 'updateActionItem'] as const) {
+  const original = accountsActionService[name].bind(accountsActionService) as (...args: any[]) => Promise<any>;
+  (accountsActionService as any)[name] = async (...args: any[]) => {
+    try { return await original(...args); }
+    finally { invalidateAccountsData(['action-items']); }
+  };
+}

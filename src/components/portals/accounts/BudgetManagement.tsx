@@ -1,3 +1,4 @@
+import { useAccountsData } from '@/hooks/useAccountsData';
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,9 +22,12 @@ import { useActivityCategories } from '@/hooks/useActivityCategories';
 
 const BudgetManagement = () => {
   useActivityCategories();
-  const [budgets, setBudgets] = useState<Budget[]>([]);
+  const budgetsQuery = useAccountsData('budgets');
+  const budgets = budgetsQuery.data || [];
+  const isLoading = budgetsQuery.isPending;
+  const isUpdating = budgetsQuery.isFetching;
+  const loadFailed = budgetsQuery.isError;
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
   const [customCategory, setCustomCategory] = useState('');
   const [customDepartment, setCustomDepartment] = useState('');
   const [usageBudget, setUsageBudget] = useState<Budget | null>(null);
@@ -56,25 +60,7 @@ const BudgetManagement = () => {
     notes: ''
   });
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
-    try {
-      const budgetsData = await financialService.getBudgets();
-      setBudgets(budgetsData);
-    } catch (error) {
-      console.error('Error loading data:', error);
-      toast({
-        title: "Error",
-        description: "Failed to load budget data.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const loadData = async () => { await Promise.all([budgetsQuery.refresh()]); };
 
   const getEffectiveCategory = () => {
     return formData.category === 'Others' ? customCategory : formData.category;
@@ -172,6 +158,9 @@ const BudgetManagement = () => {
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      {isUpdating && <p role="status" className="text-xs text-muted-foreground">Updating…</p>}
+      {loadFailed && <p role="alert" className="text-sm text-destructive">Could not refresh records. Previous figures may be out of date.</p>}
+
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold">Budget Management</h2>

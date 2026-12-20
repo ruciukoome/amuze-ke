@@ -1,3 +1,4 @@
+import { loadAccountsData } from './accountsData';
 import { supabase, isSupabaseAvailable } from './supabaseService';
 import { Invoice, Payment, Expense, Budget, FinancialService } from './financialService';
 import { campRegistrationService } from './campRegistrationService';
@@ -403,23 +404,19 @@ export const financialReportService = {
     const itemMatchesActivity = (activity?: string) =>
       !hasActivityFilter || matchesActivity(activity, activities!);
 
-    const invoices = await financialService.getInvoices();
-    const payments = await financialService.getPayments();
+    const [invoices, payments, allRegistrations, allCollections] = await Promise.all([
+      financialService.getInvoices(), financialService.getPayments(),
+      loadAccountsData('registrations'), loadAccountsData('action-items'),
+    ]);
     const today = new Date();
 
     // Map invoice -> linked registration to enrich activity/child info
     let invoiceRegMap: Record<string, any> = {};
     if (isSupabaseAvailable() && supabase) {
-      const invoiceIds = invoices.map(i => i.id).filter(Boolean);
-      if (invoiceIds.length > 0) {
-        const { data: regsForInvoices } = await supabase
-          .from('camp_registrations' as any)
-          .select('id, invoice_id, camp_type, child_name, parent_phone, parent_email')
-          .in('invoice_id', invoiceIds);
-        ((regsForInvoices || []) as any[]).forEach((r: any) => {
-          if (r.invoice_id) invoiceRegMap[r.invoice_id] = r;
-        });
-      }
+      const invoiceIds = new Set(invoices.map(i => i.id));
+      allRegistrations.forEach((r: any) => {
+        if (invoiceIds.has(r.invoice_id)) invoiceRegMap[r.invoice_id] = r;
+      });
     }
 
     // ---- 1) Build invoice-based aging items
@@ -462,11 +459,7 @@ export const financialReportService = {
     let attendedUnpaidTotal = 0;
     let attendedUnpaidCount = 0;
     if (isSupabaseAvailable() && supabase) {
-      const { data: sysInvoices } = await (supabase as any)
-        .from('camp_registrations')
-        .select('id, registration_number, invoice_number, parent_name, email, phone, camp_type, children, total_amount, created_at, converted_to_invoice_at, payment_date, payment_status, billing_doc_type, status')
-        .eq('billing_doc_type', 'invoice')
-        .neq('status', 'cancelled');
+      const sysInvoices = allRegistrations.filter(row => row.billing_doc_type === 'invoice' && row.status !== 'cancelled');
 
       const paymentsByReg = buildPaymentsByReg(payments);
 
@@ -512,20 +505,15 @@ export const financialReportService = {
       const activeRegIdSet = new Set(((sysInvoices || []) as any[]).map(r => r.id));
 
       // Also load cancelled registrations so we can label orphans precisely.
-      const { data: cancelledRegs } = await (supabase as any)
-        .from('camp_registrations')
-        .select('id, billing_doc_type, status')
-        .or('status.eq.cancelled,billing_doc_type.neq.invoice');
+      const cancelledRegs = allRegistrations.filter(row => row.status === 'cancelled'
+        || (row.billing_doc_type != null && row.billing_doc_type !== 'invoice'));
       const cancelledRegMap = new Map<string, { status: string; billing_doc_type: string }>();
       ((cancelledRegs || []) as any[]).forEach((r: any) => {
         cancelledRegMap.set(r.id, { status: r.status, billing_doc_type: r.billing_doc_type });
       });
 
       // Legacy / manual action items not already covered above
-      const { data: collections } = await (supabase as any)
-        .from('accounts_action_items')
-        .select('id, registration_id, parent_name, child_name, email, phone, amount_due, amount_paid, created_at, camp_type')
-        .eq('status', 'pending');
+      const collections = allCollections.filter(row => row.status === 'pending');
       ((collections || []) as any[]).forEach((c: any) => {
         if (c.registration_id && seenRegIds.has(c.registration_id)) return;
         const balance = Number(c.amount_due || 0) - Number(c.amount_paid || 0);
@@ -1113,14 +1101,10 @@ export const financialReportService = {
     // Exclude rows whose registration_id no longer exists in active camp_registrations
     // (i.e. the source registration was deleted/cancelled) — those amounts must not
     // contribute to report totals.
-    let pendingCollections: Array<{ camp_type: string | null; amount_due: number; amount_paid: number; registration_id?: string | null }> = [];
+    let pendingCollections: Array<{ camp_type?: string | null; amount_due: number; amount_paid: number; registration_id?: string | null }> = [];
     if (isSupabaseAvailable() && supabase) {
-      const { data } = await supabase
-        .from('accounts_action_items' as any)
-        .select('camp_type, amount_due, amount_paid, registration_id')
-        .eq('status', 'pending');
-      pendingCollections = ((data || []) as any[]).filter(
-        c => !c.registration_id || activeRegIds.has(c.registration_id),
+      pendingCollections = (await loadAccountsData('action-items')).filter(
+        c => c.status === 'pending' && (!c.registration_id || activeRegIds.has(c.registration_id)),
       );
     }
 
@@ -1267,14 +1251,8 @@ export const financialReportService = {
       if (hasFilter && filteredRegIds.length === 0) {
         outstanding = 0;
       } else {
-        let query: any = supabase
-          .from('accounts_action_items' as any)
-          .select('amount_due, amount_paid, registration_id')
-          .eq('status', 'pending');
-        if (hasFilter) {
-          query = query.in('registration_id', filteredRegIds);
-        }
-        const { data: collections } = await query;
+        const collections = (await loadAccountsData('action-items')).filter(row => row.status === 'pending'
+          && (!hasFilter || filteredRegIds.includes(row.registration_id)));
         // Exclude rows whose source registration was deleted/cancelled.
         outstanding = ((collections || []) as any[])
           .filter((c: any) => !c.registration_id || activeRegIds.has(c.registration_id))

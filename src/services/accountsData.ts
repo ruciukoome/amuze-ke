@@ -69,9 +69,12 @@ export function watchAccountsData(userId: string, key: AccountsDataset) {
     if (entry && --entry.count === 0) { entry.dispose(); live.delete(id); }
   };
 }
-supabase.auth.onAuthStateChange((event) => {
-  if (event === 'SIGNED_OUT' || event === 'SIGNED_IN') {
+let lastIdentity: string | undefined;
+supabase.auth.onAuthStateChange((event, session) => {
+  const identity = session?.user?.id;
+  if (event === 'SIGNED_OUT' || (lastIdentity !== undefined && identity !== lastIdentity)) {
     accountsCache.clear();
     listeners.forEach(listener => listener(Object.keys(tables) as AccountsDataset[]));
   }
+  lastIdentity = identity;
 });

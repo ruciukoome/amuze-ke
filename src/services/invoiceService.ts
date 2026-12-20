@@ -1,3 +1,4 @@
+import { invalidateAccountsData } from './accountsData';
 import { supabase, isSupabaseAvailable } from './supabaseService';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -395,3 +396,11 @@ export const invoiceService = {
     );
   }
 };
+
+for (const name of Object.keys(invoiceService).filter(name => /^(create|update|delete)/.test(name))) {
+  const original = (invoiceService as any)[name].bind(invoiceService);
+  (invoiceService as any)[name] = async (...args: any[]) => {
+    try { return await original(...args); }
+    finally { invalidateAccountsData(['invoices', 'action-items']); }
+  };
+}

@@ -135,11 +135,11 @@ const addStatementPdf = (
 };
 
 const ClientStatements: React.FC = () => {
-  const [loading, setLoading] = useState(false);
-  const ledger = useFamilyLedger();
+  const ledger = useFamilyLedger(300, { refetchInterval: 300_000 });
+  const loading = !ledger.data && ledger.isPending;
   const [searchTerm, setSearchTerm] = useState('');
-  const [clients, setClients] = useState<ClientStatement[]>([]);
-  const [pendingOutstanding, setPendingOutstanding] = useState(0);
+  const clients = ledger.data?.statements || [];
+  const pendingOutstanding = clients.reduce((sum, client) => sum + Math.max(0, client.balanceDue), 0);
   const [selectedClientKey, setSelectedClientKey] = useState<string | null>(null);
   const [company, setCompany] = useState<StatementCompany>(DEFAULT_COMPANY);
   const statementRef = useRef<HTMLDivElement>(null);
@@ -147,15 +147,12 @@ const ClientStatements: React.FC = () => {
   const statementTableScroll = useDragScroll();
 
   const loadData = async () => {
-    setLoading(true);
     try {
       const [ledgerResult, companyResult] = await Promise.all([
         ledger.refetch({ throwOnError: true }),
         fromTable('company_settings').select('key, value'),
       ]);
       if (!ledgerResult.data) throw new Error('Family ledger unavailable');
-      setClients(ledgerResult.data.statements);
-      setPendingOutstanding(ledgerResult.data.statements.reduce((sum, client) => sum + Math.max(0, client.balanceDue), 0));
 
       if (!companyResult.error && companyResult.data) {
         const settings = { ...DEFAULT_COMPANY };
@@ -167,17 +164,22 @@ const ClientStatements: React.FC = () => {
     } catch (error) {
       console.error('Error loading client statements:', error);
       toast.error('Failed to load client statements');
-    } finally {
-      setLoading(false);
     }
   };
 
-  useEffect(() => { void loadData(); }, []);
+  // Reading company details must not force another full ledger download on mount.
   useEffect(() => {
-    if (!ledger.data || ledger.isError) return;
-    setClients(ledger.data.statements);
-    setPendingOutstanding(ledger.data.statements.reduce((sum, client) => sum + Math.max(0, client.balanceDue), 0));
-  }, [ledger.data, ledger.isError]);
+    let cancelled = false;
+    void fromTable('company_settings').select('key, value').then(result => {
+      if (cancelled || result.error || !result.data) return;
+      const settings = { ...DEFAULT_COMPANY };
+      (result.data as unknown as { key: string; value: string }[]).forEach(row => {
+        if (row.key in settings) settings[row.key as keyof StatementCompany] = row.value || settings[row.key as keyof StatementCompany];
+      });
+      setCompany(settings);
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   const selectedClient = clients.find(client => client.key === selectedClientKey) || null;
   const filteredClients = useMemo(() => {
@@ -324,6 +326,8 @@ const ClientStatements: React.FC = () => {
     <Card><CardHeader className="pb-3"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><CardTitle className="flex items-center gap-2 text-lg"><FileText className="h-5 w-5" />Client Statements</CardTitle><div className="flex gap-2"><Button variant="outline" size="sm" onClick={handleDownloadAllStatementsPDF}><Download className="mr-1 h-4 w-4" />Download All</Button><Button variant="outline" size="sm" onClick={() => void loadData()}><RefreshCw className="mr-1 h-4 w-4" />Refresh</Button></div></div></CardHeader>
       <CardContent><div className="mb-4 flex gap-2"><Input placeholder="Search by parent name, email, phone, or child name..." value={searchTerm} onChange={event => setSearchTerm(event.target.value)} className="flex-1" /><Button variant="outline" aria-label="Search statements"><Search className="h-4 w-4" /></Button></div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[['Total Clients', clients.length], ['Total Visits', totalVisits], ['With Balance Due', clientsWithBalance], ['Total Outstanding', formatMoney(pendingOutstanding)]].map(([label, value]) => <Card className="p-3" key={String(label)}><div className="text-xl font-bold">{value}</div><div className="text-xs text-muted-foreground">{label}</div>{label === 'Total Outstanding' && <div className="mt-1 text-xs text-muted-foreground">Across all clients, from pending collections</div>}</Card>)}</div></CardContent></Card>
+    {ledger.isFetching && <p role="status" className="text-xs text-muted-foreground">Updating…</p>}
+    {ledger.isError && <p role="alert" className="text-sm text-destructive">Could not refresh statements. Previous figures may be out of date.</p>}
     <Card><CardContent className="p-0">{loading ? <div className="py-8 text-center text-muted-foreground">Loading client statements...</div> : filteredClients.length === 0 ? <div className="py-8 text-center text-muted-foreground">{searchTerm ? 'No clients found matching your search' : 'No account records found'}</div> :
       <Table containerRef={mainTableScroll.ref} containerProps={mainTableScroll.handlers} containerClassName="max-h-[70vh] overflow-x-scroll overflow-y-auto overscroll-contain touch-pan-y cursor-grab active:cursor-grabbing [scrollbar-gutter:stable_both-edges]" className="min-w-[72rem]"><TableHeader><TableRow><TableHead>Parent Name</TableHead><TableHead>Contact</TableHead><TableHead>Children</TableHead><TableHead className="text-right">Visits</TableHead><TableHead className="text-right">Charges</TableHead><TableHead className="text-right">Payments</TableHead><TableHead className="text-right">Balance</TableHead><TableHead className="text-right">Action</TableHead></TableRow></TableHeader><TableBody>{filteredClients.map(client => <TableRow key={client.key} className="cursor-pointer hover:bg-muted/50" onClick={() => setSelectedClientKey(client.key)}><TableCell className="font-medium">{client.parentName}</TableCell><TableCell><div>{client.phone}</div><div className="text-xs text-muted-foreground">{client.email}</div></TableCell><TableCell>{client.children.join(', ')}</TableCell><TableCell className="text-right">{client.totalVisits}</TableCell><TableCell className="text-right">{formatMoney(client.totalCharged)}</TableCell><TableCell className="text-right">{formatMoney(client.totalPaid)}</TableCell><TableCell className="text-right">{client.balanceDue > 0 ? <Badge variant="destructive">{balanceLabel(client.balanceDue)}</Badge> : client.balanceDue < 0 ? <Badge variant="secondary">{balanceLabel(client.balanceDue)}</Badge> : <Badge>Paid</Badge>}</TableCell><TableCell className="text-right"><Button size="sm" variant="outline" onClick={event => { event.stopPropagation(); setSelectedClientKey(client.key); }}>View</Button></TableCell></TableRow>)}</TableBody></Table>}
     </CardContent></Card>

@@ -1,3 +1,4 @@
+import { useAccountsView } from '@/hooks/useAccountsData';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -36,14 +37,20 @@ const downloadCSV = (filename: string, csv: string) => {
 };
 
 const InvoiceManagement = () => {
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [quotations, setQuotations] = useState<CampRegistration[]>([]);
-  const [systemInvoices, setSystemInvoices] = useState<CampRegistration[]>([]);
+  const records = useAccountsView('invoice-management', [], async () => {
+    const [invoices, quotations, systemInvoices] = await Promise.all([
+      financialService.getInvoices(), quotationService.listQuotations(), quotationService.listSystemInvoices(),
+    ]);
+    return { invoices, quotations, systemInvoices };
+  }, ['invoices', 'registrations']);
+  const invoices = records.data?.invoices || [];
+  const quotations = records.data?.quotations || [];
+  const systemInvoices = records.data?.systemInvoices || [];
+  const isLoading = records.isPending;
   const [activeTab, setActiveTab] = useState<'system' | 'invoices' | 'quotations'>('system');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [itemsTarget, setItemsTarget] = useState<ExtraActivityTarget | null>(null);
   const [isActivityInvoice, setIsActivityInvoice] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
   const [sendingEmail, setSendingEmail] = useState<string | null>(null);
   const [sendingQuote, setSendingQuote] = useState<string | null>(null);
   const [sendingSystemInv, setSendingSystemInv] = useState<string | null>(null);
@@ -220,36 +227,9 @@ const InvoiceManagement = () => {
   );
 
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
   const loadData = async () => {
-    try {
-      const [invoicesData, quotationsData, systemInvData] = await Promise.all([
-        financialService.getInvoices(),
-        quotationService.listQuotations().catch((e) => {
-          console.error('Error loading quotations:', e);
-          return [] as CampRegistration[];
-        }),
-        quotationService.listSystemInvoices().catch((e) => {
-          console.error('Error loading system invoices:', e);
-          return [] as CampRegistration[];
-        }),
-      ]);
-      setInvoices(invoicesData);
-      setQuotations(quotationsData);
-      setSystemInvoices(systemInvData);
-    } catch (error) {
-      console.error('Error loading data:', error);
-      toast({
-        title: "Error",
-        description: "Failed to load invoice data.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
+    try { await records.refresh(); }
+    catch { toast({ title: 'Error', description: 'Failed to load invoice data.', variant: 'destructive' }); }
   };
 
   const updateLineItem = (index: number, field: keyof InvoiceItem, value: string | number) => {
@@ -607,6 +587,9 @@ const InvoiceManagement = () => {
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      {records.isFetching && <p role="status" className="text-xs text-muted-foreground">Updating…</p>}
+      {records.isError && <p role="alert" className="text-sm text-destructive">Could not refresh invoices. Previous figures may be out of date.</p>}
+
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold">Invoice Management</h2>

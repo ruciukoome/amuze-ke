@@ -1,3 +1,4 @@
+import { useAccountsReport } from '@/hooks/useAccountsData';
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -25,35 +26,16 @@ interface Props {
 }
 
 const DailySalesSummary: React.FC<Props> = ({ dateRange, activities }) => {
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<DailySalesData[]>([]);
-  const [campTotals, setCampTotals] = useState<{
-    totalRevenue: number;
-    paidRevenue: number;
-    outstandingRevenue: number;
-    registrations: number;
-    childrenExpected: number;
-  } | null>(null);
-
-  useEffect(() => {
-    loadData();
-  }, [dateRange, activities]);
-
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      const [salesData, camp] = await Promise.all([
-        financialReportService.generateDailySalesSummary(dateRange, activities),
-        financialReportService.getCampPeriodTotals(dateRange, activities),
-      ]);
-      setData(salesData);
-      setCampTotals(camp);
-    } catch (error) {
-      console.error('Error loading daily sales data:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const report = useAccountsReport('daily-sales', [dateRange, activities], async () => {
+    const [data, campTotals] = await Promise.all([
+      financialReportService.generateDailySalesSummary(dateRange, activities),
+      financialReportService.getCampPeriodTotals(dateRange, activities),
+    ]);
+    return { data, campTotals };
+  });
+  const loading = report.isPending;
+  const data = report.data?.data || [];
+  const campTotals = report.data?.campTotals || null;
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('en-KE', {
@@ -102,6 +84,8 @@ const DailySalesSummary: React.FC<Props> = ({ dateRange, activities }) => {
     displayDate: format(parseISO(d.date), 'dd MMM'),
   }));
 
+  if (report.isError && !report.data) return <Card><CardContent className="py-8"><p role="alert">Could not load this report. Please try again.</p></CardContent></Card>;
+
   if (loading) {
     return (
       <div className="space-y-4">
@@ -126,11 +110,11 @@ const DailySalesSummary: React.FC<Props> = ({ dateRange, activities }) => {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={handleExportCSV}>
+          <Button disabled={report.isFetching || report.isError} variant="outline" size="sm" onClick={handleExportCSV}>
             <Download className="h-4 w-4 sm:mr-2" />
             <span className="hidden sm:inline">CSV</span>
           </Button>
-          <Button variant="outline" size="sm" onClick={handleExportPDF}>
+          <Button disabled={report.isFetching || report.isError} variant="outline" size="sm" onClick={handleExportPDF}>
             <Download className="h-4 w-4 sm:mr-2" />
             <span className="hidden sm:inline">PDF</span>
           </Button>
@@ -212,6 +196,9 @@ const DailySalesSummary: React.FC<Props> = ({ dateRange, activities }) => {
           words (Total Revenue / Paid Revenue / Outstanding) line up exactly. */}
       {campTotals && (
         <div className="space-y-2">
+      {report.isFetching && <p role="status" className="text-xs text-muted-foreground">Updating…</p>}
+      {report.isError && <p role="alert" className="text-sm text-destructive">Could not refresh this report. Previous figures may be out of date.</p>}
+
           <div className="flex flex-col gap-0.5">
             <h4 className="text-sm font-semibold text-foreground">Camp Activity (this period)</h4>
             <p className="text-xs text-muted-foreground">

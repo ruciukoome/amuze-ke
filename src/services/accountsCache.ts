@@ -14,6 +14,10 @@ export function createAccountsCache(ttl = 60_000) {
       const owner = entry;
       const version = owner.version;
       const pending = load().then(result => {
+        if (entries.get(id) === owner && owner.version !== version) {
+          if (owner.pending === pending) owner.pending = undefined;
+          return this.read(user, key, load);
+        }
         // An invalidation/sign-out during a request cannot make the result fresh.
         if (entries.get(id) === owner && owner.version === version) {
           owner.data = Array.isArray(result) && result.length === 0 ? undefined : result;

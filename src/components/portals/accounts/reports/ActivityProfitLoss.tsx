@@ -1,3 +1,4 @@
+import { useAccountsReport } from '@/hooks/useAccountsData';
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -58,9 +59,16 @@ const HatchPattern: React.FC = () => (
 );
 
 const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
-  const [loading, setLoading] = useState(true);
-  const [activityData, setActivityData] = useState<ActivityPLItem[]>([]);
-  const [potentialVsActual, setPotentialVsActual] = useState<PotentialVsActual | null>(null);
+  const report = useAccountsReport('activity-profit-loss', [dateRange, activities], async () => {
+    const [activityData, potentialVsActual] = await Promise.all([
+      financialReportService.generateActivityProfitLoss(dateRange, activities),
+      financialReportService.generatePotentialVsActual(dateRange, activities),
+    ]);
+    return { activityData, potentialVsActual };
+  });
+  const loading = report.isPending;
+  const activityData = report.data?.activityData || [];
+  const potentialVsActual = report.data?.potentialVsActual || null;
   const [mode, setMode] = useState<RevenueMode>(() => {
     if (typeof window === 'undefined') return 'collected';
     const v = localStorage.getItem('activityPL.mode');
@@ -79,26 +87,6 @@ const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
   useEffect(() => {
     try { localStorage.setItem('activityPL.chartStyle', chartStyle); } catch {}
   }, [chartStyle]);
-
-  useEffect(() => {
-    loadData();
-  }, [dateRange, activities]);
-
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      const [activityPL, pva] = await Promise.all([
-        financialReportService.generateActivityProfitLoss(dateRange, activities),
-        financialReportService.generatePotentialVsActual(dateRange, activities),
-      ]);
-      setActivityData(activityPL);
-      setPotentialVsActual(pva);
-    } catch (error) {
-      console.error('Error loading Activity P&L:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('en-KE', {
@@ -185,6 +173,8 @@ const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
     doc.save(`activity-pl-${mode}-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
   };
 
+  if (report.isError && !report.data) return <Card><CardContent className="py-8"><p role="alert">Could not load this report. Please try again.</p></CardContent></Card>;
+
   if (loading) {
     return (
       <div className="space-y-4">
@@ -202,6 +192,9 @@ const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      {report.isFetching && <p role="status" className="text-xs text-muted-foreground">Updating…</p>}
+      {report.isError && <p role="alert" className="text-sm text-destructive">Could not refresh this report. Previous figures may be out of date.</p>}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -211,11 +204,11 @@ const ActivityProfitLoss: React.FC<Props> = ({ dateRange, activities }) => {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={handleExportCSV}>
+          <Button disabled={report.isFetching || report.isError} variant="outline" size="sm" onClick={handleExportCSV}>
             <Download className="h-4 w-4 sm:mr-2" />
             <span className="hidden sm:inline">CSV</span>
           </Button>
-          <Button variant="outline" size="sm" onClick={handleExportPDF}>
+          <Button disabled={report.isFetching || report.isError} variant="outline" size="sm" onClick={handleExportPDF}>
             <Download className="h-4 w-4 sm:mr-2" />
             <span className="hidden sm:inline">PDF</span>
           </Button>

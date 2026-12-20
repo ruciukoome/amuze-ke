@@ -1,3 +1,4 @@
+import { useAccountsView } from '@/hooks/useAccountsData';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useDragScroll } from '@/hooks/useDragScroll';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -31,7 +32,7 @@ import { DialogDescription } from '@/components/ui/dialog';
 
 export const PendingCollections: React.FC = () => {
   const { user } = useSupabaseAuth();
-  const ledger = useFamilyLedger();
+  const ledger = useFamilyLedger(300, { refetchInterval: 300_000 });
   const balances = useMemo(() => ledger.data && !ledger.isError
     ? collectionBalances(ledger.data.source, ledger.data.statements) : new Map<string, CollectionBalance>(), [ledger.data, ledger.isError]);
   const balanceFor = (item: AccountsActionItem) => balances.get(item.id);
@@ -39,9 +40,13 @@ export const PendingCollections: React.FC = () => {
   const netDue = (item: AccountsActionItem) => (!ledger.isFetching && !ledger.isPending ? balanceFor(item)?.outstanding : undefined) ?? Math.max(0, item.amount_due - item.amount_paid);
   const canCollect = (familyItems: AccountsActionItem[]) => !ledger.isFetching && !ledger.isError
     && familyItems.length > 0 && familyItems.every(item => balanceFor(item)?.verified);
-  const [items, setItems] = useState<AccountsActionItem[]>([]);
-  const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>('pending');
+  const itemQuery = useAccountsView('collections', [statusFilter], () => accountsActionService.getActionItems({
+    status: statusFilter !== 'all' ? statusFilter : undefined,
+  }), ['action-items', 'registrations', 'invoices']);
+  const items = itemQuery.data || [];
+  const loading = itemQuery.isPending;
+
   const [searchTerm, setSearchTerm] = useState('');
   const [actionDialog, setActionDialog] = useState<'invoice' | 'payment' | null>(null);
   const [notes, setNotes] = useState('');
@@ -84,30 +89,10 @@ export const PendingCollections: React.FC = () => {
   };
 
   const loadItems = async () => {
-    try {
-      setLoading(true);
-      const data = await accountsActionService.getActionItems({
-        status: statusFilter !== 'all' ? statusFilter : undefined
-      });
-      setItems(data);
-      void ledger.refetch();
-    } catch (error) {
-      console.error('Error loading action items:', error);
-      toast.error('Failed to load pending items');
-    } finally {
-      setLoading(false);
-    }
+    ledger.refreshSoon();
+    try { await itemQuery.refresh(); }
+    catch (error) { console.error('Error loading action items:', error); toast.error('Failed to load pending items'); }
   };
-
-  useEffect(() => { loadItems(); }, [statusFilter]);
-
-  useEffect(() => {
-    const channel = supabase
-      .channel('accounts-action-items-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'accounts_action_items' }, () => loadItems())
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [statusFilter]);
 
   // ── Aggregate by parent ──────────────────────────────────────────────
   const parentAggregates = useMemo(() => {
@@ -486,6 +471,9 @@ export const PendingCollections: React.FC = () => {
 
   return (
     <div className="min-w-0 max-w-full space-y-4">
+      {itemQuery.isFetching && <p role="status" className="text-xs text-muted-foreground">Updating…</p>}
+      {itemQuery.isError && <p role="alert" className="text-sm text-destructive">Could not refresh collections. Previous figures may be out of date.</p>}
+
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

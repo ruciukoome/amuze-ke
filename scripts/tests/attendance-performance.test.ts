@@ -6,6 +6,7 @@ let failAttendance = false;
 let releasePromotion: (() => void) | undefined;
 const saved = { id: 'attendance-1', registration_id: 'reg-1', child_name: 'Hanad', attendance_date: '2026-12-10' };
 mock.module('@/integrations/supabase/client', () => ({ supabase: {
+  auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), getSession: async () => ({ data: { session: { user: { id: 'test-staff' } } } }) },
   from(table: string) {
     let operation = 'select';
     const query = {

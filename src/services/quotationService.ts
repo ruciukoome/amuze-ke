@@ -1,3 +1,4 @@
+import { loadAccountsData, invalidateAccountsData } from './accountsData';
 import { invalidateCacheOnWrites } from './registrationCache';
 import { supabase } from '@/integrations/supabase/client';
 import { CampRegistration, CampChild } from '@/types/campRegistration';
@@ -15,28 +16,14 @@ const fromDb = (row: any): CampRegistration => ({
 export const quotationService = {
   /** List all open quotations (camp registrations that are unpaid & not yet attended). */
   async listQuotations(): Promise<CampRegistration[]> {
-    const { data, error } = await (supabase as any)
-      .from('camp_registrations')
-      .select('*')
-      .eq('billing_doc_type', 'quotation')
-      .neq('status', 'cancelled')
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
-    return (data || []).map(fromDb);
+    return (await loadAccountsData('registrations')).filter(row => row.billing_doc_type === 'quotation' && row.status !== 'cancelled')
+      .sort((a: any, b: any) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
   },
 
   /** List system-generated invoices: registrations that attended but have not paid (billing_doc_type='invoice'). */
   async listSystemInvoices(): Promise<CampRegistration[]> {
-    const { data, error } = await (supabase as any)
-      .from('camp_registrations')
-      .select('*')
-      .eq('billing_doc_type', 'invoice')
-      .neq('status', 'cancelled')
-      .order('converted_to_invoice_at', { ascending: false });
-
-    if (error) throw error;
-    return (data || []).map(fromDb);
+    return (await loadAccountsData('registrations')).filter(row => row.billing_doc_type === 'invoice' && row.status !== 'cancelled')
+      .sort((a: any, b: any) => String(b.converted_to_invoice_at || '').localeCompare(String(a.converted_to_invoice_at || '')));
   },
 
   /**
@@ -56,6 +43,7 @@ export const quotationService = {
       .eq('id', registrationId);
 
     if (error) throw error;
+    invalidateAccountsData(['registrations']);
   },
 
   /** Convert a CampRegistration into the InvoiceWithItems shape used by the PDF + email helpers. */

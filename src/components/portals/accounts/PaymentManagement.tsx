@@ -1,3 +1,4 @@
+import { useAccountsData } from '@/hooks/useAccountsData';
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,10 +15,14 @@ import { toast } from "@/hooks/use-toast";
 import { supabase } from '@/integrations/supabase/client';
 
 const PaymentManagement = () => {
-  const [payments, setPayments] = useState<Payment[]>([]);
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const paymentsQuery = useAccountsData('payments');
+  const invoicesQuery = useAccountsData('invoices');
+  const payments = paymentsQuery.data || [];
+  const invoices = (invoicesQuery.data || []).filter(inv => inv.status !== 'paid' && inv.status !== 'cancelled');
+  const isLoading = paymentsQuery.isPending || invoicesQuery.isPending;
+  const isUpdating = paymentsQuery.isFetching || invoicesQuery.isFetching;
+  const loadFailed = paymentsQuery.isError || invoicesQuery.isError;
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
   const [sourceFilter, setSourceFilter] = useState<string>('all');
 
   const [formData, setFormData] = useState({
@@ -31,29 +36,7 @@ const PaymentManagement = () => {
     program_name: ''
   });
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = async () => {
-    try {
-      const [paymentsData, invoicesData] = await Promise.all([
-        financialService.getPayments(),
-        financialService.getInvoices()
-      ]);
-      setPayments(paymentsData);
-      setInvoices(invoicesData.filter(inv => inv.status !== 'paid' && inv.status !== 'cancelled'));
-    } catch (error) {
-      console.error('Error loading data:', error);
-      toast({
-        title: "Error",
-        description: "Failed to load payment data.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const loadData = async () => { await Promise.all([paymentsQuery.refresh(),invoicesQuery.refresh()]); };
 
   const filteredPayments = payments.filter(payment => {
     if (sourceFilter === 'all') return true;
@@ -162,6 +145,9 @@ const PaymentManagement = () => {
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      {isUpdating && <p role="status" className="text-xs text-muted-foreground">Updating…</p>}
+      {loadFailed && <p role="alert" className="text-sm text-destructive">Could not refresh records. Previous figures may be out of date.</p>}
+
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold">All Payments</h2>

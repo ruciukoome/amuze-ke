@@ -1,3 +1,4 @@
+import { useAccountsReport } from '@/hooks/useAccountsData';
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -27,22 +28,15 @@ interface Props {
 }
 
 const RevenueReport: React.FC<Props> = ({ dateRange, activities }) => {
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<RevenueReportData | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    financialReportService.generateRevenueReport(dateRange, activities)
-      .then(d => { if (!cancelled) setData(d); })
-      .catch(err => console.error('Error loading revenue report:', err))
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [dateRange, activities]);
+  const report = useAccountsReport('RevenueReport', [dateRange, activities], () => financialReportService.generateRevenueReport(dateRange, activities));
+  const loading = report.isPending;
+  const data = report.data;
 
   const formatCurrency = (v: number) => new Intl.NumberFormat('en-KE', {
     style: 'currency', currency: 'KES', minimumFractionDigits: 0,
   }).format(v);
+
+  if (report.isError && !report.data) return <Card><CardContent className="py-8"><p role="alert">Could not load this report. Please try again.</p></CardContent></Card>;
 
   if (loading) {
     return (
@@ -72,10 +66,10 @@ const RevenueReport: React.FC<Props> = ({ dateRange, activities }) => {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => financialReportService.exportRevenueReportToCSV(data)}>
+          <Button disabled={report.isFetching || report.isError} variant="outline" size="sm" onClick={() => financialReportService.exportRevenueReportToCSV(data)}>
             <Download className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">CSV</span>
           </Button>
-          <Button variant="outline" size="sm" onClick={() => financialReportService.exportRevenueReportToPDF(data)}>
+          <Button disabled={report.isFetching || report.isError} variant="outline" size="sm" onClick={() => financialReportService.exportRevenueReportToPDF(data)}>
             <Download className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">PDF</span>
           </Button>
         </div>
@@ -189,6 +183,9 @@ const RevenueReport: React.FC<Props> = ({ dateRange, activities }) => {
           <CardContent>
             {data.byMethod.length > 0 ? (
               <div className="space-y-3">
+      {report.isFetching && <p role="status" className="text-xs text-muted-foreground">Updating…</p>}
+      {report.isError && <p role="alert" className="text-sm text-destructive">Could not refresh this report. Previous figures may be out of date.</p>}
+
                 {data.byMethod.map((m, i) => {
                   const pct = data.totalRevenue > 0 ? (m.amount / data.totalRevenue) * 100 : 0;
                   return (

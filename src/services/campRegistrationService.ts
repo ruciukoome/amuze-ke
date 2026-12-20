@@ -1,3 +1,4 @@
+import { loadAccountsData, invalidateAccountsData } from './accountsData';
 import { getCachedList, hasFreshList, invalidateCacheOnWrites, peekCachedList, resetRegistrationListCache } from './registrationCache';
 import { bookedSince } from '@/utils/registrationWindow';
 import { supabase } from '@/integrations/supabase/client';
@@ -282,6 +283,12 @@ export const campRegistrationService = {
     startDate?: string;
     endDate?: string;
   }, onBatch?: (soFar: CampRegistration[]) => void): Promise<CampRegistration[]> {
+    if (!filters?.campType && !filters?.paymentStatus && !filters?.startDate && !filters?.endDate) {
+      const registrations = await withResolvedPaymentStatuses(await loadAccountsData('registrations'));
+      try { onBatch?.(registrations); } catch (error) { console.warn('onBatch failed', error); }
+      return registrations;
+    }
+
     const buildQuery = (from: number, to: number) => {
       let query = supabase
         .from('camp_registrations')
@@ -738,3 +745,11 @@ invalidateCacheOnWrites(campRegistrationService as Record<string, any>);
 (supabase as any).auth?.onAuthStateChange?.((event: string) => {
   if (event === 'SIGNED_OUT') resetRegistrationListCache();
 });
+
+for (const name of Object.keys(campRegistrationService).filter(name => /^(create|update|delete|add|split|correct|bulk)/.test(name))) {
+  const original = (campRegistrationService as any)[name].bind(campRegistrationService);
+  (campRegistrationService as any)[name] = async (...args: any[]) => {
+    try { return await original(...args); }
+    finally { invalidateAccountsData(['registrations', 'payments', 'action-items']); }
+  };
+}
