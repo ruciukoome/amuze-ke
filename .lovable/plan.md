@@ -24,10 +24,28 @@ Give these four pages the same "What to Pack & Prepare" email the seasonal camps
 **Little Forest Explorers**
 - The editor is added with the email switched off and the list empty, as you chose. Nothing is sent until your team types the list and switches it on.
 
+## When emails are sent, each with its own On/Off switch
+
+Every packing email editor (the seasonal camps and the four pages) gets a "Sending times" block. Each time has its own switch and its own editable wording, so your team can turn any one off without touching the others.
+
+| Sending time | Camps | Homeschooling | Weekend Tamasha | Little Forest | Experiences |
+|---|---|---|---|---|---|
+| On booking (full list) | On, as today | On | On | Off | On |
+| 6:00 PM the evening before | Off | On | On | Off | Off |
+| 14 days before | not offered | not offered | not offered | not offered | Off |
+| 3 days before | not offered | not offered | not offered | not offered | Off |
+| Day after return (feedback) | not offered | not offered | not offered | not offered | Off |
+
+- The evening-before wording for Homeschooling and Weekend Tamasha starts from the document's short "quick check" reminders, including the bike line on Fridays or when Bike training is booked.
+- Camps get the evening-before switch too, starting Off so camp families receive nothing new until your team writes the reminder and turns it on.
+- The Experiences timed reminders start Off because that form is a quote request with preferred dates, not confirmed trip dates. Once switched on they count from the first preferred date. The feedback message has a box for the feedback link.
+- A family booked for several days gets one evening-before reminder per booked day, never the same one twice.
+- Cancelled bookings get no reminders.
+
 ## What your team can edit
 
 A new "Packing List Email" section in each page's editor (Homeschooling, Weekend Tamasha, Little Forest Explorers, Experiences), in the same style as the camp one:
-- On/Off switch
+- On/Off switch for each sending time, plus the wording of each reminder
 - Email subject and opening line
 - The list items, one per line
 - Rain note (Homeschooling)
@@ -47,9 +65,8 @@ The shared "Biking day!" wording from the document is the starting text on Homes
 
 ## Left out because the system does not support it today
 
-- WhatsApp messages
-- The 6:00 PM evening-before reminder, the 14-day and 3-day reminders, and the day-after feedback message
-- Medical and consent form tracking, and the form link
+- WhatsApp messages (email only)
+- Medical and consent form tracking and the form link; the 14-day and 3-day reminders go to every booking rather than only families with forms outstanding
 - Meeting point and meeting time, and each child's name on Experiences (that form collects a group leader, participant counts and preferred dates only)
 - The "own bike or hire" question on Tamasha (the email shows both lines instead)
 - Blocking bookings in Homeschool breaks or on Tamasha closed dates (dates already follow your published calendar)
@@ -57,7 +74,9 @@ The shared "Biking day!" wording from the document is the starting text on Homes
 
 ## After the build
 
-The email function must be redeployed for families to start receiving the new emails; until then only the editors change. I will tell you when that step is ready.
+Two things need setting up on your backend before families receive anything new; until then only the editors change. I will give you the exact steps when they are ready.
+- Redeploy the confirmation email function (for the on-booking packing emails on the four pages).
+- Add the new reminder function, one small record table and an hourly schedule (for the timed reminders).
 
 ## Technical details
 
@@ -70,3 +89,8 @@ The email function must be redeployed for families to start receiving the new em
 - Run `bun run sync:packing-email` to regenerate the inline block (sync script's export list gains the new functions) and keep the single-file deployment test passing.
 - Tests in `scripts/tests/packing-email.test.ts`: Homeschool Friday vs Wednesday, rain note always present, Tamasha with and without bike training, Experiences coast / Mt Kenya / Mara extras, Little Forest off by default, past-only dates produce no email, malformed saved config falls back to defaults, camp output unchanged.
 - Update the Packing List Email memory note and the AGENTS.md packing rule to cover programme pages.
+- Timed reminders: a new single-file `send-packing-reminders` function, run hourly by a schedule set up the way the existing campaign schedule is. Each run works out Kenya's date and hour, and at 18:00 sends evening-before reminders for bookings with a day tomorrow; the 14-day, 3-day and day-after checks run once a day. It reads wording and switches from the saved configs only.
+- `sendTimes` in every packing config: `{ onBooking, eveningBefore, days14, days3, dayAfter }`, each `{ enabled, subject, message }`. The existing camp `enabled` flag is read as `sendTimes.onBooking.enabled` so saved camp settings keep working.
+- A new `packing_reminder_log` table (registration id, kind, session date, sent at) with a unique key on those three, written before sending, so a retry or overlapping run cannot send twice. Staff read-only; only the function writes.
+- Reminder text builders live in `packingList.ts` beside the list builders, are inlined into both functions by the sync script, and are covered by tests: each switch off sends nothing, Friday/bike lines, one reminder per day, duplicates rejected, cancelled bookings skipped.
+- First build step: confirm which tables hold Homeschooling, Tamasha, Little Forest and Experiences bookings and their dates and status, since the reminder function must read them directly.
