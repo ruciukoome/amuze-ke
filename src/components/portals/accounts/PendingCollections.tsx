@@ -503,7 +503,7 @@ export const PendingCollections: React.FC = () => {
                 <Mail className="h-4 w-4 mr-1" />
                 {sendingDigest ? 'Sending...' : 'Send Digest'}
               </Button>
-              <Button variant="outline" size="sm" onClick={loadItems}>
+              <Button variant="outline" size="sm" aria-label="Refresh collections" onClick={loadItems}>
                 <RefreshCw className="h-4 w-4" />
               </Button>
             </div>

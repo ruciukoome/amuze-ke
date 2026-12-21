@@ -581,6 +581,8 @@ const InvoiceManagement = () => {
 
   const totals = calculateTotals();
 
+  if (records.isError && (!records.data)) return <p role="alert" className="py-8 text-center text-destructive">Could not load invoices. Please try again.</p>;
+
   if (isLoading) {
     return <div className="flex items-center justify-center py-8">Loading invoices...</div>;
   }

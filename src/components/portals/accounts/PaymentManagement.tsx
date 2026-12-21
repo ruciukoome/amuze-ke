@@ -133,6 +133,8 @@ const PaymentManagement = () => {
     }
   };
 
+  if (loadFailed && (!paymentsQuery.data || !invoicesQuery.data)) return <p role="alert" className="py-8 text-center text-destructive">Could not load payments. Please try again.</p>;
+
   if (isLoading) {
     return <div className="flex items-center justify-center py-8">Loading payments...</div>;
   }

@@ -195,6 +195,8 @@ const ExpenseManagement = () => {
     }
   };
 
+  if (loadFailed && (!expensesQuery.data || !budgetsQuery.data)) return <p role="alert" className="py-8 text-center text-destructive">Could not load expenses. Please try again.</p>;
+
   if (isLoading) {
     return <div className="flex items-center justify-center py-8">Loading expenses...</div>;
   }

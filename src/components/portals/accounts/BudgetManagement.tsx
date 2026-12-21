@@ -145,6 +145,8 @@ const BudgetManagement = () => {
     return Math.min((Number(budget.spent_amount) / Number(budget.allocated_amount)) * 100, 100);
   };
 
+  if (loadFailed && (!budgetsQuery.data)) return <p role="alert" className="py-8 text-center text-destructive">Could not load budgets. Please try again.</p>;
+
   if (isLoading) {
     return <div className="flex items-center justify-center py-8">Loading budgets...</div>;
   }

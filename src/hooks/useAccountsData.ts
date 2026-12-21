@@ -18,6 +18,8 @@ export function useAccountsView<T>(name: string, params: unknown[], load: () => 
     if (!user) return;
     const unwatch = datasets.map(dataset => watchAccountsData(user.id, dataset));
     const unsubscribe = subscribeAccountsData(changed => {
+      if (changed.some(dataset => ['invoices', 'payments', 'action-items', 'registrations'].includes(dataset)))
+        void client.invalidateQueries({ queryKey: ['family-ledger', user.id], refetchType: 'none' });
       if (changed.some(dataset => datasets.includes(dataset))) void client.invalidateQueries({ queryKey: key, exact: true });
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange(event => {

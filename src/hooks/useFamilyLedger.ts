@@ -1,3 +1,4 @@
+import { subscribeAccountsData } from '@/services/accountsData';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -41,7 +42,11 @@ export const useFamilyLedger = (refreshDelay = 300, options: { enabled?: boolean
       channel.on('postgres_changes', { event: '*', schema: 'public', table }, refreshSoon);
     });
     channel.subscribe();
+    const unsubscribeAccounts = subscribeAccountsData(keys => {
+      if (keys.some(key => ['invoices', 'payments', 'action-items', 'registrations'].includes(key))) refreshSoon();
+    });
     return () => {
+      unsubscribeAccounts();
       ++sequenceRef.current;
       if (timer.current) {
         clearTimeout(timer.current);

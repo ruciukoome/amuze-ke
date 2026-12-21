@@ -322,6 +322,8 @@ const ClientStatements: React.FC = () => {
 
   const totalVisits = clients.reduce((sum, client) => sum + client.totalVisits, 0);
   const clientsWithBalance = clients.filter(client => client.balanceDue > 0).length;
+  if (ledger.isError && !ledger.data) return <p role="alert" className="py-8 text-center text-destructive">Could not load client statements. Please try again.</p>;
+
   return <div className="min-w-0 max-w-full space-y-4">
     <Card><CardHeader className="pb-3"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><CardTitle className="flex items-center gap-2 text-lg"><FileText className="h-5 w-5" />Client Statements</CardTitle><div className="flex gap-2"><Button variant="outline" size="sm" onClick={handleDownloadAllStatementsPDF}><Download className="mr-1 h-4 w-4" />Download All</Button><Button variant="outline" size="sm" onClick={() => void loadData()}><RefreshCw className="mr-1 h-4 w-4" />Refresh</Button></div></div></CardHeader>
       <CardContent><div className="mb-4 flex gap-2"><Input placeholder="Search by parent name, email, phone, or child name..." value={searchTerm} onChange={event => setSearchTerm(event.target.value)} className="flex-1" /><Button variant="outline" aria-label="Search statements"><Search className="h-4 w-4" /></Button></div>

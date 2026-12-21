@@ -64,12 +64,14 @@ const chunk = <T,>(arr: T[], size: number): T[][] => {
 type RegistrationListFilters = { campType?: string; paymentStatus?: string; startDate?: string; endDate?: string };
 const registrationListKey = (filters?: RegistrationListFilters) => `camp:${JSON.stringify(filters || {})}`;
 
-const withResolvedPaymentStatuses = async (registrations: CampRegistration[]): Promise<CampRegistration[]> => {
+const withResolvedPaymentStatuses = async (registrations: CampRegistration[], loadedPayments?: any[]): Promise<CampRegistration[]> => {
   const ids = registrations.map((reg) => reg.id).filter(Boolean) as string[];
   if (!ids.length) return registrations;
 
   let data: any[] = [];
   try {
+    if (loadedPayments) data = loadedPayments.filter(payment => ids.includes(payment.registration_id));
+    else {
     // Chunk the id list (URL length) and page each chunk (row cap).
     // Chunks run in parallel batches of 6 instead of one after another.
     const chunks = chunk(ids, 150);
@@ -85,6 +87,7 @@ const withResolvedPaymentStatuses = async (registrations: CampRegistration[]): P
         )
       ));
       results.forEach((rows) => { data = data.concat(rows); });
+    }
     }
   } catch (error) {
     console.error('Error resolving registration payments:', error);
@@ -284,7 +287,8 @@ export const campRegistrationService = {
     endDate?: string;
   }, onBatch?: (soFar: CampRegistration[]) => void): Promise<CampRegistration[]> {
     if (!filters?.campType && !filters?.paymentStatus && !filters?.startDate && !filters?.endDate) {
-      const registrations = await withResolvedPaymentStatuses(await loadAccountsData('registrations'));
+      const [rawRegistrations, payments] = await Promise.all([loadAccountsData('registrations'), loadAccountsData('payments')]);
+      const registrations = await withResolvedPaymentStatuses(rawRegistrations, payments);
       try { onBatch?.(registrations); } catch (error) { console.warn('onBatch failed', error); }
       return registrations;
     }

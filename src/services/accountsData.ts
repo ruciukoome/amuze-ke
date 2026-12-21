@@ -1,3 +1,4 @@
+import { clearRegistrationListCache } from './registrationCache';
 import { supabase } from '@/integrations/supabase/client';
 import { createAccountsCache, readCompletePages } from './accountsCache';
 import type { Invoice, Payment, Expense, Budget } from './financialService';
@@ -29,6 +30,7 @@ export const subscribeAccountsData = (listener: (keys: AccountsDataset[]) => voi
 };
 export function invalidateAccountsData(keys: AccountsDataset[] = Object.keys(tables) as AccountsDataset[]) {
   accountsCache.invalidate(keys);
+  if (keys.includes('registrations') || keys.includes('payments')) clearRegistrationListCache();
   listeners.forEach(listener => listener(keys));
 }
 export const peekAccountsData = <K extends AccountsDataset>(userId: string, key: K) =>
