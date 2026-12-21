@@ -1,3 +1,4 @@
+import { normalizePagePhotos, type PagePhoto } from '@/lib/pagePhotos';
 import { resolveProgramFormText } from "@/lib/programFormText";
 import { useState, useEffect, useCallback } from "react";
 import { cmsService } from "@/services/cmsService";
@@ -53,6 +54,8 @@ export interface PartiesPageConfig {
   featuredMediaUrl: string;
   mediaType: "photo" | "video";
   videoThumbnail?: string;
+  /** Extra photos shown under the main picture; tap to enlarge. */
+  gallery?: PagePhoto[];
   content: PartiesContent;
   partyOptions: PartyOption[];
   pricing: PartiesPricing;
@@ -177,10 +180,11 @@ const defaultContent: PartiesContent = {
 export const defaultPartiesConfig: PartiesPageConfig = {
   contentVersion: PARTIES_CONTENT_VERSION,
   featuredMediaUrl: "",
+  gallery: [],
   mediaType: "photo",
   content: defaultContent,
   partyOptions: defaultPartyOptions,
-  pricing: DEFAULT_PARTIES_PRICING,
+  pricing: normalizePartiesPricing(DEFAULT_PARTIES_PRICING),
   formConfig: {
     text: resolveProgramFormText("parties"),
     formTitle: "Book Your Party",
@@ -213,6 +217,7 @@ export const mergePartiesConfig = (saved: unknown): PartiesPageConfig => {
     featuredMediaUrl: typeof s.featuredMediaUrl === "string" ? s.featuredMediaUrl : base.featuredMediaUrl,
     mediaType: s.mediaType === "video" ? ("video" as const) : ("photo" as const),
     videoThumbnail: s.videoThumbnail,
+    gallery: normalizePagePhotos(s.gallery),
   };
   if (s.contentVersion !== PARTIES_CONTENT_VERSION) return { ...base, ...media };
   const savedText = { ...(s.formConfig?.text || {}) };

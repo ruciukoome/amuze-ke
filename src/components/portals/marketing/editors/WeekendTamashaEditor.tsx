@@ -1,3 +1,4 @@
+import { PagePhotosEditor } from './PagePhotosEditor';
 import { ProgramPackingEmailFields } from './ProgramPackingEmailFields';
 import { normalizeProgramPackingConfig } from '../../../../../supabase/functions/send-confirmation-email/packingList';
 import { ProgramFormTextEditor } from "./ProgramFormTextEditor";
@@ -288,13 +289,11 @@ export const WeekendTamashaEditor: React.FC<WeekendTamashaEditorProps> = ({ isOp
                 </CardContent>
               </Card>
 
-              <RowListEditor
-                title="More Photos"
-                hint="Paste the web address of each photo. A photo only shows on the page once it has an address."
-                rows={config.gallery}
-                fields={[{ key: 'url', label: 'Photo address (URL)' }, { key: 'alt', label: 'Photo description' }]}
-                onChange={(rows) => set({ gallery: rows as WeekendTamashaConfig['gallery'] })}
-              />
+              <Card>
+                <CardContent className="pt-6">
+                  <PagePhotosEditor photos={config.gallery} onChange={(gallery) => set({ gallery })} />
+                </CardContent>
+              </Card>
               <RowListEditor
                 title="Quick Facts"
                 rows={config.quickFacts}

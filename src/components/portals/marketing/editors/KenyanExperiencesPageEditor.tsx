@@ -1,3 +1,5 @@
+import { PagePhotosEditor } from './PagePhotosEditor';
+import type { PagePhoto } from '@/lib/pagePhotos';
 import { ProgramPackingEmailFields } from './ProgramPackingEmailFields';
 import { normalizeProgramPackingConfig } from '../../../../../supabase/functions/send-confirmation-email/packingList';
 import type { ProgramPackingConfig } from '../../../../../supabase/functions/send-confirmation-email/packingList';
@@ -26,6 +28,7 @@ interface KenyanExperience {
 }
 
 interface KenyanExperiencesConfig {
+  gallery?: PagePhoto[];
   packingEmail?: ProgramPackingConfig;
   title: string;
   subtitle: string;
@@ -237,6 +240,7 @@ export const KenyanExperiencesPageEditor: React.FC<KenyanExperiencesPageEditorPr
                   onMediaUrlChange={(url) => setConfig({ ...config, featuredMediaUrl: url })}
                   onThumbnailUrlChange={(url) => setConfig({ ...config, videoThumbnail: url })}
                 />
+                <PagePhotosEditor photos={config.gallery} onChange={(gallery) => setConfig({ ...config, gallery })} />
               </CardContent>
             </Card>
           </TabsContent>

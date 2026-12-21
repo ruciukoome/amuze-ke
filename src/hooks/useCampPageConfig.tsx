@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { cmsService } from '@/services/cmsService';
+import type { PagePhoto } from '@/lib/pagePhotos';
 import { defaultCampPageConfigs } from '@/utils/defaultCampConfigs';
 
 export interface LocationDetail {
@@ -19,6 +20,8 @@ export interface CampPageConfig {
   mediaUrl?: string;
   videoThumbnail?: string;
   mediaAltText?: string;
+  /** Extra photos shown under the main picture; tap to enlarge. */
+  gallery?: PagePhoto[];
   duration: string;
   ageGroup: string;
   location: string;

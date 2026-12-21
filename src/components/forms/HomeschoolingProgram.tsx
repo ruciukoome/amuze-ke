@@ -40,6 +40,7 @@ import type { CampRegistration } from "@/types/campRegistration";
 import { useHomeschoolingPageConfig } from "@/hooks/useHomeschoolingPageConfig";
 import { useCampDatesForLocation } from "@/hooks/useCampDatesForLocation";
 import DynamicMedia from "@/components/content/DynamicMedia";
+import PhotoMosaic from '@/components/content/PhotoMosaic';
 import { performSecurityChecks, recordSubmission } from "@/services/formSecurityService";
 import { scrollToFirstError } from "@/utils/scrollToError";
 import { parseLocalDate } from "@/utils/dateUtils";
@@ -506,6 +507,8 @@ const HomeschoolingProgram = () => {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
             </div>
+
+            <PhotoMosaic photos={config?.gallery} />
 
             {/* Packages */}
             <div className="space-y-6">

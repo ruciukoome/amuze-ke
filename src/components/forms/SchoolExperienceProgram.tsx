@@ -27,6 +27,7 @@ import { leadsService } from "@/services/leadsService";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useSchoolAdventuresPageConfig } from "@/hooks/useSchoolAdventuresPageConfig";
 import DynamicMedia from "@/components/content/DynamicMedia";
+import PhotoMosaic from '@/components/content/PhotoMosaic';
 import { performSecurityChecks, recordSubmission } from "@/services/formSecurityService";
 
 const schoolExperienceSchema = z.object({
@@ -338,6 +339,8 @@ const SchoolExperienceProgram = () => {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
             </div>
+
+            <PhotoMosaic photos={config?.gallery} />
 
             {/* What We Offer Section */}
             <div className="space-y-4">

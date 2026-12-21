@@ -1,3 +1,4 @@
+import { normalizePagePhotos, type PagePhoto } from '@/lib/pagePhotos';
 import { normalizeProgramPackingConfig } from "../../supabase/functions/send-confirmation-email/packingList";
 import type { ProgramPackingConfig } from "../../supabase/functions/send-confirmation-email/packingList";
 import { resolveProgramFormText } from "@/lib/programFormText";
@@ -51,6 +52,8 @@ export interface LittleForestFormConfig {
 }
 
 export interface LittleForestPageConfig {
+  /** Extra photos shown under the main picture; tap to enlarge. */
+  gallery?: PagePhoto[];
   /** "What to Pack & Prepare" email and its sending times. */
   packingEmail?: ProgramPackingConfig;
   // Page Content
@@ -115,6 +118,8 @@ export const defaultPageConfig: LittleForestPageConfig = {
   subtitle: '(Ages 3 & Below)',
   description: 'Safe, playful discovery for our youngest adventurers. Nature play, sensory exploration, and simple challenges that build curiosity, movement skills, and social interaction.',
   featuredImage: '',
+  gallery: [],
+  packingEmail: normalizeProgramPackingConfig(null, 'little-forest'),
   mediaType: 'photo',
   schedule: [
     { time: '10:00', activity: 'Welcome Circle & Warm-Up Songs', skills: 'Social Skills, Language' },
@@ -143,7 +148,7 @@ export const defaultLittleForestConfig = defaultFormConfig;
  * Saved session dates are kept here for the editor; the public page clears them.
  */
 export const mergeLittleForestPageConfig = (savedConfig: unknown): LittleForestPageConfig => {
-  if (!savedConfig || typeof savedConfig !== 'object') return { ...defaultPageConfig, packingEmail: normalizeProgramPackingConfig(null, 'little-forest') };
+  if (!savedConfig || typeof savedConfig !== 'object') return defaultPageConfig;
   const cmsPageConfig = savedConfig as Partial<LittleForestPageConfig>;
   return {
     ...defaultPageConfig,
@@ -160,6 +165,7 @@ export const mergeLittleForestPageConfig = (savedConfig: unknown): LittleForestP
       },
       ageOptions: cmsPageConfig.formConfig?.ageOptions || defaultFormConfig.ageOptions
     },
+    gallery: normalizePagePhotos(cmsPageConfig.gallery),
     packingEmail: normalizeProgramPackingConfig(cmsPageConfig.packingEmail, 'little-forest')
   };
 };

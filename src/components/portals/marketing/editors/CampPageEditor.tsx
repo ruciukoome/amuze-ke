@@ -1,3 +1,4 @@
+import { PagePhotosEditor } from './PagePhotosEditor';
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -9,6 +10,7 @@ import { cmsService } from '@/services/cmsService';
 import { Trash2, Plus, ChevronDown, ChevronUp } from 'lucide-react';
 import MediaUploader from './MediaUploader';
 import { LocationDetail } from '@/hooks/useCampPageConfig';
+import { normalizePagePhotos, type PagePhoto } from '@/lib/pagePhotos';
 
 interface CampPageEditorProps {
   isOpen: boolean;
@@ -34,6 +36,7 @@ export const CampPageEditor: React.FC<CampPageEditorProps> = ({ isOpen, onClose,
     mediaUrl: '',
     videoThumbnail: '',
     mediaAltText: '',
+    gallery: [] as PagePhoto[],
     duration: '',
     ageGroup: '',
     location: '',
@@ -64,6 +67,7 @@ export const CampPageEditor: React.FC<CampPageEditorProps> = ({ isOpen, onClose,
         mediaUrl: config.mediaUrl || '',
         videoThumbnail: config.videoThumbnail || '',
         mediaAltText: config.mediaAltText || '',
+        gallery: normalizePagePhotos(config.gallery),
         duration: config.duration || '',
         ageGroup: config.ageGroup || '',
         location: config.location || '',
@@ -209,6 +213,9 @@ export const CampPageEditor: React.FC<CampPageEditorProps> = ({ isOpen, onClose,
                 placeholder="Describe the media for screen readers"
                 className="mt-1"
               />
+            </div>
+            <div className="mt-6">
+              <PagePhotosEditor photos={formData.gallery} onChange={(gallery) => setFormData({ ...formData, gallery })} />
             </div>
           </div>
 

@@ -7,6 +7,7 @@ import { Calendar, MapPin, Users, ArrowLeft, Clock } from 'lucide-react';
 import HolidayCampForm from '@/components/forms/HolidayCampForm';
 import { useCampPageConfig } from '@/hooks/useCampPageConfig';
 import DynamicMedia from '@/components/content/DynamicMedia';
+import PhotoMosaic from '@/components/content/PhotoMosaic';
 import RegistrationPageSkeleton from '@/components/skeletons/RegistrationPageSkeleton';
 import LocationDetailsAccordion from '@/components/camp/LocationDetailsAccordion';
 import RelatedPrograms from '@/components/RelatedPrograms';
@@ -92,6 +93,8 @@ const SummerCamp = () => {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
             </div>
+
+            <PhotoMosaic photos={config.gallery} />
 
             {config.locationDetails && config.locationDetails.length > 0 ? (
               <LocationDetailsAccordion locations={config.locationDetails} />

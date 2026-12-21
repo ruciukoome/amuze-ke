@@ -1,3 +1,4 @@
+import { normalizePagePhotos, type PagePhoto } from '@/lib/pagePhotos';
 import { normalizeProgramPackingConfig } from "../../supabase/functions/send-confirmation-email/packingList";
 import type { ProgramPackingConfig } from "../../supabase/functions/send-confirmation-email/packingList";
 import { resolveProgramFormText } from "@/lib/programFormText";
@@ -29,6 +30,8 @@ export interface HomeschoolingSegment {
 }
 
 export interface HomeschoolingPageConfig {
+  /** Extra photos shown under the main picture; tap to enlarge. */
+  gallery?: PagePhoto[];
   /** "What to Pack & Prepare" email and its sending times. */
   packingEmail?: ProgramPackingConfig;
   title: string;
@@ -167,6 +170,8 @@ const defaultConfig: HomeschoolingPageConfig = {
   description:
     "A year-round, nature-based learning programme for homeschool children from age 3 and below through to 15. Every session takes place outdoors, led by trained facilitators, and blends physical activity, hands-on nature education, practical life skills, free play and creative expression. Choose Explorers (once a week) or Adventure (twice a week) — and every month follows a new theme.",
   featuredImage: "",
+  gallery: [],
+  packingEmail: normalizeProgramPackingConfig(null, "homeschooling"),
   packages: defaultPackages,
   segments: defaultSegments,
   signatureActivity: defaultSignatureActivity,
@@ -220,7 +225,7 @@ const defaultConfig: HomeschoolingPageConfig = {
  * The page and its editor both call it, so the editor always opens on the live content.
  */
 export const mergeHomeschoolingConfig = (savedConfig: unknown): HomeschoolingPageConfig => {
-  if (!savedConfig || typeof savedConfig !== "object") return { ...defaultConfig, packingEmail: normalizeProgramPackingConfig(null, "homeschooling") };
+  if (!savedConfig || typeof savedConfig !== "object") return defaultConfig;
   // Older saves nested a second copy under "pageConfig"; it was never read, so drop it.
   const { pageConfig: _nested, ...saved } = savedConfig as Partial<HomeschoolingPageConfig> & { pageConfig?: unknown };
   // Saved configs created before the Explorers/Adventure programme update have no
@@ -249,6 +254,7 @@ export const mergeHomeschoolingConfig = (savedConfig: unknown): HomeschoolingPag
       buttons: { ...defaultConfig.formConfig.buttons, ...(saved.formConfig?.buttons || {}) },
       messages: { ...defaultConfig.formConfig.messages, ...(saved.formConfig?.messages || {}) },
     },
+    gallery: normalizePagePhotos(saved.gallery),
     packingEmail: normalizeProgramPackingConfig(saved.packingEmail, "homeschooling"),
   };
 };

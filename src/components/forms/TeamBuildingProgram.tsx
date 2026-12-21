@@ -29,6 +29,7 @@ import { leadsService } from "@/services/leadsService";
 import { performSecurityChecks, recordSubmission } from "@/services/formSecurityService";
 import { useTeamBuildingPageConfig } from "@/hooks/useTeamBuildingPageConfig";
 import DynamicMedia from "@/components/content/DynamicMedia";
+import PhotoMosaic from '@/components/content/PhotoMosaic';
 import SEOHead from "@/components/SEOHead";
 import RegistrationPageSkeleton from "@/components/skeletons/RegistrationPageSkeleton";
 import {
@@ -596,6 +597,8 @@ const TeamBuildingProgram = () => {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
             </div>
+
+            <PhotoMosaic photos={cmsConfig.gallery} />
 
             {/* Quick facts */}
             <Card className="p-6 bg-accent/30">

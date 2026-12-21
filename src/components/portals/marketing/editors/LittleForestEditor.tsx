@@ -1,3 +1,4 @@
+import { PagePhotosEditor } from './PagePhotosEditor';
 import { ProgramPackingEmailFields } from './ProgramPackingEmailFields';
 import { normalizeProgramPackingConfig } from '../../../../../supabase/functions/send-confirmation-email/packingList';
 import { ProgramFormTextEditor } from "./ProgramFormTextEditor";
@@ -216,6 +217,9 @@ export const LittleForestEditor: React.FC<LittleForestEditorProps> = ({ isOpen, 
                     onMediaTypeChange={handleMediaTypeChange}
                     onMediaUrlChange={handleMediaUrlChange}
                   />
+                  <div className="mt-6">
+                    <PagePhotosEditor photos={config.gallery} onChange={(gallery) => setConfig({ ...config, gallery })} />
+                  </div>
                 </CardContent>
               </Card>
 

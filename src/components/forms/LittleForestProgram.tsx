@@ -33,6 +33,7 @@ import { scrollToFirstError } from '@/utils/scrollToError';
 import { useLittleForestConfig } from '@/hooks/useLittleForestConfig';
 import { useCampDatesForLocation } from '@/hooks/useCampDatesForLocation';
 import DynamicMedia from '@/components/content/DynamicMedia';
+import PhotoMosaic from '@/components/content/PhotoMosaic';
 import { performSecurityChecks, recordSubmission } from '@/services/formSecurityService';
 import { LocationSelector } from './LocationSelector';
 import { retainAvailableDates, upcomingDates } from '@/utils/publishedProgramDates';
@@ -428,6 +429,8 @@ const LittleForestProgram = () => {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
             </div>
+
+            <PhotoMosaic photos={pageConfig.gallery} />
 
             {/* Daily Schedule */}
             <Card className="p-6">

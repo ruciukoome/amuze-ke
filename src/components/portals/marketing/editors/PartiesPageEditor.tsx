@@ -1,3 +1,4 @@
+import { PagePhotosEditor } from './PagePhotosEditor';
 import { ProgramFormTextEditor } from "./ProgramFormTextEditor";
 import React, { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -161,6 +162,7 @@ export const PartiesPageEditor: React.FC<PartiesPageEditorProps> = ({ isOpen, on
                 />
               </div>
               <TextField label="Picture description (alt text)" value={content.imageAlt} onChange={(v) => setContent("imageAlt", v)} />
+              <PagePhotosEditor photos={config.gallery} onChange={(gallery) => setConfig({ ...config, gallery })} />
               <RowsEditor
                 title="Quick facts"
                 rows={content.quickFacts}

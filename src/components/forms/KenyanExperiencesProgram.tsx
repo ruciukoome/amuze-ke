@@ -27,6 +27,7 @@ import { leadsService } from "@/services/leadsService";
 import { invoiceService } from "@/services/invoiceService";
 import { useKenyanExperiencesPageConfig } from "@/hooks/useKenyanExperiencesPageConfig";
 import DynamicMedia from "@/components/content/DynamicMedia";
+import PhotoMosaic from '@/components/content/PhotoMosaic';
 import { DEFAULT_EXPERIENCE_AGE_BANDS, experienceAgeRange, experienceParticipantRecords, experienceParticipantTotal } from "@/utils/experienceParticipants";
 
 const participantCount = z.string().regex(/^\d{0,5}$/, "Enter a whole, non-negative number");
@@ -333,6 +334,8 @@ const KenyanExperiencesProgram = () => {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
             </div>
+
+            <PhotoMosaic photos={config?.gallery} />
 
             {/* Circuit Details */}
             <div className="space-y-6">

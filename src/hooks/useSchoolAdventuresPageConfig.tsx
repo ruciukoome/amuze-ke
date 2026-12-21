@@ -1,3 +1,4 @@
+import { normalizePagePhotos, type PagePhoto } from '@/lib/pagePhotos';
 import { resolveProgramFormText } from "@/lib/programFormText";
 import { useState, useEffect, useCallback } from 'react';
 import { cmsService } from '@/services/cmsService';
@@ -17,6 +18,8 @@ export interface SchoolAdventuresPageConfig {
   subtitle: string;
   description: string;
   featuredImage: string;
+  /** Extra photos shown under the main picture; tap to enlarge. */
+  gallery?: PagePhoto[];
   programs: SchoolAdventuresProgram[];
   formConfig: {
     text: Record<string, string>;
@@ -72,6 +75,7 @@ const defaultConfig: SchoolAdventuresPageConfig = {
   subtitle: '(Ages 6-17 years)',
   description: 'Transform your school\'s outdoor learning with our comprehensive adventure programs. From forest days to overnight camps, we bring curriculum-aligned experiences to life.',
   featuredImage: '',
+  gallery: [],
   programs: defaultPrograms,
   formConfig: {
     text: resolveProgramFormText("school-adventures"),
@@ -111,6 +115,7 @@ export const mergeSchoolAdventuresConfig = (savedConfig: unknown): SchoolAdventu
   const { pageConfig: _nested, ...saved } = savedConfig as Partial<SchoolAdventuresPageConfig> & { pageConfig?: unknown };
   return {
     ...defaultConfig, ...saved,
+    gallery: normalizePagePhotos(saved.gallery),
     formConfig: {
       ...defaultConfig.formConfig, ...saved.formConfig,
       text: resolveProgramFormText("school-adventures", saved.formConfig?.text),

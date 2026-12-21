@@ -1,3 +1,4 @@
+import { PagePhotosEditor } from './PagePhotosEditor';
 import { ProgramFormTextEditor } from "./ProgramFormTextEditor";
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -187,6 +188,7 @@ export const SchoolAdventuresPageEditor: React.FC<SchoolAdventuresPageEditorProp
                   onMediaTypeChange={() => {}}
                   onMediaUrlChange={(url) => setConfig({ ...config, featuredImage: url })}
                 />
+                <PagePhotosEditor photos={config.gallery} onChange={(gallery) => setConfig({ ...config, gallery })} />
               </CardContent>
             </Card>
           </TabsContent>

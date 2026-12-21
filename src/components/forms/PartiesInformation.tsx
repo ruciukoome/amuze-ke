@@ -1,5 +1,6 @@
 import { PartiesPageConfig } from '@/hooks/usePartiesPageConfig';
 import DynamicMedia from '@/components/content/DynamicMedia';
+import PhotoMosaic from '@/components/content/PhotoMosaic';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -19,6 +20,7 @@ export default function PartiesInformation({ config, onChooseOption }: { config:
   const lines = (items: string[]) => <ul className="space-y-2 text-muted-foreground">{items.filter(Boolean).map((item, i) => <li key={i} className="flex items-start gap-2"><CheckCircle className="w-5 h-5 text-primary shrink-0 mt-0.5" />{item}</li>)}</ul>;
   return <div className="space-y-8 min-w-0">
     <div className="relative h-80 rounded-2xl overflow-hidden"><DynamicMedia mediaType={config.mediaType} mediaUrl={config.featuredMediaUrl || birthday} thumbnailUrl={config.videoThumbnail} fallbackImage={birthday} altText={c.imageAlt} className="w-full h-full object-cover" /></div>
+    <PhotoMosaic photos={config.gallery} />
     <section><h2 className="text-xl font-bold text-primary mb-4">Quick facts</h2><dl className="space-y-3">{c.quickFacts.map((f, i) => <div key={i}><dt className="font-semibold">{f.question}</dt><dd className="text-muted-foreground">{f.answer}</dd></div>)}</dl></section>
     <section><h2 className="text-xl font-bold text-primary mb-4">Choose by age</h2><div className="space-y-3">{c.ageBands.map((b, i) => <div key={i}><h3 className="font-semibold">{b.title}</h3><p className="text-muted-foreground">{b.text}</p></div>)}</div></section>
     <section><h2 className="text-xl font-bold text-primary mb-4">Packages and prices</h2><div className="overflow-x-auto"><Table><TableHeader><TableRow><TableHead>Package</TableHead><TableHead>Up to {p.tierLimits[0]}</TableHead><TableHead>{p.tierLimits[0] + 1}–{p.tierLimits[1]}</TableHead><TableHead>{p.tierLimits[1] + 1}+</TableHead></TableRow></TableHeader><TableBody>{p.packages.map((pkg) => <TableRow key={pkg.key}><TableCell className="font-medium">{pkg.label}{pkg.teenLabel !== pkg.label && <p className="text-xs text-muted-foreground">{pkg.teenLabel} for 16+</p>}<p className="text-xs text-muted-foreground">{pkg.description}</p></TableCell>{pkg.rates.map((r, i) => <TableCell key={i} className="whitespace-nowrap">{formatKes(r)}<p className="text-xs text-muted-foreground">~US${partyUsd(r, p)}</p></TableCell>)}</TableRow>)}</TableBody></Table></div><p className="text-sm text-muted-foreground mt-3">{c.packagesNote}</p><p className="text-xs text-muted-foreground">Per child. US$ guide at KES {p.usdRate} = US$1.</p></section>

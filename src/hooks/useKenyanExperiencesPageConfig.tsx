@@ -1,3 +1,4 @@
+import { normalizePagePhotos, type PagePhoto } from '@/lib/pagePhotos';
 import { normalizeProgramPackingConfig } from "../../supabase/functions/send-confirmation-email/packingList";
 import type { ProgramPackingConfig } from "../../supabase/functions/send-confirmation-email/packingList";
 import { useState, useEffect, useCallback } from 'react';
@@ -21,6 +22,8 @@ export interface KenyanFormField {
 }
 
 export interface KenyanExperiencesPageConfig {
+  /** Extra photos shown under the main picture; tap to enlarge. */
+  gallery?: PagePhoto[];
   /** "What to Pack & Prepare" email and its sending times. */
   packingEmail?: ProgramPackingConfig;
   title: string;
@@ -80,6 +83,7 @@ export const defaultKenyanExperiencesConfig: KenyanExperiencesPageConfig = {
   subtitle: 'Discover the Magic of Kenya',
   description: 'Multi-day adventures that showcase the best of Kenya\'s wildlife, culture, and natural wonders. Perfect for families, school groups, and corporate teams.',
   featuredMediaUrl: '',
+  gallery: [],
   mediaType: 'photo',
   experiences: defaultExperiences,
   formConfig: {
@@ -136,6 +140,7 @@ export const mergeKenyanExperiencesConfig = (saved: unknown): KenyanExperiencesP
     },
     metaTitle: source.metaTitle || base.metaTitle,
     metaDescription: source.metaDescription || base.metaDescription,
+    gallery: normalizePagePhotos(source.gallery),
     packingEmail: normalizeProgramPackingConfig(source.packingEmail, 'kenyan-experiences'),
   };
 };

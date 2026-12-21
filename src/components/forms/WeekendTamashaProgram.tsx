@@ -36,6 +36,7 @@ import { scrollToFirstError } from '@/utils/scrollToError';
 import { fillTamashaText, WeekendTamashaConfig } from '@/hooks/useWeekendTamashaConfig';
 import { useCampDatesForLocation } from '@/hooks/useCampDatesForLocation';
 import DynamicMedia from '@/components/content/DynamicMedia';
+import PhotoMosaic from '@/components/content/PhotoMosaic';
 import { performSecurityChecks, recordSubmission } from '@/services/formSecurityService';
 import { parseLocalDate } from '@/utils/dateUtils';
 import { retainAvailableDates } from '@/utils/publishedProgramDates';
@@ -444,13 +445,8 @@ const WeekendTamashaProgram: React.FC<WeekendTamashaProgramProps> = ({ config, i
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
             </div>
 
-            {config.gallery.some((photo) => photo.url) && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {config.gallery.filter((photo) => photo.url).map((photo, index) => (
-                  <img key={index} src={photo.url} alt={photo.alt} loading="lazy" className="w-full h-40 object-cover rounded-2xl" />
-                ))}
-              </div>
-            )}
+            <PhotoMosaic photos={config.gallery} />
+
 
             <Card className="p-6">
               <h2 className="text-2xl font-bold text-primary mb-4 flex items-center gap-2">

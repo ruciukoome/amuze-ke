@@ -1,3 +1,4 @@
+import { PagePhotosEditor } from './PagePhotosEditor';
 import { ProgramPackingEmailFields } from './ProgramPackingEmailFields';
 import { normalizeProgramPackingConfig } from '../../../../../supabase/functions/send-confirmation-email/packingList';
 import { ProgramFormTextEditor } from "./ProgramFormTextEditor";
@@ -195,6 +196,7 @@ export const HomeschoolingPageEditor: React.FC<HomeschoolingPageEditorProps> = (
                   onMediaTypeChange={() => {}}
                   onMediaUrlChange={(url) => setConfig({ ...config, featuredImage: url })}
                 />
+                <PagePhotosEditor photos={config.gallery} onChange={(gallery) => setConfig({ ...config, gallery })} />
               </CardContent>
             </Card>
 

@@ -1,3 +1,4 @@
+import { normalizePagePhotos, type PagePhoto } from '@/lib/pagePhotos';
 import { resolveProgramFormText } from "@/lib/programFormText";
 import { useState, useEffect, useCallback } from "react";
 import { cmsService } from "@/services/cmsService";
@@ -56,6 +57,8 @@ export interface TeamBuildingPageConfig {
   featuredMediaUrl: string;
   mediaType: "photo" | "video";
   videoThumbnail?: string;
+  /** Extra photos shown under the main picture; tap to enlarge. */
+  gallery?: PagePhoto[];
   content: TeamBuildingContent;
   pricing: TeamBuildingPricing;
   formConfig: {
@@ -75,6 +78,7 @@ export const TEAM_BUILDING_CONTENT_VERSION = 2;
 export const defaultTeamBuildingConfig: TeamBuildingPageConfig = {
   contentVersion: TEAM_BUILDING_CONTENT_VERSION,
   featuredMediaUrl: "",
+  gallery: [],
   mediaType: "photo",
   content: {
     heading: "Team building",
@@ -337,6 +341,7 @@ export const mergeTeamBuildingConfig = (saved: unknown): TeamBuildingPageConfig 
     featuredMediaUrl: typeof s.featuredMediaUrl === "string" ? s.featuredMediaUrl : base.featuredMediaUrl,
     mediaType: s.mediaType === "video" ? ("video" as const) : ("photo" as const),
     videoThumbnail: s.videoThumbnail,
+    gallery: normalizePagePhotos(s.gallery),
   };
   if (s.contentVersion !== TEAM_BUILDING_CONTENT_VERSION) return { ...base, ...media };
   return {

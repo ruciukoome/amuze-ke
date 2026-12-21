@@ -1,3 +1,4 @@
+import { normalizePagePhotos, type PagePhoto } from '@/lib/pagePhotos';
 import { normalizeProgramPackingConfig } from "../../supabase/functions/send-confirmation-email/packingList";
 import type { ProgramPackingConfig } from "../../supabase/functions/send-confirmation-email/packingList";
 import { resolveProgramFormText } from "@/lib/programFormText";
@@ -24,7 +25,7 @@ export interface WeekendTamashaConfig {
   mediaType: 'photo' | 'video';
   imageAlt: string;
   /** Extra photos; shown only once a photo is uploaded. */
-  gallery: Array<{ url: string; alt: string }>;
+  gallery: PagePhoto[];
   quickFacts: Array<{ label: string; value: string }>;
   howItWorks: TamashaTextItem[];
   venues: TamashaTextItem[];
@@ -50,6 +51,7 @@ export interface WeekendTamashaConfig {
 
 export const defaultWeekendTamashaConfig: WeekendTamashaConfig = {
   formConfig: { text: resolveProgramFormText("weekend-tamasha") },
+  packingEmail: normalizeProgramPackingConfig(null, 'weekend-tamasha'),
   title: 'Weekend Tamasha: a new outdoor adventure every weekend',
   subtitle: 'Saturdays & Sundays · 9:00 am – 5:00 pm · Ages 4–15',
   quickAnswer:
@@ -58,11 +60,7 @@ export const defaultWeekendTamashaConfig: WeekendTamashaConfig = {
   featuredImage: '',
   mediaType: 'photo',
   imageAlt: 'Family at Weekend Tamasha, Karura Forest Gate F',
-  gallery: [
-    { url: '', alt: 'Children on the rope course at Sigiria, Karura Forest, Nairobi' },
-    { url: '', alt: 'Child aiming a bow at the archery range, Ngong Road Forest Sanctuary' },
-    { url: '', alt: 'Kids painting canvases at Fig & Olives, Tigoni' },
-  ],
+  gallery: [],
   quickFacts: [
     { label: 'What is it?', value: 'Themed outdoor activity stations for children, run by Amuse' },
     { label: 'When?', value: 'Every Saturday and Sunday, 9:00 am – 5:00 pm (East Africa Time)' },
@@ -145,12 +143,12 @@ const list = <T,>(value: unknown, fallback: T[]): T[] => (Array.isArray(value) ?
 /** Saved settings win; anything missing falls back to the defaults so the page never breaks. */
 export function mergeWeekendTamashaConfig(saved?: Partial<WeekendTamashaConfig> | null): WeekendTamashaConfig {
   const base = defaultWeekendTamashaConfig;
-  if (!saved || typeof saved !== 'object') return { ...base, packingEmail: normalizeProgramPackingConfig(null, 'weekend-tamasha') };
+  if (!saved || typeof saved !== 'object') return base;
   return {
     ...base,
     ...saved,
     formConfig: { text: resolveProgramFormText("weekend-tamasha", saved.formConfig?.text) },
-    gallery: list(saved.gallery, base.gallery),
+    gallery: normalizePagePhotos(saved.gallery),
     quickFacts: list(saved.quickFacts, base.quickFacts),
     howItWorks: list(saved.howItWorks, base.howItWorks),
     venues: list(saved.venues, base.venues),
