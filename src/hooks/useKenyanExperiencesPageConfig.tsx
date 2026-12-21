@@ -1,3 +1,5 @@
+import { normalizeProgramPackingConfig } from "../../supabase/functions/send-confirmation-email/packingList";
+import type { ProgramPackingConfig } from "../../supabase/functions/send-confirmation-email/packingList";
 import { useState, useEffect, useCallback } from 'react';
 import { cmsService } from '@/services/cmsService';
 import { DEFAULT_EXPERIENCE_AGE_BANDS, ExperienceAgeBand, normalizeExperienceAgeBands } from '@/utils/experienceParticipants';
@@ -19,6 +21,8 @@ export interface KenyanFormField {
 }
 
 export interface KenyanExperiencesPageConfig {
+  /** "What to Pack & Prepare" email and its sending times. */
+  packingEmail?: ProgramPackingConfig;
   title: string;
   subtitle: string;
   description: string;
@@ -132,6 +136,7 @@ export const mergeKenyanExperiencesConfig = (saved: unknown): KenyanExperiencesP
     },
     metaTitle: source.metaTitle || base.metaTitle,
     metaDescription: source.metaDescription || base.metaDescription,
+    packingEmail: normalizeProgramPackingConfig(source.packingEmail, 'kenyan-experiences'),
   };
 };
 

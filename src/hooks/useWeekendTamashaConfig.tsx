@@ -1,3 +1,5 @@
+import { normalizeProgramPackingConfig } from "../../supabase/functions/send-confirmation-email/packingList";
+import type { ProgramPackingConfig } from "../../supabase/functions/send-confirmation-email/packingList";
 import { resolveProgramFormText } from "@/lib/programFormText";
 import { useState, useEffect, useCallback } from 'react';
 import { cmsService } from '@/services/cmsService';
@@ -10,6 +12,8 @@ export interface TamashaYearTheme { period: string; theme: string; description: 
 export interface TamashaFaq { question: string; answer: string }
 
 export interface WeekendTamashaConfig {
+  /** "What to Pack & Prepare" email and its sending times. */
+  packingEmail?: ProgramPackingConfig;
   formConfig: { text: Record<string, string> };
   title: string;
   subtitle: string;
@@ -141,7 +145,7 @@ const list = <T,>(value: unknown, fallback: T[]): T[] => (Array.isArray(value) ?
 /** Saved settings win; anything missing falls back to the defaults so the page never breaks. */
 export function mergeWeekendTamashaConfig(saved?: Partial<WeekendTamashaConfig> | null): WeekendTamashaConfig {
   const base = defaultWeekendTamashaConfig;
-  if (!saved || typeof saved !== 'object') return base;
+  if (!saved || typeof saved !== 'object') return { ...base, packingEmail: normalizeProgramPackingConfig(null, 'weekend-tamasha') };
   return {
     ...base,
     ...saved,
@@ -160,6 +164,7 @@ export function mergeWeekendTamashaConfig(saved?: Partial<WeekendTamashaConfig> 
     options: mergeTamashaOptions(saved.options),
     buttons: { ...base.buttons, ...(saved.buttons || {}) },
     messages: { ...base.messages, ...(saved.messages || {}) },
+    packingEmail: normalizeProgramPackingConfig(saved.packingEmail, 'weekend-tamasha'),
   };
 }
 

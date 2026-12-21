@@ -20,7 +20,7 @@
     "test:event-bookings": "bun test scripts/tests/event-booking-details.test.ts",
     "test:home-activities": "bun test scripts/tests/home-activities.test.ts",
     "sync:packing-email": "bun scripts/sync-packing-email.ts",
-    "test:packing-email": "bun test scripts/tests/packing-email.test.ts scripts/tests/packing-email-deployment.test.ts",
+    "test:packing-email": "bun test scripts/tests/packing-email.test.ts scripts/tests/packing-email-deployment.test.ts scripts/tests/program-packing.test.ts",
     "sync:team-building": "bun scripts/sync-team-building-pricing.ts",
     "test:team-building": "bun test scripts/tests/team-building.test.ts",
     "sync:parties": "bun scripts/sync-parties-pricing.ts",

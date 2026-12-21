@@ -50,3 +50,6 @@ verify_jwt = false
 
 [functions."team-building-payment"]
 verify_jwt = false
+
+[functions."send-packing-reminders"]
+verify_jwt = false

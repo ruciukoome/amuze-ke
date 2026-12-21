@@ -1,3 +1,5 @@
+import { ProgramPackingEmailFields } from './ProgramPackingEmailFields';
+import { normalizeProgramPackingConfig } from '../../../../../supabase/functions/send-confirmation-email/packingList';
 import { ProgramFormTextEditor } from "./ProgramFormTextEditor";
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -399,6 +401,11 @@ export const HomeschoolingPageEditor: React.FC<HomeschoolingPageEditorProps> = (
             <ProgramFormTextEditor
               value={config.formConfig.text}
               onChange={(text) => setConfig({ ...config, formConfig: { ...config.formConfig, text } })}
+            />
+            <ProgramPackingEmailFields
+              program="homeschooling"
+              value={config.packingEmail || normalizeProgramPackingConfig(null, 'homeschooling')}
+              onChange={(packingEmail) => setConfig((current) => ({ ...current, packingEmail }))}
             />
             <Card>
               <CardHeader><CardTitle className="text-lg">Form Field Labels</CardTitle></CardHeader>

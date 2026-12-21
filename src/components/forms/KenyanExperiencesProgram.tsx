@@ -6,6 +6,7 @@ import AutoFilledBadge from "@/components/ui/AutoFilledBadge";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { format } from "date-fns";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -257,6 +258,8 @@ const KenyanExperiencesProgram = () => {
             parentLeader: data.parentLeader,
             circuit: data.circuit,
             participants,
+            // Date-only text, so the packing email reads the days the family picked.
+            preferredDates: data.preferredDates.map((entry) => format(entry.date, "yyyy-MM-dd")),
             transport: data.transport,
             registrationId: registration && "id" in registration ? registration.id : undefined,
           },

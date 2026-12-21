@@ -1,3 +1,6 @@
+import { ProgramPackingEmailFields } from './ProgramPackingEmailFields';
+import { normalizeProgramPackingConfig } from '../../../../../supabase/functions/send-confirmation-email/packingList';
+import type { ProgramPackingConfig } from '../../../../../supabase/functions/send-confirmation-email/packingList';
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -23,6 +26,7 @@ interface KenyanExperience {
 }
 
 interface KenyanExperiencesConfig {
+  packingEmail?: ProgramPackingConfig;
   title: string;
   subtitle: string;
   description: string;
@@ -285,6 +289,11 @@ export const KenyanExperiencesPageEditor: React.FC<KenyanExperiencesPageEditorPr
           </TabsContent>
 
           <TabsContent value="form" className="space-y-4 pt-4">
+            <ProgramPackingEmailFields
+              program="kenyan-experiences"
+              value={config.packingEmail || normalizeProgramPackingConfig(null, 'kenyan-experiences')}
+              onChange={(packingEmail) => setConfig((current) => ({ ...current, packingEmail }))}
+            />
             <Card>
               <CardHeader><CardTitle className="text-lg">Form Field Labels</CardTitle></CardHeader>
               <CardContent className="space-y-4">

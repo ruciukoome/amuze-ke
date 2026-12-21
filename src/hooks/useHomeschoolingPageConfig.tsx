@@ -1,3 +1,5 @@
+import { normalizeProgramPackingConfig } from "../../supabase/functions/send-confirmation-email/packingList";
+import type { ProgramPackingConfig } from "../../supabase/functions/send-confirmation-email/packingList";
 import { resolveProgramFormText } from "@/lib/programFormText";
 import { useState, useEffect, useCallback } from "react";
 import { cmsService } from "@/services/cmsService";
@@ -27,6 +29,8 @@ export interface HomeschoolingSegment {
 }
 
 export interface HomeschoolingPageConfig {
+  /** "What to Pack & Prepare" email and its sending times. */
+  packingEmail?: ProgramPackingConfig;
   title: string;
   subtitle: string;
   description: string;
@@ -216,7 +220,7 @@ const defaultConfig: HomeschoolingPageConfig = {
  * The page and its editor both call it, so the editor always opens on the live content.
  */
 export const mergeHomeschoolingConfig = (savedConfig: unknown): HomeschoolingPageConfig => {
-  if (!savedConfig || typeof savedConfig !== "object") return defaultConfig;
+  if (!savedConfig || typeof savedConfig !== "object") return { ...defaultConfig, packingEmail: normalizeProgramPackingConfig(null, "homeschooling") };
   // Older saves nested a second copy under "pageConfig"; it was never read, so drop it.
   const { pageConfig: _nested, ...saved } = savedConfig as Partial<HomeschoolingPageConfig> & { pageConfig?: unknown };
   // Saved configs created before the Explorers/Adventure programme update have no
@@ -245,6 +249,7 @@ export const mergeHomeschoolingConfig = (savedConfig: unknown): HomeschoolingPag
       buttons: { ...defaultConfig.formConfig.buttons, ...(saved.formConfig?.buttons || {}) },
       messages: { ...defaultConfig.formConfig.messages, ...(saved.formConfig?.messages || {}) },
     },
+    packingEmail: normalizeProgramPackingConfig(saved.packingEmail, "homeschooling"),
   };
 };
 

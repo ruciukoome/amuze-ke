@@ -1,3 +1,5 @@
+import { normalizeProgramPackingConfig } from "../../supabase/functions/send-confirmation-email/packingList";
+import type { ProgramPackingConfig } from "../../supabase/functions/send-confirmation-email/packingList";
 import { resolveProgramFormText } from "@/lib/programFormText";
 import { useState, useEffect, useCallback } from 'react';
 import { cmsService } from '@/services/cmsService';
@@ -49,6 +51,8 @@ export interface LittleForestFormConfig {
 }
 
 export interface LittleForestPageConfig {
+  /** "What to Pack & Prepare" email and its sending times. */
+  packingEmail?: ProgramPackingConfig;
   // Page Content
   title: string;
   subtitle: string;
@@ -139,7 +143,7 @@ export const defaultLittleForestConfig = defaultFormConfig;
  * Saved session dates are kept here for the editor; the public page clears them.
  */
 export const mergeLittleForestPageConfig = (savedConfig: unknown): LittleForestPageConfig => {
-  if (!savedConfig || typeof savedConfig !== 'object') return defaultPageConfig;
+  if (!savedConfig || typeof savedConfig !== 'object') return { ...defaultPageConfig, packingEmail: normalizeProgramPackingConfig(null, 'little-forest') };
   const cmsPageConfig = savedConfig as Partial<LittleForestPageConfig>;
   return {
     ...defaultPageConfig,
@@ -155,7 +159,8 @@ export const mergeLittleForestPageConfig = (savedConfig: unknown): LittleForestP
         ...cmsPageConfig.formConfig?.pricing
       },
       ageOptions: cmsPageConfig.formConfig?.ageOptions || defaultFormConfig.ageOptions
-    }
+    },
+    packingEmail: normalizeProgramPackingConfig(cmsPageConfig.packingEmail, 'little-forest')
   };
 };
 

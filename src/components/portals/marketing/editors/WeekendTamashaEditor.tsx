@@ -1,3 +1,5 @@
+import { ProgramPackingEmailFields } from './ProgramPackingEmailFields';
+import { normalizeProgramPackingConfig } from '../../../../../supabase/functions/send-confirmation-email/packingList';
 import { ProgramFormTextEditor } from "./ProgramFormTextEditor";
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -340,6 +342,11 @@ export const WeekendTamashaEditor: React.FC<WeekendTamashaEditorProps> = ({ isOp
             <ProgramFormTextEditor
               value={config.formConfig.text}
               onChange={(text) => setConfig({ ...config, formConfig: { ...config.formConfig, text } })}
+            />
+            <ProgramPackingEmailFields
+              program="weekend-tamasha"
+              value={config.packingEmail || normalizeProgramPackingConfig(null, 'weekend-tamasha')}
+              onChange={(packingEmail) => setConfig((current) => ({ ...current, packingEmail }))}
             />
               <RowListEditor
                 title="Age Ranges"

@@ -4,7 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { Resend } from "npm:resend@2.0.0";
 import QRCode from "npm:qrcode@1.5.3";
 // BEGIN GENERATED PACKING EMAIL — run bun run sync:packing-email; do not edit this block.
-const { buildPackingEmail, isPackingCampType, kenyaTodayKey, normalizePackingConfig } = (() => {
+const { buildPackingEmail, isPackingCampType, kenyaTodayKey, normalizePackingConfig, buildProgramPackingEmail, isPackingProgram, normalizeProgramPackingConfig } = (() => {
 // Packing-list email ("What to Pack & Prepare") — pure logic, no Deno or browser APIs.
 // Shared by the send-confirmation-email function, the Camp Form editor defaults and the tests,
 // so the wording Marketing edits and the email parents receive can never drift apart.
@@ -104,7 +104,7 @@ const CAMP_PACKING_OVERRIDES = {
     },
 };
 const clone = (value) => JSON.parse(JSON.stringify(value));
-const defaultPackingConfig = (campType) => clone({ ...BASE_PACKING_CONFIG, ...(campType ? CAMP_PACKING_OVERRIDES[campType] || {} : {}) });
+const defaultPackingConfig = (campType) => clone({ ...BASE_PACKING_CONFIG, ...(campType ? CAMP_PACKING_OVERRIDES[campType] || {} : {}), reminders: CAMP_REMINDERS });
 const cleanList = (value, fallback) => Array.isArray(value) ? value.map((v) => String(v ?? "").trim()).filter(Boolean) : fallback;
 const cleanText = (value, fallback) => (typeof value === "string" ? value.trim() : fallback);
 const cleanWeekdays = (value, fallback) => {
@@ -158,6 +158,7 @@ const normalizePackingConfig = (saved, campType) => {
                 .filter((entry) => parseDateKey(entry.date) && entry.item)
             : defaults.specialDates,
         houseRules: cleanList(s.houseRules, defaults.houseRules),
+        reminders: normalizeCampReminders(s),
     };
 };
 /** Date-only strings are read as calendar days (UTC maths), never shifted by a timezone. */
@@ -287,7 +288,355 @@ const buildPackingEmail = (input) => {
       </html>`;
     return { subject: config.subject, html };
 };
-return { buildPackingEmail, isPackingCampType, kenyaTodayKey, normalizePackingConfig };
+const REMINDER_LABELS = {
+    eveningBefore: "6:00 PM the evening before",
+    days14: "14 days before",
+    days3: "3 days before",
+    dayAfter: "The day after (feedback)",
+};
+const PACKING_PROGRAMS = ["homeschooling", "weekend-tamasha", "little-forest", "kenyan-experiences"];
+const isPackingProgram = (program) => typeof program === "string" && PACKING_PROGRAMS.includes(program);
+/** Days away from the session for each reminder: tomorrow, in 14 days, in 3 days, yesterday. */
+const REMINDER_OFFSETS = { eveningBefore: 1, days14: 14, days3: 3, dayAfter: -1 };
+const sendTime = (enabled, subject, message) => ({ enabled, subject, message });
+const CAMP_REMINDERS = {
+    eveningBefore: sendTime(false, "See you tomorrow at camp", "Hi {parent_name}, see you tomorrow at camp! Quick check: water bottle, snack, sunscreen and hat, a change of clothes and closed shoes."),
+};
+const cleanSendTime = (value, fallback) => {
+    const s = (value && typeof value === "object" ? value : {});
+    return {
+        enabled: typeof s.enabled === "boolean" ? s.enabled : fallback.enabled,
+        subject: cleanText(s.subject, "") || fallback.subject,
+        message: cleanText(s.message, fallback.message),
+    };
+};
+const cleanReminders = (saved, defaults) => {
+    const s = (saved && typeof saved === "object" ? saved : {});
+    const result = {};
+    Object.keys(defaults).forEach((key) => {
+        result[key] = cleanSendTime(s[key], defaults[key]);
+    });
+    return result;
+};
+/** Reminder switches for a seasonal camp; they are saved beside the camp's packing settings. */
+const normalizeCampReminders = (savedPacking) => cleanReminders(savedPacking?.reminders, clone(CAMP_REMINDERS));
+const EXPERIENCE_TRIPS = [
+    { id: "mt-kenya", label: "Mount Kenya" },
+    { id: "coast", label: "Swahili Coast" },
+    { id: "mara", label: "Mara" },
+    { id: "chalbi", label: "Chalbi" },
+    { id: "western", label: "Western Kenya" },
+];
+const BIKE_BLOCK = [
+    "Bring your bike and a helmet. Helmets are a must for every rider.",
+    "Your bike needs to be in good condition: working brakes, pumped tyres and an oiled chain. Our team checks bikes on arrival, and a bike that isn't safe can't be ridden.",
+    "No bike? Hire one at the forest for KES 580 per bike, paid directly to the forest. Our Lead Facilitator will guide you on arrival during ground registration.",
+];
+const COLD_NIGHT_ITEMS = ["Heavy jacket", "Warm hat", "Thermal layers"];
+const EMPTY_PROGRAM_CONFIG = {
+    enabled: false,
+    subject: "Amuse Kenya: What to Pack & Prepare",
+    intro: "",
+    sections: [],
+    note: "",
+    bikeTitle: "Biking day!",
+    bikeItems: [],
+    bikeWeekdays: [],
+    reminderBikeLine: "",
+    beforeDeparture: [],
+    tripExtras: {},
+    closing: [],
+    feedbackLink: "",
+    reminders: { eveningBefore: sendTime(false, "See you tomorrow", "") },
+};
+const PROGRAM_PACKING_DEFAULTS = {
+    homeschooling: {
+        enabled: true,
+        subject: "Amuse Kenya Homeschool: What to Carry",
+        intro: "Here is what to carry for every booked Homeschool session, 9:00 AM - 1:00 PM.",
+        sections: [
+            {
+                title: "What to carry",
+                items: [
+                    "Water bottle, filled",
+                    "Healthy snack and a packed lunch",
+                    "Comfortable clothes that can get muddy, plus a warm sweater",
+                    "Closed shoes or trainers",
+                    "Hat and sunscreen",
+                    "A change of clothes in a labelled bag",
+                    "Raincoat and gumboots",
+                    "Any daily medication, labelled with the child's name",
+                ],
+            },
+        ],
+        note: "Rain doesn't stop the fun. If it rains, activities move under our tents, so just pack a raincoat and gumboots.",
+        bikeItems: BIKE_BLOCK,
+        bikeWeekdays: ["Fri"],
+        reminderBikeLine: "Don't forget the bike and helmet, or hire a bike at the forest for KES 580, paid to the forest. Our Lead Facilitator will guide you on arrival.",
+        reminders: {
+            eveningBefore: sendTime(true, "See you tomorrow at Homeschool", "Hi {parent_name}, see you tomorrow at 9:00 AM for Homeschool! Quick check: water bottle, snack and lunch, change of clothes, raincoat and gumboots."),
+        },
+    },
+    "weekend-tamasha": {
+        enabled: true,
+        subject: "Amuse Kenya Weekend Tamasha: What to Carry",
+        intro: "You're all set for Tamasha! Here is what to carry.",
+        sections: [
+            {
+                title: "What to carry",
+                items: [
+                    "Water bottle, filled",
+                    "Snacks or a picnic",
+                    "Comfortable play clothes and closed shoes",
+                    "Hat and sunscreen",
+                    "Raincoat on rainy-season weekends",
+                ],
+            },
+        ],
+        bikeItems: BIKE_BLOCK,
+        reminderBikeLine: "Please bring your bike and helmet, and check that the brakes, tyres and chain are in good condition. No bike? Hire one at the forest for KES 580, paid to the forest. Our Lead Facilitator will guide you on arrival.",
+        reminders: {
+            eveningBefore: sendTime(true, "See you at Tamasha tomorrow", "Hi {parent_name}, see you at Tamasha tomorrow! Bring water, snacks, a hat and sunscreen."),
+        },
+    },
+    "little-forest": {
+        subject: "Amuse Kenya Little Forest Explorers: What to Carry",
+    },
+    "kenyan-experiences": {
+        enabled: true,
+        subject: "Amuse Kenya Experiences: What to Pack & Prepare",
+        intro: "Here is the packing list for your overnight Experience.",
+        sections: [
+            { title: "Sleeping", items: ["Sleeping bag", "Small pillow", "Warm pyjamas"] },
+            {
+                title: "Clothes",
+                items: ["One outfit per day plus one spare", "Warm sweater or fleece", "Light rain jacket", "Closed walking shoes", "Sandals or slippers"],
+            },
+            {
+                title: "Wash bag",
+                items: ["Toothbrush and toothpaste", "Soap", "Small towel", "Comb", "Sunscreen", "Lip balm", "Insect repellent"],
+            },
+            { title: "Outdoors", items: ["Water bottle", "Hat", "Small torch with spare batteries", "Small daypack"] },
+            {
+                title: "Health",
+                items: ["Any medication in its original box, labelled, with written dosage instructions for the lead coach"],
+            },
+            { title: "Documents", items: ["Copy of birth certificate", "Signed consent form", "Medical form"] },
+            { title: "Leave at home", items: ["Phones and tablets", "Valuables", "Sweets and fizzy drinks"] },
+        ],
+        beforeDeparture: ["Medical form and consent form", "Emergency contacts"],
+        tripExtras: {
+            "mt-kenya": COLD_NIGHT_ITEMS,
+            coast: ["Swimwear", "Towel"],
+            mara: [],
+            chalbi: [],
+            western: COLD_NIGHT_ITEMS,
+        },
+        closing: ["Please leave phones, tablets and valuables at home. We share updates with parents every evening."],
+        reminders: {
+            days14: sendTime(false, "Your Experience is two weeks away", "Hi {parent_name}, {program} is two weeks away! Please complete the medical and consent forms before departure."),
+            days3: sendTime(false, "Three days to go", "Hi {parent_name}, three days to go! Please check the packing list we emailed you when you booked."),
+            eveningBefore: sendTime(false, "All set for tomorrow?", "Hi {parent_name}, all set for tomorrow? Sleeping bag, warm layers, medication and birth certificate copy."),
+            dayAfter: sendTime(false, "Thank you from Amuse Kenya", "Hi {parent_name}, thank you for trusting us! We'd love your feedback: {feedback_link}"),
+        },
+    },
+};
+const defaultProgramPackingConfig = (program) => clone({ ...EMPTY_PROGRAM_CONFIG, ...(program ? PROGRAM_PACKING_DEFAULTS[program] || {} : {}) });
+/** Merge whatever Marketing saved over the programme's defaults; a missing or malformed part keeps its default. */
+const normalizeProgramPackingConfig = (saved, program) => {
+    const defaults = defaultProgramPackingConfig(program);
+    if (!saved || typeof saved !== "object")
+        return defaults;
+    const s = saved;
+    const savedExtras = (s.tripExtras && typeof s.tripExtras === "object" ? s.tripExtras : {});
+    const tripExtras = {};
+    Object.keys(defaults.tripExtras).forEach((trip) => {
+        tripExtras[trip] = cleanList(savedExtras[trip], defaults.tripExtras[trip]);
+    });
+    return {
+        enabled: typeof s.enabled === "boolean" ? s.enabled : defaults.enabled,
+        subject: cleanText(s.subject, "") || defaults.subject,
+        intro: cleanText(s.intro, defaults.intro),
+        sections: Array.isArray(s.sections)
+            ? s.sections
+                .filter((section) => section && typeof section === "object")
+                .map((section) => ({ title: cleanText(section.title, ""), items: cleanList(section.items, []) }))
+            : defaults.sections,
+        note: cleanText(s.note, defaults.note),
+        bikeTitle: cleanText(s.bikeTitle, "") || defaults.bikeTitle,
+        bikeItems: cleanList(s.bikeItems, defaults.bikeItems),
+        bikeWeekdays: cleanWeekdays(s.bikeWeekdays, defaults.bikeWeekdays),
+        reminderBikeLine: cleanText(s.reminderBikeLine, defaults.reminderBikeLine),
+        beforeDeparture: cleanList(s.beforeDeparture, defaults.beforeDeparture),
+        tripExtras,
+        closing: cleanList(s.closing, defaults.closing),
+        feedbackLink: cleanText(s.feedbackLink, defaults.feedbackLink),
+        reminders: cleanReminders(s.reminders, defaults.reminders),
+    };
+};
+/** A saved date as a Kenya calendar day. Date-only text is used as written; a timestamp is read in Kenya time. */
+const kenyaDayOf = (value) => {
+    const raw = value && typeof value === "object" && "date" in value ? value.date : value;
+    const text = String(raw ?? "").trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(text))
+        return parseDateKey(text)?.key || "";
+    const time = Date.parse(text);
+    return Number.isNaN(time) ? "" : kenyaTodayKey(new Date(time));
+};
+/** The calendar day a number of days after (or before) another. */
+const shiftDay = (day, offset) => {
+    const parsed = parseDateKey(day);
+    if (!parsed)
+        return "";
+    return new Date(Date.parse(`${parsed.key}T00:00:00Z`) + offset * 86_400_000).toISOString().slice(0, 10);
+};
+const dayLabel = (day) => parseDateKey(day)?.label || "";
+const childDays = (child) => Array.from(new Set((Array.isArray(child?.selectedDates) ? child.selectedDates : []).map(kenyaDayOf).filter(Boolean))).sort();
+/** Whether a child's booked day is a bike day: Bike training at Weekend Tamasha, a bike weekday elsewhere. */
+const isProgramBikeDay = (program, config, child, day) => {
+    if (program === "weekend-tamasha") {
+        const activities = child?.selectedActivities && typeof child.selectedActivities === "object" ? child.selectedActivities[day] : [];
+        return (Array.isArray(activities) ? activities : []).some((name) => /bik/i.test(String(name)) && !/^adult:/i.test(String(name)));
+    }
+    if (program === "kenyan-experiences")
+        return false;
+    const weekday = parseDateKey(day)?.weekday;
+    return Boolean(weekday && config.bikeWeekdays.includes(weekday));
+};
+const packingShell = (heading, title, parentName, body) => `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        </head>
+        <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f5f5f5;">
+          <div style="background-color: #2d5016; color: white; padding: 25px; text-align: center; border-radius: 8px 8px 0 0;">
+            <h1 style="margin: 0; font-size: 26px;">${escapeHtml(heading)}</h1>
+            ${title ? `<p style="margin: 10px 0 0 0; font-size: 14px; opacity: 0.9;">${escapeHtml(title)}</p>` : ""}
+          </div>
+          <div style="background-color: white; padding: 30px; border: 1px solid #ddd; border-top: none; border-radius: 0 0 8px 8px;">
+            <p style="font-size: 16px;">Dear <strong>${escapeHtml(parentName || "Parent")}</strong>,</p>
+            ${body}
+            <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #ddd;">
+              <p style="margin: 0;"><strong>Email:</strong> info@amusekenya.co.ke<br><strong>Phone:</strong> +254 114 705 763</p>
+            </div>
+          </div>
+        </body>
+      </html>`;
+const greenBox = (title, items) => items.length > 0
+    ? `<div style="background-color: #e8f5e9; padding: 15px; border-radius: 8px; margin: 16px 0 0 0; border-left: 4px solid #2d5016;">
+              <h3 style="margin: 0; color: #2d5016;">${escapeHtml(title)}</h3>
+              ${listHtml(items)}
+            </div>`
+    : "";
+/** The on-booking packing email for a programme page, or null when it is off, empty, or no day is still to come. */
+const buildProgramPackingEmail = (input) => {
+    const { program, config, today } = input;
+    if (!config.enabled || !isPackingProgram(program))
+        return null;
+    const sections = config.sections.filter((section) => section.items.length > 0);
+    if (sections.length === 0)
+        return null;
+    let daysHtml = "";
+    let bikeHtml = "";
+    let extrasHtml = "";
+    if (program === "kenyan-experiences") {
+        const days = Array.from(new Set((input.preferredDates || []).map(kenyaDayOf).filter((day) => day > today))).sort();
+        if (days.length === 0)
+            return null;
+        const trip = EXPERIENCE_TRIPS.find((entry) => entry.id === input.circuit);
+        daysHtml = `<p style="margin: 0 0 12px 0; font-size: 14px; color: #555;">${trip ? `<strong>Experience:</strong> ${escapeHtml(trip.label)}<br>` : ""}<strong>Preferred dates:</strong> ${escapeHtml(days.map(dayLabel).join(", "))}</p>`;
+        extrasHtml = greenBox("Please complete before departure", config.beforeDeparture);
+    }
+    else {
+        const rows = [];
+        const bikeRows = [];
+        for (const child of input.children || []) {
+            const days = childDays(child).filter((day) => day > today);
+            if (days.length === 0)
+                continue;
+            const name = String(child.childName ?? child.name ?? "").trim() || "Your child";
+            rows.push(`${name}: ${days.map(dayLabel).join(", ")}`);
+            const bikeDays = days.filter((day) => isProgramBikeDay(program, config, child, day));
+            if (bikeDays.length > 0)
+                bikeRows.push(`${name}: ${bikeDays.map(dayLabel).join(", ")}`);
+        }
+        if (rows.length === 0)
+            return null;
+        daysHtml = sectionHtml("Booked days", rows);
+        if (bikeRows.length > 0 && config.bikeItems.length > 0) {
+            bikeHtml = `<div style="background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin: 16px 0 0 0;">
+              <h3 style="margin: 0 0 6px 0; color: #2d5016;">${escapeHtml(config.bikeTitle)}</h3>
+              <p style="margin: 0; font-size: 14px; color: #555;">${escapeHtml(bikeRows.join("; "))}</p>
+              ${listHtml(config.bikeItems)}
+            </div>`;
+        }
+    }
+    const body = `
+            ${config.intro ? `<p>${escapeHtml(config.intro)}</p>` : ""}
+            ${daysHtml}
+            ${extrasHtml}
+            <div style="background-color: #f8f9fa; padding: 15px; border-radius: 8px;">
+              ${sections.map((section) => sectionHtml(section.title || "What to carry", section.items)).join("")}
+              ${program === "kenyan-experiences" ? sectionHtml("Also for this trip", (input.circuit && config.tripExtras[input.circuit]) || []) : ""}
+            </div>
+            ${config.note ? `<p style="margin: 16px 0 0 0; padding: 10px; background-color: #fff3cd; border-left: 4px solid #ffc107; border-radius: 4px;">${escapeHtml(config.note)}</p>` : ""}
+            ${bikeHtml}
+            ${greenBox("Please remember", config.closing)}`;
+    return { subject: config.subject, html: packingShell("What to Pack & Prepare", input.title, input.parentName, body) };
+};
+/** A short reminder email, or null when that sending time is off or has no message. */
+const buildPackingReminder = (input) => {
+    const reminder = input.reminder;
+    if (!reminder || !reminder.enabled || !reminder.message.trim())
+        return null;
+    const label = dayLabel(input.day);
+    const values = {
+        parent_name: String(input.parentName ?? "").trim() || "Parent",
+        program: String(input.title ?? "").trim() || "your booking",
+        date: label,
+        day: label.split(" ")[0] || "",
+        feedback_link: String(input.feedbackLink ?? "").trim(),
+    };
+    const fill = (text) => text.replace(/\{(\w+)\}/g, (match, key) => (key in values ? values[key] : match));
+    const message = fill(reminder.message).trim();
+    const paragraphs = [message, String(input.bikeLine ?? "").trim()].filter(Boolean);
+    const body = paragraphs
+        .map((text) => `<p>${escapeHtml(text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, "<br>")}</p>`)
+        .join("");
+    return {
+        subject: fill(reminder.subject),
+        html: `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head><body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">${body}<p>The Amuse team</p><p style="font-size: 13px; color: #555;">info@amusekenya.co.ke | +254 114 705 763</p></body></html>`,
+    };
+};
+/**
+ * Which reminders a booking is due on a given Kenya day, with the session day each is about.
+ * A cancelled booking is due nothing. Experiences count from the first preferred date; the
+ * day-after message counts from the last one.
+ */
+const dueReminders = (booking, reminders, today) => {
+    if (String(booking.status ?? "").toLowerCase() === "cancelled")
+        return [];
+    const isTrip = booking.type === "kenyan-experiences";
+    const days = isTrip
+        ? Array.from(new Set((booking.preferredDates || []).map(kenyaDayOf).filter(Boolean))).sort()
+        : Array.from(new Set((booking.children || []).flatMap(childDays))).sort();
+    if (days.length === 0)
+        return [];
+    const due = [];
+    Object.keys(reminders).forEach((kind) => {
+        const reminder = reminders[kind];
+        if (!reminder?.enabled || !reminder.message.trim())
+            return;
+        const target = shiftDay(today, REMINDER_OFFSETS[kind]);
+        const candidates = !isTrip ? days : kind === "dayAfter" ? [days[days.length - 1]] : [days[0]];
+        if (candidates.includes(target))
+            due.push({ kind, day: target });
+    });
+    return due;
+};
+return { buildPackingEmail, isPackingCampType, kenyaTodayKey, normalizePackingConfig, buildProgramPackingEmail, isPackingProgram, normalizeProgramPackingConfig };
 })();
 // END GENERATED PACKING EMAIL
 
@@ -1043,32 +1392,56 @@ const handler = async (req: Request): Promise<Response> => {
       console.error("⚠️ Error tracking email delivery:", trackingError);
     }
 
-    // ===== Second, standalone email: "What to Pack & Prepare" (seasonal camps only) =====
+    // ===== Second, standalone email: "What to Pack & Prepare" (seasonal camps and programme pages) =====
     // The wording comes from the camp's saved form settings, never from the request body,
     // and a failure here must never fail the confirmation that was already sent.
     let packingEmailSent = false;
     try {
       const packingCampType = [registrationDetails?.campType, programType].find(isPackingCampType);
-      if (packingCampType) {
-        const { data: campForm } = await supabase
-          .from("content_items")
-          .select("metadata")
-          .eq("content_type", "camp_form")
-          .eq("slug", `${packingCampType}-form`)
-          .eq("status", "published")
-          .maybeSingle();
-        const packingConfig = normalizePackingConfig(
-          (campForm as any)?.metadata?.formConfig?.emailContent?.packing,
-          packingCampType,
-        );
-        const packingEmail = buildPackingEmail({
-          config: packingConfig,
-          parentName: registrationDetails?.parentName,
-          campTitle: programTitle,
-          location: registrationDetails?.location,
-          children: registrationDetails?.children,
-          today: kenyaTodayKey(),
-        });
+      const packingProgram = [registrationDetails?.campType, programType].find(isPackingProgram);
+      if (packingCampType || packingProgram) {
+        let packingEmail: { subject: string; html: string } | null = null;
+        if (packingCampType) {
+          const { data: campForm } = await supabase
+            .from("content_items")
+            .select("metadata")
+            .eq("content_type", "camp_form")
+            .eq("slug", `${packingCampType}-form`)
+            .eq("status", "published")
+            .maybeSingle();
+          const packingConfig = normalizePackingConfig(
+            (campForm as any)?.metadata?.formConfig?.emailContent?.packing,
+            packingCampType,
+          );
+          packingEmail = buildPackingEmail({
+            config: packingConfig,
+            parentName: registrationDetails?.parentName,
+            campTitle: programTitle,
+            location: registrationDetails?.location,
+            children: registrationDetails?.children,
+            today: kenyaTodayKey(),
+          });
+        } else {
+          // Programme pages (Homeschooling, Weekend Tamasha, Little Forest, Experiences) keep their list in the page settings.
+          const { data: programPage } = await supabase
+            .from("content_items")
+            .select("metadata")
+            .eq("content_type", "experience_page")
+            .eq("slug", `${packingProgram}-page`)
+            .eq("status", "published")
+            .maybeSingle();
+          const details = registrationDetails as any;
+          packingEmail = buildProgramPackingEmail({
+            program: packingProgram as string,
+            config: normalizeProgramPackingConfig((programPage as any)?.metadata?.pageConfig?.packingEmail, packingProgram),
+            parentName: details?.parentName || details?.parentLeader,
+            title: programTitle,
+            children: Array.isArray(details?.children) ? details.children : [],
+            preferredDates: Array.isArray(details?.preferredDates) ? details.preferredDates : [],
+            circuit: typeof details?.circuit === "string" ? details.circuit : undefined,
+            today: kenyaTodayKey(),
+          });
+        }
         if (packingEmail) {
           const packingResponse = await resend.emails.send({
             from: senderEmail,

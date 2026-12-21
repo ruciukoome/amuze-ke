@@ -108,3 +108,6 @@
 - [x] Accounts speed: shared complete paginated reads, retained rows and grouped invalidation across Dashboard, Collections, Statements, Reports, Invoices, Payments, Expenses and Budgets.
 - [x] Accounts speed: 53 tests and isolated desktop/mobile preview checks passed (shared reads, report switching, retained rows, failure alerts and balance-verified collection gating).
 - [ ] Confirm live Accounts counts, totals and opening times — hosted data and a real staff session are unavailable in this sandbox.
+
+- [x] Packing list emails for Homeschooling, Weekend Tamasha, Little Forest Explorers (off, empty) and Experiences, edited in each page's editor, with a switch per sending time on those pages and on camps.
+- [ ] Activate the new packing emails live — redeploy send-confirmation-email, deploy send-packing-reminders, then run supabase/legacy-sql/20261221_packing_reminders.sql once; a real send was not tested.

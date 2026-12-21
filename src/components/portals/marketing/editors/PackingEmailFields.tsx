@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -6,7 +6,8 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Plus, Trash2 } from 'lucide-react';
-import type { PackingConfig, PackingVenueDays } from '../../../../../supabase/functions/send-confirmation-email/packingList';
+import { REMINDER_LABELS, normalizeCampReminders } from '../../../../../supabase/functions/send-confirmation-email/packingList';
+import type { PackingConfig, PackingReminders, PackingVenueDays, ReminderKey } from '../../../../../supabase/functions/send-confirmation-email/packingList';
 
 const CAMP_WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -16,8 +17,9 @@ interface PackingEmailFieldsProps {
 }
 
 /** One item per line. Keeps the typed text locally so blank lines survive while typing. */
-const LinesField: React.FC<{ label: string; items: string[]; rows?: number; onChange: (items: string[]) => void }> = ({ label, items, rows = 3, onChange }) => {
+export const LinesField: React.FC<{ label: string; items: string[]; rows?: number; onChange: (items: string[]) => void }> = ({ label, items, rows = 3, onChange }) => {
   const [text, setText] = useState(items.join('\n'));
+  const fieldId = useId();
   const itemsKey = items.join('\n');
   useEffect(() => {
     setText((current) => (current.split('\n').map((s) => s.trim()).filter(Boolean).join('\n') === itemsKey ? current : itemsKey));
@@ -25,8 +27,9 @@ const LinesField: React.FC<{ label: string; items: string[]; rows?: number; onCh
 
   return (
     <div>
-      <Label>{label}</Label>
+      <Label htmlFor={fieldId}>{label}</Label>
       <Textarea
+        id={fieldId}
         value={text}
         rows={rows}
         onChange={(e) => {
@@ -38,7 +41,7 @@ const LinesField: React.FC<{ label: string; items: string[]; rows?: number; onCh
   );
 };
 
-const WeekdayPicker: React.FC<{ label: string; idPrefix: string; days: string[]; onChange: (days: string[]) => void }> = ({ label, idPrefix, days, onChange }) => (
+export const WeekdayPicker: React.FC<{ label: string; idPrefix: string; days: string[]; onChange: (days: string[]) => void }> = ({ label, idPrefix, days, onChange }) => (
   <div>
     <Label>{label}</Label>
     <div className="flex flex-wrap gap-4 pt-2">
@@ -58,6 +61,59 @@ const WeekdayPicker: React.FC<{ label: string; idPrefix: string; days: string[];
   </div>
 );
 
+/** One switch per sending time, so a single email can be turned off without touching the others. */
+export const SendingTimesFields: React.FC<{
+  idPrefix: string;
+  onBooking: boolean;
+  onBookingChange: (enabled: boolean) => void;
+  reminders: PackingReminders;
+  onRemindersChange: (reminders: PackingReminders) => void;
+  hint?: string;
+}> = ({ idPrefix, onBooking, onBookingChange, reminders, onRemindersChange, hint }) => (
+  <div className="space-y-3">
+    <h5 className="font-medium">Sending times</h5>
+    <p className="text-sm text-muted-foreground">
+      Each email has its own switch. {hint || 'Reminders can use {parent_name}, {program} and {date}.'}
+    </p>
+    <div className="border rounded-lg p-3 flex items-center justify-between gap-4">
+      <div>
+        <Label htmlFor={`${idPrefix}-on-booking`}>On booking</Label>
+        <p className="text-sm text-muted-foreground">The full list, sent right after the booking confirmation.</p>
+      </div>
+      <div className="flex items-center gap-2 shrink-0">
+        <Switch id={`${idPrefix}-on-booking`} checked={onBooking} onCheckedChange={onBookingChange} />
+        <span className="text-sm">{onBooking ? 'On' : 'Off'}</span>
+      </div>
+    </div>
+    {(Object.keys(reminders) as ReminderKey[]).map((key) => {
+      const reminder = reminders[key]!;
+      const setReminder = (patch: Partial<typeof reminder>) => onRemindersChange({ ...reminders, [key]: { ...reminder, ...patch } });
+      return (
+        <div key={key} className="border rounded-lg p-3 space-y-3">
+          <div className="flex items-center justify-between gap-4">
+            <Label htmlFor={`${idPrefix}-${key}`}>{REMINDER_LABELS[key]}</Label>
+            <div className="flex items-center gap-2 shrink-0">
+              <Switch id={`${idPrefix}-${key}`} checked={reminder.enabled} onCheckedChange={(enabled) => setReminder({ enabled })} />
+              <span className="text-sm">{reminder.enabled ? 'On' : 'Off'}</span>
+            </div>
+          </div>
+          <div>
+            <Label htmlFor={`${idPrefix}-${key}-subject`}>Email subject</Label>
+            <Input id={`${idPrefix}-${key}-subject`} value={reminder.subject} onChange={(e) => setReminder({ subject: e.target.value })} />
+          </div>
+          <div>
+            <Label htmlFor={`${idPrefix}-${key}-message`}>Message</Label>
+            <Textarea id={`${idPrefix}-${key}-message`} rows={3} value={reminder.message} onChange={(e) => setReminder({ message: e.target.value })} />
+            {reminder.enabled && !reminder.message.trim() && (
+              <p className="text-sm text-destructive mt-1">Nothing is sent until a message is typed.</p>
+            )}
+          </div>
+        </div>
+      );
+    })}
+  </div>
+);
+
 export const PackingEmailFields: React.FC<PackingEmailFieldsProps> = ({ value, onChange }) => {
   const set = (patch: Partial<PackingConfig>) => onChange({ ...value, ...patch });
   const setVenueDays = (key: 'bikeDays' | 'horseDays', venue: keyof PackingVenueDays, days: string[]) =>
@@ -72,11 +128,15 @@ export const PackingEmailFields: React.FC<PackingEmailFieldsProps> = ({ value, o
             A second email sent right after the booking confirmation. Each child gets the list for their age group, venue and booked days. It is not sent for walk-ins on the same day.
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Switch id="packing-enabled" checked={value.enabled} onCheckedChange={(checked) => set({ enabled: checked })} />
-          <Label htmlFor="packing-enabled">{value.enabled ? 'On' : 'Off'}</Label>
-        </div>
       </div>
+
+      <SendingTimesFields
+        idPrefix="packing"
+        onBooking={value.enabled}
+        onBookingChange={(enabled) => set({ enabled })}
+        reminders={value.reminders || normalizeCampReminders(value)}
+        onRemindersChange={(reminders) => set({ reminders })}
+      />
 
       <div>
         <Label htmlFor="packing-subject">Email subject</Label>
