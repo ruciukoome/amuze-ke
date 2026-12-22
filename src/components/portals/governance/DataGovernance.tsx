@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import RetentionReview from "./RetentionReview";
 import { Database, Shield, Users, FileText, Search, Settings, CheckCircle, AlertTriangle } from "lucide-react";
 
 interface DataAsset {
@@ -94,11 +95,12 @@ const DataGovernance: React.FC = () => {
       </div>
 
       <Tabs value={selectedTab} onValueChange={setSelectedTab}>
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="catalog">Data Catalog</TabsTrigger>
           <TabsTrigger value="classification">Classification</TabsTrigger>
           <TabsTrigger value="access">Access Management</TabsTrigger>
           <TabsTrigger value="quality">Data Quality</TabsTrigger>
+          <TabsTrigger value="retention">Retention</TabsTrigger>
         </TabsList>
 
         <TabsContent value="catalog" className="space-y-6">
@@ -475,6 +477,9 @@ const DataGovernance: React.FC = () => {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+        <TabsContent value="retention" className="space-y-6">
+          {selectedTab === 'retention' && <RetentionReview />}
         </TabsContent>
       </Tabs>
     </div>

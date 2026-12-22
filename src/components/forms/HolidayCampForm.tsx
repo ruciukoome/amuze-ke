@@ -1,3 +1,4 @@
+import { PrivacyNotice } from '@/components/forms/PrivacyNotice';
 import React, { useEffect, useState } from 'react';
 import SignUpBenefitsDialog from '@/components/SignUpBenefitsDialog';
 import { useClientAuth } from '@/hooks/useClientAuth';
@@ -826,6 +827,7 @@ const HolidayCampForm = ({ campType, campTitle }: HolidayCampFormProps) => {
         <ConsentDialog checked={consent} onCheckedChange={checked => setValue('consent', checked)} error={errors.consent?.message} />
 
         <RefundPolicyDialog />
+        <PrivacyNotice />
 
         <div className="bg-primary/10 rounded-lg p-4 space-y-2">
           {previewDiscount ? (

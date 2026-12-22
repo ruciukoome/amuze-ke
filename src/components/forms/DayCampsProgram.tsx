@@ -1,3 +1,4 @@
+import { PrivacyNotice } from '@/components/forms/PrivacyNotice';
 import React, { useEffect, useState } from 'react';
 import { useForm, Controller, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -508,6 +509,7 @@ const DayCampsProgram = ({ campTitle }: DayCampsProgramProps) => {
           {errors.consent && <p className="text-destructive text-sm">{errors.consent.message}</p>}
         </div>
 
+        <PrivacyNotice />
         {/* Submit Buttons */}
         <div className="flex flex-col sm:flex-row gap-3">
           <Button 

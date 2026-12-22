@@ -2,27 +2,32 @@ import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { X } from 'lucide-react';
 
-const COOKIE_CONSENT_KEY = 'amuse-cookie-consent';
+import { getCookieChoice, onOpenCookieSettings, setCookieChoice } from '@/lib/cookieConsent';
 
 const CookieConsentBanner = () => {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
-    const consent = localStorage.getItem(COOKIE_CONSENT_KEY);
-    if (!consent) {
+    // The footer's "Cookie settings" link shows the banner again so the choice can be changed.
+    const stopListening = onOpenCookieSettings(() => setIsVisible(true));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (!getCookieChoice()) {
       // Small delay to prevent flash on page load
-      const timer = setTimeout(() => setIsVisible(true), 1000);
-      return () => clearTimeout(timer);
+      timer = setTimeout(() => setIsVisible(true), 1000);
     }
+    return () => {
+      stopListening();
+      if (timer) clearTimeout(timer);
+    };
   }, []);
 
   const handleAccept = () => {
-    localStorage.setItem(COOKIE_CONSENT_KEY, 'accepted');
+    setCookieChoice('accepted');
     setIsVisible(false);
   };
 
   const handleDecline = () => {
-    localStorage.setItem(COOKIE_CONSENT_KEY, 'declined');
+    setCookieChoice('declined');
     setIsVisible(false);
   };
 
@@ -40,9 +45,9 @@ const CookieConsentBanner = () => {
             <div className="flex-1">
               <h3 className="font-semibold text-foreground mb-2">We value your privacy</h3>
               <p className="text-sm text-muted-foreground mb-4">
-                We use cookies to enhance your browsing experience, analyze site traffic, and personalize content. 
-                By clicking "Accept All", you consent to our use of cookies. You can manage your preferences or 
-                decline non-essential cookies.{' '}
+                With your permission, we save a random visitor reference in your browser to count page visits and
+                clicks on this site. We do not use advertising cookies. This stays off unless you choose
+                "Accept All", and you can change your choice at any time from "Cookie settings" at the bottom of the page.{' '}
                 <a href="/privacy-policy" className="text-primary hover:underline">
                   Read our Privacy Policy
                 </a>

@@ -1,3 +1,4 @@
+import { PrivacyNotice } from '@/components/forms/PrivacyNotice';
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getContactSubject } from '@/lib/homeActivities';
@@ -160,6 +161,7 @@ const ContactForm = () => {
                     <Textarea id="message" name="message" value={formData.message} onChange={handleChange} required rows={6} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-forest-500 focus:border-forest-500 outline-none transition-all resize-none" placeholder="Share your thoughts, questions, or feedback with us..." />
                   </div>
                   
+                  <PrivacyNotice purpose="enquiry" />
                   <button type="submit" className="w-full py-3 px-4 rounded-lg font-medium transition-all duration-300 flex items-center justify-center gap-2 bg-forest-600 hover:bg-forest-700 text-white shadow-md hover:shadow-lg">
                     Send Message
                     <Send size={18} />

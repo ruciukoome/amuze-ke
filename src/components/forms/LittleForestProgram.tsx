@@ -1,3 +1,4 @@
+import { PrivacyNotice } from '@/components/forms/PrivacyNotice';
 import { resolveProgramFormText } from "@/lib/programFormText";
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useClientAuth } from '@/hooks/useClientAuth';
@@ -712,6 +713,7 @@ const LittleForestProgram = () => {
               />
 
               <RefundPolicyDialog />
+              <PrivacyNotice />
 
               {/* Total Amount Display */}
               <div className="bg-primary/10 rounded-lg p-6 text-center">

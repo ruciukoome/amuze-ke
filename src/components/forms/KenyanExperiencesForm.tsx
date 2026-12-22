@@ -1,3 +1,4 @@
+import { PrivacyNotice } from '@/components/forms/PrivacyNotice';
 import React from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -296,6 +297,7 @@ const KenyanExperiencesForm = () => {
           />
 
           <RefundPolicyDialog />
+          <PrivacyNotice />
 
           <Button
             type="submit" 

@@ -1,3 +1,4 @@
+import { PrivacyNotice } from '@/components/forms/PrivacyNotice';
 import { resolveProgramFormText } from "@/lib/programFormText";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -1211,6 +1212,7 @@ const TeamBuildingProgram = () => {
               <div className="flex flex-wrap gap-4 pt-4">
                 <RefundPolicyDialog />
               </div>
+                <PrivacyNotice />
 
               <div className="space-y-3">
                 <Button

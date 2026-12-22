@@ -1,3 +1,4 @@
+import { PrivacyNotice } from '@/components/forms/PrivacyNotice';
 import React, { useState, useEffect } from 'react';
 import { differenceInYears } from 'date-fns';
 import SignUpBenefitsDialog from '@/components/SignUpBenefitsDialog';
@@ -675,6 +676,7 @@ const ProgramRegistrationForm: React.FC<ProgramRegistrationFormProps> = ({ progr
                 )}
               />
 
+              <PrivacyNotice />
               <Button type="submit" className="w-full">
                 Complete Registration
               </Button>

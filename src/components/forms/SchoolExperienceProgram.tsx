@@ -1,3 +1,4 @@
+import { PrivacyNotice } from '@/components/forms/PrivacyNotice';
 import { resolveProgramFormText } from "@/lib/programFormText";
 import React, { useState, useEffect } from "react";
 import { useClientAuth } from '@/hooks/useClientAuth';
@@ -664,6 +665,7 @@ const SchoolExperienceProgram = () => {
                 </div>
               </div>
 
+              <PrivacyNotice />
               <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
                 {isSubmitting 
                   ? (config?.formConfig?.messages?.loadingMessage || "Submitting...") 

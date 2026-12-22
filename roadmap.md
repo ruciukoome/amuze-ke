@@ -111,3 +111,11 @@
 
 - [x] Packing list emails for Homeschooling, Weekend Tamasha, Little Forest Explorers (off, empty) and Experiences, edited in each page's editor, with a switch per sending time on those pages and on camps.
 - [ ] Activate the new packing emails live — redeploy send-confirmation-email, deploy send-packing-reminders, then run supabase/legacy-sql/20261221_packing_reminders.sql once; a real send was not tested.
+
+- [x] Removed the three staff screenshots stored with the code and added a check against storing captures.
+- [ ] Make the project private and wipe the screenshots from earlier saved versions — only the owner can do this.
+- [x] Privacy gaps: one cookie choice with tracking off unless accepted, privacy note on every form, missing policy topics offered in the Privacy Policy editor, retention review screen and setup script.
+- [ ] Confirm the live booking access rules — owner runs supabase/legacy-sql/CHECK_registration_access_rules.sql (read-only) and shares the result.
+- [ ] Activate retention — run supabase/legacy-sql/20261222_retention.sql once; then Governance > Data Governance > Retention works for administrators.
+- [ ] Publish the new policy sections — staff press Add missing sections in the Privacy Policy editor, have the wording confirmed by a legal adviser, and save.
+- [ ] ODPC registration — owner to confirm; the policy claims no registration number.

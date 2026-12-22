@@ -1,3 +1,4 @@
+import { openCookieSettings } from '@/lib/cookieConsent';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Instagram, Twitter, Facebook, ArrowUp, MessageCircle, Linkedin, Youtube } from 'lucide-react';
@@ -188,6 +189,9 @@ const Footer = () => {
               <Link to="/privacy-policy" className="text-gray-400 hover:text-white transition-colors">
                 Privacy Policy
               </Link>
+              <button type="button" onClick={openCookieSettings} className="text-gray-400 hover:text-white transition-colors">
+                Cookie settings
+              </button>
             </div>
             <p className="text-gray-500 text-xs">
               Created by{' '}

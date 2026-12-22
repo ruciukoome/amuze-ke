@@ -1,3 +1,4 @@
+import { PrivacyNotice } from '@/components/forms/PrivacyNotice';
 import React, { useEffect, useState } from "react";
 import { useClientAuth } from "@/hooks/useClientAuth";
 import SignUpBenefitsDialog from "@/components/SignUpBenefitsDialog";
@@ -612,6 +613,7 @@ const KenyanExperiencesProgram = () => {
               />
 
               <RefundPolicyDialog />
+              <PrivacyNotice />
 
               <Button type="submit" className="w-full h-12 text-base" disabled={isSubmitting}>
                 {isSubmitting

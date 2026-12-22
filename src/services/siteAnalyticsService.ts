@@ -1,3 +1,4 @@
+import { VISITOR_ID_KEY, hasTrackingConsent } from '@/lib/cookieConsent';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface PageView {
@@ -50,13 +51,19 @@ export interface CTRTrend {
   ctr: number;
 }
 
-// Generate or retrieve visitor ID
+// A reference kept only for this page load, used when the visitor has not accepted tracking.
+let unsavedVisitorId: string | null = null;
+
+// Generate or retrieve visitor ID. It is saved in the browser only after the visitor accepts tracking.
 export function getVisitorId(): string {
-  const key = 'amuse_visitor_id';
-  let visitorId = localStorage.getItem(key);
+  if (!hasTrackingConsent()) {
+    unsavedVisitorId ??= crypto.randomUUID();
+    return unsavedVisitorId;
+  }
+  let visitorId = localStorage.getItem(VISITOR_ID_KEY);
   if (!visitorId) {
     visitorId = crypto.randomUUID();
-    localStorage.setItem(key, visitorId);
+    localStorage.setItem(VISITOR_ID_KEY, visitorId);
   }
   return visitorId;
 }
@@ -84,6 +91,7 @@ export function getSessionId(): string {
 let currentPageViewId: string | null = null;
 
 export async function trackPageView(path: string, title: string): Promise<string | null> {
+  if (!hasTrackingConsent()) return null; // tracking stays off unless accepted
   try {
     const visitorId = getVisitorId();
     const sessionId = getSessionId();
@@ -122,6 +130,7 @@ export async function trackClick(
   href?: string,
   pagePath?: string
 ): Promise<void> {
+  if (!hasTrackingConsent()) return; // tracking stays off unless accepted
   try {
     const visitorId = getVisitorId();
 

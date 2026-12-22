@@ -1,29 +1,27 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useSyncExternalStore } from 'react';
 import { useLocation } from 'react-router-dom';
 import { trackPageView, trackClick } from '@/services/siteAnalyticsService';
+import { hasTrackingConsent, onCookieChoiceChange } from '@/lib/cookieConsent';
 
-// Check if user has consented to cookies
-function hasConsent(): boolean {
-  const consent = localStorage.getItem('cookieConsent');
-  return consent === 'accepted';
-}
 
 export function usePageTracking() {
   const location = useLocation();
+  // Re-checked when the visitor answers the banner, so accepting counts the page they are on.
+  const consented = useSyncExternalStore(onCookieChoiceChange, () => hasTrackingConsent(), () => false);
 
   useEffect(() => {
-    if (!hasConsent()) return;
+    if (!consented) return;
 
     const title = document.title || location.pathname;
     trackPageView(location.pathname, title);
-  }, [location.pathname]);
+  }, [location.pathname, consented]);
 
   const handleClick = useCallback((
     elementType: string,
     elementText: string,
     href?: string
   ) => {
-    if (!hasConsent()) return;
+    if (!hasTrackingConsent()) return;
     trackClick(elementType, elementText, href);
   }, []);
 

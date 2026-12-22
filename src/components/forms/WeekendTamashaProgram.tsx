@@ -1,3 +1,4 @@
+import { PrivacyNotice } from '@/components/forms/PrivacyNotice';
 import { resolveProgramFormText } from "@/lib/programFormText";
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useClientAuth } from '@/hooks/useClientAuth';
@@ -848,6 +849,7 @@ const WeekendTamashaProgram: React.FC<WeekendTamashaProgramProps> = ({ config, i
               <ConsentDialog checked={watchConsent} onCheckedChange={handleConsentChange} error={errors.consent?.message} />
 
               <RefundPolicyDialog />
+              <PrivacyNotice />
 
               <div className="bg-primary/10 rounded-lg p-6 text-center" aria-live="polite">
                 <p className="text-sm text-muted-foreground mb-2">Total Amount</p>

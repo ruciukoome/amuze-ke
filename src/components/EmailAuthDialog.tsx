@@ -1,3 +1,4 @@
+import { PrivacyNotice } from '@/components/forms/PrivacyNotice';
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -169,6 +170,7 @@ const EmailAuthDialog = ({ open, onOpenChange }: EmailAuthDialogProps) => {
                   <Mail className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" />
                   We'll send a confirmation link to verify your email.
                 </p>
+                <PrivacyNotice purpose="account" />
                 <Button type="submit" className="w-full" disabled={loading}>
                   {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                   Create account

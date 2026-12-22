@@ -1,3 +1,4 @@
+import { PrivacyNotice } from '@/components/forms/PrivacyNotice';
 import { resolveProgramFormText } from "@/lib/programFormText";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useClientAuth } from "@/hooks/useClientAuth";
@@ -953,6 +954,7 @@ const HomeschoolingProgram = () => {
               />
 
               <RefundPolicyDialog />
+              <PrivacyNotice />
 
               <div className="grid gap-3">
                 <Button

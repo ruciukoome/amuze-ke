@@ -1,3 +1,4 @@
+import { PrivacyNotice } from '@/components/forms/PrivacyNotice';
 import { resolveProgramFormText } from "@/lib/programFormText";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useClientAuth } from "@/hooks/useClientAuth";
@@ -588,6 +589,7 @@ const PartiesProgram = () => {
               <div className="flex flex-wrap gap-4 pt-4">
                 <RefundPolicyDialog variant="parties" terms={content.cancellation} />
               </div>
+                <PrivacyNotice />
 
               <div className="space-y-3">
                 {invalidAgeRules.length > 0 && <p role="alert" className="text-sm text-destructive">Online booking is unavailable until the saved age settings are corrected.</p>}

@@ -8,18 +8,13 @@ import { Switch } from '@/components/ui/switch';
 import { toast } from '@/hooks/use-toast';
 import { cmsService } from '@/services/cmsService';
 import { Loader2 } from 'lucide-react';
+import { DEFAULT_PRIVACY_SECTIONS, addMissingPolicyTopics, missingPolicyTopics, type LegalSection } from '@/lib/privacyPolicySections';
 
 interface LegalPageEditorProps {
   pageType: 'terms' | 'privacy';
   isOpen: boolean;
   onClose: () => void;
   onSave: () => void;
-}
-
-interface LegalSection {
-  id: string;
-  title: string;
-  content: string;
 }
 
 interface LegalPageContent {
@@ -46,16 +41,7 @@ const defaultTermsContent: LegalPageContent = {
 const defaultPrivacyContent: LegalPageContent = {
   title: 'Privacy Policy',
   lastUpdated: new Date().toISOString(),
-  sections: [
-    { id: '1', title: 'Introduction', content: 'Amuse Kenya is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our website and use our services.' },
-    { id: '2', title: 'Information We Collect', content: 'We may collect personal information that you voluntarily provide when registering for our programs, including name, contact information, child\'s details, emergency contacts, and payment information.' },
-    { id: '3', title: 'How We Use Your Information', content: 'We use the collected information for processing registrations, communicating about programs, ensuring participant safety, processing payments, and improving our services.' },
-    { id: '4', title: 'Information Sharing', content: 'We do not sell your personal information. We may share your information with service providers, emergency services when necessary, and legal authorities when required by law.' },
-    { id: '5', title: 'Data Security', content: 'We implement appropriate technical and organizational measures to protect your personal information against unauthorized access, alteration, disclosure, or destruction.' },
-    { id: '6', title: 'Your Rights', content: 'You have the right to access the personal information we hold about you, request correction of inaccurate information, request deletion, and opt out of marketing communications.' },
-    { id: '7', title: 'Children\'s Privacy', content: 'We collect information about children only with parental or guardian consent. Parents have the right to review, update, or request deletion of their child\'s information.' },
-    { id: '8', title: 'Contact Us', content: 'If you have questions about this Privacy Policy, please contact us at info@amusekenya.co.ke or call 0114 705 763.' },
-  ]
+  sections: DEFAULT_PRIVACY_SECTIONS,
 };
 
 export const LegalPageEditor: React.FC<LegalPageEditorProps> = ({
@@ -155,6 +141,13 @@ export const LegalPageEditor: React.FC<LegalPageEditorProps> = ({
     }));
   };
 
+  const missingTopics = pageType === 'privacy' ? missingPolicyTopics(content.sections) : [];
+
+  const addMissingSections = () => {
+    setContent(prev => ({ ...prev, sections: addMissingPolicyTopics(prev.sections) }));
+    toast({ title: 'Sections added for review', description: 'Read them, adjust the wording, then save to publish.' });
+  };
+
   const removeSection = (id: string) => {
     if (content.sections.length <= 1) return;
     setContent(prev => ({
@@ -189,6 +182,22 @@ export const LegalPageEditor: React.FC<LegalPageEditorProps> = ({
                 <Switch checked={isPublished} onCheckedChange={setIsPublished} />
               </div>
             </div>
+
+            {missingTopics.length > 0 && (
+              <div className="border rounded-lg p-4 space-y-3 bg-muted/50" data-testid="missing-policy-topics">
+                <p className="text-sm font-medium text-foreground">This policy does not yet cover:</p>
+                <ul className="text-sm text-muted-foreground list-disc pl-5 space-y-1">
+                  {missingTopics.map(t => <li key={t.key}>{t.title}</li>)}
+                </ul>
+                <p className="text-xs text-muted-foreground">
+                  Adding them puts suggested wording into the list below. Nothing changes on the website until you save.
+                  Ask your legal adviser to confirm the wording.
+                </p>
+                <Button type="button" variant="outline" size="sm" onClick={addMissingSections}>
+                  Add missing sections
+                </Button>
+              </div>
+            )}
 
             <div className="space-y-4">
               <div className="flex items-center justify-between">
